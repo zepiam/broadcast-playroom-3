@@ -602,7 +602,7 @@ button.plat-edit-link:hover {
 
 
 
-  <title>Broadcast Playroom v3.96</title>
+  <title>Broadcast Playroom v3.97</title>
 
 
 
@@ -634,19 +634,11 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./styles.css?v=3.96">
+  <link rel="stylesheet" href="./styles.css?v=3.97">
 
 
 
-  <link rel="stylesheet" href="./ui_readability.css?v=3.96">
-
-
-
-
-
-
-
-  <link rel="stylesheet" href="./modal.css?v=3.96">
+  <link rel="stylesheet" href="./ui_readability.css?v=3.97">
 
 
 
@@ -654,7 +646,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./widget_customizer.css?v=3.96">
+  <link rel="stylesheet" href="./modal.css?v=3.97">
 
 
 
@@ -662,7 +654,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_studio.css?v=3.96">
+  <link rel="stylesheet" href="./widget_customizer.css?v=3.97">
 
 
 
@@ -670,7 +662,15 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.96">
+  <link rel="stylesheet" href="./composer_studio.css?v=3.97">
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.97">
 
 
 
@@ -1010,7 +1010,7 @@ button.plat-edit-link:hover {
 
 <script id="bp3-version-check">
 (function(){
-  const BUNDLE_VERSION = "3.96";
+  const BUNDLE_VERSION = "3.97";
   async function checkVersion(attempt){
     attempt = attempt || 0;
     try {
@@ -1318,7 +1318,7 @@ SOFTWARE.
     <div class="desktop-titlebar-left">
       <img src="./assets/bp-icon-64.png" class="desktop-titlebar-icon" style="width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex-shrink:0;display:inline-block;" alt="BP3" onerror="this.onerror=null;this.src='./assets/bp-full-icon.png'">
       <span class="desktop-titlebar-title">Broadcast Playroom</span>
-      <span class="desktop-titlebar-tag">v3.96</span>
+      <span class="desktop-titlebar-tag">v3.97</span>
     </div>
     <div class="desktop-titlebar-controls" id="appWindowControls">
       <button type="button" class="app-win-btn win-min" title="ย่อหน้าต่าง" onclick="windowFrameAction('minimize')">
@@ -39385,11 +39385,12 @@ try {
       }
     };
 
-window.setLiveChatFontSize = function(val, showToastMsg = false) {
+window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true) {
       const maxFs = typeof CHAT_FONT_MAX !== 'undefined' ? CHAT_FONT_MAX : 27;
       val = Math.max(10, Math.min(maxFs, Math.round(Number(val) * 10) / 10 || 13.5));
       _chatFontSize = val;
-      try { localStorage.setItem('bp3_live_chat_font_size', String(val)); } catch(_) {}
+      // Only a size the user picked is remembered; automatic syncs must not freeze the size-dependent default.
+      if (persist) { try { localStorage.setItem('bp3_live_chat_font_size', String(val)); } catch(_) {} }
 
       const applyToDoc = (doc) => {
         if (!doc) return;
@@ -39421,7 +39422,7 @@ window.setLiveChatFontSize = function(val, showToastMsg = false) {
       if (window.opener && window.opener.document) {
         try {
           if (typeof window.opener.setLiveChatFontSize === 'function') {
-            window.opener.setLiveChatFontSize(val, false);
+            window.opener.setLiveChatFontSize(val, false, persist);
           } else {
             applyToDoc(window.opener.document);
           }
@@ -39435,7 +39436,7 @@ window.setLiveChatFontSize = function(val, showToastMsg = false) {
 
     function syncLiveChatFontControls() {
       if (typeof window.setLiveChatFontSize === 'function') {
-        window.setLiveChatFontSize(_chatFontSize, false);
+        window.setLiveChatFontSize(_chatFontSize, false, false);
       }
       if (typeof window.setLiveChatUsernameSize === 'function') {
         window.setLiveChatUsernameSize(_chatUsernameSize, false);
@@ -39444,7 +39445,11 @@ window.setLiveChatFontSize = function(val, showToastMsg = false) {
     window.syncLiveChatFontControls = syncLiveChatFontControls;
 
     window.applyUiChatFontDefault = function() {
-      if (localStorage.getItem('bp3_live_chat_font_size') !== null) return;
+      // A stored value equal to one of the size defaults was saved automatically by older versions on start-up,
+      // not chosen by the user: treat it as "follow the app size". Any other stored size is the user's choice.
+      const stored = localStorage.getItem('bp3_live_chat_font_size');
+      if (stored !== null && ![13.5, 18, 20].includes(Number(stored))) return;
+      try { localStorage.removeItem('bp3_live_chat_font_size'); } catch(_) {}
       _chatFontSize = defaultChatFontSize();
       syncLiveChatFontControls();
     };

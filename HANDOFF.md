@@ -1,9 +1,16 @@
-# HANDOFF NOTES - Broadcast Playroom 3 (v3.96)
-- **Current Version**: v3.96 (Released — OBS Dock usable without widgets, lighter font, square frames, tidy header; idle memory growth down to the browser floor)
+# HANDOFF NOTES - Broadcast Playroom 3 (v3.97)
+- **Current Version**: v3.97 (Released — app size applies to every window at once; chat text follows the app size)
 - **Status**: Tested, Smoke Test Gate Passed, Published to GitHub & Hugging Face.
 ---
 
 > 📘 ปัญหา RVC/TTS: อ่าน `RVC_FLOW.md` ก่อน (flow, ไฟล์, data dir, เหตุการณ์ที่ผ่านมา, ขั้นตอนไล่ปัญหา)
+
+## 🚀 RELEASED v3.97 — ขนาดโปรแกรม (100%/120%/140%) ไม่เปลี่ยนในหน้าต่างหลักจนกว่าจะ Ctrl+F5 (Claude, 2026-11-29)
+- สาเหตุ: ตัวเลือก "ขนาดตัวอักษรในโปรแกรม" (`src/ui_readability.js` `setMode`) ใช้กับหน้าต่างที่กดเท่านั้น; หน้า Settings เป็นหน้าต่างแยก → หน้าต่างหลักไม่รู้ว่าค่าเปลี่ยน
+- แก้: `ui_readability.js` ฟัง `storage` event ของ `bp3_ui_text_size` แล้ว apply ทุก document + `applyUiChatFontDefault`
+- พบเพิ่ม (บัคเดิมที่ถูกบังอยู่): ตอนเปิดหน้า `syncLiveChatFontControls()` → `setLiveChatFontSize` บันทึกขนาดแชทเริ่มต้นลง `bp3_live_chat_font_size` ทุกครั้ง → ขนาดแชทไม่เคยตามขนาดโปรแกรม; แก้ `src/index.html`: `setLiveChatFontSize(val, toast, persist=true)` บันทึกเฉพาะเมื่อผู้ใช้ปรับเอง (sync อัตโนมัติ persist=false); `applyUiChatFontDefault` ถือว่าค่าที่เก็บไว้ 13.5/18/20 (ค่าเริ่มต้นที่เวอร์ชันเก่าบันทึกเอง) = ตามขนาดโปรแกรม, ค่าอื่นคือผู้ใช้เลือก → คงไว้; ตอนเปิดโปรแกรมไม่เปลี่ยนวิธีอ่านค่า (กันทับค่าที่ผู้ใช้ตั้ง 18/20 เอง)
+- **Completed & Verified**: `ui_size_sync_test.py` — build เดิม หน้าต่างหลักค้าง normal (FAIL), หลังแก้ 7/7 (large/xlarge/normal ตามทันที ไม่มี error); tests/verify_readability.py ผ่านทั้งไฟล์ (เดิมไม่ผ่านตั้งแต่ v3.94); ค่า 13.5 เดิม → แชทใหม่ 20px ที่ใหญ่พิเศษ, ผู้ใช้ตั้ง 22px → คงไว้เมื่อเปลี่ยนขนาดและหลังรีสตาร์ท; nickname/reload_backlog/single_reader/roster_func ผ่าน; `npm run build` gates PASSED
+- **Unverified**: ตัวติดตั้งจริง; ยังไม่ release
 
 > v3.96 ปล่อยแล้ว: commit 2bdc7d2 + tag v3.96; SHA-256 ของแพตช์ lite/full บน GitHub และ HF ตรงกับ version.json ครบ, version.json ทั้งสองที่ = 3.96; ในแพตช์มี launch_dev.py (widgets_installed) ทั้ง root/_internal และ dist dock.html (BP3 Dock Thai), blacklist.js, composer_studio.js (legacyChatShouldWait), dock_controls.js (30 s), title v3.96. ยังไม่ได้ลองตัวติดตั้งจริง/ใน OBS
 

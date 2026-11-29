@@ -21,5 +21,8 @@ function setMode(value){if(!(value in levels))return;mode=value;localStorage.set
 function init(){const section=document.getElementById('sec-themes');if(section && !document.getElementById('selUiTextSize')){const card=document.createElement('div');card.className='section-card ui-readability-card';card.innerHTML='<div class="section-card-title">🔎 ขนาดตัวอักษรในโปรแกรม</div><label class="modal-form-label" for="selUiTextSize">โหมดอ่านง่าย</label><select class="voice-select-box" id="selUiTextSize"><option value="normal">ปกติ — 100%</option><option value="large">ใหญ่ — 120%</option><option value="xlarge">ใหญ่พิเศษ — 140%</option></select><p class="settings-section-desc">ขยายเมนูและหน้าตั้งค่า โดยไม่เปลี่ยน Widget บน Overlay<br>แชทสดปรับเพิ่มได้จากปุ่ม A+ และ A−</p>';section.insertBefore(card,section.children[2] || null);card.querySelector('select').onchange=event=>setMode(event.target.value);}
  install(document);
 }
+// Settings opens as its own window: follow a size change made in any other window of the app (same localStorage),
+// otherwise the main window stayed at the old size until it was reloaded.
+window.addEventListener('storage',e=>{if(e.key!=='bp3_ui_text_size')return;const value=e.newValue || 'normal';if(!(value in levels) || value===mode)return;mode=value;for(const item of docs.values())item.apply();window.applyUiChatFontDefault?.(mode);});
 window.BP3UiText={install,setMode,getMode:()=>mode};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
