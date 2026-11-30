@@ -3158,3 +3158,7 @@ Tests: popout_tts_test now 14 checks (key box not a password field and drawn as 
 - Next: owner updates, then tries the API key box (no save-password bubble), the canvas animation and the busy buttons. Later: make verify_event_alerts.py print a failed suite's stdout/stderr tail even without a traceback.
 - Installed app after the owner updated: /api/version 3.102 (full); served alert_studio.js / event_alert.js contain the three fixes. Owner to try them by hand.
 - Owner confirmed on the installed v3.102: no save-password prompt, canvas animation loops, test/listen buttons show their status.
+
+## 2026-11-30 — Claude: test runner keeps the error when a suite stops partway (test-only, no release)
+Owner: "Fix it". tests/verify_event_alerts.py: for a failed suite it now prints the exit code, the last check reached, and the last 15 lines of stdout and stderr (before: only FAIL lines, and output only when a Traceback was present -> the v3.102 run that stopped after 1 check showed nothing). A suite that hangs past 900 s now reports its partial output instead of crashing the runner (CompletedProcess from TimeoutExpired; this path not exercised).
+Check: a fake suite that prints one PASS, writes a Playwright-style timeout to stderr and exits 3 -> runner shows "exit code 3; stopped after: PASS first check" + the stdout/stderr lines; a fake with a syntax error -> its error shown; soop_test still PASS through the runner. Fake file removed.

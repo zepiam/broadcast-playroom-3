@@ -19,8 +19,12 @@ def main():
     env = dict(os.environ, PYTHONIOENCODING='utf-8')
     failed = []
     for name in SUITES:
-        proc = subprocess.run([sys.executable, '-B', str(ROOT / 'tests' / 'event_alerts' / f'{name}.py'), str(ROOT), out],
-                              cwd=str(ROOT), env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900)
+        try:
+            proc = subprocess.run([sys.executable, '-B', str(ROOT / 'tests' / 'event_alerts' / f'{name}.py'), str(ROOT), out],
+                                  cwd=str(ROOT), env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900)
+        except subprocess.TimeoutExpired as e:   # a hung suite still reports what it printed
+            dec = lambda b: (b.decode('utf-8', 'replace') if isinstance(b, bytes) else (b or ''))
+            proc = subprocess.CompletedProcess(e.cmd, 'timeout after 900 s', dec(e.stdout), dec(e.stderr))
         lines = [l for l in proc.stdout.splitlines() if l.startswith(('PASS', 'FAIL', 'ALL PASS', 'SOME FAILED'))]
         ok = 'ALL PASS' in proc.stdout
         print(f"{'PASS' if ok else 'FAIL'} {name} ({sum(l.startswith('PASS') for l in lines)} checks)")
@@ -29,8 +33,13 @@ def main():
             for l in lines:
                 if l.startswith('FAIL'):
                     print('   ' + l)
-            if proc.returncode and 'Traceback' in proc.stderr + proc.stdout:
-                print('   ' + (proc.stderr or proc.stdout)[-800:])
+            # a suite that stops partway (no FAIL line) must still say where: exit code, last lines, errors
+            print(f'   exit code {proc.returncode}; stopped after: ' + (lines[-1] if lines else '(no check ran)'))
+            for label, text in (('stdout', proc.stdout), ('stderr', proc.stderr)):
+                tail = [l for l in text.splitlines() if l.strip()][-15:]
+                if tail:
+                    print(f'   --- {label} (last {len(tail)} lines) ---')
+                    for l in tail: print('   ' + l[:300])
     try:
         subprocess.run(['git', 'checkout', '--', 'composer_layout.json'], cwd=str(ROOT), capture_output=True)
     except OSError:
