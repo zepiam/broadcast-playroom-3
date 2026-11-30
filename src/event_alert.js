@@ -41,7 +41,7 @@
   const DEFAULT_ALERT = {
     enabled: true, x: 480, y: 60, w: 960, h: 220, mediaUrl: '', mediaType: 'image', mediaSize: 100, videoVolume: 0,
     layout: 'left', title: '', subtitle: '', showMessage: true, fontSize: 40, fontWeight: 700, textColor: '#ffffff',
-    highlightColor: '', textAnim: 'wave', animTarget: 'highlight', enterAnim: 'pop', exitAnim: 'fade', subtitleSize: 26, messageSize: 24, keyMode: 'none', keyColor: '#00ff00', keySimilarity: 40, keySmoothness: 10, keySpill: 50, soundName: '', soundUrl: '', volume: 70, duration: 6, minAmount: 0,
+    highlightColor: '', textAnim: 'wave', animTarget: 'highlight', enterAnim: 'pop', exitAnim: 'fade', subtitleSize: 26, messageSize: 24, keyMode: 'none', keyColor: '#00ff00', keySimilarity: 40, keySmoothness: 10, keySpill: 50, ttsOn: false, ttsText: '', ttsMin: 0, ttsVolume: 100, soundName: '', soundUrl: '', volume: 70, duration: 6, minAmount: 0,
   };
   // Default media shipped with the program (src/assets/alerts); users can replace or clear them per alert.
   const DEFAULT_MEDIA = { follow: 'follow.gif', sub: 'sub.gif', giftsub: 'sub.gif', bits: 'bits.gif', superchat: 'donate.gif', donation: 'donate.gif', raid: 'raid.gif' };
@@ -49,6 +49,58 @@
     const ev = key.split(':')[1];
     return { ...DEFAULT_ALERT, mediaUrl: '/assets/alerts/' + (DEFAULT_MEDIA[ev] || 'default.gif'), mediaType: 'image', soundUrl: '/assets/alerts/alert.mp3', ...(ev === 'raid' ? { y: 820 } : (ev === 'bits' || ev === 'superchat' || ev === 'donation') ? { y: 600 } : {}) };
   }
+  // ---- read-aloud text (TTS) -------------------------------------------------------------------
+  // default spoken sentence per event; {amount} is read with its unit (บาท / ดอลลาร์ / เยน / Bits ...)
+  const TTS_DEFAULT = {
+    sub: '{name} สมัครสมาชิก {message}', giftsub: '{name} ส่งของขวัญ {count} ซับ', bits: '{name} ส่ง {amount} {message}',
+    raid: '{name} บุกมาพร้อมผู้ชม {viewers} คน', superchat: '{name} ส่ง Super Chat {amount} {message}', donation: '{name} โดเนท {amount} {message}',
+    follow: '{name} กดติดตาม', balloon: '{name} ส่งบอลลูน {count} ลูก', adballoon: '{name} ส่งแอดบอลลูน {count} ลูก',
+  };
+  const ttsDefault = (key) => TTS_DEFAULT[key.split(':')[1]] || '{name} {message}';
+  const CURRENCY_WORD = [['CA$', 'ดอลลาร์แคนาดา'], ['A$', 'ดอลลาร์ออสเตรเลีย'], ['NZ$', 'ดอลลาร์นิวซีแลนด์'], ['HK$', 'ดอลลาร์ฮ่องกง'], ['NT$', 'ดอลลาร์ไต้หวัน'],
+    ['R$', 'เรียลบราซิล'], ['S$', 'ดอลลาร์สิงคโปร์'], ['฿', 'บาท'], ['$', 'ดอลลาร์'], ['€', 'ยูโร'], ['£', 'ปอนด์'], ['¥', 'เยน'], ['₩', 'วอน'], ['₹', 'รูปี'],
+    ['THB', 'บาท'], ['USD', 'ดอลลาร์'], ['JPY', 'เยน'], ['EUR', 'ยูโร']];
+  /** "฿1,250.00" -> "1250 บาท", "A$2.00" -> "2 ดอลลาร์ออสเตรเลีย", bits 500 -> "500 บิตส์" */
+  function spokenAmount(p) {
+    const ev = p.event;
+    const n = (v) => { const x = Number(v); return Number.isFinite(x) ? String(Math.round(x * 100) / 100) : String(v ?? ''); };
+    if (ev === 'bits') return `${n(p.amount)} ${p.platform === 'kick' ? 'คิกส์' : 'บิตส์'}`;
+    if (ev === 'balloon' || ev === 'adballoon') return `${n(p.count || p.amount)} ลูก`;
+    const t = String(p.amountText || '').trim();
+    if (t) {
+      const num = (t.match(/[\d][\d,]*(?:\.\d+)?/) || [''])[0].replace(/,/g, '');
+      const cur = CURRENCY_WORD.find(([sym]) => t.includes(sym));
+      const val = num ? String(Math.round(Number(num) * 100) / 100) : '';
+      return [val, cur ? cur[1] : t.replace(/[\d.,\s]/g, '')].filter(Boolean).join(' ');
+    }
+    return p.amount != null && p.amount !== '' ? n(p.amount) : '';
+  }
+  /** The sentence to read for an alert, or '' when this alert must not be read. */
+  function speechFor(key, p, cfgOverride) {
+    const a = cfgOverride || alertCfg(key);
+    if (!a.ttsOn) return '';
+    const meta = KEYS[key] || {};
+    if (num(a.ttsMin, 0) > 0 && meta.min && num(p[meta.min], 0) < num(a.ttsMin, 0)) return '';
+    const vals = { name: p.username || 'ผู้ชม', amount: spokenAmount(p), count: p.count ?? '', months: p.months ?? '', viewers: p.viewers ?? '',
+                   platform: (PLATFORM[p.platform] || {}).name || '', message: String(p.text || '').trim() };
+    const tpl = String(a.ttsText || '').trim() || ttsDefault(key);
+    return tpl.replace(/\{(name|amount|count|months|viewers|platform|message)\}/g, (_, k) => String(vals[k] ?? '')).replace(/\s{2,}/g, ' ').trim();
+  }
+  /** Ask the main window to read this alert (after the alert's own sound). Every OBS page may ask; the main window reads it once. */
+  // main window <-> OBS page: START (sound about to play: hold chat TTS) / SPEAK (sound over: read) / SPOKEN (reading over)
+  function signal(event, msg) {
+    if (window.BP3_BUS && typeof window.BP3_BUS.emit === 'function') window.BP3_BUS.emit(event, msg);
+    else if (window.BP3Transport && typeof window.BP3Transport.publish === 'function') window.BP3Transport.publish(event, msg);
+  }
+  const spokenWaiters = new Map();   // alert id -> resolve(), when the main window says its reading is over
+  function onSpoken(m) { const id = String((m && m.id) || ''); const r = spokenWaiters.get(id); if (r) { spokenWaiters.delete(id); r(); } }
+  function waitSpoken(id, ms) {
+    return new Promise((resolve) => { spokenWaiters.set(id, resolve); setTimeout(() => { if (spokenWaiters.get(id) === resolve) { spokenWaiters.delete(id); resolve(); } }, ms); });
+  }
+  function requestSpeech(key, p) {
+    signal('EVENT_ALERT_SPEAK', { id: String(p.id || ''), key, payload: p });     // every alert: also tells the main window the sound is over
+  }
+
   let config = { rev: 0, global: { gap: 1 }, alerts: {} };
   const alertCfg = (key) => ({ ...defaultsFor(key), ...((config.alerts || {})[key] || {}) });
 
@@ -325,7 +377,15 @@
     play(w, el, p, () => { q.busy = false; setTimeout(() => pump(wid), Math.max(0, num(config.global?.gap, 1)) * 1000 + 50); });
   }
 
+  const START_LEAD_MS = 600;   // time for the main window to hear "alert starting" before the sound
   function play(w, el, p, done) {
+    const key0 = p.platform + ':' + p.event, a0 = alertCfg(key0), id0 = String(p.id || '');
+    if (String(a0.soundUrl || '').trim() || a0.ttsOn) {
+      signal('EVENT_ALERT_START', { id: id0, key: key0 });
+      setTimeout(() => playNow(w, el, p, done), START_LEAD_MS);
+    } else playNow(w, el, p, done);
+  }
+  function playNow(w, el, p, done) {
     const doc = el.ownerDocument;
     ensureStyle(doc);
     const key = p.platform + ':' + p.event;
@@ -340,10 +400,23 @@
     box.append(card); layer.append(box);
     el.replaceChildren(layer);
     const sound = String(a.soundUrl || '').trim();
+    // read-aloud comes after the alert's own sound, so the two never overlap
+    let spoke = false;
+    const speak = () => { if (spoke) return; spoke = true; requestSpeech(key, p); };
     if (sound && (!composer || p.demo)) {
-      try { const au = new Audio(sound); au.volume = Math.max(0, Math.min(1, num(a.volume, 70) / 100)); au.play().catch(() => {}); } catch (_) {}
+      try {
+        const au = new Audio(sound); au.volume = Math.max(0, Math.min(1, num(a.volume, 70) / 100));
+        au.addEventListener('ended', speak, { once: true }); au.addEventListener('error', speak, { once: true });
+        au.play().catch(() => setTimeout(speak, 600));
+        setTimeout(speak, 15000);                                   // a very long or stuck sound never blocks the reading
+      } catch (_) { setTimeout(speak, 600); }
+    } else {
+      setTimeout(speak, 600);                                       // no sound: read once the card is in
     }
     const ms = Math.max(2, Math.min(30, num(a.duration, 6))) * 1000;
+    // the next alert (and its sound) waits until this alert's reading is over (25 s cap), so they never overlap
+    const reading = a.ttsOn ? waitSpoken(String(p.id || ''), 25000 + ms) : Promise.resolve();
+    const finish = done; done = () => { reading.then(finish); };
     setTimeout(() => {
       card.classList.add('bp3ea-out-' + (a.exitAnim || 'fade'));
       setTimeout(() => { const v = card.querySelector('video'); if (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {} } if (layer.parentNode === el) el.replaceChildren(); done(); }, 420);
@@ -373,16 +446,17 @@
   function hook() {
     ensureStyle(document);
     const bus = window.BP3_BUS;
-    if (bus && typeof bus.on === 'function' && !hook.bus) { hook.bus = true; bus.on('EVENT_ALERT', show); bus.on('EVENT_ALERT_CONFIG', onConfigSignal); }
+    if (bus && typeof bus.on === 'function' && !hook.bus) { hook.bus = true; bus.on('EVENT_ALERT', show); bus.on('EVENT_ALERT_CONFIG', onConfigSignal); bus.on('EVENT_ALERT_SPOKEN', onSpoken); }
   }
   window.addEventListener('bp3:remote-event', e => {
     const d = e.detail || {};
     if (d.event === 'EVENT_ALERT') show(d.payload);
     else if (d.event === 'EVENT_ALERT_CONFIG') onConfigSignal();
+    else if (d.event === 'EVENT_ALERT_SPOKEN') onSpoken(d.payload);
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook, { once: true }); else hook();
   window.addEventListener('load', hook, { once: true });
   reloadConfig();
 
-  window.BP3EventAlert = { show, test, KEYS, PLATFORM, CANVAS_W, CANVAS_H, defaultsFor, alertCfg, renderCard, reloadConfig, setConfig, getConfig: () => config };
+  window.BP3EventAlert = { show, test, speechFor, ttsDefault, spokenAmount, passesMin, KEYS, PLATFORM, CANVAS_W, CANVAS_H, defaultsFor, alertCfg, renderCard, reloadConfig, setConfig, getConfig: () => config };
 })();

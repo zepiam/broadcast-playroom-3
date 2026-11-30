@@ -11,7 +11,7 @@
   const CONN = {
     easydonate: { name: 'EasyDonate', api: '/api/easydonate', field: 'api_key', placeholder: 'ezdn_v1_...',
       intro: 'รับเฉพาะข้อมูลโดเนทจาก EasyDonate มาแสดงด้วยดีไซน์ของโปรแกรมนี้',
-      how: 'สร้าง API key ใน EasyDonate ที่หน้า นักพัฒนา › API Keys เลือกสิทธิ์ read:donations แล้ววางที่นี่',
+      how: 'สร้าง API Key ใน EasyDonate ที่หน้า นักพัฒนา › API Keys แล้วติ๊กสิทธิ์ "อ่านประวัติและสถิติการบริจาค" กับ "อ่านข้อมูลโปรไฟล์ของคุณ" ไม่ต้องติ๊กอันอื่น จากนั้นวางคีย์ที่นี่',
       link: 'https://easydonate.app/dashboard/developer?tab=apiKeys', linkLabel: 'เปิดหน้าสร้าง API key', pollNote: ' · เช็คโดเนทใหม่ทุก 10 วิ' },
     streamlabs: { name: 'Streamlabs', api: '/api/streamlabs', field: 'token', placeholder: 'Socket API Token',
       intro: 'เชื่อม Streamlabs ที่ผูก Twitch, Kick หรือ YouTube ไว้ เพื่อรับแจ้งเตือนผู้ติดตามใหม่ ซึ่งแชทไม่ได้บอก',
@@ -174,7 +174,7 @@
   function renderStage() {
     const doc = root.ownerDocument, stage = root.querySelector('.ast-stage');
     stage.querySelectorAll('.ast-box').forEach(b => b.remove());
-    const keys = Object.keys(EA().KEYS).filter(k => k !== selected).concat(selected);   // selected on top
+    const keys = [selected];   // only the selected alert is drawn; pick others from the list on the right
     for (const k of keys) {
       const a = cfg.alerts[k], meta = EA().KEYS[k], plat = EA().PLATFORM[platOf(k)];
       const box = el(doc, 'div', 'ast-box' + (k === selected ? ' sel' : '') + (a.enabled ? '' : ' off'));
@@ -504,6 +504,35 @@
     if (a.mediaType === 'video') sb.append(field(doc, 'ความดัง', range(doc, 0, 100, 5, a.videoVolume, '%', (v, fin) => { a.videoVolume = v; if (fin) scheduleSave(); })));
     else sb.append(el(doc, 'div', 'ast-hint', 'ปรับได้เมื่อใช้วิดีโอ MP4 เป็นภาพแจ้งเตือน'));
     box.append(sc);
+
+    // read aloud (TTS) after the alert sound
+    const [rc, rb] = card(doc, '🗣️ อ่านออกเสียง');
+    const ron = el(doc, 'input'); ron.type = 'checkbox'; ron.checked = !!a.ttsOn;
+    ron.addEventListener('change', () => { a.ttsOn = ron.checked; changed(true); });
+    const ronRow = el(doc, 'label', 'ast-check'); ronRow.append(ron, el(doc, 'span', null, 'อ่านแจ้งเตือนนี้ออกเสียงหลังเสียงแจ้งเตือนจบ')); rb.append(ronRow);
+    if (a.ttsOn) {
+      const sample = { platform: platOf(selected), event: selected.split(':')[1], ...meta.sample };
+      const said = el(doc, 'div', 'ast-hint');
+      const paintSaid = () => { said.textContent = 'ตัวอย่างที่จะอ่าน: ' + (EA().speechFor(selected, sample, { ...a, ttsOn: true, ttsMin: 0 }) || '-'); };
+      rb.append(field(doc, 'ข้อความที่อ่าน', text(doc, a.ttsText, EA().ttsDefault(selected), v => { a.ttsText = v; paintSaid(); scheduleSave(); })));
+      rb.append(el(doc, 'div', 'ast-hint', 'ใส่ได้: {name} ชื่อ · {amount} ยอดพร้อมหน่วย เช่น 100 บาท · {message} ข้อความที่ผู้ชมแนบมา · {count} · {months} · {viewers} — เว้นว่างเพื่อใช้ข้อความเริ่มต้น'));
+      if (meta.min) {
+        const mi = el(doc, 'input', 'ast-in ast-num'); mi.type = 'number'; mi.min = 0; mi.value = a.ttsMin || 0;
+        mi.addEventListener('change', () => { a.ttsMin = Math.max(0, Math.round(Number(mi.value) || 0)); mi.value = a.ttsMin; scheduleSave(); });
+        const row = el(doc, 'div', 'ast-row ast-grow'); row.append(mi, el(doc, 'span', 'ast-hint', '0 = อ่านทุกยอด'));
+        rb.append(field(doc, 'อ่านเมื่อยอดตั้งแต่', row));
+      }
+      rb.append(field(doc, 'ความดังเสียงอ่าน', range(doc, 0, 100, 5, a.ttsVolume ?? 100, '%', (v, fin) => { a.ttsVolume = v; if (fin) scheduleSave(); })));
+      paintSaid(); rb.append(said);
+      const listen = el(doc, 'button', 'ast-btn', '▶ ฟังตัวอย่างเสียงอ่าน'); listen.type = 'button';
+      listen.addEventListener('click', async () => {
+        if (saveTimer) await flush(); else await saving;
+        window.BP3_BUS?.emit?.('EVENT_ALERT_SPEAK', { id: 'demo-tts-' + Date.now(), key: selected, payload: { ...sample, demo: true } });
+      });
+      rb.append(listen);
+      rb.append(el(doc, 'div', 'ast-hint', 'ใช้เสียง ความเร็ว และตัวกรองคำเดียวกับการอ่านแชท ถ้าปิดเสียงอ่านหลักไว้จะไม่อ่าน'));
+    }
+    box.append(rc);
 
     // conditions + position
     const [pc, pb] = card(doc, '📐 ตำแหน่งและเงื่อนไข');

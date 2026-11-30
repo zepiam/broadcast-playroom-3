@@ -70,7 +70,7 @@ with sync_playwright() as p:
     ev('kick', 'SmallKick', 'bits', '', amount=10)
     ev('kick', 'BigKick', 'bits', 'สู้ๆ', amount=100)
     for i in range(4): ev('kick', 'KickGifter', 'subgift', '🎁 มอบ KICK Sub', extra={'detail': {'is_gifter': True, 'count': 1}})
-    ov.wait_for_timeout(22000)
+    ov.wait_for_timeout(30000)   # 7 alerts x (0.6 s start signal + 2 s + exit)
     al = ov.evaluate('window.__alerts')
     for a in al: print('   ', a['title'], '|', a['sub'], '|', a['msg'], '|', a['left'], a['top'], '| img', a['img'], a['hl'], 'chars', a['chars'])
     T = [a['title'] for a in al]
@@ -98,6 +98,7 @@ with sync_playwright() as p:
     st.locator('.ast-item[data-key="kick:sub"]').click(); st.wait_for_timeout(300)
     labels = st.locator('#astSettings .ast-row > label').all_text_contents()
     rec('settings: 3 text sizes + enter/hold/exit animation + 2 separate volumes %s' % labels, all(x in labels for x in ('ขนาดข้อความหลัก', 'ขนาดบรรทัดรอง', 'ขนาดข้อความผู้ชม', 'ตอนเข้ามา', 'ระหว่างแสดง', 'ใช้กับ', 'ตอนออก')) and st.get_by_text('เสียงตอนแจ้งเตือนเข้ามา').count() == 1 and st.get_by_text('เสียงของวิดีโอ').count() == 1)
+    rec('only the selected alert has a box on the canvas', st.locator('.ast-stage .ast-box').count() == 1)
     rec('select kick:sub -> header + selected box', st.locator('#astSelTitle').text_content() == 'Kick · ซับ' and st.locator('.ast-box.sel').get_attribute('data-key') == 'kick:sub')
     box = st.locator('.ast-box.sel').bounding_box()
     sc = st.evaluate("parseFloat(document.querySelector('.ast-stage').style.transform.replace('scale(',''))")

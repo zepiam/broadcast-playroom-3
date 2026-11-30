@@ -45,6 +45,7 @@ ALERT_FIELDS = {
     'animTarget': ('choice', 'highlight', ANIM_TARGETS), 'exitAnim': ('choice', 'fade', EXIT_ANIMS),
     'subtitleSize': ('int', 26, (10, 120)), 'messageSize': ('int', 24, (10, 120)),
     'soundUrl': ('url', '', None), 'soundName': ('text', '', 120), 'volume': ('int', 70, (0, 100)),
+    'ttsOn': ('bool', False, None), 'ttsText': ('text', '', 300), 'ttsMin': ('int', 0, (0, 1000000)), 'ttsVolume': ('int', 100, (0, 100)),
     'duration': ('int', 6, (2, 30)), 'minAmount': ('int', 0, (0, 1000000)),
 }
 GLOBAL_FIELDS = {

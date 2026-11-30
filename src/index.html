@@ -602,7 +602,7 @@ button.plat-edit-link:hover {
 
 
 
-  <title>Broadcast Playroom v3.99</title>
+  <title>Broadcast Playroom v3.100</title>
 
 
 
@@ -634,19 +634,11 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./styles.css?v=3.99">
+  <link rel="stylesheet" href="./styles.css?v=3.100">
 
 
 
-  <link rel="stylesheet" href="./ui_readability.css?v=3.99">
-
-
-
-
-
-
-
-  <link rel="stylesheet" href="./modal.css?v=3.99">
+  <link rel="stylesheet" href="./ui_readability.css?v=3.100">
 
 
 
@@ -654,7 +646,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./widget_customizer.css?v=3.99">
+  <link rel="stylesheet" href="./modal.css?v=3.100">
 
 
 
@@ -662,7 +654,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_studio.css?v=3.99">
+  <link rel="stylesheet" href="./widget_customizer.css?v=3.100">
 
 
 
@@ -670,7 +662,15 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.99">
+  <link rel="stylesheet" href="./composer_studio.css?v=3.100">
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.100">
 
 
 
@@ -1010,7 +1010,7 @@ button.plat-edit-link:hover {
 
 <script id="bp3-version-check">
 (function(){
-  const BUNDLE_VERSION = "3.99";
+  const BUNDLE_VERSION = "3.100";
   async function checkVersion(attempt){
     attempt = attempt || 0;
     try {
@@ -1318,7 +1318,7 @@ SOFTWARE.
     <div class="desktop-titlebar-left">
       <img src="./assets/bp-icon-64.png" class="desktop-titlebar-icon" style="width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex-shrink:0;display:inline-block;" alt="BP3" onerror="this.onerror=null;this.src='./assets/bp-full-icon.png'">
       <span class="desktop-titlebar-title">Broadcast Playroom</span>
-      <span class="desktop-titlebar-tag">v3.99</span>
+      <span class="desktop-titlebar-tag">v3.100</span>
     </div>
     <div class="desktop-titlebar-controls" id="appWindowControls">
       <button type="button" class="app-win-btn win-min" title="ย่อหน้าต่าง" onclick="windowFrameAction('minimize')">
@@ -60817,6 +60817,95 @@ savedOrder.forEach(id => {
 
 
 
+    // Event alert read-aloud: OBS pages ask after the alert sound; only the main window reads, once per alert.
+    window._bp3SpokenAlerts = window._bp3SpokenAlerts || new Set();
+    // Chat TTS vs alerts (the OBS page plays the alert sound; this window reads):
+    //  START  (OBS page, 0.6 s before the sound) -> no new chat line starts until the sound is over (cap 12 s)
+    //  SPEAK  (OBS page, sound over)              -> release, read the alert ahead of waiting chat lines
+    //  SPOKEN (this window, reading over)         -> the OBS page may play its next alert
+    //  No OBS page answers within 3 s (and none started an alert lately) -> read here without waiting.
+    window._bp3TtsHold = window._bp3TtsHold || { ids: new Map() };
+    window._bp3AlertPending = window._bp3AlertPending || new Map();
+    window._bp3LastAlertStart = window._bp3LastAlertStart || 0;
+    window.BP3TtsHeld = function() {
+      const now = Date.now();
+      for (const [id, until] of window._bp3TtsHold.ids) if (until <= now) window._bp3TtsHold.ids.delete(id);
+      return window._bp3TtsHold.ids.size > 0;
+    };
+    function bp3ReleaseTtsHold(id) {
+      if (id && window._bp3TtsHold.ids.delete(String(id))) setTimeout(processNextAudioTts, 0);
+    }
+    window.BP3AlertStarted = function(m) {
+      if (typeof isPopoutOrChildWindow === 'function' && isPopoutOrChildWindow()) return;
+      if (!m || !m.id) return;
+      window._bp3LastAlertStart = Date.now();
+      const pend = window._bp3AlertPending.get(String(m.id)); if (pend) pend.started = true;
+      if (!window._bp3SpokenAlerts.has(String(m.id))) window._bp3TtsHold.ids.set(String(m.id), Date.now() + 12000);
+    };
+    window.BP3AlertArrived = function(p) {
+      if (typeof isPopoutOrChildWindow === 'function' && isPopoutOrChildWindow()) return;
+      if (!p || !p.id || !window.BP3EventAlert) return;
+      const key = p.platform + ':' + p.event;
+      if (!window.BP3EventAlert.KEYS[key]) return;
+      const id = String(p.id);
+      if (window._bp3AlertPending.has(id)) return;
+      window._bp3AlertPending.set(id, { key, p, started: false });
+      const check = () => {
+        const pend = window._bp3AlertPending.get(id);
+        if (!pend || pend.started || window._bp3SpokenAlerts.has(id)) return;
+        if (Date.now() - window._bp3LastAlertStart < 30000) { setTimeout(check, 3000); return; }   // an OBS page is busy with other alerts
+        window.BP3SpeakAlert({ id, key, payload: p, noObs: true });                                // no OBS page: read here
+      };
+      setTimeout(check, 3000);
+      if (window._bp3AlertPending.size > 200) window._bp3AlertPending.delete(window._bp3AlertPending.keys().next().value);
+    };
+    function bp3AlertSpoken(id) { if (id) window.BP3_BUS?.emit?.('EVENT_ALERT_SPOKEN', { id: String(id) }); }
+    if (window.BP3_BUS && !window._bp3AlertHoldHooked) {
+      window._bp3AlertHoldHooked = true;
+      window.BP3_BUS.on('EVENT_ALERT', (p) => window.BP3AlertArrived(p));
+      window.BP3_BUS.on('EVENT_ALERT_START', (m) => window.BP3AlertStarted(m));
+    }
+    window.addEventListener('bp3:remote-event', (e) => {
+      const d = e.detail || {};
+      if (d.event === 'EVENT_ALERT') window.BP3AlertArrived(d.payload);
+      else if (d.event === 'EVENT_ALERT_START') window.BP3AlertStarted(d.payload);
+    });
+    window.BP3SpeakAlert = function(msg) {
+      if (typeof isPopoutOrChildWindow === 'function' && isPopoutOrChildWindow()) return;
+      if (!msg || !msg.key || !msg.payload || !window.BP3EventAlert) return;
+      bp3ReleaseTtsHold(msg.id);
+      const id = String(msg.id || '');
+      if (id) { if (window._bp3SpokenAlerts.has(id)) return; window._bp3SpokenAlerts.add(id); if (window._bp3SpokenAlerts.size > 300) window._bp3SpokenAlerts.delete(window._bp3SpokenAlerts.values().next().value); }
+      window._bp3AlertPending.delete(id);
+      const spoken = () => bp3AlertSpoken(id);
+      if (!_masterTtsEnabled) return spoken();
+      const p = { ...msg.payload };
+      const platformKey = String(p.platform || '').toLowerCase();
+      if (_platformStates[platformKey]?.muted || _platformStates[platformKey]?.volume === 0) return spoken();
+      const author = String(p.username || '').replace(/^[@#]/, '').trim();
+      if (author && typeof _customUserMuteTts !== 'undefined' && (_customUserMuteTts[author] || _customUserMuteTts[author.toLowerCase()])) return spoken();
+      if (window.BP3Blacklist?.classify?.({ username: author, platform_key: platformKey }).mute) return spoken();
+      // the viewer's message goes through the same word filter as chat, and the chat length limit
+      let message = getSpeakableChatText(String(p.text || ''));
+      const lim = (typeof getTtsMaxCharsLimit === 'function') ? getTtsMaxCharsLimit() : Infinity;
+      if (isFinite(lim) && message.length > lim) message = message.slice(0, lim);
+      p.text = message;
+      const sentence = window.BP3EventAlert.speechFor(msg.key, p);
+      if (!sentence) return spoken();
+      const a = window.BP3EventAlert.alertCfg(msg.key);
+      const speedVal = getToolDocument('settings').getElementById('ttsSpeedRange')?.value || 0;
+      const pitchVal = getToolDocument('settings').getElementById('ttsPitchRange')?.value || 0;
+      const rate = (speedVal >= 0 ? '+' : '') + speedVal + '%';
+      const pitch = (pitchVal >= 0 ? '+' : '') + pitchVal + 'Hz';
+      const gender = localStorage.getItem('bp3_tts_random_gender') === 'true' ? (Math.random() < 0.5 ? 'female' : 'male') : (_currentVoiceGender || 'female');
+      // alert speech goes before waiting chat lines (after other alert speech already waiting, keeping their order)
+      const item = { sentence, gender, rate, pitch, platform: platformKey, author, messageId: null, isAlert: true, onDone: spoken, alertVolume: Math.max(0, Math.min(1, Number(a.ttsVolume ?? 100) / 100)) };
+      let at = 0; while (at < _audioTtsQueue.length && _audioTtsQueue[at].isAlert) at++;
+      _audioTtsQueue.splice(at, 0, item);
+      processNextAudioTts();
+    };
+    if (window.BP3_BUS && !window._bp3AlertSpeakHooked) { window._bp3AlertSpeakHooked = true; window.BP3_BUS.on('EVENT_ALERT_SPEAK', (m) => window.BP3SpeakAlert(m)); }
+    window.addEventListener('bp3:remote-event', (e) => { const d = e.detail || {}; if (d.event === 'EVENT_ALERT_SPEAK') window.BP3SpeakAlert(d.payload); });
     window.enqueueSecretSound = function(entry,author,platform) {
       if (typeof isPopoutOrChildWindow === 'function' && isPopoutOrChildWindow()) return;
 
@@ -60895,6 +60984,9 @@ savedOrder.forEach(id => {
 
 
       if (!_masterTtsEnabled || _isAudioTtsPlaying || _audioTtsQueue.length === 0) return;
+      if (!_audioTtsQueue[0].isAlert && window.BP3TtsHeld && window.BP3TtsHeld()) {
+        clearTimeout(window._bp3TtsHoldTimer); window._bp3TtsHoldTimer = setTimeout(processNextAudioTts, 250); return;
+      }
 
 
 
@@ -60910,7 +61002,7 @@ savedOrder.forEach(id => {
 
 
 
-      if(_platformStates[item.platform]?.muted || (item.kind==='secret' && window.BP3SecretSounds?.muted()) || window.BP3Blacklist?.classify({username:item.author,platform_key:item.platform}).mute){setTimeout(processNextAudioTts,0);return;}
+      if(_platformStates[item.platform]?.muted || (item.kind==='secret' && window.BP3SecretSounds?.muted()) || window.BP3Blacklist?.classify({username:item.author,platform_key:item.platform}).mute){try{item.onDone&&item.onDone();}catch(_){}setTimeout(processNextAudioTts,0);return;}
 
 
 
@@ -60970,7 +61062,7 @@ savedOrder.forEach(id => {
 
 
 
-      audio.volume = _platformStates[item.platform]?.muted?0:masterVol*(_platformStates[item.platform]?.volume ?? 100)/100*(item.kind==='secret'?item.volume:1);
+      audio.volume = _platformStates[item.platform]?.muted?0:masterVol*(_platformStates[item.platform]?.volume ?? 100)/100*(item.kind==='secret'?item.volume:1)*(item.alertVolume ?? 1);
 
 
 
@@ -60999,7 +61091,7 @@ savedOrder.forEach(id => {
         try { audio.pause(); audio.src = ''; } catch (_) {}
         if(window._currentTtsAudio===audio)window._currentTtsAudio=null;
 
-        let advanced=false;const advance=()=>{if(advanced)return;advanced=true;_activeChatFallbackStop=null;_isAudioTtsPlaying=false;setTimeout(processNextAudioTts,120);};
+        let advanced=false;const advance=()=>{if(advanced)return;advanced=true;try{item.onDone&&item.onDone();}catch(_){}_activeChatFallbackStop=null;_isAudioTtsPlaying=false;setTimeout(processNextAudioTts,120);};
 
         if (useFallback && item.kind!=='secret') { 
           const row=[...document.querySelectorAll('#chatList .chat-row[data-message-id]')].find(el=>el.dataset.messageId===String(item.messageId));
