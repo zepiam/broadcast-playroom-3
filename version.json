@@ -1,39 +1,39 @@
 {
-  "version": "3.98",
-  "latest_version": "3.98",
+  "version": "3.99",
+  "latest_version": "3.99",
   "release_date": "2026-11-30",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.98\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.98:\n- **แถบแชทสดแสดงอีเวนต์ครบขึ้น**:\n  - บอกจำนวนเดือนของซับ/สมาชิก, จำนวนซับของขวัญ, ผู้ได้รับซับของขวัญ, ยอด Super Chat / Super Sticker และ KICKs ถูกต้อง\n  - แสดงข้อความที่ผู้ชมแนบมากับ Super Chat, Bits, ซับ\n- **YouTube Super Chat แสดงยอดเงินแล้ว** และอ่าน Super Sticker ได้\n- **SOOP อ่านบอลลูนและแอดบอลลูนได้**\n- **ประวัติกิจกรรมใน User Manager ถูกต้องขึ้น**: ซับของขวัญจำนวนมากรวมเป็นรายการเดียว, บันทึกผู้ได้รับซับของขวัญถูกต้อง\n- ล้างรายชื่อผู้ชมตัวอย่างที่ค้างอยู่ออกจาก User Manager\n",
+  "changelog": "# Broadcast Playroom v3.99\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.99:\n- **แก้ไขอัปเดต v3.98 ที่ไฟล์ไม่ครบ**: ระบบส่งข้อมูลไปหน้า OBS ของเวอร์ชันก่อนไม่ได้ถูกอัปเดต\n- แสดงข้อความที่ผู้โดเนทพิมพ์มากับรายการจาก EasyDonate\n- อ่านสกุลเงินดอลลาร์ของประเทศอื่น เช่น A$ CA$ ได้ถูกต้อง\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.98-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.98/patch-v3.98-lite.zip",
-      "sha256": "31a12ec01bcc3b65f21fef19cd283a190400c7600543ce0bd137c579ebe65ec7",
-      "size": 45116805,
+      "file": "patch-v3.99-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.99/patch-v3.99-lite.zip",
+      "sha256": "de12f2a3edc5f2dc7a57d1441ec7e0134db1a9ec4cb6f12c71d0cece07a1fb65",
+      "size": 45122105,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.98-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.99-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.98-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.98/patch-v3.98-full.zip",
-      "sha256": "31a12ec01bcc3b65f21fef19cd283a190400c7600543ce0bd137c579ebe65ec7",
-      "size": 45116805,
+      "file": "patch-v3.99-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.99/patch-v3.99-full.zip",
+      "sha256": "de12f2a3edc5f2dc7a57d1441ec7e0134db1a9ec4cb6f12c71d0cece07a1fb65",
+      "size": 45122105,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.98-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.99-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.98-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.98/patch-v3.98-lite.zip",
-    "sha256": "31a12ec01bcc3b65f21fef19cd283a190400c7600543ce0bd137c579ebe65ec7",
-    "size": 45116805
+    "file": "patch-v3.99-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.99/patch-v3.99-lite.zip",
+    "sha256": "de12f2a3edc5f2dc7a57d1441ec7e0134db1a9ec4cb6f12c71d0cece07a1fb65",
+    "size": 45122105
   },
   "full": {
-    "file": "patch-v3.98-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.98/patch-v3.98-full.zip",
-    "sha256": "31a12ec01bcc3b65f21fef19cd283a190400c7600543ce0bd137c579ebe65ec7",
-    "size": 45116805
+    "file": "patch-v3.99-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.99/patch-v3.99-full.zip",
+    "sha256": "de12f2a3edc5f2dc7a57d1441ec7e0134db1a9ec4cb6f12c71d0cece07a1fb65",
+    "size": 45122105
   }
 }

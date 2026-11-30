@@ -74,9 +74,10 @@ def normalize(item):
         amount = float(item.get('amount') or 0)
     except (TypeError, ValueError):
         amount = 0.0
-    message = str(item.get('message') or item.get('comment') or item.get('text') or '').strip()
+    # documented record (Inbound Donations API): id, referenceNo, donatorName, donateMessage, amount, createdAt
+    message = str(item.get('donateMessage') or item.get('message') or item.get('comment') or item.get('text') or '').strip()
     created = item.get('createdAt') or item.get('created_at') or item.get('date')
-    ident = item.get('id') or item.get('_id') or item.get('donateId') or item.get('transactionId')
+    ident = item.get('id') or item.get('_id') or item.get('referenceNo') or item.get('donateId') or item.get('transactionId')
     if not ident:
         ident = f'{created}|{name}|{amount}'
     whole = amount == int(amount)
@@ -91,6 +92,7 @@ class EasyDonateAlerts:
         self.lock = threading.RLock(); self.wake = threading.Event(); self.stopped = threading.Event(); self.thread = None
         self.api_key = ''; self.account = ''; self.state = 'disabled'; self.error = ''; self.last_poll = 0
         self.seen = set(); self.seen_order = []; self.baseline = False; self.connected_at = 0; self.generation = 0
+        self.fields = []   # field names of the newest donation record (names only, never values)
         if protect is None or unprotect is None:
             try:
                 import win32crypt
@@ -112,7 +114,7 @@ class EasyDonateAlerts:
     def public(self):
         with self.lock:
             return {'connected': bool(self.api_key), 'state': self.state, 'account': self.account, 'error': self.error,
-                    'last_poll': self.last_poll, 'can_store': bool(self.protect)}
+                    'last_poll': self.last_poll, 'can_store': bool(self.protect), 'fields': list(self.fields)}
 
     def connect(self, api_key):
         api_key = str(api_key or '').strip()
@@ -120,7 +122,12 @@ class EasyDonateAlerts:
             raise ValueError('ใส่ API key ของ EasyDonate')
         if not self.protect:
             raise ValueError('เครื่องนี้เก็บ API key แบบเข้ารหัสไม่ได้')
-        me = self.client_factory(api_key).me()          # raises on a bad key
+        client = self.client_factory(api_key)
+        try:
+            me = client.me()                              # needs read:profile (only used to show the account name)
+        except PermissionError:
+            client.donations()                            # key without read:profile: read:donations is what matters (raises if missing)
+            me = None
         account = ''
         if isinstance(me, dict):
             account = str(me.get('username') or me.get('displayName') or me.get('name') or me.get('id') or '')
@@ -175,7 +182,10 @@ class EasyDonateAlerts:
         if not key:
             return []
         try:
-            items = [x for x in (normalize(i) for i in _items(self.client_factory(key).donations())) if x]
+            raw_items = _items(self.client_factory(key).donations())
+            if raw_items and isinstance(raw_items[0], dict):
+                with self.lock: self.fields = sorted(raw_items[0].keys())[:40]
+            items = [x for x in (normalize(i) for i in raw_items) if x]
         except PermissionError as e:
             with self.lock:
                 if gen == self.generation: self.state = 'error'; self.error = str(e)

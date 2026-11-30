@@ -604,6 +604,11 @@
     const paintSnap = () => snapBtn.classList.toggle('on', snapOn);
     snapBtn.addEventListener('click', () => { snapOn = !snapOn; paintSnap(); try { localStorage.setItem('bp3_alert_snap', snapOn ? '1' : '0'); } catch (_) {} });
     paintSnap();
+    // re-check the "no alert widget" warning whenever the layout is saved or the window comes back
+    window.BP3_BUS?.on?.('CANVAS_LAYOUT_SAVED', () => checkWidget());
+    view.addEventListener('focus', () => checkWidget());
+    doc.addEventListener('visibilitychange', () => { if (!doc.hidden) checkWidget(); });
+    view.addEventListener('bp3:remote-event', (e) => { if (e.detail && e.detail.event === 'CANVAS_LAYOUT_SAVED') checkWidget(); });
     const isPopout = /[?&]popout=alerts\b/.test(view.location.search);
     let pointerInside = false;
     win.addEventListener('pointerenter', () => { pointerInside = true; });

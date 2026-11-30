@@ -1307,7 +1307,9 @@ class YouTubeChat:
         except ValueError:
             amount = None
         # ทาย currency จาก symbol
+        # multi-letter dollar signs first ("A$2.00" is Australian, not US dollars)
         symbol_map = {
+            "CA$": "CAD", "A$": "AUD", "NZ$": "NZD", "HK$": "HKD", "NT$": "TWD", "MX$": "MXN", "R$": "BRL", "S$": "SGD",
             "฿": "THB", "$": "USD", "€": "EUR", "£": "GBP",
             "¥": "JPY", "₩": "KRW", "₹": "INR", "₽": "RUB",
         }

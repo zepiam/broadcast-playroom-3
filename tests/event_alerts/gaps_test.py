@@ -86,6 +86,9 @@ with sync_playwright() as p:
     launch_dev.save_layout({'activePageId': 'page-1', 'pages': [{'id': 'page-1', 'name': 'หน้า 1', 'widgets': []}]})
     st.reload(); st.wait_for_timeout(3500)
     rec('warning shown when no page has the alert widget', st.locator('#astNoWidget').is_visible())
+    launch_dev.save_layout({'activePageId': 'page-1', 'pages': [{'id': 'page-1', 'name': 'หน้า 1', 'widgets': [{'id': 'ea1', 'type': 'event_alert', 'title': 'x', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080}]}]})
+    st.evaluate("window.dispatchEvent(new Event('focus'))"); st.wait_for_timeout(1200)
+    rec('warning goes away by itself after the widget is saved (no reopen)', st.locator('#astNoWidget').is_hidden())
     comp = ctx.new_page(); comp.on('pageerror', lambda e: errs.append('composer: ' + str(e)[:150]))
     comp.goto(BASE + '/index.html?popout=composer'); comp.wait_for_timeout(5000)
     exported = comp.evaluate("""(async () => { let text = null; const o = URL.createObjectURL; URL.createObjectURL = (blob) => { blob.text().then(t => text = t); return 'blob:x'; };

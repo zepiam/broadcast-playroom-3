@@ -51,14 +51,16 @@ import datetime as _dt
 from easydonate_alerts import EasyDonateAlerts
 REAL_DAT = Path(launch_dev.bot_account_dir) / 'easydonate_alerts.dat'
 real_dat_before = REAL_DAT.exists()
-DON = [{'id': 'old1', 'donatorName': 'เก่า1', 'amount': 50, 'message': 'old', 'createdAt': '2026-11-29T10:00:00Z'},
+DON = [{'id': 'old1', 'donatorName': 'เก่า1', 'amount': 50, 'donateMessage': 'old', 'createdAt': '2026-11-29T10:00:00Z'},
        {'id': 'old2', 'donatorName': 'เก่า2', 'amount': 70, 'message': 'old', 'createdAt': '2026-11-29T11:00:00Z'}]
 class Fake:
     def __init__(self, key): self.key = key
     def me(self):
         if self.key != 'ezdn_v1_good': raise PermissionError('API key ไม่ถูกต้อง หรือไม่มีสิทธิ์ read:donations')
         return {'id': 'u1', 'username': 'teststreamer'}
-    def donations(self): return {'size': 20, 'total': len(DON), 'histories': list(reversed(DON))}
+    def donations(self):
+        if self.key != 'ezdn_v1_good': raise PermissionError('API key ไม่ถูกต้อง หรือไม่มีสิทธิ์ read:donations')   # like the real API (401)
+        return {'size': 20, 'total': len(DON), 'histories': list(reversed(DON))}
 launch_dev.easydonate_alerts = EasyDonateAlerts(Path(tmp) / 'easydonate_alerts.dat', launch_dev.overlay_events.publish,
     protect=lambda b: b[::-1], unprotect=lambda b: b[::-1], client_factory=Fake, interval=1)
 cfg = api('/api/event-alerts/config')
@@ -90,7 +92,7 @@ with sync_playwright() as p:
     rec('key stored protected on disk (not plain)', (Path(tmp) / 'easydonate_alerts.dat').exists() and b'ezdn_v1_good' not in (Path(tmp) / 'easydonate_alerts.dat').read_bytes())
     st.wait_for_timeout(2500)
     rec('existing donations at connect time do not alert', ov.evaluate('window.__alerts.length') == 0)
-    DON.append({'id': 'new1', 'donatorName': 'คนใจดี', 'amount': 150, 'message': 'สู้ๆครับ', 'createdAt': _dt.datetime.now(_dt.timezone.utc).isoformat()})
+    DON.append({'id': 'new1', 'referenceNo': 'AB12CD', 'donatorName': 'คนใจดี', 'amount': 150, 'donateMessage': 'สู้ๆครับ', 'createdAt': _dt.datetime.now(_dt.timezone.utc).isoformat()})
     ov.wait_for_timeout(4500)
     al = ov.evaluate('window.__alerts'); print('   alerts', al)
     rec('new donation -> OBS alert "คนใจดี โดเนท ฿150" with message', len(al) == 1 and al[0]['title'] == 'คนใจดี โดเนท ฿150' and al[0]['msg'] == 'สู้ๆครับ')
