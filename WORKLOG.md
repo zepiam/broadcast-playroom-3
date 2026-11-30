@@ -3157,3 +3157,4 @@ Tests: popout_tts_test now 14 checks (key box not a password field and drawn as 
 - publish_release_v3102.py (PREV_TAG v3.101): gates OK; tag v3.102; GitHub Release + HF; jsDelivr purged. Both hosts: version.json 3.102, lite + full SHA-256 match; patch has the three fixes; no private files.
 - Next: owner updates, then tries the API key box (no save-password bubble), the canvas animation and the busy buttons. Later: make verify_event_alerts.py print a failed suite's stdout/stderr tail even without a traceback.
 - Installed app after the owner updated: /api/version 3.102 (full); served alert_studio.js / event_alert.js contain the three fixes. Owner to try them by hand.
+- Owner confirmed on the installed v3.102: no save-password prompt, canvas animation loops, test/listen buttons show their status.
