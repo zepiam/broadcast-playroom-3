@@ -3139,3 +3139,6 @@ Tests: new tests/event_alerts/popout_tts_test.py (6 checks, opens the settings w
 - publish_release_v3101.py (PREV_TAG v3.100): changed-files gate OK, SHA256 gate OK; commit 563f63d + tag v3.101; GitHub Release + HF; jsDelivr purged.
 - Downloaded from both hosts: version.json 3.101 on both; lite + full SHA-256 match on GitHub and HF; patch has dist/alert_studio.js with the fix, updater 3.101; no private files.
 - Next: after the owner updates, check the installed app (/api/version 3.101) and have the owner press "listen" and "test" in the alert settings.
+
+## 2026-11-30 — Claude: installed app checked after the owner updated to v3.101
+/api/version -> 3.101 (full); the running app serves alert_studio.js with the pop-out fix (toMain); dist + _internal/dist both updated; index title v3.101. Waiting for the owner to press "listen" / "test" in the alert settings (sound by ear not verified by me).
