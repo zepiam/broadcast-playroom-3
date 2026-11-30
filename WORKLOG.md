@@ -3122,3 +3122,6 @@ Resume: 1) rebuild (npm run build), rerun tests/verify_event_alerts.py; 2) re-ru
 - publish_release_v3100.py (from v399, PREV_TAG v3.99, quiet changelog): changed-files gate OK, SHA256 gate OK; commit 8e355c8 + tag v3.100; GitHub Release + HF mirror; jsDelivr purged.
 - Post-release check (downloaded from both hosts): version.json 3.100 on GitHub and HF; lite and full SHA-256 match on both; patch has overlay_events.py (root + _internal) with EVENT_ALERT_START/SPOKEN, dist/event_alert.js with the sync, event_alert_store.py with ttsOn, dist title v3.100, 783.99 intact; no private files.
 - Still open: installed-app check after the owner updates (/api/version 3.100, POST EVENT_ALERT_START -> 200); real EasyDonate donation; Kick gift subs/KICKs; Streamlabs app submission then announce; owner should delete the EasyDonate key that was pasted in chat.
+
+## 2026-11-30 — Claude: installed app checked after the owner updated to v3.100
+/api/version -> 3.100 (full). POST EVENT_ALERT_START and EVENT_ALERT_SPOKEN to /api/overlay/events -> 200 ok (the relay accepts the new TTS sync events). Installed overlay_events.py (root + _internal) has both events.
