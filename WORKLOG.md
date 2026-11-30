@@ -3142,3 +3142,4 @@ Tests: new tests/event_alerts/popout_tts_test.py (6 checks, opens the settings w
 
 ## 2026-11-30 — Claude: installed app checked after the owner updated to v3.101
 /api/version -> 3.101 (full); the running app serves alert_studio.js with the pop-out fix (toMain); dist + _internal/dist both updated; index title v3.101. Waiting for the owner to press "listen" / "test" in the alert settings (sound by ear not verified by me).
+- Owner confirmed on the installed v3.101: "listen" and "test" in the alert settings now read aloud.
