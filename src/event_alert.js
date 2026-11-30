@@ -252,7 +252,8 @@
     if (anim) {
       // hold animation: runs while the alert stays, then stops (finite iterations from the duration)
       const period = { wave: 1.2, bounce: 1.2, shake: 1.5, float: 2.4, pulse: 1.2, wiggle: 1.2 }[anim] || 1.2;
-      const iter = String(Math.max(1, Math.floor((num(a.duration, 6) - 0.9) / period)));
+      // the settings canvas loops it (opts.loop) so the look is visible without pressing test
+      const iter = opts.loop ? 'infinite' : String(Math.max(1, Math.floor((num(a.duration, 6) - 0.9) / period)));
       const targets = anim === 'wave' ? [text] : target === 'text' ? [text] : target === 'title' ? [title] : Array.from(title.querySelectorAll('.bp3ea-hl'));
       if (anim === 'wave' && target !== 'highlight') {
         // wave on the whole title / text: split every text node of the title into grapheme spans
@@ -440,6 +441,7 @@
     const p = { id: 'demo-' + Date.now() + '-' + Math.random().toString(16).slice(2), event, platform, demo: true, ...KEYS[key].sample };
     if (window.BP3_BUS && typeof window.BP3_BUS.emit === 'function') window.BP3_BUS.emit('EVENT_ALERT', p);
     else show(p);
+    return p.id;
   }
 
   function onConfigSignal() { reloadConfig(); }

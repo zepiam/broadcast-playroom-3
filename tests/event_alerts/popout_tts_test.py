@@ -1,4 +1,5 @@
-"""Alert settings opened the real way (rail button -> pop-out window that shares the main window's relay client):
+"""Also: API key box is no password field, canvas hold animation loops, test/listen buttons show they are playing.
+Alert settings opened the real way (rail button -> pop-out window that shares the main window's relay client):
 settings, the "listen" button and the test buttons must still reach the main window, which reads aloud."""
 import sys, os, threading, tempfile, json, urllib.request, urllib.parse
 from pathlib import Path
@@ -55,6 +56,31 @@ with sync_playwright() as p:
     said.clear(); ov.evaluate("window.__cards = 0; new MutationObserver(() => { window.__cards = document.querySelectorAll('.bp3ea-card').length || window.__cards; }).observe(document.body, { childList: true, subtree: true })")
     st.locator('#astTest').click(); m.wait_for_timeout(9000)
     rec('test button with an OBS page: alert shown there and read once %s' % said, ov.evaluate('window.__cards') > 0 and said == [SENT])
+    # ---- settings window UX ----
+    cfg2 = api('/api/event-alerts/config'); cfg2['alerts']['twitch:bits'].update(textAnim='bounce', animTarget='title', duration=3); api('/api/event-alerts/config', cfg2)
+    st.reload(); st.wait_for_timeout(4000)
+    st.locator('[data-conn-open=easydonate]').click(); st.wait_for_timeout(300)
+    k = st.locator('[data-conn-key=easydonate]')
+    rec('API key box is not a password field (no save-password prompt), still drawn as dots',
+        k.get_attribute('type') == 'text' and st.evaluate("getComputedStyle(document.querySelector('[data-conn-key=easydonate]')).webkitTextSecurity") == 'disc'
+        and st.locator('.ast-root input[type=password]').count() == 0)
+    st.locator('.ast-item[data-key="twitch:bits"]').click(); st.wait_for_timeout(800)
+    it = st.evaluate("[...document.querySelectorAll('.ast-stage .bp3ea-ta-bounce')].map(e => getComputedStyle(e).animationIterationCount)")
+    rec('canvas: hold animation loops without pressing test %s' % it, it and all(x == 'infinite' for x in it))
+    btn = st.locator('#astTest'); btn.click(); st.wait_for_timeout(500)
+    t1, d1 = btn.text_content(), btn.is_disabled()
+    rec('test button shows it is playing (%s)' % t1, 'กำลังเล่น' in t1 and d1)
+    st.wait_for_timeout(1700)
+    ovit = ov.evaluate("[...document.querySelectorAll('.bp3ea-card *')].map(e => getComputedStyle(e)).filter(c => /bp3ea-(wave|bounce|shake|float|pulse|wiggle)/.test(c.animationName)).map(c => c.animationIterationCount)")
+    rec('OBS page hold animation stays finite %s' % ovit, ovit and all(x != 'infinite' for x in ovit))
+    st.wait_for_timeout(12300)
+    rec('test button back after the alert + reading (%s)' % btn.text_content(), 'ทดสอบอีเวนต์นี้' in btn.text_content() and not btn.is_disabled())
+    lb = st.locator('#astSettings button', has_text='ฟังตัวอย่างเสียงอ่าน'); lb.click(); st.wait_for_timeout(300)
+    rec('listen button shows it is reading (%s)' % lb.text_content() if lb.count() else 'listen button shows reading', st.locator('#astSettings button', has_text='กำลังอ่าน').count() == 1)
+    st.wait_for_timeout(5000)
+    rec('listen button back after the reading', st.locator('#astSettings button', has_text='ฟังตัวอย่างเสียงอ่าน').count() == 1 and st.locator('#astSettings button', has_text='กำลังอ่าน').count() == 0)
+    ta = st.locator('#astTestAll'); ta.click(); st.wait_for_timeout(500)
+    rec('test-all button shows it is playing (%s)' % ta.text_content(), 'กำลังเล่น' in ta.text_content() and ta.is_disabled())
     rec('no page errors %s' % errs[:3], not errs)
     b.close()
 srv.shutdown(); print('ALL PASS' if all(res) else 'SOME FAILED'); os._exit(0)

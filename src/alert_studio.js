@@ -101,6 +101,8 @@
 .ast-file.off { color: #80848e; }
 .ast-btn.icon { width: 30px; padding: 4px 0; }
 .ast-btn:disabled { opacity: .45; cursor: default; }
+.ast-btn.busy, .ast-btn.busy:disabled { opacity: 1; cursor: default; background: rgba(88,101,242,.2); border-color: var(--dc-blurple, #5865f2); color: #fff; }
+.ast-secret { -webkit-text-security: disc; }
 .ast-check { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11.5px; color: #b5bac1; white-space: nowrap; }
 .ast-grid { width: 100%; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
 .ast-grid .ast-row .ast-hint { flex: 0 0 34px; }
@@ -147,9 +149,50 @@
     });
     return saving;
   }
-  async function testAlert(key) {
-    if (saveTimer) await flush(); else await saving;
-    const o = mainWin(); (o && o.BP3EventAlert ? o.BP3EventAlert : EA()).test(key);   // from the main window: it also reads aloud when no OBS page is open
+  // "reading over" (EVENT_ALERT_SPOKEN) from the main window, which reads aloud; one listener per main window
+  const spokenWait = new Map();
+  function hookSpoken() {
+    const bus = (mainWin() || window).BP3_BUS;
+    if (!bus || typeof bus.on !== 'function' || hookSpoken.bus === bus) return;
+    hookSpoken.bus = bus;
+    bus.on('EVENT_ALERT_SPOKEN', (m) => { const r = spokenWait.get(String((m && m.id) || '')); if (r) r(); });
+  }
+  function waitSpokenOf(id, ms) {
+    hookSpoken();
+    return new Promise((resolve) => {
+      const t = setTimeout(done, ms);
+      function done() { clearTimeout(t); spokenWait.delete(id); resolve(); }
+      spokenWait.set(id, done);
+    });
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  /** Show on the button that it worked, until the alert (and its reading) is over. */
+  async function busy(btn, label, work) {
+    if (!btn || btn.classList.contains('busy')) return;
+    const old = btn.textContent; btn.classList.add('busy'); btn.disabled = true; btn.textContent = label;
+    try { await work(); } catch (_) {} finally { btn.classList.remove('busy'); btn.disabled = false; btn.textContent = old; }
+  }
+  const showMs = (k) => (0.6 + Math.max(2, Math.min(30, Number(cfg.alerts[k]?.duration) || 6)) + 0.5) * 1000;   // lead + on screen + exit
+  function runTest(k) { const o = mainWin(); return String((o && o.BP3EventAlert ? o.BP3EventAlert : EA()).test(k) || ''); }   // from the main window: it also reads aloud when no OBS page is open
+  async function testAlert(key, btn) {
+    await busy(btn, '⏳ กำลังเล่น...', async () => {
+      if (saveTimer) await flush(); else await saving;
+      hookSpoken();
+      const id = runTest(key), ms = showMs(key);
+      await Promise.all([sleep(ms), cfg.alerts[key]?.ttsOn ? waitSpokenOf(id, ms + 25000) : null]);
+    });
+  }
+  async function testAll(btn) {
+    await busy(btn, '⏳ กำลังเล่นทั้งหมด...', async () => {
+      if (saveTimer) await flush(); else await saving;
+      hookSpoken();
+      const keys = Object.keys(EA().KEYS).filter((k) => cfg.alerts[k].enabled && !lockedKey(k));
+      if (!keys.length) return;
+      const gap = Math.max(0, Number(cfg.global?.gap ?? 1)) * 1000;
+      const total = keys.reduce((s, k) => s + showMs(k) + gap, 0);
+      let lastId = ''; for (const k of keys) lastId = runTest(k);
+      await Promise.all([sleep(total), waitSpokenOf(lastId, total + 30000)]);
+    });
   }
 
   // ---- canvas ---------------------------------------------------------------------------------
@@ -192,7 +235,7 @@
       Object.assign(box.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px' });
       if (k === selected) {   // only the selected event shows its full preview; others are outlines (they often share a spot)
         const sample = { platform: platOf(k), event: k.split(':')[1], ...meta.sample };
-        box.append(EA().renderCard(doc, k, a, sample, { mute: true }));
+        box.append(EA().renderCard(doc, k, a, sample, { mute: true, loop: true }));
       }
       const label = el(doc, 'div', 'ast-box-label', `${plat.name} · ${meta.label}`); box.append(label);
       box.append(el(doc, 'div', 'ast-handle'));
@@ -338,7 +381,8 @@
     box.append(el(doc, 'div', 'ast-hint', C.how));
     const link = el(doc, 'button', 'ast-btn', C.linkLabel); link.type = 'button';
     link.addEventListener('click', () => fetch('/api/open-external', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: C.link }) }).catch(() => {}));
-    const key = el(doc, 'input', 'ast-in'); key.type = 'password'; key.dataset.connKey = kind; key.placeholder = C.placeholder; key.autocomplete = 'off';
+    const key = el(doc, 'input', 'ast-in ast-secret'); key.type = 'text'; key.dataset.connKey = kind; key.placeholder = C.placeholder; key.autocomplete = 'off';
+    key.spellcheck = false; key.setAttribute('autocapitalize', 'off'); key.setAttribute('data-lpignore', 'true'); key.setAttribute('data-1p-ignore', '');   // text field drawn as dots: no "save password" prompt
     const msg = el(doc, 'div', 'ast-hint'); msg.dataset.connMsg = kind;
     const go = el(doc, 'button', 'ast-btn primary', 'เชื่อมต่อ'); go.type = 'button'; go.dataset.connGo = kind;
     const cancel = el(doc, 'button', 'ast-btn', 'ยกเลิก'); cancel.type = 'button';
@@ -535,10 +579,13 @@
       rb.append(field(doc, 'ความดังเสียงอ่าน', range(doc, 0, 100, 5, a.ttsVolume ?? 100, '%', (v, fin) => { a.ttsVolume = v; if (fin) scheduleSave(); })));
       paintSaid(); rb.append(said);
       const listen = el(doc, 'button', 'ast-btn', '▶ ฟังตัวอย่างเสียงอ่าน'); listen.type = 'button';
-      listen.addEventListener('click', async () => {
+      listen.addEventListener('click', () => busy(listen, '⏳ กำลังอ่าน...', async () => {
         if (saveTimer) await flush(); else await saving;
-        toMain('EVENT_ALERT_SPEAK', { id: 'demo-tts-' + Date.now(), key: selected, payload: { ...sample, demo: true } });
-      });
+        hookSpoken();
+        const id = 'demo-tts-' + Date.now(), done = waitSpokenOf(id, 20000);
+        toMain('EVENT_ALERT_SPEAK', { id, key: selected, payload: { ...sample, demo: true } });
+        await Promise.all([done, sleep(800)]);
+      }));
       rb.append(listen);
       rb.append(el(doc, 'div', 'ast-hint', 'ใช้เสียง ความเร็ว และตัวกรองคำเดียวกับการอ่านแชท ถ้าปิดเสียงอ่านหลักไว้จะไม่อ่าน'));
     }
@@ -630,8 +677,8 @@
         </div>
       </div>`;
     body.replaceChildren(root);
-    root.querySelector('#astTest').addEventListener('click', () => testAlert(selected));
-    root.querySelector('#astTestAll').addEventListener('click', async () => { if (saveTimer) await flush(); for (const k of Object.keys(EA().KEYS)) if (cfg.alerts[k].enabled && !lockedKey(k)) { const o = mainWin(); (o && o.BP3EventAlert ? o.BP3EventAlert : EA()).test(k); } });
+    root.querySelector('#astTest').addEventListener('click', (e) => testAlert(selected, e.currentTarget));
+    root.querySelector('#astTestAll').addEventListener('click', (e) => testAll(e.currentTarget));
     root.querySelector('#astGap').append(range(doc, 0, 10, 1, cfg.global?.gap ?? 1, ' วิ', (v, fin) => { cfg.global = { ...(cfg.global || {}), gap: v }; if (fin) scheduleSave(); }));
     bindDrag();
     const view = doc.defaultView;
