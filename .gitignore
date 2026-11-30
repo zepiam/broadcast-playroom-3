@@ -53,3 +53,8 @@ userdata/
 dist_backup_before_ui_update/
 _to_delete/
 __pycache__/
+
+# user alert settings created by the dev app
+event_alerts.json
+easydonate_alerts.dat
+streamlabs_alerts.dat

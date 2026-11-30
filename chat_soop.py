@@ -332,6 +332,28 @@ class SoopChat:
     # ------------------------------------------------------------------ #
     # Message parsing
     # ------------------------------------------------------------------ #
+    def _handle_balloon(self, svc: str, f: list) -> None:
+        """0018 = 별풍선 star balloon: [hdr, bj_id, user_id, nickname, count, ...]
+        0087 = 애드벌룬 ad balloon: [hdr, chat_no, bj_id, user_id, nickname, title, message, campaign, icon, image, count, ...]
+        (field positions taken from a live channel, 2026-11-30)"""
+        try:
+            if svc == "0018":
+                user_id, nick, count = f[2], f[3], int(f[4])
+                event, label = "balloon", "บอลลูน"
+            else:
+                user_id, nick, count = f[3], f[4], int(f[10])
+                event, label = "adballoon", "แอดบอลลูน"
+        except (IndexError, ValueError):
+            return
+        if count <= 0 or not (nick or user_id):
+            return
+        self.messages_read += 1
+        self.on_message(ChatMessage(
+            platform="soop", author=nick or user_id, text="", event=event, amount=count,
+            system_text=f"ส่ง{label} {count:,} ลูก",
+            extra={"user_id": user_id, "detail": {"count": count, "kind": event}},
+        ))
+
     def _handle_raw(self, raw) -> None:
         """แยก field จาก \\x0c-delimited frame → ChatMessage (ถ้าเป็นแชทปกติ)
 
@@ -350,7 +372,11 @@ class SoopChat:
         # Only service 0005 (SVC_CHATMESG) is a chat line. Join/user-list/flag frames (0002, 0004, 0109, 0127 ...)
         # have the same field layout and used to show up (and be read aloud) as fake chat such as user ids.
         header = messages[0]
-        if len(header) >= 6 and header[2:6] != "0005":
+        svc = header[2:6] if len(header) >= 6 else ""
+        if svc in ("0018", "0087"):
+            self._handle_balloon(svc, messages)
+            return
+        if len(header) >= 6 and svc != "0005":
             return
         if messages[1] in ("-1", "1") or "|" in messages[1]:
             return  # system/control message ไม่ใช่แชทปกติ

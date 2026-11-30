@@ -1406,6 +1406,7 @@
       browser: '🌐',
       now_playing: '🎵',
       emote_party: '🎉',
+      event_alert: '🔔',
       ask: '🗳️',
       giveaway: '🎁',
       playroom: '🎮',
@@ -1985,6 +1986,10 @@
       `;
     }
 
+    if (w.type === 'event_alert') {
+      return `<div class="composer-widget-inner widget-type-event-alert" id="widget-event-alert-${w.id}" style="background:transparent !important; border:none !important; position:relative; overflow:hidden; width:100%; height:100%;"></div>`;
+    }
+
     if (w.type === 'emote_party') {
       return `
         <div class="composer-widget-inner widget-type-emote-party" id="widget-emote-party-${w.id}" style="background:transparent !important; border:none !important; position:relative; overflow:hidden; width:100%; height:100%;"></div>
@@ -2561,7 +2566,8 @@
         video: 'วิดีโอลูป',
         alert: 'เบราว์เซอร์ URL',
         now_playing: 'เพลงที่กำลังเล่น',
-        emote_party: 'ปาร์ตี้อีโมทลอย'
+        emote_party: 'ปาร์ตี้อีโมทลอย',
+        event_alert: 'แจ้งเตือนอีเวนต์'
       };
       widgetName = names[type] || 'วิดเจ็ตนี้';
       exists = page.widgets.some(w => w.type === type);
@@ -2621,6 +2627,7 @@
       video: { title: 'วิดีโอลูป', width: 480, height: 270, loop: true },
       alert: { title: 'เบราว์เซอร์ URL', width: 400, height: 300, alertUrl: 'https://overlay.example.com' },
       now_playing: { title: 'เพลงที่กำลังเล่น', width: 340, height: 75, songTitle: '', artist: '', npSource: 'auto', np_source: 'auto' },
+      event_alert: { title: 'แจ้งเตือนอีเวนต์', width: CANVAS_WIDTH, height: CANVAS_HEIGHT, x: 0, y: 0 },
       emote_party: { title: 'ปาร์ตี้อีโมทลอย (Emote Party)', width: CANVAS_WIDTH, height: CANVAS_HEIGHT, isFullScreen: true, noDrag: true, noResize: true },
       ask: { title: 'โพลสำรวจความคิดเห็น (ASK)', width: CANVAS_WIDTH, height: CANVAS_HEIGHT, isFullScreen: true, noDrag: true, noResize: true, askQuestion: 'สตรีมวันนี้ เล่นเกมอะไรต่อดีครับ?', askChoices: ['Valorant', 'ROV / Garena'] },
       giveaway: { title: 'สุ่มแจกรางวัล (Giveaway)', width: CANVAS_WIDTH, height: CANVAS_HEIGHT, isFullScreen: true, noDrag: true, noResize: true, code: '#join' },
@@ -3274,7 +3281,8 @@
         video: 'วิดเจ็ตวิดีโอลูป',
         alert: 'วิดเจ็ตเบราว์เซอร์ URL ภายนอก',
         now_playing: 'วิดเจ็ตเพลงที่กำลังเล่น',
-        emote_party: 'วิดเจ็ตปาร์ตี้อีโมทลอย'
+        emote_party: 'วิดเจ็ตปาร์ตี้อีโมทลอย',
+        event_alert: 'วิดเจ็ตแจ้งเตือนอีเวนต์'
       };
       dispType = typeNames[w.type] || 'การปรับแต่งวิดเจ็ต';
     }
@@ -4656,6 +4664,29 @@
       `;
     }
 
+    if (w.type === 'event_alert') {
+      const EA = window.BP3EventAlert ? window.BP3EventAlert.KEYS : {};
+      const PL = window.BP3EventAlert ? window.BP3EventAlert.PLATFORM : {};
+      demoHtml = `
+        <div class="comp-demo-section">
+          <div class="comp-demo-header">
+            <span class="comp-demo-title">🔔 ทดสอบแจ้งเตือน</span>
+            <span style="font-size:11px; color:#94a3b8;">ขึ้นบน Composer และจอ OBS</span>
+          </div>
+          <div class="comp-demo-actions" style="flex-wrap:wrap;">
+            ${Object.keys(EA).map(k => `<button type="button" class="btn-comp-demo-action" data-ea-test="${k}">${EA[k].icon} ${(PL[k.split(':')[0]] || {}).name || ''} ${EA[k].label}</button>`).join('')}
+          </div>
+        </div>`;
+      specificHtml = `
+        <div class="comp-card-section">
+          <div class="comp-card-header"><span class="comp-card-title">🔔 ชั้นแจ้งเตือน</span></div>
+          <div class="comp-card-body">
+            <p style="font-size:12px; color:#94a3b8; margin:0 0 10px; line-height:1.5;">วิดเจ็ตนี้เป็นชั้นว่างเต็มจอ ภาพ ข้อความ เสียง และตำแหน่งของแต่ละอีเวนต์ ตั้งได้ในหน้าตั้งค่าแจ้งเตือน</p>
+            <button type="button" class="btn-comp-demo-action" id="btnCompOpenAlertStudio" style="width:100%; justify-content:center;">⚙️ เปิดหน้าตั้งค่าแจ้งเตือน</button>
+          </div>
+        </div>`;
+    }
+
     if(w.type==='replie'){specificHtml='<section class="comp-card-section"><div class="comp-card-header">Replie — Bot Commands</div><div class="comp-card-body"><p>แสดงข้อความ รูปภาพ หรือ Combo ตามคำสั่งบอต ใช้พื้นที่เต็ม Canvas และย่อขนาด Widget ไม่ได้</p><button type="button" class="btn-comp-demo-action" id="btnReplieCommands">เปิดคำสั่งและการตั้งค่า Replie</button></div></section>';demoHtml='';}
     bodyEl.innerHTML = demoHtml + specificHtml;
     bodyEl.querySelector('#btnReplieCommands')?.addEventListener('click',()=>window.openToolWindow?.('replie'));
@@ -5358,6 +5389,9 @@
         </div>
       `;
 
+    } else if (w.type === 'event_alert') {
+      document.querySelectorAll('[data-ea-test]').forEach(b => b.addEventListener('click', () => window.BP3EventAlert?.test(b.dataset.eaTest)));
+      document.getElementById('btnCompOpenAlertStudio')?.addEventListener('click', () => { try { (window.opener && !window.opener.closed && window.opener.openToolWindow ? window.opener : window).openToolWindow('alerts'); } catch (_) { window.openToolWindow?.('alerts'); } });
     } else if (w.type === 'emote_party') {
       bindField('compEpAnimation', 'epAnimation');
       bindField('compEpDuration', 'epDuration', 'number', ' วิ');
@@ -5368,9 +5402,12 @@
 
 
   // Export Profile (JSON download)
-  function exportProfile() {
+  async function exportProfile() {
+    let eventAlerts = null;
+    try { const r = await fetch('/api/event-alerts/config', { cache: 'no-store' }); if (r.ok) eventAlerts = await r.json(); } catch (_) {}
     try {
       const data = {
+        eventAlerts,
         version: '3.0.0',
         exportedAt: new Date().toISOString(),
         pages: state.pages,
@@ -5407,6 +5444,10 @@
       state.legacyPlayroomTriggers=parsed.legacyPlayroomTriggers || [];
       state.legacyTools=parsed.legacyTools || {}; state.legacyChat=parsed.legacyChat || {};
       if(window.applyLegacyToolData)window.applyLegacyToolData(parsed);
+      if(source && source.eventAlerts && source.eventAlerts.alerts){
+        // alert designs exported with the profile (images uploaded on another PC must be chosen again)
+        try{const r=await fetch('/api/event-alerts/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(source.eventAlerts)});if(r.ok){window.BP3_BUS?.emit?.('EVENT_ALERT_CONFIG',{});window.BP3EventAlert?.reloadConfig?.();}}catch(_){}
+      }
       renderPageTabs();renderCanvasWidgets();renderLayersList();
       if(!await saveState(true))return false;
       if(window.showToast)window.showToast('นำเข้า Profile เดิมและบันทึกแล้ว');

@@ -18,7 +18,7 @@ const people = new Map(validPeople);
 
 // Remove sample/test viewers left by the old "simulate activity" button (never real viewers).
 (function purgeMockViewers(){
-  const MOCK=new Set(['twitch:testviewer','twitch:alexgamer','twitch:kittenlover','twitch:prostreamer99','twitch:richwhale','twitch:speedrunnerth','twitch:newwatcher','youtube:somsak studio','youtube:animefanatic','youtube:gamingchannel','tiktok:ploy_charming','tiktok:megasupporter','tiktok:user123456','tiktok:tiktoklover','kick:kickchampion','promptpay:นายกิตติคุณ (ไม่ประสงค์ออกนาม)','truemoney:น้องมิว สายเปย์']);
+  const MOCK=new Set(['twitch:loyalsub','tiktok:somchaichatter','tiktok:tiktokliker','youtube:ytfan','tiktok:newfollower','youtube:superdonor','tiktok:giftsender','youtube:nutthapon','tiktok:nongbaitoei_tt','youtube:somchai gamer','tiktok:aomam_channel','youtube:bigfan_th','tiktok:korn_ch','twitch:viewervip','youtube:meng_host','twitch:nightbot','twitch:viewersecond','twitch:testviewer','twitch:alexgamer','twitch:kittenlover','twitch:prostreamer99','twitch:richwhale','twitch:speedrunnerth','twitch:newwatcher','youtube:somsak studio','youtube:animefanatic','youtube:gamingchannel','tiktok:ploy_charming','tiktok:megasupporter','tiktok:user123456','tiktok:tiktoklover','kick:kickchampion','promptpay:นายกิตติคุณ (ไม่ประสงค์ออกนาม)','truemoney:น้องมิว สายเปย์']);
   let removed=false;
   for(const [key,person] of [...people.entries()]){
     if(MOCK.has(key) && Number(person.count||0)<=3){people.delete(key);removed=true;}
@@ -361,34 +361,47 @@ window.BP3RegisterUserToRoster = function(msg){
   let eventsList=[...(previous?.events || [])];
 
   if(isEvent){
-
+    // Platform readers keep the structured numbers in extra.detail (months, count, viewers, amount_display, is_gifter, recipient).
+    const d=(extra.detail && typeof extra.detail==='object') ? extra.detail : ((msg.event_details && typeof msg.event_details==='object') ? msg.event_details : {});
+    const ev=String(msg.event).toLowerCase();
+    const plat=platform.toLowerCase();
+    const isGift=ev==='subgift';
+    const received=isGift && (d.is_gifter===false || extra.is_gifter===false);
     const evRecord={
-
-      event:msg.event,
-
+      event:received ? 'subgift_received' : msg.event,
+      platform:plat,
       amount:msg.amount!=null ? msg.amount : extra.amount,
-
-      currency:msg.currency || extra.currency,
-
+      amountText:d.amount_display || ((ev==='superchat' || ev==='supersticker') ? (msg.system_text || '') : ''),
+      currency:msg.currency || d.currency || extra.currency,
       gift_name:msg.gift_name || extra.gift_name,
-
-      count:msg.gift_count || msg.count || extra.gift_count || extra.count,
-
-      months:msg.months || extra.months,
-
-      viewers:msg.viewers || extra.viewers,
-
-      details:msg.event_details || extra.event_details,
-
-      text:String(msg.text || '').trim(),
-
+      count:isGift && !received ? Math.max(1, Number(d.count || msg.gift_count || msg.count || extra.gift_count || extra.count || msg.amount) || 1) : (msg.gift_count || msg.count || extra.gift_count || extra.count),
+      months:d.months || d.cumulative_months || msg.months || extra.months,
+      viewers:d.viewers || msg.viewers || extra.viewers,
+      recipients:isGift && !received ? [].concat(d.recipients || (d.recipient ? [d.recipient] : [])).filter(Boolean).slice(0,50) : undefined,
+      gifter:received ? (d.gifter || '') : undefined,
+      details:typeof (msg.event_details || extra.event_details)==='string' ? (msg.event_details || extra.event_details) : undefined,
+      // gift notices only carry the reader's own wording, never a viewer message
+      text:isGift ? '' : String(msg.text || '').trim(),
       time:Date.now()
-
     };
-
-    eventsList.push(evRecord);
+    const last=eventsList[eventsList.length-1];
+    if(isGift && !received && last && last.event==='subgift' && Date.now()-last.time<15000){
+      // Twitch sends one notice per gifted sub: a burst from the same gifter becomes ONE record with the total.
+      last.count=(Number(last.count)||1)+evRecord.count;
+      last.recipients=[...(last.recipients||[]),...(evRecord.recipients||[])].slice(0,50);
+      last.time=evRecord.time;
+    } else {
+      eventsList.push(evRecord);
+    }
     if (eventsList.length > 100) eventsList = eventsList.slice(-100);
-
+    // Twitch names the recipient on the gifter's notice: note it on the recipient's profile too (only for viewers we already know).
+    if(isGift && !received && d.recipient){
+      const rKey=plat+':'+String(d.recipient).toLowerCase(), r=people.get(rKey);
+      if(r && rKey!==key){
+        const rEvents=[...(r.events||[]),{event:'subgift_received',platform:plat,gifter:msg.username,text:'',time:Date.now()}].slice(-100);
+        people.set(rKey,{...r,events:rEvents}); dirtyKeys.add(rKey);
+      }
+    }
   }
 
   const historyList=[...(previous?.history || []),{
@@ -860,17 +873,17 @@ window.openAuthorModal=function(username,platform,avatar,nickname,isVip){
 
     const eventLabels = {
 
-      bits: 'ส่งบิต (Bits)', cheer: 'ส่งบิต (Cheer)', sub: 'สมัครสมาชิก', resub: 'ต่ออายุสมาชิก',
+      bits: 'เชียร์ Bits', cheer: 'เชียร์ Bits', sub: 'สมัครสมาชิก', resub: 'ต่ออายุสมาชิก',
 
       subgift: 'มอบสมาชิกให้ผู้อื่น', gift: 'ส่งของขวัญ', superchat: 'ส่ง Super Chat',
 
-      super_chat: 'ส่ง Super Chat', supersticker: 'ส่ง Super Sticker', member: 'สมัครสมาชิก (Member)',
+      super_chat: 'ส่ง Super Chat', supersticker: 'ส่ง Super Sticker', member: 'สมัครสมาชิกช่อง',
 
-      membership: 'สมัครสมาชิก (Member)', follow: 'กดติดตาม', like: 'กดถูกใจไลฟ์',
+      membership: 'สมัครสมาชิกช่อง', follow: 'กดติดตาม', like: 'กดถูกใจไลฟ์',
 
-      share: 'แชร์ไลฟ์สด', raid: 'พาผู้ชมเข้ามา (Raid)', donation: 'โดเนท', donate: 'โดเนท',
+      share: 'แชร์ไลฟ์สด', raid: 'Raid เข้ามาที่ช่อง', donation: 'โดเนท', donate: 'โดเนท',
 
-      tip: 'ส่งทิปโดเนท', stars: 'ส่งดาว', giveaway_winner: 'ชนะ Giveaway'
+      tip: 'ส่งทิปโดเนท', stars: 'ส่งดาว', giveaway_winner: 'ชนะ Giveaway', subgift_received: 'ได้รับซับของขวัญ', balloon: 'ส่งบอลลูน', adballoon: 'ส่งแอดบอลลูน'
 
     };
 
@@ -882,7 +895,7 @@ window.openAuthorModal=function(username,platform,avatar,nickname,isVip){
 
       follow: '⭐', like: '❤️', share: '📢', raid: '🚀', donation: '💵', donate: '💵',
 
-      tip: '💵', stars: '⭐', giveaway_winner: '🎉'
+      tip: '💵', stars: '⭐', giveaway_winner: '🎉', subgift_received: '🎁', balloon: '🎈', adballoon: '🎈'
 
     };
 
@@ -930,24 +943,27 @@ window.openAuthorModal=function(username,platform,avatar,nickname,isVip){
 
 
 
+        const evPlat = String(item.platform || person?.platform || '').toLowerCase();
+        if (evKey === 'bits' && evPlat === 'kick') labelBox.lastElementChild.textContent = 'ส่ง KICKs';
         let amtStr = '';
-
-        if (item.amount) amtStr = (evKey === 'bits' ? `${item.amount} Bits` : (/^\d/.test(String(item.amount)) ? `฿${item.amount}` : String(item.amount)));
-
+        if (item.amountText) amtStr = String(item.amountText);
+        else if (evKey === 'bits' || evKey === 'cheer') amtStr = item.amount ? `${Number(item.amount).toLocaleString()} ${evPlat === 'kick' ? 'KICKs' : 'Bits'}` : '';
+        else if (evKey === 'subgift') amtStr = `${item.count || 1} ซับ`;
+        else if (evKey === 'balloon' || evKey === 'adballoon') amtStr = `${Number(item.count || item.amount || 0).toLocaleString()} ลูก`;
+        else if (evKey === 'subgift_received') amtStr = item.gifter ? `จาก ${item.gifter}` : '';
+        else if (evKey === 'raid') amtStr = (item.viewers || item.amount) ? `${item.viewers || item.amount} ผู้ชม` : '';
+        else if (['sub', 'resub', 'member', 'membership'].includes(evKey)) amtStr = Number(item.months) > 1 ? `ครบ ${item.months} เดือน` : '';
+        else if (item.amount) amtStr = item.currency ? `${item.amount} ${item.currency}` : String(item.amount);
         else if (item.gift_name) amtStr = `${item.gift_name}${item.count ? ' x' + item.count : ''}`;
-
         else if (item.months) amtStr = `${item.months} เดือน`;
-
         else if (item.viewers) amtStr = `${item.viewers} ผู้ชม`;
-
-        else if (item.details) amtStr = String(item.details);
-
-
+        else if (typeof item.details === 'string') amtStr = item.details;
 
         if (amtStr) {
-
-          labelBox.innerHTML += ` <span style="background:rgba(234,179,8,0.16); color:#facc15; border:1px solid rgba(234,179,8,0.3); padding:1px 6px; border-radius:4px; font-size:11px; margin-left:4px;">${amtStr}</span>`;
-
+          const badge = doc.createElement('span');
+          badge.style.cssText = 'background:rgba(234,179,8,0.16); color:#facc15; border:1px solid rgba(234,179,8,0.3); padding:1px 6px; border-radius:4px; font-size:11px; margin-left:4px;';
+          badge.textContent = amtStr;
+          labelBox.append(' ', badge);
         }
 
 
@@ -1066,3 +1082,28 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 
 
+
+// EasyDonate donations and Streamlabs follows come from the backend (not from a chat reader): save each one to the donor's User Manager entry.
+// Only the main window records them, so pop-out windows never add the same donation twice.
+(() => {
+  let isMain = true;
+  try { isMain = !new URLSearchParams(location.search).get('popout') && !/overlay|composer\.html|dock\.html/.test(location.pathname); } catch (_) {}
+  if (!isMain) return;
+  const seen = new Set();
+  window.addEventListener('bp3:remote-event', (e) => {
+    const d = e.detail || {};
+    if (d.event !== 'EVENT_ALERT') return;
+    const p = d.payload || {};
+    if (p.demo || p.test || !p.username || seen.has(p.id)) return;
+    if (p.platform === 'easydonate') {
+      seen.add(p.id);
+      window.BP3RegisterUserToRoster?.({ username: String(p.username), platform: 'EasyDonate', event: 'donation', amount: p.amount, text: String(p.text || ''),
+        extra: { detail: { amount_display: p.amountText || '', currency: 'THB' } } });
+    } else if (p.source === 'streamlabs' && p.event === 'follow') {
+      // follows / YouTube subscribers relayed by Streamlabs (our chat readers cannot see them)
+      seen.add(p.id);
+      const platform = { twitch: 'Twitch', kick: 'Kick', youtube: 'Youtube' }[p.platform];
+      if (platform) window.BP3RegisterUserToRoster?.({ username: String(p.username), platform, event: 'follow', text: '' });
+    }
+  });
+})();

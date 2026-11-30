@@ -5,6 +5,16 @@
 
 > 📘 ปัญหา RVC/TTS: อ่าน `RVC_FLOW.md` ก่อน (flow, ไฟล์, data dir, เหตุการณ์ที่ผ่านมา, ขั้นตอนไล่ปัญหา)
 
+## 🛠️ ยังไม่ release — วิดเจ็ต "แจ้งเตือนอีเวนต์" ของเราเอง (ขั้นแรก: YouTube / Twitch / Kick) (Claude, 2026-11-30)
+- เป้าหมาย (เจ้าของ): เชื่อมอีเวนต์จากหลายแพลตฟอร์มแล้วแสดงเป็นแจ้งเตือนของเราเองใน Composer/OBS แทน Streamlabs; ทำ YouTube/Twitch/Kick ก่อน, SOOP ทีหลัง, ข้าม TikTok
+- ไฟล์ใหม่ `src/event_alert.js` (`window.BP3EventAlert`): การ์ดแจ้งเตือนต่อวิดเจ็ต (คิว, กันซ้ำด้วย id, สีตามแพลตฟอร์ม, animation เข้า/ออกแบบจบในตัว ไม่วนไม่สิ้นสุด, ว่าง = โปร่งใส), ประเภท sub/giftsub/bits/raid/superchat/donation/follow, เสียงเล่นเฉพาะหน้า OBS (หรือ Composer เมื่อกดทดสอบ)
+- `src/index.html`: ปุ่มเพิ่มวิดเจ็ต "แจ้งเตือน" 🔔 + โหลด event_alert.js + ตัวส่งอีเวนต์ใน `injectIncomingChat` หลังกฎอ่านครั้งเดียว (ไม่ส่งสำหรับ demo/backlog/mock/ซ่อน overlay/TikTok/ผู้รับซับของขวัญ); ซับของขวัญหลายรายการจากคนเดียวรวมเป็นแจ้งเตือนเดียว (รอ 2.5 วิ)
+- `src/composer_studio.js`: preset/ไอคอน/renderer/ชื่อ + หน้าตั้งค่า (เปิดปิดต่อประเภท, ข้อความเอง {name} {amount} {count} {months} {viewers} {platform}, ระยะเวลา, ขนาดตัวอักษร, แสดงข้อความแนบ, Bits/Raid ขั้นต่ำ, รูป/GIF, เสียง, ความดัง) + ปุ่มทดสอบแต่ละประเภท
+- `EVENT_ALERT` เพิ่มใน `overlay_transport.js` supported และ `overlay_events.py` allowed (ไม่อยู่ใน states → รีโหลด OBS ไม่เล่นซ้ำ); overlay.html/composer.html โหลด event_alert.js; copy_dist_assets.py มี event_alert.js
+- **Completed & Verified**: `scratchpad/event_alert_test.py` 15/15 — Twitch resub (6 เดือน+ข้อความ), bits 500, raid 42, YouTube Super Chat ฿100.00, Kick ซับของขวัญ 3, Twitch ซับของขวัญ 5 รายการ → แจ้งเตือนเดียว "5 ซับ"; ไม่มีแจ้งเตือนสำหรับผู้รับซับ/TikTok/แชทธรรมดา; สีแพลตฟอร์มถูก; กลับมาว่างหลังคิว; รีโหลด OBS ไม่เล่นซ้ำ; ปิด bits แล้วข้ามเฉพาะ bits; ปุ่มทดสอบใน Composer ขึ้นทั้งใน Composer และหน้า OBS; ไม่มี page error. `npm run build` gates PASSED
+- **Unverified**: อีเวนต์จริงจากไลฟ์ (ซับ/บิต/ซุปเปอร์แชทจริง), ใน OBS จริง, ตัวติดตั้ง
+- **Backlog**: Follow ของแต่ละแพลตฟอร์ม (ต้องใช้ API/ล็อกอิน), SOOP (balloon/sub), Streamlabs/StreamElements donation, ปุ่มทดสอบใน OBS Dock (ยังไม่ทำ เพราะเจ้าของไม่ได้ขอ)
+
 > v3.97 ปล่อยแล้ว: commit 657c3d6 + tag v3.97; SHA-256 ของแพตช์ lite/full บน GitHub และ HF ตรงกับ version.json ครบ, version.json ทั้งสองที่ = 3.97; ในแพตช์มี dist/ui_readability.js (storage listener) และ dist/index.html (persist param, title v3.97). ยังไม่ได้ลองตัวติดตั้งจริง
 
 ## 🚀 RELEASED v3.97 — ขนาดโปรแกรม (100%/120%/140%) ไม่เปลี่ยนในหน้าต่างหลักจนกว่าจะ Ctrl+F5 (Claude, 2026-11-29)

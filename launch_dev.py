@@ -594,6 +594,10 @@ from app_presence import app_presence
 
 
 from layout_migration import normalize_layout
+try:
+    import event_alert_store
+except Exception:  # missing module must never stop the app
+    event_alert_store = None
 
 
 
@@ -1292,6 +1296,8 @@ _MOCK_ROSTER_KEYS = frozenset([
     ('youtube', 'somsak studio'), ('youtube', 'animefanatic'), ('youtube', 'gamingchannel'),
     ('tiktok', 'ploy_charming'), ('tiktok', 'megasupporter'), ('tiktok', 'user123456'), ('tiktok', 'tiktoklover'),
     ('kick', 'kickchampion'),
+    # demo / test viewers seen in owners' lists (from test runs and the old demo data)
+    ('twitch', 'loyalsub'), ('tiktok', 'somchaichatter'), ('tiktok', 'tiktokliker'), ('youtube', 'ytfan'), ('tiktok', 'newfollower'), ('youtube', 'superdonor'), ('tiktok', 'giftsender'), ('youtube', 'nutthapon'), ('tiktok', 'nongbaitoei_tt'), ('youtube', 'somchai gamer'), ('tiktok', 'aomam_channel'), ('youtube', 'bigfan_th'), ('tiktok', 'korn_ch'), ('twitch', 'viewervip'), ('youtube', 'meng_host'), ('twitch', 'nightbot'), ('twitch', 'viewersecond'),
     ('promptpay', 'นายกิตติคุณ (ไม่ประสงค์ออกนาม)'), ('truemoney', 'น้องมิว สายเปย์'),
 ])
 
@@ -2202,6 +2208,16 @@ from obs_connection import ObsConnection
 
 
 obs_connection = ObsConnection(bot_account_dir / 'obs_connection.dat', clip_markers, source_ports=lambda: {PORT, *(item['port'] for item in LEGACY_STATUS if item.get('status')=='online')})
+try:
+    from easydonate_alerts import EasyDonateAlerts
+    easydonate_alerts = EasyDonateAlerts(bot_account_dir / 'easydonate_alerts.dat', overlay_events.publish)
+except Exception:  # missing module must never stop the app
+    easydonate_alerts = None
+try:
+    from streamlabs_alerts import StreamlabsAlerts
+    streamlabs_alerts = StreamlabsAlerts(bot_account_dir / 'streamlabs_alerts.dat', overlay_events.publish)
+except Exception:  # missing module must never stop the app
+    streamlabs_alerts = None
 
 
 
@@ -2360,7 +2376,8 @@ def handle_tool_popout(tool_name, main_url, section=None):
         'author-profile': 'โปรไฟล์ผู้ชม',
         'game-overlay': 'ตั้งค่า Game Overlay',
         'overlay-plus-settings': 'ตั้งค่า Overlay+ (เบราว์เซอร์ลอย)',
-        'composer': 'Composer Studio จัดฉากถ่ายทอดสด'
+        'composer': 'Composer Studio จัดฉากถ่ายทอดสด',
+        'alerts': 'ตั้งค่าแจ้งเตือน'
     }
     sizes = {
         'composer': (1280, 860),
@@ -2376,7 +2393,8 @@ def handle_tool_popout(tool_name, main_url, section=None):
         'chat-widget': (900, 680),
         'author-profile': (780, 800),
         'game-overlay': (760, 620),
-        'overlay-plus-settings': (700, 480)
+        'overlay-plus-settings': (700, 480),
+        'alerts': (1360, 860)
     }
     sz = sizes.get(name, (800, 600))
     title = titles.get(name, f'Broadcast Playroom - {name.capitalize()}')
@@ -5364,6 +5382,14 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 
+        if path == '/api/streamlabs/status':
+            self.send_json(streamlabs_alerts.public() if streamlabs_alerts is not None else {'connected': False, 'state': 'unavailable'}); return
+        if path == '/api/easydonate/status':
+            self.send_json(easydonate_alerts.public() if easydonate_alerts is not None else {'connected': False, 'state': 'unavailable'}); return
+        if path == '/api/event-alerts/config':
+            if event_alert_store is None:
+                self.send_json({'error': 'event alerts unavailable'}, 503); return
+            self.send_json(event_alert_store.load(LAYOUT_FILE)); return
         if path == '/api/composer/layout':
 
 
@@ -5871,6 +5897,13 @@ class QuietHandler(SimpleHTTPRequestHandler):
             elif clean_path.endswith('.jpg') or clean_path.endswith('.jpeg'): mime = 'image/jpeg'
             elif clean_path.endswith('.svg'): mime = 'image/svg+xml'
             elif clean_path.endswith('.ico'): mime = 'image/x-icon'
+            elif clean_path.endswith('.gif'): mime = 'image/gif'
+            elif clean_path.endswith('.webp'): mime = 'image/webp'
+            elif clean_path.endswith('.mp3'): mime = 'audio/mpeg'
+            elif clean_path.endswith('.wav'): mime = 'audio/wav'
+            elif clean_path.endswith('.ogg'): mime = 'audio/ogg'
+            elif clean_path.endswith('.mp4'): mime = 'video/mp4'
+            elif clean_path.endswith('.webm'): mime = 'video/webm'
             elif clean_path.endswith('.json') or clean_path.endswith('.webmanifest'): mime = 'application/json; charset=utf-8'
             elif clean_path.endswith('.html'): mime = 'text/html; charset=utf-8'
             elif clean_path.endswith('.woff2'): mime = 'font/woff2'
@@ -10413,6 +10446,54 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 
+        if path in ('/api/streamlabs/connect', '/api/streamlabs/disconnect', '/api/streamlabs/login'):
+            _o = self.headers.get('Origin')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            if streamlabs_alerts is None:
+                self.send_json({'error': 'Streamlabs unavailable'}, 503); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                data = json.loads(self.rfile.read(size).decode('utf-8')) if 0 < size <= 8192 else {}
+                if path.endswith('/login'):
+                    self.send_json(streamlabs_alerts.start_login())
+                elif path.endswith('/connect'):
+                    self.send_json(streamlabs_alerts.connect(data.get('token', '')))
+                else:
+                    self.send_json(streamlabs_alerts.disconnect())
+            except Exception as error:
+                self.send_json({'error': str(error)[:300] or 'เชื่อมต่อไม่สำเร็จ'}, 400)
+            return
+        if path in ('/api/easydonate/connect', '/api/easydonate/disconnect'):
+            _o = self.headers.get('Origin')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            if easydonate_alerts is None:
+                self.send_json({'error': 'EasyDonate unavailable'}, 503); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                data = json.loads(self.rfile.read(size).decode('utf-8')) if 0 < size <= 4096 else {}
+                if path.endswith('/connect'):
+                    self.send_json(easydonate_alerts.connect(data.get('api_key', '')))
+                else:
+                    self.send_json(easydonate_alerts.disconnect())
+            except Exception as error:
+                self.send_json({'error': str(error)[:300] or 'เชื่อมต่อไม่สำเร็จ'}, 400)
+            return
+        if path == '/api/event-alerts/config':
+            _o = self.headers.get('Origin')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            if event_alert_store is None:
+                self.send_json({'error': 'event alerts unavailable'}, 503); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 2 * 1024 * 1024:
+                    raise ValueError('bad size')
+                self.send_json(event_alert_store.save(LAYOUT_FILE, json.loads(self.rfile.read(size).decode('utf-8'))))
+            except (ValueError, OSError) as error:
+                self.send_json({'error': str(error)}, 400)
+            return
         if path == '/api/composer/layout':
 
 
@@ -12925,6 +13006,10 @@ def main():
 
 
     donation_goal_service.sync(get_layout())
+    if easydonate_alerts is not None and easydonate_alerts.public()['connected']:
+        easydonate_alerts.start()
+    if streamlabs_alerts is not None and streamlabs_alerts.public()['connected']:
+        streamlabs_alerts.start()
 
 
 
@@ -13438,6 +13523,8 @@ def main():
 
 
         donation_goal_service.stop()
+        if easydonate_alerts is not None: easydonate_alerts.stop()
+        if streamlabs_alerts is not None: streamlabs_alerts.stop()
 
 
 

@@ -1024,6 +1024,7 @@ class YouTubeChat:
         for renderer_name, handler in [
             ("liveChatTextMessageRenderer", self._handle_text_message),
             ("liveChatPaidMessageRenderer", self._handle_paid_message),
+            ("liveChatPaidStickerRenderer", self._handle_paid_sticker),
             ("liveChatMembershipItemRenderer", self._handle_membership),
             ("liveChatSponsorshipsGiftPurchaseAnnouncementRenderer",
              self._handle_gift_purchase),
@@ -1088,7 +1089,8 @@ class YouTubeChat:
         """liveChatPaidMessageRenderer → SuperChat"""
         author = (r.get("authorName") or {}).get("simpleText", "?")
         text = self._extract_runs(r.get("message", {}))
-        amount, currency = self._parse_purchase_amount(r.get("purchaseAmount", ""))
+        display = self._purchase_display(r)
+        amount, currency = self._parse_purchase_amount(display)
         self.messages_read += 1
         self.on_message(
             ChatMessage(
@@ -1100,10 +1102,46 @@ class YouTubeChat:
                 system_text=f"{amount} {currency}" if amount else None,
                 extra={
                     "currency": currency,
-                    "purchase_amount": r.get("purchaseAmount"),
+                    "purchase_amount": display,
                     "author_id": r.get("authorExternalChannelId"),
                     "avatar_url": self._extract_author_photo(r),
-                    "detail": {"amount_display": r.get("purchaseAmount") or "", "currency": currency},
+                    "detail": {"amount_display": display, "currency": currency},
+                },
+            )
+        )
+
+    def _purchase_display(self, r: dict) -> str:
+        """YouTube sends the paid amount as purchaseAmountText {simpleText: "฿100.00"}; older data used purchaseAmount."""
+        pa = r.get("purchaseAmountText")
+        if isinstance(pa, dict):
+            pa = pa.get("simpleText") or self._extract_runs(pa)
+        if not pa:
+            pa = r.get("purchaseAmount", "")
+            if isinstance(pa, dict):
+                pa = pa.get("simpleText") or ""
+        return str(pa or "")
+
+    def _handle_paid_sticker(self, r: dict) -> None:
+        """liveChatPaidStickerRenderer → Super Sticker (paid, no viewer text)"""
+        author = (r.get("authorName") or {}).get("simpleText", "?")
+        display = self._purchase_display(r)
+        amount, currency = self._parse_purchase_amount(display)
+        sticker = (((r.get("sticker") or {}).get("accessibility") or {}).get("accessibilityData") or {}).get("label", "")
+        self.messages_read += 1
+        self.on_message(
+            ChatMessage(
+                platform="youtube",
+                author=author,
+                text="",
+                event="superchat",
+                amount=amount,
+                system_text=f"Super Sticker {display}".strip(),
+                extra={
+                    "currency": currency,
+                    "purchase_amount": display,
+                    "author_id": r.get("authorExternalChannelId"),
+                    "avatar_url": self._extract_author_photo(r),
+                    "detail": {"amount_display": display, "currency": currency, "sticker": sticker, "header": "Super Sticker"},
                 },
             )
         )

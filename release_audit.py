@@ -9,6 +9,7 @@ PRIVATE_NAMES={
  'bot_accounts.dat','obs_connection.dat','dns_settings.json','clip_hotkey.json',
  'composer_layout.json','rvc_settings.json','log.txt','clip_markers.txt',
  'replace_words.json','.env','.env.local','.env.production',
+ 'event_alerts.json','easydonate_alerts.dat','streamlabs_alerts.dat',
 }
 PRIVATE_DIRS={'browser_profile','playroom_uploads','__pycache__'}
 REVIEW_ASSETS={'men9ch-qr-500x500.png','promptpay_qr.png','sample_qr.png','truemoney_qr.png'}

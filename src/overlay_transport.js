@@ -17,7 +17,7 @@
     })().finally(() => {flushing = null;});
     return flushing;
   }
-  const supported = new Set(['ASK_UPDATE','GIVEAWAY_UPDATE','CHAT_MESSAGE','CHAT_CLEAR','CHAT_DELETE','RANDOMIZER_SPIN','REPLIE_ACTION','REPLIE_DISMISS','PLAYROOM_PLAY_CLIP','AVATAR_STATE','VIEWERS_UPDATE','DOCK_CONTROL','CANVAS_LAYOUT_SAVED']);
+  const supported = new Set(['ASK_UPDATE','GIVEAWAY_UPDATE','CHAT_MESSAGE','CHAT_CLEAR','CHAT_DELETE','RANDOMIZER_SPIN','REPLIE_ACTION','REPLIE_DISMISS','PLAYROOM_PLAY_CLIP','AVATAR_STATE','VIEWERS_UPDATE','DOCK_CONTROL','CANVAS_LAYOUT_SAVED','EVENT_ALERT','EVENT_ALERT_CONFIG']);
   window.BP3Transport = {
     publish(event, payload) {
       if (!supported.has(event)) return;
