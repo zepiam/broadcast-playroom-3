@@ -11,6 +11,8 @@
     flushing = (async () => {
       for (const [id, item] of pending) {
         const response = await fetch('/api/overlay/events', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});
+        // Always read the reply: an unread reply keeps the request alive in the browser (memory grows).
+        try { await response.text(); } catch (_) {}
         if (!response.ok) break;
         pending.delete(id);
       }
@@ -34,7 +36,7 @@
       await flush();
       const query = cursor === null ? '' : `?after=${cursor}&epoch=${encodeURIComponent(epoch || '')}`;
       const response = await fetch('/api/overlay/events' + query, {cache:'no-store'});
-      if (!response.ok) throw new Error('Overlay relay unavailable');
+      if (!response.ok) { try { await response.text(); } catch (_) {} throw new Error('Overlay relay unavailable'); }
       const data = await response.json();
       epoch = data.epoch;
       cursor = data.cursor;

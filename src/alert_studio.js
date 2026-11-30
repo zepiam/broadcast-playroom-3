@@ -347,7 +347,7 @@
       const ok = st.state !== 'error';
       box.append(el(doc, 'div', 'ast-hint', ok ? `เชื่อมต่อ ${C.name} แล้ว${st.account ? ' · ' + st.account : ''}${C.pollNote}` : `เชื่อมต่อ ${C.name} มีปัญหา: ${st.error || ''}`));
       const off = el(doc, 'button', 'ast-btn danger', 'ตัดการเชื่อมต่อ'); off.type = 'button'; off.dataset.connOff = kind;
-      off.addEventListener('click', async () => { await fetch(C.api + '/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {}); await refreshConns(); renderAll(); });
+      off.addEventListener('click', async () => { await fetch(C.api + '/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(r=>r.text()).catch(() => {}); await refreshConns(); renderAll(); });
       box.append(off);
       return box;
     }
@@ -380,7 +380,7 @@
     }
     box.append(el(doc, 'div', 'ast-hint', C.how));
     const link = el(doc, 'button', 'ast-btn', C.linkLabel); link.type = 'button';
-    link.addEventListener('click', () => fetch('/api/open-external', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: C.link }) }).catch(() => {}));
+    link.addEventListener('click', () => fetch('/api/open-external', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: C.link }) }).then(r=>r.text()).catch(() => {}));
     const key = el(doc, 'input', 'ast-in ast-secret'); key.type = 'text'; key.dataset.connKey = kind; key.placeholder = C.placeholder; key.autocomplete = 'off';
     key.spellcheck = false; key.setAttribute('autocapitalize', 'off'); key.setAttribute('data-lpignore', 'true'); key.setAttribute('data-1p-ignore', '');   // text field drawn as dots: no "save password" prompt
     const msg = el(doc, 'div', 'ast-hint'); msg.dataset.connMsg = kind;

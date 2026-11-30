@@ -28421,7 +28421,7 @@ SOFTWARE.
 
 
 
-      try { fetch('/api/window/frame', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'set-icon'})}).catch(() => {}); } catch (_) {}
+      try { fetch('/api/window/frame', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'set-icon'})}).then(r=>r.text()).catch(() => {}); } catch (_) {}
 
 
 
@@ -30263,7 +30263,7 @@ try {
             keepalive: true,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ tool: targetTool })
-          }).catch(() => {});
+          }).then(r=>r.text()).catch(() => {});
         } catch (_) {}
 
         // Call window.close fallback
@@ -30298,7 +30298,7 @@ try {
 
       // Also call server to close if native popout was created
       try {
-        fetch('/api/window/popout/close?tool=' + encodeURIComponent(name), { method: 'POST' }).catch(() => {});
+        fetch('/api/window/popout/close?tool=' + encodeURIComponent(name), { method: 'POST' }).then(r=>r.text()).catch(() => {});
       } catch (_) {}
 
       // 4. Clean up inline window node if present in document
@@ -35721,7 +35721,7 @@ try {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ tts_max_chars_step: step })
-          }).catch(() => {});
+          }).then(r=>r.text()).catch(() => {});
         } catch(_) {}
       }
     }
@@ -35744,7 +35744,7 @@ try {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ tts_limit_alert_enabled: enabled })
-          }).catch(() => {});
+          }).then(r=>r.text()).catch(() => {});
         } catch(_) {}
       }
     }
@@ -35764,7 +35764,7 @@ try {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ tts_limit_alert_volume: val })
-          }).catch(() => {});
+          }).then(r=>r.text()).catch(() => {});
         } catch(_) {}
       }
     }
@@ -35798,7 +35798,7 @@ try {
               tts_limit_alert_custom_sound: url || '',
               tts_limit_alert_custom_name: name || ''
             })
-          }).catch(() => {});
+          }).then(r=>r.text()).catch(() => {});
         } catch(_) {}
       }
     }
@@ -41011,7 +41011,7 @@ window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true)
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ['channel_' + key]: val })
-        }).catch(() => {});
+        }).then(r=>r.text()).catch(() => {});
       } catch(_) {}
     }
 
@@ -41078,7 +41078,7 @@ window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true)
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ ['channel_' + key]: v })
-              }).catch(() => {});
+              }).then(r=>r.text()).catch(() => {});
             } catch(_) {}
           };
           input.addEventListener('input', saveVal);
@@ -41163,7 +41163,7 @@ window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true)
         checkbox.addEventListener('change',()=>{
           const enabled=checkbox.checked;localStorage.setItem('bp3_auto_connect_'+platform,String(enabled));
           document.getElementById(id).checked=enabled;
-          fetch('/api/platform/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({['auto_connect_'+platform]:enabled})}).catch(()=>{});
+          fetch('/api/platform/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({['auto_connect_'+platform]:enabled})}).then(r=>r.text()).catch(()=>{});
         });
       }
     }
@@ -43609,12 +43609,12 @@ window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true)
           body: JSON.stringify({ url: url })
         }).then(res => {
           if (!res.ok) {
-            fetch('/api/open-external?url=' + encodeURIComponent(url)).catch(() => {
+            fetch('/api/open-external?url=' + encodeURIComponent(url)).then(r=>r.text()).catch(() => {
               window.open(url, '_blank');
             });
           }
         }).catch(() => {
-          fetch('/api/open-external?url=' + encodeURIComponent(url)).catch(() => {
+          fetch('/api/open-external?url=' + encodeURIComponent(url)).then(r=>r.text()).catch(() => {
             window.open(url, '_blank');
           });
         });
@@ -45437,7 +45437,7 @@ savedOrder.forEach(id => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ mode })
-        }).catch(() => {});
+        }).then(r=>r.text()).catch(() => {});
       } catch (_) {}
 
       try {
@@ -45445,7 +45445,7 @@ savedOrder.forEach(id => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ translate_mode: mode })
-        }).catch(() => {});
+        }).then(r=>r.text()).catch(() => {});
       } catch (_) {}
     }
 
@@ -46328,7 +46328,7 @@ savedOrder.forEach(id => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ hidden_platforms: _hiddenPlatforms })
-          }).catch(() => {});
+          }).then(r=>r.text()).catch(() => {});
         } catch(_) {}
         broadcastPlatformHiddenState();
         applyPlatformHiddenState();
@@ -46350,7 +46350,7 @@ savedOrder.forEach(id => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ hidden_platforms: _hiddenPlatforms })
-          }).catch(() => {});
+          }).then(r=>r.text()).catch(() => {});
         } catch(_) {}
         broadcastPlatformHiddenState();
         applyPlatformHiddenState();
@@ -46493,7 +46493,7 @@ savedOrder.forEach(id => {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({platform: 'twitch', action: 'start'})
-      }).catch(() => {});
+      }).then(r=>r.text()).catch(() => {});
     }
 
     function toggleKickBotAuth() {
@@ -46504,7 +46504,7 @@ savedOrder.forEach(id => {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({platform: 'kick', action: 'start'})
-      }).catch(() => {});
+      }).then(r=>r.text()).catch(() => {});
     }
 
 
@@ -68060,7 +68060,7 @@ try {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ready: true, time: Date.now() })
-  }).catch(() => {});
+  }).then(r=>r.text()).catch(() => {});
 } catch (_) {}
 </script>
 <script id="bp3-popout-size">
@@ -68211,7 +68211,7 @@ try {
       var q='mem='+(m?Math.round(m.usedJSHeapSize/1048576):-1)+'&n='+(++n)+'&hid='+(document.hidden?1:0)+'&pid='+encodeURIComponent(window.__bp3PageId);
       /* window placement while visible: a watchdog restart reopens the window there (second monitor etc.) */
       if(!document.hidden&&window.outerWidth>=300&&window.outerHeight>=200)q+='&x='+window.screenX+'&y='+window.screenY+'&w='+window.outerWidth+'&h='+window.outerHeight;
-      fetch('/api/ui/heartbeat?'+q,{cache:'no-store'}).catch(function(){});
+      fetch('/api/ui/heartbeat?'+q,{cache:'no-store'}).then(r=>r.text()).catch(function(){});
     }catch(e){}
   }
   /* tick from a worker: page timers can be slowed while the window is minimized, worker messages are not */

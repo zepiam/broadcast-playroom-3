@@ -236,6 +236,6 @@ function receive(data){
 window.addEventListener('bp3:remote-event',event=>{if(!window._overlayWidgets && event.detail?.event==='AVATAR_STATE')receive(event.detail.payload || {});});
 window.BP3LegacyAvatar={
  dispose(){Object.keys(_avatarWidgets).forEach(_destroyAvatarInstance);},
- mount(){const widgets=(window._overlayWidgets || window.ComposerStudio?.getActivePage?.()?.widgets || []).filter(w=>w.type==='avatar' && !w.hidden);if(widgets.some(w=>(w.avatar_mode || w.avatarMode || 'tts')==='mic'))fetch('/api/avatar/sync').catch(()=>{});widgets.forEach(w=>{const inner=(document.getElementById('widget-'+w.id)?.querySelector('.composer-widget-inner') || document.querySelector('.widget[data-id="'+CSS.escape(String(w.id))+'"] .composer-widget-inner'));if(!inner)return;setupAvatarWidget(inner,w);if(_avatarWidgets[w.id]?.mode!=='mic')_avatarWidgets[w.id]?.setTalking(lastTalking);});},receive
+ mount(){const widgets=(window._overlayWidgets || window.ComposerStudio?.getActivePage?.()?.widgets || []).filter(w=>w.type==='avatar' && !w.hidden);if(widgets.some(w=>(w.avatar_mode || w.avatarMode || 'tts')==='mic'))fetch('/api/avatar/sync').then(r=>r.text()).catch(()=>{});widgets.forEach(w=>{const inner=(document.getElementById('widget-'+w.id)?.querySelector('.composer-widget-inner') || document.querySelector('.widget[data-id="'+CSS.escape(String(w.id))+'"] .composer-widget-inner'));if(!inner)return;setupAvatarWidget(inner,w);if(_avatarWidgets[w.id]?.mode!=='mic')_avatarWidgets[w.id]?.setTalking(lastTalking);});},receive
 };
 })();

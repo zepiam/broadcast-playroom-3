@@ -109,7 +109,7 @@ class OverlayEvents:
 
     def read(self, after=None, epoch=None):
         with self.lock:
-            reset = after is None or epoch != self.epoch or after > self.sequence or (self.events and after < self.events[0]['seq'] - 1)
+            reset = bool(after is None or epoch != self.epoch or after > self.sequence or (self.events and after < self.events[0]['seq'] - 1))
             if reset:
                 now = time.time()
                 events = list(self.chat)

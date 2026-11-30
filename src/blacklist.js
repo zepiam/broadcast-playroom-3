@@ -16,7 +16,7 @@
    const body=JSON.stringify({names,banned_words:window.BP3BannedWords?.words() || []});
    if(body===lastSyncBody && Date.now()-lastSyncAt<60000)return;
    lastSyncBody=body;lastSyncAt=Date.now();
-   fetch('/api/chatbot/blocklist',{method:'POST',headers:{'Content-Type':'application/json'},body}).catch(()=>{lastSyncBody='';});
+   fetch('/api/chatbot/blocklist',{method:'POST',headers:{'Content-Type':'application/json'},body}).then(r=>r.text()).catch(()=>{lastSyncBody='';});
   },50);
  }
  window.BP3SyncBotBlocklist=syncBotBlocklist;

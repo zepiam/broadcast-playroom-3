@@ -122,7 +122,7 @@ function saveDelta(){
  if(!localWriteTimer)localWriteTimer=setTimeout(()=>{localWriteTimer=null;writeRosterLocal([...people.values()]);},ROSTER_LOCAL_MS);
  if(!delta.length)return;
  if(typeof fetch==='function'){
-  fetch('/api/user-roster',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({roster:delta})}).catch(()=>{});
+  fetch('/api/user-roster',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({roster:delta})}).then(r=>r.text()).catch(()=>{});
  }
  if(window._userRosterChannel){
   try{window._userRosterChannel.postMessage({action:'roster_updated',roster:delta});}catch(_){}
@@ -138,7 +138,7 @@ const save=()=>{
    method:'POST',
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({roster:rosterList})
-  }).catch(()=>{});
+  }).then(r=>r.text()).catch(()=>{});
  }
  if (window._userRosterChannel) {
   try {

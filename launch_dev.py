@@ -2438,6 +2438,17 @@ def handle_tool_popout(tool_name, main_url, section=None):
 
     return {'ok': False, 'error': 'No launcher available'}
 
+class _CountingWriter:
+    """Response writer that counts bytes, so a kept-alive reply can be checked against its Content-Length."""
+    def __init__(self, raw):
+        self._raw = raw; self.count = 0
+    def write(self, data):
+        n = self._raw.write(data)
+        self.count += len(data) if n is None else n
+        return n
+    def __getattr__(self, name):
+        return getattr(self._raw, name)
+
 class QuietHandler(SimpleHTTPRequestHandler):
 
 
@@ -2464,6 +2475,26 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
         super().__init__(*args, directory=DIST_DIR, **kwargs)
 
+    # Keep-alive: the main window and every OBS page poll several times a second. With one TCP
+    # connection (and one server thread) per request, an idle app kept ~900 closing sockets around
+    # and the browser hit ERR_NO_BUFFER_SPACE. Only a GET with exactly one reply of a known length
+    # keeps its connection; anything else (POST, streams, errors, no length) closes it as before.
+    protocol_version = 'HTTP/1.1'
+    timeout = 120   # a kept connection with no new request for 2 minutes is closed
+    def setup(self):
+        super().setup()
+        self.wfile = _CountingWriter(self.wfile)
+    def send_response(self, *args, **kwargs):
+        self._bp3_replies = getattr(self, '_bp3_replies', 0) + 1
+        super().send_response(*args, **kwargs)
+    def handle_one_request(self):
+        self._bp3_replies = 0; self._bp3_declared = None; self._bp3_body_from = None
+        super().handle_one_request()
+        if not self.close_connection:
+            sent = self.wfile.count - self._bp3_body_from if self._bp3_body_from is not None else None
+            if not (self.command == 'GET' and self._bp3_replies == 1 and self._bp3_declared is not None and sent == self._bp3_declared):
+                self.close_connection = True
+
     def end_headers(self):
         # Force browser/WebView2 to never cache local assets so updates are 100% immediate
         buffer_str = b"".join(getattr(self, '_headers_buffer', [])).decode('latin1', errors='ignore')
@@ -2471,7 +2502,17 @@ class QuietHandler(SimpleHTTPRequestHandler):
             self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate, max-age=0')
             self.send_header('Pragma', 'no-cache')
             self.send_header('Expires', '0')
+        declared = None
+        for _line in buffer_str.split('\r\n'):
+            if _line.lower().startswith('content-length:'):
+                try: declared = int(_line.split(':', 1)[1].strip())
+                except ValueError: declared = None
+        keep = self.command == 'GET' and declared is not None and getattr(self, '_bp3_replies', 0) == 1 and 'connection:' not in buffer_str.lower()
+        if not keep and 'connection:' not in buffer_str.lower():
+            self.send_header('Connection', 'close')
         super().end_headers()
+        self._bp3_declared = declared if keep else None
+        self._bp3_body_from = self.wfile.count if isinstance(self.wfile, _CountingWriter) else None
 
 
 
