@@ -5,6 +5,15 @@
   'use strict';
   if (window.BP3AlertStudio) return;
   const EA = () => window.BP3EventAlert;
+  // Opened as a pop-out, this window shares the main window's relay client, and the relay never hands a client its own
+  // events back: so settings, test alerts and "listen" are also delivered straight to the main window (which reads aloud).
+  const mainWin = () => { try { const o = window.opener; return (o && o !== window && !o.closed && o.BP3_BUS && o.BP3_BUS !== window.BP3_BUS) ? o : null; } catch (_) { return null; } };
+  function toMain(event, msg) {
+    window.BP3_BUS?.emit?.(event, msg);
+    const o = mainWin(); if (!o) return;
+    for (const fn of (o.BP3_BUS.listeners && o.BP3_BUS.listeners[event]) || []) { try { fn(msg); } catch (_) {} }
+  }
+  function shareCfg() { const o = mainWin(); try { o && o.BP3EventAlert && o.BP3EventAlert.setConfig(JSON.parse(JSON.stringify(cfg))); } catch (_) {} }
   const W = 1920, H = 1080;
   const conns = { easydonate: { connected: false, state: 'disabled' }, streamlabs: { connected: false, state: 'disabled' } };
   const connForm = {}; let connBusy = false;
@@ -118,7 +127,7 @@
   }
   function setStatus(t) { const s = root && root.querySelector('#astStatus'); if (s) s.textContent = t; }
   function scheduleSave() {
-    EA().setConfig(cfg);
+    EA().setConfig(cfg); shareCfg();
     setStatus('กำลังบันทึก...');
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, 500);
@@ -131,7 +140,8 @@
         const out = await r.json();
         if (!r.ok || !out.alerts) throw Error(out.error || 'save failed');
         cfg.rev = out.rev;
-        window.BP3_BUS?.emit?.('EVENT_ALERT_CONFIG', { rev: out.rev });
+        shareCfg();
+        toMain('EVENT_ALERT_CONFIG', { rev: out.rev });
         setStatus('บันทึกแล้ว');
       } catch (e) { setStatus('บันทึกไม่สำเร็จ'); }
     });
@@ -139,7 +149,7 @@
   }
   async function testAlert(key) {
     if (saveTimer) await flush(); else await saving;
-    EA().test(key);
+    const o = mainWin(); (o && o.BP3EventAlert ? o.BP3EventAlert : EA()).test(key);   // from the main window: it also reads aloud when no OBS page is open
   }
 
   // ---- canvas ---------------------------------------------------------------------------------
@@ -527,7 +537,7 @@
       const listen = el(doc, 'button', 'ast-btn', '▶ ฟังตัวอย่างเสียงอ่าน'); listen.type = 'button';
       listen.addEventListener('click', async () => {
         if (saveTimer) await flush(); else await saving;
-        window.BP3_BUS?.emit?.('EVENT_ALERT_SPEAK', { id: 'demo-tts-' + Date.now(), key: selected, payload: { ...sample, demo: true } });
+        toMain('EVENT_ALERT_SPEAK', { id: 'demo-tts-' + Date.now(), key: selected, payload: { ...sample, demo: true } });
       });
       rb.append(listen);
       rb.append(el(doc, 'div', 'ast-hint', 'ใช้เสียง ความเร็ว และตัวกรองคำเดียวกับการอ่านแชท ถ้าปิดเสียงอ่านหลักไว้จะไม่อ่าน'));
@@ -621,7 +631,7 @@
       </div>`;
     body.replaceChildren(root);
     root.querySelector('#astTest').addEventListener('click', () => testAlert(selected));
-    root.querySelector('#astTestAll').addEventListener('click', async () => { if (saveTimer) await flush(); for (const k of Object.keys(EA().KEYS)) if (cfg.alerts[k].enabled && !lockedKey(k)) EA().test(k); });
+    root.querySelector('#astTestAll').addEventListener('click', async () => { if (saveTimer) await flush(); for (const k of Object.keys(EA().KEYS)) if (cfg.alerts[k].enabled && !lockedKey(k)) { const o = mainWin(); (o && o.BP3EventAlert ? o.BP3EventAlert : EA()).test(k); } });
     root.querySelector('#astGap').append(range(doc, 0, 10, 1, cfg.global?.gap ?? 1, ' วิ', (v, fin) => { cfg.global = { ...(cfg.global || {}), gap: v }; if (fin) scheduleSave(); }));
     bindDrag();
     const view = doc.defaultView;

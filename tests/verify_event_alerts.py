@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SUITES = ['alert_studio_test', 'roster_events_test', 'ezd_test', 'sl_test', 'defaults_test', 'gaps_test', 'zoom_test', 'chroma_test', 'soop_test', 'tts_test']
+SUITES = ['alert_studio_test', 'roster_events_test', 'ezd_test', 'sl_test', 'defaults_test', 'gaps_test', 'zoom_test', 'chroma_test', 'soop_test', 'tts_test', 'popout_tts_test']
 
 
 def main():

@@ -3125,3 +3125,10 @@ Resume: 1) rebuild (npm run build), rerun tests/verify_event_alerts.py; 2) re-ru
 
 ## 2026-11-30 — Claude: installed app checked after the owner updated to v3.100
 /api/version -> 3.100 (full). POST EVENT_ALERT_START and EVENT_ALERT_SPOKEN to /api/overlay/events -> 200 ok (the relay accepts the new TTS sync events). Installed overlay_events.py (root + _internal) has both events.
+
+## 2026-11-30 — Claude: fix: alert read-aloud silent from the settings window (NOT released)
+Owner (installed v3.100): "▶ ฟังตัวอย่างเสียงอ่าน" did nothing; "▶ ทดสอบอีเวนต์นี้" played only the alert sound, no reading.
+Cause: the rail button opens the alert settings as a pop-out window; overlay_transport.js makes a pop-out reuse the opener's BP3Transport (same client id), and the relay poll skips events from its own client. So EVENT_ALERT_CONFIG / EVENT_ALERT_SPEAK / test EVENT_ALERT sent from the pop-out never reached the main window: its config stayed at ttsOn=false (the OBS page's SPEAK then read nothing) and "listen" never arrived. The tests opened ?popout=alerts directly (own transport), which hid it.
+Fix (src/alert_studio.js only): toMain() also delivers CONFIG and SPEAK to the opener's local BP3_BUS listeners; shareCfg() pushes the edited config into the main window's BP3EventAlert at once; test buttons run the main window's BP3EventAlert.test (so the no-OBS fallback reading works too). Relay/transport untouched.
+Repro before the fix (pop-out via #btnRailAlerts): no speak call, no /api/tts. After: listen read once; test without OBS read once (fallback); test with an OBS page shown there + read once.
+Tests: new tests/event_alerts/popout_tts_test.py (6 checks, opens the settings with the real rail button) + all 11 suites PASSED; npm run build gates PASSED. Not released, not committed.
