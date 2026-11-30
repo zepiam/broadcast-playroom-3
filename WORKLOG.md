@@ -3132,3 +3132,10 @@ Cause: the rail button opens the alert settings as a pop-out window; overlay_tra
 Fix (src/alert_studio.js only): toMain() also delivers CONFIG and SPEAK to the opener's local BP3_BUS listeners; shareCfg() pushes the edited config into the main window's BP3EventAlert at once; test buttons run the main window's BP3EventAlert.test (so the no-OBS fallback reading works too). Relay/transport untouched.
 Repro before the fix (pop-out via #btnRailAlerts): no speak call, no /api/tts. After: listen read once; test without OBS read once (fallback); test with an OBS page shown there + read once.
 Tests: new tests/event_alerts/popout_tts_test.py (6 checks, opens the settings with the real rail button) + all 11 suites PASSED; npm run build gates PASSED. Not released, not committed.
+
+## 2026-11-30 — Claude: RELEASED v3.101 (owner: "Release v3.101")
+- Version bumped 3.100 -> 3.101 (package.json, updater.py, copy_dist_assets.py x2, index.html 9 spots); is_version_newer('3.101','3.100') True.
+- npm run build gates PASSED (dist title v3.101); tests/verify_event_alerts.py all 11 suites PASSED (incl. popout_tts_test).
+- publish_release_v3101.py (PREV_TAG v3.100): changed-files gate OK, SHA256 gate OK; commit 563f63d + tag v3.101; GitHub Release + HF; jsDelivr purged.
+- Downloaded from both hosts: version.json 3.101 on both; lite + full SHA-256 match on GitHub and HF; patch has dist/alert_studio.js with the fix, updater 3.101; no private files.
+- Next: after the owner updates, check the installed app (/api/version 3.101) and have the owner press "listen" and "test" in the alert settings.
