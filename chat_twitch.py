@@ -230,6 +230,10 @@ class TwitchChat:
     ★ ถ้าไม่มี → anonymous login แบบเดิม (อ่านได้อย่างเดียว)
     """
 
+    # silent-connection watchdog (see _reader_loop): PING after this many quiet seconds, reconnect after that many
+    IDLE_PING_AFTER = 240.0
+    IDLE_DEAD_AFTER = 270.0
+
     def __init__(
         self,
         on_message: Callable[[ChatMessage], None],
@@ -621,6 +625,7 @@ class TwitchChat:
         """อ่านข้อมูลจาก socket ตลอด พร้อม auto-reconnect อัตโนมัติเมื่อหลุด"""
         buf = ""
         backoff = 2.0
+        self._last_rx = time.monotonic(); self._idle_ping_sent = False
         while not self._stop_event.is_set():
             if self._sock is None or not self._is_connected:
                 if self._stop_event.is_set():
@@ -629,6 +634,7 @@ class TwitchChat:
                 if self._reconnect_socket_internal():
                     buf = ""
                     backoff = 2.0
+                    self._last_rx = time.monotonic(); self._idle_ping_sent = False
                     continue
                 else:
                     slept = 0.0
@@ -641,6 +647,25 @@ class TwitchChat:
             try:
                 data = self._sock.recv(4096)
             except socket.timeout:
+                # A connection can die silently (network change, router, PC wake-up): no close ever arrives
+                # and recv() just times out forever. Twitch PINGs every ~5 min even in a quiet room, so after
+                # IDLE_PING_AFTER s of nothing we PING it ourselves; still nothing by IDLE_DEAD_AFTER -> reconnect.
+                idle = time.monotonic() - self._last_rx
+                if idle >= self.IDLE_DEAD_AFTER:
+                    logger.warning(f"Twitch: nothing received for {int(idle)} s - reconnecting")
+                    self.on_status("⚠️ การเชื่อมต่อ Twitch เงียบผิดปกติ — กำลังเชื่อมต่อใหม่...")
+                    try:
+                        self._sock.close()
+                    except Exception:
+                        pass
+                    self._sock = None
+                    self._is_connected = False
+                elif idle >= self.IDLE_PING_AFTER and not self._idle_ping_sent:
+                    self._idle_ping_sent = True
+                    try:
+                        self._sock.sendall(b"PING :tmi.twitch.tv\r\n")
+                    except Exception:
+                        pass
                 continue
             except (OSError, ssl.SSLError) as exc:
                 if self._stop_event.is_set():
@@ -671,6 +696,7 @@ class TwitchChat:
                 continue
 
             backoff = 2.0
+            self._last_rx = time.monotonic(); self._idle_ping_sent = False
 
             try:
                 buf += data.decode("utf-8", errors="replace")

@@ -177,6 +177,10 @@ class KickChat:
     รัน sync websocket loop ใน background daemon thread
     """
 
+    # silent-connection watchdog (see _ws_loop)
+    IDLE_PING_AFTER = 150.0
+    IDLE_DEAD_AFTER = 210.0
+
     def __init__(
         self,
         on_message: Callable[[ChatMessage], None],
@@ -479,6 +483,7 @@ class KickChat:
         self.on_status(f"✅ เชื่อมต่อ KICK @{self._slug}")
 
         # read loop
+        last_rx = time.monotonic(); idle_ping_sent = False
         while not self._stop_event.is_set():
             try:
                 raw = ws.recv()
@@ -486,10 +491,23 @@ class KickChat:
                 # timeout → loop ใหม่ (เช็ค _stop_event + poll viewer count)
                 if "timed out" in str(exc).lower():
                     self._poll_viewer_count()
+                    # A connection can die silently (no close ever arrives): Kick's server pings every ~2 min
+                    # even in a quiet room, so ping it ourselves after IDLE_PING_AFTER s of nothing and treat
+                    # it as dropped (normal reconnect path) if still nothing by IDLE_DEAD_AFTER.
+                    idle = time.monotonic() - last_rx
+                    if idle >= self.IDLE_DEAD_AFTER:
+                        if not self._stop_event.is_set():
+                            self.on_error(f"KICK WS หลุด: ไม่มีข้อมูลจากเซิร์ฟเวอร์ {int(idle)} วินาที")
+                        break
+                    if idle >= self.IDLE_PING_AFTER and not idle_ping_sent:
+                        idle_ping_sent = True
+                        try: ws.send(json.dumps({"event": "pusher:ping", "data": {}}))
+                        except Exception: pass
                     continue
                 if not self._stop_event.is_set():
                     self.on_error(f"KICK WS หลุด: {exc}")
                 break
+            last_rx = time.monotonic(); idle_ping_sent = False
             if not raw:
                 continue
             try:
