@@ -10,7 +10,10 @@
   const NS = 'http://www.w3.org/2000/svg';
   const STYLES = [
     {id: 'wheel', label: 'Roulette Wheel', icon: '🎡', hint: 'หมุนเร็วแล้วค่อย ๆ ช้าลง จนหยุดที่ช่องผู้ชนะ'},
-    {id: 'reel', label: 'Slot', icon: '🎰', hint: 'ชื่อเลื่อนผ่านเร็ว ๆ แล้วชะลอ จนหยุดกลางกรอบ'}
+    {id: 'reel', label: 'Slot', icon: '🎰', hint: 'ชื่อเลื่อนผ่านเร็ว ๆ แล้วชะลอ จนหยุดกลางกรอบ'},
+    {id: 'cards', label: 'Card Roll', icon: '🃏', hint: 'การ์ดวิ่งแนวนอนแล้วชะลอ จนหยุดใต้เส้นกลาง'},
+    {id: 'elim', label: 'Elimination', icon: '❌', hint: 'ตัวเลือกถูกขีดออกทีละช่อง จนเหลือช่องเดียว'},
+    {id: 'list', label: 'Spotlight', icon: '🔦', hint: 'ไฟวิ่งไล่ในรายการแล้วชะลอ จนหยุดที่ผลการสุ่ม'}
   ];
   const THEMES = {
     pastel: {label: 'Pastel', a: '#c4b5fd', b: '#f9a8d4', ink: '#1f2937', rim: '#f5f3ff', hub: '#6d28d9',
@@ -47,7 +50,7 @@
     'bottom-center': [{bottom: '40px', left: '50%'}, 'translate(-50%,0)', 'bottom center'],
     'bottom-right': [{bottom: '40px', right: '40px'}, '', 'bottom right']
   };
-  const STAGE_SIZE = {wheel: [520, 520], reel: [560, 320], flip: [520, 330], box: [420, 380]};
+  const STAGE_SIZE = {wheel: [520, 520], reel: [560, 320], flip: [520, 330], box: [420, 380], cards: [640, 250], elim: [600, 330], list: [520, 380]};
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const num = (v, d) => (Number.isFinite(Number(v)) && v !== '' && v !== null ? Number(v) : d);
@@ -110,7 +113,7 @@
 
   // every style the renderer can draw; STYLES (above) is only what the Randomizer tool offers.
   // box and flip are the Giveaway's mystery box and flip card (giveaway ids gachapon and shuffle)
-  const RENDER_STYLES = ['wheel', 'reel', 'box', 'flip'];
+  const RENDER_STYLES = ['wheel', 'reel', 'box', 'flip', 'cards', 'elim', 'list'];
   const ALIAS = {gachapon: 'box', shuffle: 'flip', slot: 'reel', slotmachine: 'reel', slot_reel: 'reel'};
   const canRender = (v) => RENDER_STYLES.includes(v);
   function normalize(raw) {
@@ -170,8 +173,29 @@
 .bp3rz-face.back{background:linear-gradient(145deg,var(--rz-a),var(--rz-b));color:var(--rz-ink);transform:rotateY(180deg);border:4px solid rgba(255,255,255,.7);}
 .bp3rz-face-text{font-size:44px;font-weight:900;line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
 .bp3rz-face-cap{font-size:15px;font-weight:700;letter-spacing:.1em;margin-top:8px;}
+.bp3rz-cards{position:absolute;inset:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 17%,#000 83%,transparent);mask-image:linear-gradient(90deg,transparent,#000 17%,#000 83%,transparent);}
+.bp3rz-cards-strip{position:absolute;left:0;top:24px;display:flex;gap:16px;will-change:transform;}
+.bp3rz-cardx{flex:none;width:170px;height:200px;box-sizing:border-box;border-radius:18px;background:rgba(15,20,34,.94);border:2px solid rgba(255,255,255,.14);border-top:8px solid var(--c);display:flex;align-items:center;justify-content:center;padding:14px;text-align:center;font-weight:800;line-height:1.2;color:#e2e8f0;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.45);transition:opacity .4s ease-out,transform .55s cubic-bezier(.34,1.56,.64,1),box-shadow .4s;}
+.bp3rz-cardx span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;}
+.bp3rz-cards-mark{position:absolute;left:50%;width:0;height:0;margin-left:-13px;border:13px solid transparent;z-index:3;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));}
+.bp3rz-cards-mark.t{top:0;border-top:16px solid var(--rz-b);border-bottom:0;}
+.bp3rz-cards-mark.b{bottom:0;border-bottom:16px solid var(--rz-b);border-top:0;}
+.bp3rz-elim{position:absolute;left:50%;top:0;transform:translateX(-50%);display:grid;gap:12px;}
+.bp3rz-tile{position:relative;height:66px;box-sizing:border-box;border-radius:14px;display:flex;align-items:center;padding:0 16px;font-weight:800;background:rgba(15,20,34,.94);border:2px solid rgba(255,255,255,.16);border-left:8px solid var(--c);color:#f1f5f9;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.4);transition:opacity .35s ease-out,filter .35s ease-out,transform .5s cubic-bezier(.34,1.56,.64,1),box-shadow .4s;}
+.bp3rz-tile span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.bp3rz-tile::after{content:'';position:absolute;left:12px;right:12px;top:50%;height:4px;margin-top:-2px;border-radius:4px;background:#f87171;transform:scaleX(0) rotate(-4deg);transform-origin:left center;transition:transform .3s ease-out;}
+.bp3rz-tile.out{opacity:.32;filter:grayscale(1);}
+.bp3rz-tile.out::after{transform:scaleX(1) rotate(-4deg);}
+.bp3rz-elim-count{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font-size:16px;font-weight:800;padding:5px 16px;border-radius:999px;background:rgba(11,17,32,.9);border:2px solid var(--rz-a);color:var(--rz-b);white-space:nowrap;}
+.bp3rz-list{position:absolute;left:50%;top:0;transform:translateX(-50%);width:500px;box-sizing:border-box;padding:12px;border-radius:22px;background:rgba(11,17,32,.92);border:3px solid var(--rz-a);box-shadow:0 14px 34px rgba(0,0,0,.55);}
+.bp3rz-lrow{height:46px;box-sizing:border-box;border-radius:12px;display:flex;align-items:center;gap:12px;padding:0 16px;margin:3px 0;font-weight:800;color:#94a3b8;white-space:nowrap;overflow:hidden;}
+.bp3rz-lrow i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--c);opacity:.85;}
+.bp3rz-lrow span{overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.bp3rz-lrow.on{background:linear-gradient(135deg,var(--rz-a),var(--rz-b));color:var(--rz-ink);}
+.bp3rz-lrow.on i{background:var(--rz-ink);}
+.bp3rz-lrow.win{transform:scale(1.02);box-shadow:0 0 0 3px rgba(255,255,255,.75),0 0 28px var(--rz-b);transition:transform .5s cubic-bezier(.34,1.56,.64,1),box-shadow .4s;}
 .bp3rz-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
-.bp3rz-root.calm .bp3rz-card,.bp3rz-root.calm .bp3rz-winner.show,.bp3rz-root.calm .bp3rz-reel-item,.bp3rz-root.calm .bp3rz-slice{transition-duration:.01s !important;}
+.bp3rz-root.calm .bp3rz-card,.bp3rz-root.calm .bp3rz-winner.show,.bp3rz-root.calm .bp3rz-reel-item,.bp3rz-root.calm .bp3rz-slice,.bp3rz-root.calm .bp3rz-cardx,.bp3rz-root.calm .bp3rz-tile,.bp3rz-root.calm .bp3rz-tile::after,.bp3rz-root.calm .bp3rz-lrow,.bp3rz-root.calm .bp3rz-cards-strip{transition-duration:.01s !important;}
 `;
     const style = doc.createElement('style');
     style.id = 'bp3rz-style';
@@ -267,8 +291,8 @@
       }
       if (n <= 40) {
         const fs = clamp(Math.round(26 - Math.max(0, n - 6) * 0.7), 12, 26);
-        // labels on the left half are flipped so they never read upside down
-        const mid = (i + 0.5) * a, flip = mid > 180 && mid < 360;
+        // labels are flipped by where they sit when the wheel stops, so none reads upside down on the result
+        const mid = (i + 0.5) * a, endAt = (mid + 360 - ((ctx.winnerIndex + 0.5) * a) % 360) % 360, flip = endAt > 180 && endAt < 360;
         const label = svg(doc, 'text', {x: flip ? C - R + 22 : C + R - 22, y: C, 'text-anchor': flip ? 'start' : 'end', 'dominant-baseline': 'central', 'font-size': fs, 'font-weight': 800, fill: inkFor(color),
           transform: `rotate(${flip ? mid + 90 : mid - 90} ${C} ${C})`});
         label.textContent = String(items[i]);
@@ -283,10 +307,10 @@
     root.insertBefore(svg(doc, 'path', {d: `M${C - 150} ${C - 170}A190 190 0 0 1 ${C + 120} ${C - 190}A230 230 0 0 0 ${C - 150} ${C - 170}Z`, fill: 'rgba(255,255,255,.10)', 'pointer-events': 'none'}), rot.nextSibling.nextSibling);
     // LED dots on the bezel (static; they turn white when the result lands)
     const leds = [];
-    const LN = 28;
+    const LN = 24;
     for (let i = 0; i < LN; i++) {
       const p = pt(i * 360 / LN, RIM - 4.5);
-      const led = svg(doc, 'circle', {cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: 3.4, fill: i % 2 ? theme.b : theme.a});
+      const led = svg(doc, 'circle', {cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: 4.2, fill: i % 2 ? theme.b : theme.a});
       root.appendChild(led); leds.push(led);
     }
     // hub: glossy dome with a ring
@@ -295,11 +319,12 @@
     const star = svg(doc, 'text', {x: C, y: C + 2, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 40, fill: '#ffffff'});
     star.textContent = '★';
     root.appendChild(star);
-    // pointer: modern pin, fixed at the top
+    // pointer: rounded arrow at the top that flicks each time a slice passes
     const pointer = svg(doc, 'g', {});
-    pointer.appendChild(svg(doc, 'path', {d: 'M260 70C252 55 236 42 236 24A24 24 0 0 1 284 24C284 42 268 55 260 70Z', fill: 'rgba(0,0,0,.35)', transform: 'translate(0 5)'}));
-    pointer.appendChild(svg(doc, 'path', {d: 'M260 70C252 55 236 42 236 24A24 24 0 0 1 284 24C284 42 268 55 260 70Z', fill: '#ffffff', stroke: theme.a, 'stroke-width': 4, 'stroke-linejoin': 'round'}));
-    pointer.appendChild(svg(doc, 'circle', {cx: 260, cy: 24, r: 9, fill: theme.hub}));
+    const ARROW = 'M238 0Q260 -8 282 0Q286 2 283 6L265 40Q260 48 255 40L237 6Q234 2 238 0Z';
+    pointer.appendChild(svg(doc, 'path', {d: ARROW, fill: 'rgba(0,0,0,.4)', transform: 'translate(0 5)'}));
+    pointer.appendChild(svg(doc, 'path', {d: ARROW, fill: theme.b, stroke: '#ffffff', 'stroke-width': 5, 'stroke-linejoin': 'round'}));
+    pointer.appendChild(svg(doc, 'circle', {cx: 260, cy: 12, r: 5, fill: '#ffffff'}));
     root.appendChild(pointer);
     stage.appendChild(root);
 
@@ -341,9 +366,13 @@
         const target = turns * 360 + (360 - ((ctx.winnerIndex + 0.5 + jitter) * a) % 360);
         const t0 = performance.now();
         lastIdx = idxAt(0);
+        let lit = -1;
         return raf(win, (ts, dt) => {
           const t = clamp((performance.now() - t0) / ms, 0, 1);
           theta = target * easeOut(t);
+          // chase lights while the wheel turns; they stop with it
+          const step = Math.floor(theta / 12) % 3;
+          if (step !== lit) {lit = step; leds.forEach((l, i) => l.setAttribute('fill', i % 3 === step ? '#ffffff' : (i % 2 ? theme.b : theme.a)));}
           const idx = idxAt(theta);
           if (idx !== lastIdx) {lastIdx = idx; kick = 1;}
           kick = Math.max(0, kick - dt / 150);
@@ -358,6 +387,11 @@
           const wi = ctx.winnerIndex, p0 = pt(wi * a, R), p1 = pt((wi + 1) * a, R);
           const ring = svg(doc, 'path', {d: `M${C} ${C}L${p0[0].toFixed(2)} ${p0[1].toFixed(2)}A${R} ${R} 0 ${a > 180 ? 1 : 0} 1 ${p1[0].toFixed(2)} ${p1[1].toFixed(2)}Z`, fill: 'none', stroke: '#ffffff', 'stroke-width': 6, 'stroke-linejoin': 'round'});
           rot.appendChild(ring);
+          // the winning slice steps out of the wheel
+          const out = pt((wi + 0.5) * a, 8);
+          const lift = `translate(${(out[0] - C).toFixed(2)} ${(out[1] - C).toFixed(2)})`;
+          slices[wi].setAttribute('transform', lift); ring.setAttribute('transform', lift);
+          rot.appendChild(slices[wi]); rot.appendChild(ring);
         }
       }
     };
@@ -582,7 +616,170 @@
       finish() {}
     };
   }
-  const BUILDERS = {wheel: buildWheel, reel: buildReel, flip: buildFlip, box: buildBox};
+  // a short run of choices around the result: the winner and up to max-1 others, in random order
+  function pickShown(ctx, max) {
+    const n = ctx.items.length, others = [];
+    for (let i = 0; i < n; i++) if (i !== ctx.winnerIndex) others.push(i);
+    for (let i = others.length - 1; i > 0; i--) {const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]];}
+    const shown = others.slice(0, Math.max(0, Math.min(max, n) - 1));
+    shown.splice(Math.floor(Math.random() * (shown.length + 1)), 0, ctx.winnerIndex);
+    return shown;
+  }
+  // times (ms) of k steps that start fast and slow down, matching the wheel's ease
+  const stepTimes = (k, ms) => Array.from({length: k}, (_, j) => ms * (1 - Math.pow(1 - (j + 1) / k, 1 / 3.2)));
+
+  // horizontal card roll, text only
+  function buildCards(ctx) {
+    const {doc, win, items, theme, stage} = ctx;
+    const n = items.length, W = 640, CW = 170, STEP = 186;
+    const box = html(doc, 'div', 'bp3rz-cards');
+    const strip = html(doc, 'div', 'bp3rz-cards-strip');
+    box.appendChild(strip);
+    stage.append(box, html(doc, 'div', 'bp3rz-cards-mark t'), html(doc, 'div', 'bp3rz-cards-mark b'));
+    const cards = [];
+    const addCard = (idx) => {
+      const c = html(doc, 'div', 'bp3rz-cardx');
+      const txt = String(items[idx]);
+      c.style.setProperty('--c', sliceColor(theme, idx, n));
+      c.style.fontSize = (txt.length <= 8 ? 30 : txt.length <= 16 ? 25 : txt.length <= 30 ? 20 : 17) + 'px';
+      c.appendChild(html(doc, 'span', '', txt));
+      strip.appendChild(c); cards.push(c);
+    };
+    const centre = W / 2 - CW / 2;
+    addCard((n - 1) % n); addCard(0); addCard(1 % n); addCard(2 % n); addCard(3 % n);
+    let x = centre - STEP;
+    const setX = () => {strip.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;};
+    setX();
+    let P = 1;
+    const prepare = (ms) => {
+      const L = clamp(Math.round(ms / 1000 * 9) + 8, 20, 110);
+      P = L - 3;
+      let prev = 3 % n;
+      for (let k = 5; k < L + 3; k++) {
+        let idx;
+        if (k === P) idx = ctx.winnerIndex;
+        else {
+          idx = Math.floor(Math.random() * n);
+          if (n > 1) {let g = 0; while ((idx === prev || (Math.abs(k - P) <= 1 && idx === ctx.winnerIndex)) && g++ < 12) idx = Math.floor(Math.random() * n);}
+        }
+        prev = idx; addCard(idx);
+      }
+      return centre - P * STEP;
+    };
+    return {
+      snap() {x = prepare(1500); setX();},
+      play(ms, done) {
+        // land a little off-centre, finish() eases it under the marks
+        const from = x, to = prepare(ms) + (Math.random() - 0.5) * 70, t0 = performance.now();
+        return raf(win, () => {
+          const t = clamp((performance.now() - t0) / ms, 0, 1);
+          x = from + (to - from) * easeOut(t);
+          setX();
+          if (t >= 1) {done(); return false;}
+        });
+      },
+      finish() {
+        const w = cards[P] || cards[1];
+        x = centre - cards.indexOf(w) * STEP;
+        strip.style.transition = 'transform .45s cubic-bezier(.2,.8,.2,1)'; setX();
+        cards.forEach((c) => {if (c !== w) c.style.opacity = '0.35';});
+        w.style.background = `linear-gradient(145deg,${theme.a},${theme.b})`;
+        w.style.color = theme.ink; w.style.borderColor = 'rgba(255,255,255,.85)';
+        w.style.transform = 'scale(1.1)';
+        w.style.boxShadow = `0 0 0 4px rgba(255,255,255,.35),0 0 36px ${theme.b},0 16px 34px rgba(0,0,0,.5)`;
+      }
+    };
+  }
+
+  // tiles crossed out one by one until one is left (shows up to 12 choices)
+  function buildElim(ctx) {
+    const {doc, win, items, theme, stage} = ctx;
+    const shown = pickShown(ctx, 12), m = shown.length, total = items.length;
+    const cols = m <= 4 ? 2 : 3, rows = Math.ceil(m / cols), TW = cols === 2 ? 270 : 190;
+    const grid = html(doc, 'div', 'bp3rz-elim');
+    grid.style.gridTemplateColumns = `repeat(${cols},${TW}px)`;
+    const tiles = shown.map((idx) => {
+      const t = html(doc, 'div', 'bp3rz-tile');
+      const txt = String(items[idx]);
+      t.style.setProperty('--c', sliceColor(theme, idx, total));
+      t.style.fontSize = (txt.length <= 10 ? 22 : txt.length <= 18 ? 19 : 16) + 'px';
+      t.appendChild(html(doc, 'span', '', txt));
+      grid.appendChild(t);
+      return t;
+    });
+    const count = html(doc, 'div', 'bp3rz-elim-count');
+    const setCount = (left) => {count.textContent = `เหลือ ${left} จาก ${total > m && left === m ? total : m}`;};
+    setCount(m);
+    stage.append(grid, count);
+    stage.style.height = (rows * 66 + (rows - 1) * 12 + 54) + 'px';
+    const winPos = shown.indexOf(ctx.winnerIndex);
+    const order = tiles.map((_, i) => i).filter((i) => i !== winPos);
+    for (let i = order.length - 1; i > 0; i--) {const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]];}
+    const outAll = () => order.forEach((i) => tiles[i].classList.add('out'));
+    return {
+      snap() {outAll(); setCount(1);},
+      play(ms, done) {
+        const times = stepTimes(order.length, ms * 0.92), t0 = performance.now();
+        let k = 0;
+        return raf(win, () => {
+          const el = performance.now() - t0;
+          while (k < order.length && el >= times[k]) {tiles[order[k]].classList.add('out'); k++; setCount(m - k);}
+          if (el >= ms) {outAll(); setCount(1); done(); return false;}
+        });
+      },
+      finish() {
+        const w = tiles[winPos];
+        w.style.background = `linear-gradient(135deg,${theme.a},${theme.b})`;
+        w.style.color = theme.ink; w.style.borderColor = 'rgba(255,255,255,.85)';
+        w.style.transform = 'scale(1.08)';
+        w.style.boxShadow = `0 0 0 4px rgba(255,255,255,.3),0 0 34px ${theme.b}`;
+      }
+    };
+  }
+
+  // a light runs down a list and slows to a stop on the result (shows up to 7 choices)
+  function buildList(ctx) {
+    const {doc, win, items, theme, stage} = ctx;
+    const shown = pickShown(ctx, 7), m = shown.length;
+    const panel = html(doc, 'div', 'bp3rz-list');
+    const rowsEl = shown.map((idx) => {
+      const r = html(doc, 'div', 'bp3rz-lrow');
+      const txt = String(items[idx]);
+      r.style.setProperty('--c', sliceColor(theme, idx, items.length));
+      r.style.fontSize = (txt.length <= 14 ? 22 : txt.length <= 26 ? 19 : 16) + 'px';
+      r.append(html(doc, 'i'), html(doc, 'span', '', txt));
+      panel.appendChild(r);
+      return r;
+    });
+    stage.appendChild(panel);
+    stage.style.height = (m * 52 + 30) + 'px';
+    const winPos = shown.indexOf(ctx.winnerIndex);
+    let on = -1;
+    const light = (i) => {if (i === on) return; if (on >= 0) rowsEl[on].classList.remove('on'); on = i; rowsEl[i].classList.add('on');};
+    return {
+      snap() {light(winPos);},
+      play(ms, done) {
+        const k = clamp(Math.round(ms / 1000 * 7) + 8, 12, 90);
+        const times = stepTimes(k, ms), t0 = performance.now();
+        // walk down the list and wrap, so the last step lands on the result
+        const posAt = (j) => (((winPos - (k - 1 - j)) % m) + m) % m;
+        let j = 0;
+        light(posAt(0));
+        return raf(win, () => {
+          const el = performance.now() - t0;
+          while (j < k - 1 && el >= times[j]) {j++; light(posAt(j));}
+          if (el >= ms) {light(winPos); done(); return false;}
+        });
+      },
+      finish() {
+        light(winPos);
+        rowsEl[winPos].classList.add('win');
+        rowsEl.forEach((r, i) => {if (i !== winPos) r.style.opacity = '0.45';});
+      }
+    };
+  }
+
+  const BUILDERS = {wheel: buildWheel, reel: buildReel, flip: buildFlip, box: buildBox, cards: buildCards, elim: buildElim, list: buildList};
 
   let UID = 0;
   /* ---------- controller ---------- */

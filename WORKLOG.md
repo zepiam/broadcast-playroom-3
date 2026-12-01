@@ -3353,3 +3353,23 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The installed app saves viewers in its own data folder, so the test guard is off in the frozen app.
   - Keep-alive works; still running after 15 s; port 8801 freed.
 - Still open: the owner updates their app. C:/bp3r is a leftover test folder.
+
+## 2026-12-01 — Randomizer overlay: reworked wheel and 3 new styles (not released)
+- Owner: wanted a nicer randomizer overlay. I researched designs and sent mockups of 4 styles. Owner: "use them all, default the first one; style 2 has no emoji icons, text only".
+- `src/randomizer_visual.js`:
+  - Wheel (still the default, shared with Giveaway):
+    - Labels are flipped by where they sit when the wheel stops, so none reads upside down on the result.
+    - The map-pin pointer is replaced by a smaller rounded arrow that flicks as slices pass.
+    - 24 bigger rim bulbs chase only while spinning, then turn white.
+    - The winning slice steps 8 px out of the wheel.
+  - New styles in the picker (STYLES order: wheel, reel, cards, elim, list):
+    - Card Roll (`cards`): text-only cards with a colour bar; a horizontal roll slows under top/bottom marks; the winner lifts and glows; edges fade with a mask, no blur.
+    - Elimination (`elim`): up to 12 tiles (the winner plus random others), crossed out one by one with eased timing, and a "เหลือ X จาก N" counter.
+    - Spotlight (`list`): up to 7 rows; the light walks down the list and slows onto the result.
+  - All finite: no rAF after the result, transitions end, confetti is the existing finite burst, and calm mode jumps to the result.
+- Tests:
+  - New `tests/verify_randomizer_new_styles.py`, 52 checks, ALL PASS. Covers each style with 6, 200 (long names), and 1 choice, plus calm mode. It checks the highlighted choice equals the result, no infinite animations, 0 animation frames and 0 running animations after the result and confetti, that the overlay removes itself, and that no wheel label is upside down at the stop.
+  - `verify_giveaway_draw_styles`: its assert of the picker list was updated to the 5 styles; PASS.
+  - Also PASS: randomizer_settings, giveaway_studio, compatibility (138), layer_cards, tool_windows, ui_followup, cursor_windows.
+  - End to end (scratchpad rz_e2e.py): the settings picker shows all 5 styles. Pressing spin on cards, elim, list and wheel each shows that style on the OBS page with the right result; no page errors.
+- Not released.

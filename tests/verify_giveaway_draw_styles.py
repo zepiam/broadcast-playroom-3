@@ -101,8 +101,8 @@ with tempfile.TemporaryDirectory(prefix='bp3-gwstyle-') as tmp:
    draw('shuffle','flip_one',['คนเดียว'],theme='sakura',font='mitr')
    draw('shuffle','flip_calm',many[:8],calm=True)
    draw('gachapon','box_calm',many[:8],calm=True)
-   # the Randomizer tool's own picker still offers only Wheel and Slot
-   assert app.evaluate("BP3RandomizerVisual.STYLES.map(s=>s.id).join()")=='wheel,reel'
+   # the Randomizer tool's own picker: wheel (default), slot, card roll, elimination, spotlight
+   assert app.evaluate("BP3RandomizerVisual.STYLES.map(s=>s.id).join()")=='wheel,reel,cards,elim,list'
    assert app.evaluate("BP3RandomizerVisual.normalize({style:'gachapon'}).style+BP3RandomizerVisual.normalize({style:'shuffle'}).style")=='boxflip'
    assert not errors,errors
    print('PASS giveaway draw styles: box, flip, reel and wheel on OBS and Composer, winner shown, finished and removed',flush=True)
