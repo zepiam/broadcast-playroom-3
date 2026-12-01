@@ -162,7 +162,7 @@
     let image = '';
     try { image = resultImage(poll); } catch (_) { return; }
     fetch('/api/ask/history', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({image, poll: {question: poll.question, winner: poll.winner, choices: (poll.choices || []).map((c) => ({label: c.label, text: c.text, votes: c.votes}))}})})
+      body: JSON.stringify({image, poll: {question: poll.question, winner: poll.winner, voters: poll.voters || [], choices: (poll.choices || []).map((c) => ({label: c.label, text: c.text, votes: c.votes}))}})})
       .then((r) => r.json()).then((res) => { if (res && res.success) { try { window.dispatchEvent(new CustomEvent('bp3:ask-history-changed')); } catch (_) {} } })
       .catch(() => {});
   }
@@ -177,7 +177,11 @@
       // voting just ended for a poll this window watched: the compact result goes into the live chat, once
       if (phase === 'ended' && sawVoting && lastPhase !== 'ended' && key === lastKey && typeof window.renderAskPollResultInChat === 'function') {
         try { window.renderAskPollResultInChat({question: st.question, choices: (st.choices || []).map((c) => ({...c})), winner: st.winner, voters: {}}); } catch (_) {}
-        saveResult({question: st.question, choices: (st.choices || []).map((c) => ({...c})), winner: st.winner});
+        let ballots = Array.isArray(st.ballots) ? st.ballots : null;
+        if (!ballots) { try { ballots = (typeof window.askBallots === 'function' && window._askPollState) ? window.askBallots(window._askPollState) : []; } catch (_) { ballots = []; } }
+        const labelOf = (k) => { const c = (st.choices || []).find((x) => x.key === k || x.label === k); return c ? c.label : k; };
+        saveResult({question: st.question, choices: (st.choices || []).map((c) => ({...c})), winner: st.winner,
+          voters: ballots.map((b) => ({name: b.name, platform: b.platform, choice: labelOf(b.choice)}))});
         sawVoting = false;
       }
       hide();

@@ -56682,6 +56682,17 @@ savedOrder.forEach(id => {
       // the card lives in the main window's live chat only (tool pop-outs have no live chat)
     }
     window.renderAskPollResultInChat = renderAskPollResultInChat;
+    // who voted for what, in vote order (kept with the saved poll result)
+    window.askBallots = function (state) {
+      const out = [];
+      const names = (state && state.voterNames) || {};
+      for (const [id, choiceKey] of Object.entries((state && state.voters) || {})) {
+        const info = names[id] || {};
+        out.push({ name: info.name || id.split(':').slice(1).join(':'), platform: info.platform || id.split(':')[0] || '', choice: choiceKey });
+        if (out.length >= 5000) break;
+      }
+      return out;
+    };
 
 
 
@@ -57207,6 +57218,8 @@ savedOrder.forEach(id => {
 
 
       state.voters[identity] = key;
+      state.voterNames = state.voterNames || {};
+      state.voterNames[identity] = { name: String(msg.author || msg.username || ''), platform: String(msg.platform_key || msg.platform || 'local') };
 
 
 
@@ -57643,6 +57656,7 @@ savedOrder.forEach(id => {
 
 
         window._askPollState.voters = {};
+        window._askPollState.voterNames = {};
 
 
 
@@ -58351,7 +58365,7 @@ savedOrder.forEach(id => {
 
 
       // the live poll panel above the main window's chat (pop-outs share the relay id, so hand it over directly)
-      try { if (window.opener && !window.opener.closed && window.opener.BP3AskLivePanel) window.opener.BP3AskLivePanel.onState(JSON.parse(JSON.stringify(window._liveAskState))); } catch (_) {}
+      try { if (window.opener && !window.opener.closed && window.opener.BP3AskLivePanel) { const pass = JSON.parse(JSON.stringify(window._liveAskState)); if (pass.phase === 'ended') pass.ballots = window.askBallots(window._askPollState); window.opener.BP3AskLivePanel.onState(pass); } } catch (_) {}
       if (window.BP3_BUS) {
 
 

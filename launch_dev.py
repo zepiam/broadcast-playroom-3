@@ -1486,7 +1486,24 @@ def _ask_history_save(payload):
     info = {'saved_at': time.strftime('%Y-%m-%d %H:%M:%S'), 'question': str(poll.get('question') or '')[:500],
             'choices': choices, 'total_votes': sum(c['votes'] for c in choices),
             'winner': {'label': str(win.get('label') or '')[:8], 'text': str(win.get('text') or '')[:200], 'votes': int(win.get('votes') or 0)} if win else None}
+    voters = []
+    for v in (poll.get('voters') or [])[:_ASK_MAX_VOTERS]:
+        if isinstance(v, dict) and str(v.get('name') or '').strip():
+            voters.append({'name': str(v.get('name'))[:100], 'platform': str(v.get('platform') or '')[:20], 'choice': str(v.get('choice') or '')[:8]})
+    # result.json stays small (the list reads it for every poll); the names go in voters.json, read a page at a time
+    info['voter_count'] = len(voters)
     (d / 'result.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
+    (d / 'voters.json').write_text(json.dumps(voters, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    # the same list as plain text, grouped by choice, for reading without the app
+    lines = [info['question'], f"{info['saved_at']} · {info['total_votes']} votes · {len(voters)} voters", '']
+    by_choice = {}
+    for v in voters:
+        by_choice.setdefault(v['choice'], []).append(v)
+    for c in choices:
+        lines.append(f"{c['label']}. {c['text']} ({c['votes']})")
+        lines += [f"  {v['name']}" + (f" ({v['platform']})" if v['platform'] else '') for v in by_choice.get(c['label'], [])]
+        lines.append('')
+    (d / 'voters.txt').write_text(chr(10).join(lines), encoding='utf-8-sig')
     info['id'] = pid
     return info
 
@@ -1504,9 +1521,48 @@ def _ask_history_list():
                 info = {}
             info['id'] = d.name
             info['has_image'] = (d / 'result.jpg').is_file()
+            if isinstance(info.get('voters'), list):   # results saved before voters.json existed
+                info['voter_count'] = len(info.pop('voters'))
+            info.setdefault('voter_count', 0)
             out.append(info)
     out.sort(key=lambda x: x['id'], reverse=True)
     return out
+
+
+_ASK_MAX_VOTERS = 50000
+_ask_voters_cache = {'key': None, 'list': []}
+
+
+def _ask_history_voters(pid, choice='', q='', offset=0, limit=100):
+    # one page of who voted, filtered by choice and/or a name search; the file is kept in memory while paging
+    d = _ask_history_item(pid)
+    if d is None:
+        raise ValueError('not found')
+    f = d / 'voters.json'
+    try:
+        key = (str(f), f.stat().st_mtime_ns)
+    except OSError:
+        key = (str(d / 'result.json'), 0)
+    if _ask_voters_cache['key'] != key:
+        try:
+            voters = json.loads(f.read_text(encoding='utf-8')) if f.is_file() else (json.loads((d / 'result.json').read_text(encoding='utf-8')).get('voters') or [])
+        except Exception:
+            voters = []
+        _ask_voters_cache.update(key=key, list=[v for v in voters if isinstance(v, dict)])
+    voters = _ask_voters_cache['list']
+    counts = {}
+    for v in voters:
+        counts[v.get('choice', '')] = counts.get(v.get('choice', ''), 0) + 1
+    q = str(q or '').strip().lower()
+    sel = voters
+    if choice:
+        sel = [v for v in sel if v.get('choice') == choice]
+    if q:
+        sel = [v for v in sel if q in str(v.get('name', '')).lower()]
+    offset = max(0, int(offset or 0))
+    limit = max(1, min(500, int(limit or 100)))
+    page = [dict(v, n=offset + i + 1) for i, v in enumerate(sel[offset:offset + limit])]
+    return {'total': len(voters), 'matched': len(sel), 'counts': counts, 'offset': offset, 'items': page}
 
 
 def _ask_history_item(pid):
@@ -1516,13 +1572,13 @@ def _ask_history_item(pid):
     return d if d.is_dir() else None
 
 
-def _ask_history_open(pid=None):
+def _ask_history_open(pid=None, what='image'):
     # open one result image, or the results folder; test runs never open windows
     if pid:
         d = _ask_history_item(pid)
-        if d is None or not (d / 'result.jpg').is_file():
+        target = d / ('voters.txt' if what == 'voters' else 'result.jpg') if d is not None else None
+        if target is None or not target.is_file():
             raise ValueError('not found')
-        target = d / 'result.jpg'
     else:
         target = _ask_history_dir()
         target.mkdir(parents=True, exist_ok=True)
@@ -2892,6 +2948,14 @@ class QuietHandler(SimpleHTTPRequestHandler):
         if path == '/api/ask/history':
             try:
                 self.send_json({'success': True, 'items': _ask_history_list(), 'folder': str(_ask_history_dir())})
+            except Exception as e:
+                self.send_json({'success': False, 'error': str(e)})
+            return
+        if path == '/api/ask/history/voters':
+            try:
+                qs = urllib.parse.parse_qs(parsed.query)
+                g = lambda k, dv='': (qs.get(k) or [dv])[0]
+                self.send_json(dict(success=True, **_ask_history_voters(g('id'), g('choice'), g('q'), g('offset', '0'), g('limit', '100'))))
             except Exception as e:
                 self.send_json({'success': False, 'error': str(e)})
             return
@@ -6236,7 +6300,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
                 if path == '/api/ask/history':
                     self.send_json({'success': True, 'item': _ask_history_save(payload)})
                 elif path == '/api/ask/history/open':
-                    self.send_json({'success': True, 'path': _ask_history_open(payload.get('id'))})
+                    self.send_json({'success': True, 'path': _ask_history_open(payload.get('id'), payload.get('what') or 'image')})
                 else:
                     self.send_json({'success': _ask_history_delete(payload.get('id'))})
             except Exception as e:

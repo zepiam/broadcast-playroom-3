@@ -3561,3 +3561,35 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_test_data_isolation ALL PASS.
   - Build gates passed.
 - Release note for later: `launch_dev.py` changed and there is a new `src/ask_history.js`; both must ship. Not released.
+
+## 2026-12-02 — Who voted: kept with each saved poll, shown on its own page
+- Owner asked twice:
+  - Keep the names of the people who voted.
+  - Show them better: there may be hundreds or thousands, so they need their own page, and the app must not get slow.
+- `src/index.html`:
+  - `checkRealAskVote` also keeps `voterNames[identity] = {name (display, not lowercased), platform}`, cleared with the votes.
+  - New `window.askBallots(state)` returns the voters in vote order (name, platform, choice), at most 50 000.
+  - The ASK pop-out passes them to the main window only with the 'ended' state. The relay/OBS state is unchanged.
+- `src/ask_live_panel.js`: the save includes the voters (choice key mapped to the label).
+- `launch_dev.py`:
+  - Each saved poll also gets `voters.json` (compact) and `voters.txt` (UTF-8 with BOM: question, time, totals, then each choice with its voters, for reading outside the app).
+  - `result.json` keeps only `voter_count`, so the saved list stays light. Older saves with voters inside result.json still work.
+  - New GET `/api/ask/history/voters?id=&choice=&q=&offset=&limit=` returns one page (max 500, the app asks for 100) plus counts per choice. The file being browsed is kept in memory while paging.
+  - `/api/ask/history/open` takes `what: 'voters'` to open voters.txt.
+- `src/ask_history.js`:
+  - Each saved row has a "รายชื่อผู้โหวต N คน" / "Voters: N" button. It opens the voter page in place of the list.
+  - The voter page has: Back, the question and time, "Open name list file", choice chips with counts (All / A. … / B. …), a name search (250 ms debounce), 100 rows per page (number, name, platform, choice) in a fixed-height scroll box, and Previous / Next with "1-100 จาก 5000 คน".
+  - The saved list itself shows 50 polls, then "Show more".
+- `src/i18n_en.js`: English for the new page.
+- Tests: `tests/verify_ask_live_panel.py` adds:
+  - Names kept in vote order with platform and choice.
+  - voters.txt grouped by choice.
+  - The voter page opens in place of the list; choice filter; open the name file; Back.
+  - 5000 voters: save 10 ms, result.json 466 B; the page opens in 44 ms with 100 rows only; next page and search work.
+- Checked:
+  - verify_ask_live_panel ALL PASS (th and en).
+  - verify_i18n_coverage ALL PASS.
+  - verify_bot_ask_post PASS.
+  - verify_compatibility 138/0.
+  - verify_test_data_isolation ALL PASS.
+  - Build gates passed. Not released.

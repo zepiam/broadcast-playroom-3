@@ -3686,5 +3686,14 @@ window.BP3_I18N_EN = {
 "📂 เปิดโฟลเดอร์": "📂 Open folder",
 "ผลโหวตที่เก็บไว้": "Saved results",
 "🗂️ ผลโหวตที่เก็บไว้": "🗂️ Saved results",
-"ทุกครั้งที่จบโหวต โปรแกรมจะเก็บผลเป็นภาพไว้ในเครื่อง เปิดดูหรือลบได้จากหน้านี้": "Each time a poll ends, the app saves the result as an image on your computer. Open or delete them here."
+"ทุกครั้งที่จบโหวต โปรแกรมจะเก็บผลเป็นภาพไว้ในเครื่อง เปิดดูหรือลบได้จากหน้านี้": "Each time a poll ends, the app saves the result as an image on your computer. Open or delete them here.",
+"ผู้ร่วมโหวต {0} คน": "{0} voters",
+"รายชื่อผู้โหวต {0} คน": "Voters: {0}",
+"แสดงเพิ่ม เหลืออีก {0} รายการ": "Show more ({0} left)",
+"กลับ": "Back",
+"เปิดไฟล์รายชื่อ": "Open name list file",
+"ค้นหาชื่อ": "Search names",
+"ถัดไป": "Next",
+"ไม่พบชื่อนี้": "No matching names",
+"{0}-{1} จาก {2} คน": "{0}-{1} of {2}"
 };
