@@ -8,7 +8,7 @@
   try { if (window.opener || new URLSearchParams(location.search).has('popout')) return; } catch (_) {}
 
   const CSS = `
-.ask-live-panel{flex:none;overflow:hidden;max-height:0;opacity:0;transform:translateY(-12px);transition:max-height .35s ease,opacity .25s ease,transform .3s ease,margin .3s ease;margin:0 20px;border-radius:10px;background:#1e1f22;border:1px solid rgba(56,189,248,.35);border-left:4px solid #38bdf8;box-shadow:0 6px 18px rgba(0,0,0,.35);contain:layout paint;}
+.ask-live-panel{flex:none;overflow:hidden;max-height:0;opacity:0;transform:translateY(-12px);transition:max-height .35s ease,opacity .25s ease,transform .3s ease,margin .3s ease;margin:0 20px;border-radius:10px;background:#1e1f22;border:1px solid rgba(255,255,255,.1);box-shadow:0 6px 18px rgba(0,0,0,.35);contain:layout paint;}
 .ask-live-panel.on{max-height:420px;opacity:1;transform:none;margin:10px 20px 4px;}
 .ask-live-panel.collapsed .alp-choices{display:none;}
 .alp-head{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;}

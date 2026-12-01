@@ -3499,3 +3499,11 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Not done:
   - The "[เริ่มเปิดโหวตสด] … พิมพ์ A/B/C/D ในแชทเพื่อโหวต" start message stays Thai in English mode (existing behaviour; it is also the text sent to the platform chat).
   - Not released; release only on the owner's word.
+
+## 2026-12-02 — Live poll boxes: no colored left bar
+- Owner: the boxes with a colored bar at the front look like AI slop.
+- Removed the colored left bar from:
+  - the live poll panel (`src/ask_live_panel.js`): plain 1px border;
+  - the result card (`renderAskPollResultInChat`): plain 1px border;
+  - the vote-started message (`appendAskChatSystemMessage`): thin even border.
+- Checked: build gates passed; verify_ask_live_panel ALL PASS; new screenshots look right. Not released.
