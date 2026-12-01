@@ -1,39 +1,39 @@
 {
-  "version": "3.102",
-  "latest_version": "3.102",
+  "version": "3.103",
+  "latest_version": "3.103",
   "release_date": "2026-11-30",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.102\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.102:\n- ช่องใส่ API key ในหน้าตั้งค่าแจ้งเตือนไม่ขึ้นหน้าต่างถามบันทึกรหัสผ่านแล้ว\n- อนิเมชั่นข้อความระหว่างแสดงเล่นวนบน canvas ของหน้าตั้งค่าแจ้งเตือน\n- ปุ่มทดสอบและปุ่มฟังตัวอย่างเสียงอ่านแสดงสถานะกำลังเล่น\n",
+  "changelog": "# Broadcast Playroom v3.103\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.103:\n- เปิดโปรแกรมทิ้งไว้นาน ๆ ใช้หน่วยความจำและ CPU น้อยลง หน้า OBS ไม่กินหน่วยความจำเพิ่มขึ้นเรื่อย ๆ\n- หน้า OBS โหลดครบทุกครั้ง แจ้งเตือนและ widget ไม่หายตอนเปิด\n- แชท Twitch และ KICK ที่หลุดแบบเงียบ ๆ จะเชื่อมต่อใหม่เองอัตโนมัติ\n- ตั้งค่าในหน้าต่างตั้งค่ามีผลทันที เช่น บล็อกผู้ชม คำต้องห้าม รหัสลับ เสียงรหัสลับ รายชื่อบอท Chatbot และปิดเสียงอ่านรายคน\n- โหวต ASK นับคะแนนจากแชทได้ และสุ่มรางวัลเก็บชื่อจากแชทได้ เมื่อเปิดจากหน้าต่างเครื่องมือ\n- คำสั่ง Replie และเสียง Playroom ที่สร้างใหม่ใช้งานจากแชทได้ทันที\n- Preset โพล ASK บันทึกและเรียกใช้ได้จริง\n- สุ่มรางวัลแบบกล่องปริศนาและการ์ดพลิกแสดงผลถูกต้อง\n- หน้าต่าง Game Overlay ไม่ปิดเองเวลาปรับแถบเลื่อนหรือกด Esc ตอนตั้งปุ่มลัด\n- หน้าตั้งค่าไม่ว่างเปล่าเมื่อเปิดหน้าต่างอื่นค้างไว้ และหน้าต่างเครื่องมืออยู่เหนือหน้าต่างหลัก\n- แก้ปุ่มเล่นแชทต่อเนื่อง ปุ่ม Overlay+ ที่ซ่อนไว้ โปรไฟล์ผู้ชม และการปลดบล็อกให้ทำงานถูกต้อง\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.102-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.102/patch-v3.102-lite.zip",
-      "sha256": "df31f4af04583ff2f65138f5f629315e764f1bb08d47904f9530faaf4ad57dd4",
-      "size": 45127442,
+      "file": "patch-v3.103-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.103/patch-v3.103-lite.zip",
+      "sha256": "fa9d8e5f3fb5e5715bcc0e7f23afa9fadd4da3257323f2b274e56a50972eef24",
+      "size": 45136650,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.102-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.103-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.102-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.102/patch-v3.102-full.zip",
-      "sha256": "df31f4af04583ff2f65138f5f629315e764f1bb08d47904f9530faaf4ad57dd4",
-      "size": 45127442,
+      "file": "patch-v3.103-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.103/patch-v3.103-full.zip",
+      "sha256": "fa9d8e5f3fb5e5715bcc0e7f23afa9fadd4da3257323f2b274e56a50972eef24",
+      "size": 45136650,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.102-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.103-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.102-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.102/patch-v3.102-lite.zip",
-    "sha256": "df31f4af04583ff2f65138f5f629315e764f1bb08d47904f9530faaf4ad57dd4",
-    "size": 45127442
+    "file": "patch-v3.103-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.103/patch-v3.103-lite.zip",
+    "sha256": "fa9d8e5f3fb5e5715bcc0e7f23afa9fadd4da3257323f2b274e56a50972eef24",
+    "size": 45136650
   },
   "full": {
-    "file": "patch-v3.102-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.102/patch-v3.102-full.zip",
-    "sha256": "df31f4af04583ff2f65138f5f629315e764f1bb08d47904f9530faaf4ad57dd4",
-    "size": 45127442
+    "file": "patch-v3.103-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.103/patch-v3.103-full.zip",
+    "sha256": "fa9d8e5f3fb5e5715bcc0e7f23afa9fadd4da3257323f2b274e56a50972eef24",
+    "size": 45136650
   }
 }

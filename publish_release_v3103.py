@@ -64,7 +64,7 @@ CORE_FILES = [
 
 
 PREV_TAG = "v3.102"
-DEV_ONLY = {'copy_dist_assets.py', 'release_audit.py', 'inspect_changes.py', 'smoke_test_gate.py', 'dist_integrity.py'}
+DEV_ONLY = {'copy_dist_assets.py', 'release_audit.py', 'inspect_changes.py', 'smoke_test_gate.py', 'dist_integrity.py', 'repackage_setups_v3102.py'}
 def _runtime_py(names):
     return sorted(n for n in names if n.endswith('.py') and '/' not in n and n not in DEV_ONLY
                   and not n.startswith(('publish_release', 'make_and_publish', 'build_', 'execute_', 'test_', 'verify_')))
