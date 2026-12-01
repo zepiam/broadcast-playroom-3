@@ -40,6 +40,7 @@ html:not([data-gw="1"]) .btn-add-widget[data-widget-type="giveaway"]{display:non
 // true only on the very first launch (no saved app data yet): new-user defaults such as Replie commands starting off
 try{window.__bp3FreshProfile=!Object.keys(localStorage).some(function(k){return k.indexOf('bp3_')===0;});}catch(e){window.__bp3FreshProfile=false;}
 </script>
+<script src="./i18n.js"></script>
 <script id="bp3-giveaway-gate">
 (function(){
   var KEY='bp3_giveaway_enabled',NEED=20,root=document.documentElement,mem=false;

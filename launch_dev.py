@@ -12543,15 +12543,15 @@ def open_app_window(main_url, minimized=False, geometry=None):
             time.sleep(1.0)
             if proc.poll() is not None and proc.returncode != 0:
                 print(f"[WARN] App mode exited unexpectedly (code {proc.returncode}), opening browser...", flush=True)
-                webbrowser.open(main_url)
+                webbrowser.open(main_url_busted)
         except Exception as e:
             print(f"[WARN] Failed to open app mode ({e}), falling back to default browser...", flush=True)
-            webbrowser.open(main_url)
+            webbrowser.open(main_url_busted)
             launched = True
 
     if not launched:
         print("[LAUNCH] Opening in default web browser...", flush=True)
-        webbrowser.open(main_url)
+        webbrowser.open(main_url_busted)
 
     # v3.77: keep the program running for hours (no system sleep / efficiency mode) + restart a hung app window
     try:
