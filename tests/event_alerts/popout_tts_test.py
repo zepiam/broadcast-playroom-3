@@ -43,7 +43,7 @@ with sync_playwright() as p:
     m = ctx.new_page(); m.goto(BASE + '/index.html'); m.wait_for_timeout(6000)
     with ctx.expect_page() as pi: m.locator('#btnRailAlerts').click()
     st = pi.value; st.on('pageerror', lambda e: errs.append('alerts: ' + str(e)[:150])); st.wait_for_timeout(4000)
-    rec('settings open as a pop-out sharing the main relay client', 'popout=alerts' in st.url and st.evaluate('window.BP3Transport === window.opener.BP3Transport'))
+    rec('settings open as a pop-out sharing the main relay client', 'popout=alerts' in st.url and st.evaluate("(() => { const main = window.opener.BP3Transport, orig = main.publish; let hit = null; main.publish = function (e, p, src) { hit = [e, src === window]; }; try { window.BP3Transport.publish('EVENT_ALERT_CONFIG', {probe: 1}); } finally { main.publish = orig; } return !!hit && hit[0] === 'EVENT_ALERT_CONFIG' && hit[1]; })()"))
     st.locator('.ast-item[data-key="twitch:bits"]').click(); st.wait_for_timeout(600)
     card = st.locator('#astSettings .ast-card', has_text='อ่านออกเสียง')
     card.locator('input[type=checkbox]').first.check(); st.wait_for_timeout(1500)

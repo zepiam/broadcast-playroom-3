@@ -118,10 +118,17 @@ patch_full = PATCHES_DIR / f'patch-v{VERSION}-full.zip'
 changelog = f"""# Broadcast Playroom v{VERSION}
 
 ### การเปลี่ยนแปลงในเวอร์ชัน {VERSION}:
-- เปิดโปรแกรมทิ้งไว้นาน ๆ ใช้หน่วยความจำและ CPU น้อยลง
-- หน้า OBS ไม่กินหน่วยความจำเพิ่มขึ้นเรื่อย ๆ ตอนเปิดก่อนหน้าต่างหลัก
+- เปิดโปรแกรมทิ้งไว้นาน ๆ ใช้หน่วยความจำและ CPU น้อยลง หน้า OBS ไม่กินหน่วยความจำเพิ่มขึ้นเรื่อย ๆ
 - หน้า OBS โหลดครบทุกครั้ง แจ้งเตือนและ widget ไม่หายตอนเปิด
 - แชท Twitch และ KICK ที่หลุดแบบเงียบ ๆ จะเชื่อมต่อใหม่เองอัตโนมัติ
+- ตั้งค่าในหน้าต่างตั้งค่ามีผลทันที เช่น บล็อกผู้ชม คำต้องห้าม รหัสลับ เสียงรหัสลับ รายชื่อบอท Chatbot และปิดเสียงอ่านรายคน
+- โหวต ASK นับคะแนนจากแชทได้ และสุ่มรางวัลเก็บชื่อจากแชทได้ เมื่อเปิดจากหน้าต่างเครื่องมือ
+- คำสั่ง Replie และเสียง Playroom ที่สร้างใหม่ใช้งานจากแชทได้ทันที
+- Preset โพล ASK บันทึกและเรียกใช้ได้จริง
+- สุ่มรางวัลแบบกล่องปริศนาและการ์ดพลิกแสดงผลถูกต้อง
+- หน้าต่าง Game Overlay ไม่ปิดเองเวลาปรับแถบเลื่อนหรือกด Esc ตอนตั้งปุ่มลัด
+- หน้าตั้งค่าไม่ว่างเปล่าเมื่อเปิดหน้าต่างอื่นค้างไว้ และหน้าต่างเครื่องมืออยู่เหนือหน้าต่างหลัก
+- แก้ปุ่มเล่นแชทต่อเนื่อง ปุ่ม Overlay+ ที่ซ่อนไว้ โปรไฟล์ผู้ชม และการปลดบล็อกให้ทำงานถูกต้อง
 """
 
 print(f"\n=== [STEP 2] Packaging {patch_lite.name} & {patch_full.name} ===")
@@ -266,7 +273,7 @@ print("\n=== [STEP 4] Git Commit & Tag v" + VERSION + " ===")
 subprocess.run(["git", "add", "-A"], cwd=ROOT, check=True)
 subprocess.run(["git", "reset", "-q", "--", "composer_layout.json"], cwd=ROOT, check=False)
 print("  [OK] composer_layout.json excluded from release commit")
-subprocess.run(["git", "commit", "-m", f"release: Broadcast Playroom v{VERSION} (lower idle memory/CPU, OBS page leak fix, Twitch/Kick silent-drop reconnect)", "-m", "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"], cwd=ROOT, check=True)
+subprocess.run(["git", "commit", "-m", f"release: Broadcast Playroom v{VERSION} (lower idle memory/CPU, OBS page leak, silent-drop reconnect, settings and tool windows sync, giveaway styles)", "-m", "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"], cwd=ROOT, check=True)
 subprocess.run(["git", "tag", "-a", f"v{VERSION}", "-m", f"Release v{VERSION}"], cwd=ROOT, check=True)
 subprocess.run(["git", "push", "origin", "master", "--tags"], cwd=ROOT, check=True)
 print(f"  [OK] Pushed commit and tag v{VERSION} to GitHub.")

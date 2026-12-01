@@ -8260,7 +8260,11 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 
-                self.send_json(set_tool_owner(data.get('name',''),data_root=str(DATA_ROOT)))
+                _name=str(data.get('name',''))
+                # find the windows in the background: the tool window may need a few seconds to load and take its title,
+                # and holding this request (and the server) that long is not needed
+                threading.Thread(target=set_tool_owner,args=(_name,),kwargs={'data_root':str(DATA_ROOT)},daemon=True).start()
+                self.send_json({'ok':True,'pending':True})
 
 
 

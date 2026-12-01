@@ -57,7 +57,7 @@ def set_tool_owner(name, timeout=8.0, data_root=None):   # the tool window gets 
                     return {'ok':True,'owned':False}
                 if previous not in (0,main):return {'ok':False,'error':'window already owned by another window'}
                 return {'ok':set_owner(child,main),'owned':True}
-            time.sleep(.15)
+            time.sleep(.4)   # light polling: this runs in the background while the tool window loads
         return {'ok':False,'error':'application windows not found or ambiguous'}
     except Exception:
         return {'ok':False,'error':'window ownership unavailable'}
