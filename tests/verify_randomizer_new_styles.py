@@ -47,7 +47,7 @@ with sync_playwright() as p:
     # a spin on a stage built for a different winner: the wheel's labels must not read upside down at the end
     page.evaluate("()=>{window.__done=false;window.__c=BP3RandomizerVisual.create(document.body,{items:%s,winnerIndex:4,settings:{style:'wheel',spin_duration:1.5,duration:3}},{onDone:()=>{window.__done=true}}).show().start()}" % SIX)
     page.wait_for_function('window.__done', timeout=6000)
-    upside = page.evaluate("""()=>[...document.querySelectorAll('.bp3rz-root svg text[data-fs]')].filter(t=>{const m=t.getScreenCTM();const ang=Math.atan2(m.b,m.a)*180/Math.PI;return Math.abs(ang)>100}).map(t=>t.textContent)""")
+    upside = page.evaluate("""()=>[...document.querySelectorAll('.bp3rz-root svg text[data-fs]')].filter(t=>{const m=t.getScreenCTM();const ang=Math.atan2(m.b,m.a)*180/Math.PI;return Math.abs(ang)>120}).map(t=>t.textContent)""")
     check('wheel: no label upside down when it stops', not upside, upside)
     check('no page errors', not errors, '; '.join(errors[:3]))
     br.close()

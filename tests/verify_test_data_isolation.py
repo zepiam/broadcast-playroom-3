@@ -22,6 +22,6 @@ real_data = [str(p) for p in (Path(launch_dev.DATA_ROOT) / 'user_roster.json',) 
 check('real data folder untouched', not real_data, real_data)
 # the app started normally is NOT redirected
 code = "import sys;sys.argv=['launch_dev.py'];sys.path.insert(0,r'%s');import launch_dev;print(launch_dev._BP3_TEST_DATA)" % ROOT
-out = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, cwd=str(ROOT), env={**os.environ, 'LOCALAPPDATA': str(fake_lad)}, timeout=120).stdout.strip().splitlines()
+out = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, cwd=str(ROOT), env={**{k: v for k, v in os.environ.items() if k != 'BP3_TEST_ISOLATE'}, 'LOCALAPPDATA': str(fake_lad)}, timeout=120).stdout.strip().splitlines()
 check('normal app start keeps the real data folder', out and out[-1] == 'None', out[-1:] if out else out)
 print('ALL PASS' if all(res) else 'SOME FAILED'); os._exit(0 if all(res) else 1)

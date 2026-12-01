@@ -107,10 +107,11 @@ class InstallWorker(QThread):
                     pass
 
             # 2. Windows Defender Exclusion on root folder (protects full, lite, and data)
+            # Waits for the Windows permission prompt; recorded only when Defender really lists the folder
+            self.defender_result = None
             if self.add_defender:
-                self.progress_changed.emit(5, "🛡️ กำลังตั้งค่า Windows Defender Exclusion...", f"เพิ่มข้อยกเว้นโฟลเดอร์หลัก: {self.root_dir}")
-                self._apply_defender_exclusion(self.root_dir)
-                time.sleep(1.0)
+                self.progress_changed.emit(5, "🛡️ กำลังตั้งค่า Windows Defender Exclusion...", "กด Yes ที่หน้าต่างขออนุญาตของ Windows เพื่อเพิ่มข้อยกเว้น")
+                self.defender_result = self._apply_defender_exclusion(self.root_dir)
 
             # 3. Download ZIP Archive
             temp_dir = os.path.join(os.environ.get("TEMP", os.path.expanduser("~")), "BP3_Installer_Temp")
@@ -236,8 +237,7 @@ class InstallWorker(QThread):
 
             self._create_uninstaller(self.root_dir, self.app_dir, exe_name, edition_label)
 
-            # Record defender state and installation record
-            self._save_defender_state(self.root_dir)
+            # Installation record (the Defender record is written only when the exclusion really worked)
             self._save_install_record(self.root_dir, self.edition)
 
             self.progress_changed.emit(100, "✅ ติดตั้งเสร็จสมบูรณ์ 100%!", f"พร้อมเปิดใช้งาน Broadcast Playroom 3 ({edition_label}) ทันที")
@@ -246,7 +246,10 @@ class InstallWorker(QThread):
             if self.launch_after and os.path.isfile(exe_path):
                 subprocess.Popen([exe_path], cwd=os.path.dirname(exe_path), creationflags=0x08000000, close_fds=True)
 
-            self.install_finished.emit(True, f"ติดตั้ง Broadcast Playroom 3 ({edition_label}) สำเร็จเรียบร้อยแล้วครับ!\n(ข้อมูลการใช้งานจะถูกบันทึกร่วมกันในโฟลเดอร์ data)")
+            defender_note = ""
+            if self.add_defender and self.defender_result not in (0, 4):
+                defender_note = "\n\n⚠️ ยังไม่ได้เพิ่มข้อยกเว้น Windows Defender (ไม่ได้กด Yes หรือ Windows ไม่อนุญาต)\nกดเพิ่มได้ภายหลังในโปรแกรม: ตั้งค่า > Windows Defender"
+            self.install_finished.emit(True, f"ติดตั้ง Broadcast Playroom 3 ({edition_label}) สำเร็จเรียบร้อยแล้วครับ!\n(ข้อมูลการใช้งานจะถูกบันทึกร่วมกันในโฟลเดอร์ data)" + defender_note)
 
         except Exception as e:
             self.install_finished.emit(False, f"เกิดข้อผิดพลาดระหว่างการติดตั้ง: {e}")
@@ -366,28 +369,12 @@ class InstallWorker(QThread):
                     self.progress_changed.emit(pct, "📦 กำลังแตกไฟล์และติดตั้งลงในเครื่อง...", f"กำลังแตกไฟล์: {member.filename[:45]} ({idx}/{total})")
 
     def _apply_defender_exclusion(self, folder_path):
-        folder_clean = folder_path.replace("'", "''")
-        cmd = f"Add-MpPreference -ExclusionPath '{folder_clean}'; Add-MpPreference -ExclusionProcess 'BroadcastPlayroom3-Lite.exe'; Add-MpPreference -ExclusionProcess 'BroadcastPlayroom3-Full.exe'"
-        runner = f"Start-Process powershell -ArgumentList '-NoProfile -ExecutionPolicy Bypass -Command \"{cmd}\"' -Verb RunAs -WindowStyle Hidden"
         try:
-            subprocess.Popen(["powershell", "-Command", runner], shell=False)
+            from defender_helper import DefenderExclusionManager
+            return DefenderExclusionManager.apply_for(Path(folder_path), [Path(folder_path) / "data" / "defender_state.json"])
         except Exception as e:
-            print(f"Defender exclusion elevation error: {e}")
-
-    def _save_defender_state(self, folder_path):
-        try:
-            base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "BroadcastPlayroom3"
-            base.mkdir(parents=True, exist_ok=True)
-            state_file = base / "defender_state.json"
-            data = {
-                "excluded_path": str(folder_path),
-                "applied_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                "status": "active"
-            }
-            with open(state_file, "w", encoding="utf-8") as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
-        except Exception:
-            pass
+            print(f"Defender exclusion error: {e}")
+            return None
 
     def _save_install_record(self, root_dir, edition):
         try:

@@ -16,7 +16,9 @@
   var SKIP = '.chat-username,.chat-body-msg,script,style,[contenteditable="true"],[data-i18n-skip],.bp3-i18n-skip,'
     + '.widget-type-chat,.live-chat-messages,.danmaku-bullet-item,.char-bubble,.bubble-text,.orig-text,.char-name,.np-title-text,'
     + '.gacha-winner-name,.giveaway-slot-reel-name,.slot-reel-item-text,.bp3rz-winner-name,.bp3rz-cardx,.bp3rz-tile,.bp3rz-lrow,'
-    + '.bp3rz-reel-item,.bp3rz-face-text,.bp3rz-slice,.cwc-msg,.cwc-msg-author,.cwc-msg-text';
+    + '.bp3rz-reel-item,.bp3rz-face-text,.bp3rz-slice,.cwc-msg,.cwc-msg-author,.cwc-msg-text,'
+    // the word-replacement dictionary: the words themselves are the streamer's data (the row buttons still switch)
+    + '#dictTableBody td:nth-child(1),#dictTableBody td:nth-child(2)';
   var nodes = new WeakMap();   // text node -> {th, en}
   var attrs = new WeakMap();   // element -> {attr: {th, en}}
   var dict = null, tpl = null, missing = null, observer = null, pending = null;
