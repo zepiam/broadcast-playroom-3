@@ -3425,3 +3425,10 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Probe with all windows in English: 0 Thai left on main, settings, voice, randomizer, replie, ASK, user manager, composer, chat settings, chat widget, playroom, profile, legacy chat, viewer and dock. The one exception is the dock's empty-chat placeholder, which sits inside the chat list and is skipped on purpose.
   - Support card: visible and opens the right URL in EN; hidden in TH.
 - Full suite: running (all_i18n2); result to be appended.
+- Chat translation follows the app language (owner asked; it was easy enough to do now):
+  - In the English app, other languages in chat are translated into English; in the Thai app, into Thai as before.
+  - `translator.py`: the "already target language" skip applies per target. Thai text is skipped for Thai; plain ASCII is taken as English and skipped for English, which saves API calls.
+  - `launch_dev.py` `_apply_translate_target`: runs at startup and on `/api/ui-lang` and sets the chat translator's target.
+  - English labels for the translation settings now say English.
+  - The settings translation preview (`data-i18n-sample`) follows the language, even though it is styled as chat.
+  - New `tests/verify_translate_target.py` (fake service, no network): ALL PASS (8). verify_language_switch and verify_i18n_coverage still PASS.

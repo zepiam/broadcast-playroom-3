@@ -67,9 +67,12 @@ class Translator:
         has_thai = any('\u0E00' <= ch <= '\u0E7F' for ch in clean)
         has_latin_or_cjk = any(('a' <= ch.lower() <= 'z') or ('\u4e00' <= ch <= '\u9fff') or ('\u3040' <= ch <= '\u30ff') or ('\uac00' <= ch <= '\ud7af') for ch in clean)
         
-        # If text has mostly Thai characters and no foreign words, no translation needed
-        if has_thai and not has_latin_or_cjk:
+        # Already in the target language: no translation needed (no API call)
+        if self.target_lang == "th" and has_thai and not has_latin_or_cjk:
             return None, "th"
+        # English app: plain ASCII text is taken as English (saves a call per message)
+        if self.target_lang == "en" and all(ord(ch) < 128 for ch in clean):
+            return None, "en"
 
         cache_key = f"{self.provider}:{self.target_lang}:{clean}"
         if cache_key in self._cache:

@@ -1443,8 +1443,19 @@ def _read_ui_lang():
         return 'th'
 
 
+def _apply_translate_target(lang):
+    # chat translation goes into the app language: Thai app -> Thai, English app -> English
+    try:
+        tr = getattr(chat_bridge, 'translator', None)
+        if tr is not None:
+            tr.target_lang = 'en' if lang == 'en' else 'th'
+    except Exception:
+        pass
+
+
 def _write_ui_lang(lang):
     lang = 'en' if lang == 'en' else 'th'
+    _apply_translate_target(lang)
     if _read_ui_lang() == lang and _ui_lang_path().is_file():
         return lang
     try:
@@ -1454,6 +1465,12 @@ def _write_ui_lang(lang):
     except Exception:
         pass
     return lang
+
+
+try:
+    _apply_translate_target(_read_ui_lang())
+except Exception:
+    pass
 
 
 def _save_user_roster(roster_data):

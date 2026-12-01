@@ -113,7 +113,8 @@
   }
 
   function skipped(el) {
-    try { return !!(el && el.closest && el.closest(SKIP)); } catch (e) { return false; }
+    // [data-i18n-sample]: the app's own sample text shown in a chat style (e.g. the translation preview)
+    try { return !!(el && el.closest && el.closest(SKIP)) && !el.closest('[data-i18n-sample]'); } catch (e) { return false; }
   }
   function doText(node) {
     var cur = node.data, rec = nodes.get(node);
@@ -189,7 +190,7 @@
         var t = n.tagName;
         // text boxes: translate their hint and tooltip, never what is typed in them
         if (t === 'TEXTAREA') { if (!skipped(n)) doAttrs(n); return 2; }
-        if (t === 'SCRIPT' || t === 'STYLE' || n.isContentEditable || (n.matches && n.matches(SKIP))) return 2;
+        if (t === 'SCRIPT' || t === 'STYLE' || n.isContentEditable || (n.matches && n.matches(SKIP) && !n.hasAttribute('data-i18n-sample'))) return 2;
         return 1;
       }
       return 1;
