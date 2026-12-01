@@ -19719,14 +19719,12 @@ SOFTWARE.
 
 
 
-          <!-- Group: กำหนดให้ TTS อ่านผู้ชมกลุ่มใดบ้าง -->
-          <div style="margin: 18px 2px 8px; font-size: 14px; font-weight: 800; color: #f1f5f9;">กำหนดให้ TTS อ่านผู้ชมกลุ่มใดบ้าง</div>
-          <!-- Card: อ่านเสียงเฉพาะซับ / เมมเบอร์ แยกตามแพลตฟอร์ม -->
+          <!-- Card: กำหนดให้ TTS อ่านผู้ชมกลุ่มใดบ้าง (ซับ / เมมเบอร์ แยกตามแพลตฟอร์ม) -->
           <div class="voice-setting-card" id="winTtsStandingCard" style="margin-bottom: 12px;">
             <div class="voice-setting-card-title">
-              <div style="display: flex; align-items: center; gap: 8px;"><span>👑 อ่านเสียงเฉพาะซับ / เมมเบอร์</span></div>
+              <div style="display: flex; align-items: center; gap: 8px;"><span>👑 กำหนดให้ TTS อ่านผู้ชมกลุ่มใดบ้าง</span></div>
             </div>
-            <div style="font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.6;">เหมาะกับห้องที่แชทเยอะ ข้อความของคนอื่นยังขึ้นจอตามปกติ แค่ไม่อ่านออกเสียง<br>แพลตฟอร์มอื่นอ่านทุกคน</div>
+            <div style="font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.6;">เหมาะสำหรับผู้สตรีมที่มีผู้ชมเยอะ อยากจะแยกให้อ่านข้อความแค่ผู้ที่สนับสนุนช่องเท่านั้น ส่วนผู้ที่ไม่ได้สนับสนุนช่องจะแสดงข้อความตามปกติเหมือนเดิม แต่ไม่อ่านข้อความ</div>
             <div style="display:flex; gap:8px; margin-top:12px; font-size:11.5px; font-weight:700; color:#94a3b8;"><span style="min-width:72px;"></span><span style="flex:1 1 180px;">ใครที่อ่าน</span><span style="flex:0 1 150px;">ซับมาแล้วอย่างน้อย</span></div>
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px;">
                 <span style="min-width:72px; font-size:12.5px; font-weight:700; color:#e2e8f0;">Twitch</span>
@@ -19743,9 +19741,14 @@ SOFTWARE.
                 <select class="voice-select-box" id="winStand_kick" data-stand-plat="kick" aria-label="ใครที่อ่านเสียงบน KICK" style="flex:1 1 180px;"><option value="all">อ่านทุกคน</option><option value="subs">เฉพาะซับ</option></select>
                 <select class="voice-select-box" id="winStandMonths_kick" data-stand-months="kick" aria-label="อายุซับขั้นต่ำบน KICK" style="flex:0 1 150px;"><option value="0">ไม่จำกัดเดือน</option><option value="3">3 เดือนขึ้นไป</option><option value="6">6 เดือนขึ้นไป</option><option value="12">12 เดือนขึ้นไป</option><option value="24">24 เดือนขึ้นไป</option></select>
               </div>
-              <label style="display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; color: #e2e8f0; cursor: pointer; user-select: none;">
-                <input type="checkbox" id="winStandModVip" checked> อ่านผู้ดูแลห้องและ VIP เสมอ
-              </label>
+              <div style="display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-top:10px;">
+                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: #e2e8f0; cursor: pointer; user-select: none;">
+                  <input type="checkbox" id="winStandMod" checked> อ่านผู้ดูแลห้องเสมอ
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: #e2e8f0; cursor: pointer; user-select: none;">
+                  <input type="checkbox" id="winStandVip" checked> อ่าน VIP เสมอ
+                </label>
+              </div>
           </div>
           <!-- Card: จำกัดความยาวข้อความ & เสียงแจ้งเตือน -->
           <div class="voice-setting-card" style="margin-bottom: 12px;">
@@ -35782,13 +35785,16 @@ try {
       KEY: 'bp3_tts_standing',
       read() { try { return JSON.parse(localStorage.getItem(this.KEY) || '{}') || {}; } catch (_) { return {}; } },
       write(cfg) { try { localStorage.setItem(this.KEY, JSON.stringify(cfg)); } catch (_) {} },
+      // mods and VIP each have their own box; settings saved before the split used one shared alwaysModVip
+      always(cfg, key) { return typeof cfg[key] === 'boolean' ? cfg[key] : cfg.alwaysModVip !== false; },
       // true = do not read this message aloud (it is still shown)
       skip(msg) {
         const cfg = this.read(), plat = String(msg.platform_key || msg.platform || '').toLowerCase(), rule = cfg[plat];
         if (!rule || !rule.mode || rule.mode === 'all') return false;
         const s = msg.standing || {};
         if (s.owner) return false;
-        if (cfg.alwaysModVip !== false && (s.mod || s.vip)) return false;
+        if (s.mod && this.always(cfg, 'alwaysMod')) return false;
+        if (s.vip && this.always(cfg, 'alwaysVip')) return false;
         if (!s.sub) return true;
         if ((Number(rule.minTier) || 1) > (Number(s.tier) || 1)) return true;
         if (plat !== 'youtube' && (Number(rule.minMonths) || 0) > (Number(s.months) || 0)) return true;   // YouTube: member or not only (months not reliable yet)
@@ -35805,7 +35811,8 @@ try {
             if (sel) sel.value = rule.mode === 'subs' ? (plat === 'twitch' ? 't' + Math.min(3, Math.max(1, Number(rule.minTier) || 1)) : 'subs') : 'all';
             if (mon) { mon.value = String(Number(rule.minMonths) || 0); mon.disabled = !rule.mode || rule.mode === 'all'; }
           }
-          const mv = doc.getElementById('winStandModVip'); if (mv) mv.checked = cfg.alwaysModVip !== false;
+          const md = doc.getElementById('winStandMod'); if (md) md.checked = this.always(cfg, 'alwaysMod');
+          const vp = doc.getElementById('winStandVip'); if (vp) vp.checked = this.always(cfg, 'alwaysVip');
         };
         const save = () => {
           const cfg = this.read();
@@ -35813,7 +35820,9 @@ try {
             const v = doc.getElementById('winStand_' + plat)?.value || 'all', m = plat === 'youtube' ? 0 : (Number(doc.getElementById('winStandMonths_' + plat)?.value) || 0);
             cfg[plat] = v === 'all' ? { mode: 'all', minTier: 1, minMonths: 0 } : { mode: 'subs', minTier: v.startsWith('t') ? Number(v.slice(1)) : 1, minMonths: m };
           }
-          cfg.alwaysModVip = doc.getElementById('winStandModVip')?.checked !== false;
+          cfg.alwaysMod = doc.getElementById('winStandMod')?.checked !== false;
+          cfg.alwaysVip = doc.getElementById('winStandVip')?.checked !== false;
+          delete cfg.alwaysModVip;
           this.write(cfg); paint(); window.BP3PruneStandingSpeech?.();
         };
         card.querySelectorAll('select, input').forEach(el => el.addEventListener('change', save));

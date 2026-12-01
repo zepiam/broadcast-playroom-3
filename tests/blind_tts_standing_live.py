@@ -20,7 +20,7 @@ except Exception: pass
 srv = ThreadingHTTPServer(('127.0.0.1', 0), launch_dev.QuietHandler); threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = f'http://127.0.0.1:{srv.server_port}'
 RULES = {'twitch': {'mode': 'subs', 'minTier': 1, 'minMonths': 0}, 'kick': {'mode': 'subs', 'minTier': 1, 'minMonths': 0},
-         'youtube': {'mode': 'subs', 'minTier': 1, 'minMonths': 0}, 'alwaysModVip': True}
+         'youtube': {'mode': 'subs', 'minTier': 1, 'minMonths': 0}, 'alwaysMod': True, 'alwaysVip': True}
 def expect_read(m):   # the rule, written independently of the page code
     s = m.get('standing') or {}
     if s.get('owner') or s.get('mod') or s.get('vip'): return True

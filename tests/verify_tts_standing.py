@@ -46,7 +46,7 @@ with sync_playwright() as p:
     vs.locator('#winStand_youtube').select_option('subs'); vs.locator('#winStand_kick').select_option('subs')
     page.wait_for_timeout(300)
     cfg = page.evaluate("JSON.parse(localStorage.getItem('bp3_tts_standing')||'{}')")
-    check('Voice Settings saves the rules', cfg.get('twitch', {}).get('minTier') == 2 and cfg['twitch'].get('minMonths') == 6 and cfg.get('youtube', {}).get('mode') == 'subs' and cfg.get('kick', {}).get('mode') == 'subs' and cfg.get('alwaysModVip') is True, str(cfg))
+    check('Voice Settings saves the rules', cfg.get('twitch', {}).get('minTier') == 2 and cfg['twitch'].get('minMonths') == 6 and cfg.get('youtube', {}).get('mode') == 'subs' and cfg.get('kick', {}).get('mode') == 'subs' and cfg.get('alwaysMod') is True and cfg.get('alwaysVip') is True, str(cfg))
     # 3) Twitch: Tier 2+ and 6+ months
     cases = [('non-sub not read', S(), False), ('Tier 1 sub not read', S(True, 1, 30), False), ('Tier 2, 5 months not read', S(True, 2, 5), False),
              ('Tier 2, 12 months read', S(True, 2, 12), True), ('Tier 3, 6 months read', S(True, 3, 6), True),
@@ -65,14 +65,24 @@ with sync_playwright() as p:
     vs.evaluate("()=>{const c=JSON.parse(localStorage.getItem('bp3_tts_standing'));c.youtube.minMonths=12;localStorage.setItem('bp3_tts_standing',JSON.stringify(c))}")   # even an old saved months value is ignored on YouTube
     t = say('youtube', 'ytnew', S(True, 1, 0)); check('YouTube new member still read (months not checked)', spoken(t) is True)
     # 5) "always read mods and VIP" off, changed in the window, applies at once
-    vs.locator('#winStandModVip').uncheck(); page.wait_for_timeout(300)
-    t = say('twitch', 'modoff', S(mod=True)); check('mods not read when that box is off', spoken(t) is False)
+    vs.locator('#winStandMod').uncheck(); page.wait_for_timeout(300)
+    t = say('twitch', 'modoff', S(mod=True)); check('mods not read when the mod box is off', spoken(t) is False)
+    t = say('twitch', 'vipstill', S(vip=True)); check('  VIP still read (own box still on)', spoken(t) is True)
+    vs.locator('#winStandMod').check(); vs.locator('#winStandVip').uncheck(); page.wait_for_timeout(300)
+    t = say('twitch', 'vipoff', S(vip=True)); check('VIP not read when the VIP box is off', spoken(t) is False)
+    t = say('twitch', 'modstill', S(mod=True)); check('  mods still read (own box still on)', spoken(t) is True)
+    t = say('twitch', 'vipsub', S(True, 3, 24, vip=True)); check('  VIP who is a Tier 3 sub still read as a sub', spoken(t) is True)
+    vs.locator('#winStandMod').uncheck(); page.wait_for_timeout(300)
+    # settings saved before the split (one shared box, off) still mean "neither"
+    vs.evaluate("()=>{const c=JSON.parse(localStorage.getItem('bp3_tts_standing'));delete c.alwaysMod;delete c.alwaysVip;c.alwaysModVip=false;localStorage.setItem('bp3_tts_standing',JSON.stringify(c))}")
+    t = say('twitch', 'oldmod', S(mod=True)); check('old saved setting (shared box off): mod not read', spoken(t) is False)
+    t = say('twitch', 'oldvip', S(vip=True)); check('old saved setting (shared box off): VIP not read', spoken(t) is False)
     # 6) back to everyone
     vs.locator('#winStand_twitch').select_option('all'); page.wait_for_timeout(300)
     t = say('twitch', 'plain2', S()); check('back to "everyone": non-sub read again', spoken(t) is True)
     check('months box disabled for "everyone"', vs.locator('#winStandMonths_twitch').is_disabled())
     vs.reload(); vs.wait_for_load_state(); vs.locator('#winTtsStandingCard').wait_for(state='attached')
-    check('settings shown again after reopening', vs.locator('#winStand_youtube').input_value() == 'subs' and vs.locator('#winStand_twitch').input_value() == 'all' and not vs.locator('#winStandModVip').is_checked())
+    check('settings shown again after reopening', vs.locator('#winStand_youtube').input_value() == 'subs' and vs.locator('#winStand_twitch').input_value() == 'all' and not vs.locator('#winStandMod').is_checked() and not vs.locator('#winStandVip').is_checked())
     # 7) switching sub-only on drops waiting non-sub lines from the queue (subs keep their place)
     vs.locator('#winStand_twitch').select_option('all'); page.wait_for_timeout(300)
     m2 = ctx.new_page(); m2.on('pageerror', lambda e: errors.append(str(e)[:200])); m2.goto(B + '/index.html')   # newest main window reads chat now
