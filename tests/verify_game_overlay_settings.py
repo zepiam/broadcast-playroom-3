@@ -114,7 +114,9 @@ with tempfile.TemporaryDirectory() as tmp:
    alpha=pop.locator('#goViewerAlpha');alpha.evaluate("e=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}")
    assert pop.locator('#goViewerAlphaValue').inner_text()=='0%'
    page.wait_for_function("fetch('/api/viewer-overlay').then(r=>r.json()).then(v=>v.config.mode==='per_platform' && v.config.font_size===22)")
-   pop.locator('#btnSaveGameOverlaySettings').click();pop.wait_for_event('close')
+   assert not pop.is_closed()   # sliders auto-save and must leave the window open
+   # the Save button became auto-save (v3.12); closing the window saves once more
+   with pop.expect_event('close'):pop.locator('#win-game-overlay .floating-footer button').filter(has_text='ปิดหน้าต่าง').click()
    state=json.loads(Path(launch_dev.LAYOUT_FILE).read_text(encoding='utf-8'))
    assert state['legacyTools']['more_overlays']==original['more_overlays']
    assert state['legacyTools']['viewer_overlay_mode']=='per_platform' and state['legacyTools']['viewer_overlay_font_size']==22 and state['legacyTools']['viewer_overlay_alpha']==0
@@ -122,7 +124,7 @@ with tempfile.TemporaryDirectory() as tmp:
    assert state['pages'][0]['widgets'][0]['title']=='Keep' and state['legacyChat']=={'separate':'unchanged','overlay_animated_emotes':True}
    with ctx.expect_page() as opened:page.evaluate('openDesktopOverlaySettings()')
    pop=opened.value;pop.locator('#gameChatCustomizer .game-chat-mode').first.wait_for()
-   with pop.expect_event('close'):pop.locator('.floating-footer button').filter(has_text='ปิดหน้าต่าง').click()
+   with pop.expect_event('close'):pop.locator('#win-game-overlay .floating-footer button').filter(has_text='ปิดหน้าต่าง').click()
    page.evaluate("document.getElementById('win-game-overlay').classList.add('active')")
    embedded=page.locator('#win-game-overlay');embedded.wait_for(state='visible')
    before=embedded.bounding_box();handle=page.locator('#drag-game-overlay').bounding_box()
@@ -133,7 +135,9 @@ with tempfile.TemporaryDirectory() as tmp:
    with ctx.expect_page() as opened:page.evaluate('openOverlayPlusSettings()')
    plus=opened.value;plus.locator('#opUrl0').wait_for();plus.wait_for_function("document.querySelector('#opUrl0').value==='https://example.com'")
    plus.locator('#opUrl0').fill('https://example.org')
-   with plus.expect_event('close'):plus.locator('.floating-footer button').filter(has_text='บันทึก').click()
+   # Overlay+ saves while typing (no Save button any more): wait for the saved value, then close the window
+   page.wait_for_function("fetch('/api/desktop-overlays').then(r=>r.json()).then(d=>JSON.stringify(d).includes('https://example.org'))")
+   with plus.expect_event('close'):plus.locator('#win-overlay-plus-settings .floating-footer button').filter(has_text='ปิดหน้าต่าง').click()
    state=json.loads(Path(launch_dev.LAYOUT_FILE).read_text(encoding='utf-8'))
    assert state['legacyTools']['more_overlays'][0]['url']=='https://example.org' and state['legacyTools']['more_overlays'][0]['x']==123
    assert state['legacyTools']['game_overlay_mode_configs']['theme']['font_size']==31

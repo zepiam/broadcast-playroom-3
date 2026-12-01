@@ -32,13 +32,17 @@ with tempfile.TemporaryDirectory() as tmp:
    manager=opened.value;manager.wait_for_load_state();manager.locator('#userRosterBody').get_by_text('streamer',exact=True).first.wait_for(timeout=10000)
    manager.wait_for_timeout(300);manager.locator('#btnFilterBlocked').click();assert manager.locator('#userRosterBody tr').count()==0
    manager.locator('#btnFilterAll').click();assert manager.locator('#userRosterBody tr').count()==1
-   with page.expect_popup() as opened:manager.locator('#userRosterBody button').first.click()
-   profile=opened.value;profile.wait_for_load_state();profile.locator('[onclick="blockUserFromProfile()"]').click();profile.locator('[data-block-rule="overlay"]').check();profile.locator('#profileBlockRules button').click();assert page.evaluate("window._blockedUsers.streamer.overlay") is True
-   profile.locator('#btnProfTab3').click();profile.locator('#paneProfTab3 textarea').fill('memo');profile.locator('#btnSaveUserNotes').click();assert profile.is_closed();assert page.evaluate("JSON.parse(localStorage.getItem('bp3_user_notes')).streamer")=='memo'
+   with ctx.expect_page() as opened:manager.locator('#userRosterBody button').first.click()   # the profile opens from the viewer-manager window
+   # since v3.27 the block rules are a tab of the profile window, saved with its main Save button
+   profile=opened.value;profile.wait_for_load_state();profile.wait_for_timeout(800);profile.locator('#btnProfTab4').click();profile.locator('#chkProfBlockOverlay').check()
+   profile.wait_for_timeout(800);profile.locator('#btnProfTab3').click();profile.locator('#paneProfTab3 textarea').fill('memo');assert profile.locator('#paneProfTab3 textarea').input_value()=='memo';profile.locator('#win-author-profile .floating-footer .primary').click();[page.wait_for_timeout(100) for _ in range(50) if not profile.is_closed()];assert profile.is_closed()
+   assert page.evaluate("JSON.parse(localStorage.getItem('bp3_user_notes')).streamer")=='memo'
+   page.wait_for_function("window._blockedUsers?.streamer?.overlay===true",timeout=5000)   # block rule saved and reached the main window
    with page.expect_popup() as opened:page.locator('#btnRailSettings').click()
    settings=opened.value;settings.wait_for_load_state();settings.evaluate("switchSettingsSection('platforms')");assert not settings.locator('#kickBotConnect').is_visible();settings.locator('#win-settings .floating-footer button.primary').click();assert settings.is_closed()
    with page.expect_popup() as opened:page.locator('#btnChatSettings').click()
-   chatsettings=opened.value;chatsettings.wait_for_load_state();chatsettings.locator('#chkChatAvatar').uncheck();chatsettings.locator('#win-chat-settings .floating-footer button.primary').click();assert chatsettings.is_closed();assert page.evaluate("JSON.parse(localStorage.getItem('bp3_chat_display_config')).showAvatar") is False
+   chatsettings=opened.value;chatsettings.wait_for_load_state();chatsettings.locator('label.cwc-switch:has(#chkChatAvatar)').click();assert not chatsettings.locator('#chkChatAvatar').is_checked();   # styled switch: the user clicks the switch, the input itself is hidden
+   chatsettings.locator('#win-chat-settings .floating-footer button.primary').click();assert chatsettings.is_closed();assert page.evaluate("JSON.parse(localStorage.getItem('bp3_chat_display_config')).showAvatar") is False
    print('PASS own Twitch messages, selected voice, real TTS timing, KICK hidden, user manager and profile block rules (fake clients/audio)');browser.close()
  finally:server.shutdown();server.server_close()
 

@@ -13,12 +13,12 @@ with tempfile.TemporaryDirectory(prefix='bp3-secret-') as tmp:
    with page.expect_popup() as pop:page.locator('#btnRailSettings').click()
    settings=pop.value;settings.wait_for_load_state();settings.evaluate("switchSettingsSection('secret')")
    assert settings.locator('#secretCodesList').input_value()==''
-   settings.locator('#secretCodesList').fill('#secret\nสวัสดี');assert page.evaluate("getSpeakableChatText('ก่อน #secret หลัง')")=='ก่อน หลัง';assert page.evaluate("getSpeakableChatText('สวัสดี ทุกคน')")=='ทุกคน'
+   settings.locator('#secretCodesList').fill('#secret\nสวัสดี');page.wait_for_timeout(600);assert page.evaluate("getSpeakableChatText('ก่อน #secret หลัง')")=='ก่อน หลัง';assert page.evaluate("getSpeakableChatText('สวัสดี ทุกคน')")=='ทุกคน'
    assert page.evaluate("getSpeakableChatText('abc#secret123')")=='abc#secret123'
-   settings.locator('#secretCodesEnabled').uncheck();assert page.evaluate("getSpeakableChatText('ก่อน #secret หลัง')")=='ก่อน #secret หลัง';assert page.evaluate("getSpeakableChatText('!unknown')")==''
+   settings.locator('#secretCodesEnabled').uncheck();page.wait_for_timeout(600);assert page.evaluate("getSpeakableChatText('ก่อน #secret หลัง')")=='ก่อน #secret หลัง';assert page.evaluate("getSpeakableChatText('!unknown')")==''
    settings.close();page.reload()
    with page.expect_popup() as pop:page.locator('#btnRailSettings').click()
    settings=pop.value;settings.wait_for_load_state();settings.evaluate("switchSettingsSection('secret')");assert settings.locator('#secretCodesList').input_value()=='#secret\nสวัสดี' and not settings.locator('#secretCodesEnabled').is_checked()
-   settings.locator('#secretCodesEnabled').check();assert page.evaluate("getSpeakableChatText('ก่อน #secret หลัง')")=='ก่อน หลัง'
+   settings.locator('#secretCodesEnabled').check();page.wait_for_timeout(600);assert page.evaluate("getSpeakableChatText('ก่อน #secret หลัง')")=='ก่อน หลัง'
    print('PASS settings, TTS filtering, disabled, command suppression and persistence');browser.close()
  finally:server.shutdown();server.server_close()

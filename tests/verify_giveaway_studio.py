@@ -18,11 +18,14 @@ with tempfile.TemporaryDirectory(prefix='bp3-gw-') as tmp:
     data={'active':True,'phase':'winner','winner':'Tester','candidates':['Tester','Other'],'style':style,'drawId':style,'config':{}}
     page.evaluate("data=>BP3_BUS.emit('GIVEAWAY_UPDATE',data)",data)
     obs.evaluate("data=>window.dispatchEvent(new CustomEvent('bp3:remote-event',{detail:{event:'GIVEAWAY_UPDATE',payload:data}}))",data)
-    studio.locator('#widget-gw .giveaway-draw-box').wait_for(state='attached')
-    studio.wait_for_function("style=>{const draw=document.querySelector('#widget-gw .giveaway-draw-box'),slot=document.querySelector('#widget-gw .giveaway-slot-stage');return draw && slot && draw.classList.contains('style-gachapon')===(style==='gachapon') && slot.classList.contains('is-reel')===(style==='slot')}",arg=style)
-    obs.wait_for_function("style=>{const draw=document.querySelector('.type-giveaway .giveaway-draw-box'),slot=document.querySelector('.type-giveaway .giveaway-slot-stage');return draw && slot && draw.classList.contains('style-gachapon')===(style==='gachapon') && slot.classList.contains('is-reel')===(style==='slot')}",arg=style)
+    # the winner is presented by the shared renderer (randomizer_visual.js) inside the giveaway widget; it renders slot as the
+    # 'reel' mode and the other giveaway styles through its aliases (randomizer_visual.js normalize ALIAS), never as the reel
+    shown="([scope,style])=>{const roots=[...document.querySelectorAll(scope+' .gw-rz-host .bp3rz-root')];return roots.length===1 && (roots[0].dataset.randomizerMode==='reel')===(style==='slot')}"
+    studio.wait_for_function(shown,arg=['#widget-gw',style]);obs.wait_for_function(shown,arg=['.type-giveaway',style])
+    mode="scope=>document.querySelector(scope+' .bp3rz-root').dataset.randomizerMode"
+    assert studio.evaluate(mode,'#widget-gw')==obs.evaluate(mode,'.type-giveaway'),style
     assert studio.evaluate("document.querySelector('#widget-gw')===window._gwNode && document.querySelector('#widget-clock')===window._clockNode")
    page.evaluate("BP3_BUS.emit('GIVEAWAY_UPDATE',{active:false})");studio.wait_for_timeout(300)
-   assert studio.locator('#widget-gw .giveaway-cp-box').count()==0
+   assert studio.locator('#widget-gw .giveaway-cp-box').count()==0 and studio.locator('#widget-gw .bp3rz-root').count()==0
    print('PASS giveaway legacy presentation mounted for all draw styles without replacing widgets');browser.close()
  finally:server.shutdown();server.server_close()

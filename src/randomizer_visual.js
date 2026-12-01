@@ -108,12 +108,16 @@
     } catch (_) {return Promise.resolve();}
   }
 
+  // every style the renderer can draw; STYLES (above) is only what the Randomizer tool offers.
+  // box and flip are the Giveaway's mystery box and flip card (giveaway ids gachapon and shuffle)
+  const RENDER_STYLES = ['wheel', 'reel', 'box', 'flip'];
+  const ALIAS = {gachapon: 'box', shuffle: 'flip', slot: 'reel', slotmachine: 'reel', slot_reel: 'reel'};
+  const canRender = (v) => RENDER_STYLES.includes(v);
   function normalize(raw) {
     const s = Object.assign({}, raw || {});
-    const ALIAS = { gachapon: 'wheel', box: 'wheel', flip: 'wheel', shuffle: 'wheel', slot: 'reel', slotmachine: 'reel', slot_reel: 'reel' };
     if (ALIAS[s.style]) s.style = ALIAS[s.style];
-    if (ALIAS[s.mode] && !STYLES.some((x) => x.id === s.style)) s.mode = ALIAS[s.mode];
-    const style = STYLES.some((x) => x.id === s.style) ? s.style : (STYLES.some((x) => x.id === s.mode) ? s.mode : 'wheel');
+    if (ALIAS[s.mode] && !canRender(s.style)) s.mode = ALIAS[s.mode];
+    const style = canRender(s.style) ? s.style : (canRender(s.mode) ? s.mode : 'wheel');
     return {
       style,
       scale: clamp(num(s.scale, 100), 20, 300),
@@ -455,12 +459,12 @@
     const front = html(doc, 'div', 'bp3rz-face front');
     const ftext = html(doc, 'div', 'bp3rz-face-text', '?');
     ftext.style.color = theme.b;
-    const fcap = html(doc, 'div', 'bp3rz-face-cap', ctx.total + ' ตัวเลือก');
+    const fcap = html(doc, 'div', 'bp3rz-face-cap', ctx.total + ' ' + ctx.labels.count);
     fcap.style.color = theme.a;
     front.append(ftext, fcap);
     const back = html(doc, 'div', 'bp3rz-face back');
     const btext = html(doc, 'div', 'bp3rz-face-text', String(items[ctx.winnerIndex]));
-    const bcap = html(doc, 'div', 'bp3rz-face-cap', 'ผู้ถูกเลือก');
+    const bcap = html(doc, 'div', 'bp3rz-face-cap', ctx.labels.winner);
     const bic = ctx.icons && ctx.icons[ctx.winnerIndex];
     if (bic) {const im = html(doc, 'img', 'bp3rz-ico'); im.src = bic.src; im.alt = ''; im.style.cssText = 'width:34px;height:34px;margin:6px auto 0;'; im.addEventListener('error', () => {im.style.display = 'none';}); bcap.prepend(im);}
     back.append(btext, bcap);
@@ -476,7 +480,7 @@
       snap() {rotY = 180; draw();},
       play(ms, done) {
         const shuffleMs = ms * 0.7, flipMs = ms * 0.3;
-        fcap.textContent = 'กำลังสับไพ่';
+        fcap.textContent = ctx.labels.shuffling;
         // tick times: start fast, slow down
         const ticks = [];
         let tt = 0, gap = 70;
@@ -545,6 +549,7 @@
       whole.setAttribute('transform', `translate(210 340) rotate(${shake.toFixed(2)}) scale(${scl.toFixed(3)}) translate(-210 -340)`);
       lid.setAttribute('transform', `translate(210 172) translate(0 ${lidY.toFixed(1)}) rotate(${lidR.toFixed(1)}) translate(-210 -172)`);
       lid.setAttribute('opacity', lidO.toFixed(2));
+      q.setAttribute('opacity', lidO.toFixed(2)); // the '?' goes with the lid: an opened box is no longer a mystery
       body.setAttribute('opacity', bodyO.toFixed(2));
       glow.setAttribute('opacity', glowO.toFixed(2));
       glow.setAttribute('transform', `translate(210 190) scale(${glowS.toFixed(3)}) translate(-210 -190)`);
@@ -595,7 +600,7 @@
     let winnerIndex = Number.isInteger(data.winnerIndex) && data.winnerIndex >= 0 && data.winnerIndex < items.length ? data.winnerIndex : Math.max(0, items.indexOf(String(data.winner)));
     if (winnerIndex < 0) winnerIndex = 0;
     const keepVisible = !!opts.keepVisible;
-    const L = Object.assign({winner: 'ผลการสุ่ม', live: 'ผลการสุ่ม', done: 'ได้ผลแล้ว', idle: 'พร้อมสุ่ม', running: 'กำลังสุ่ม...'}, opts.labels || {});
+    const L = Object.assign({winner: 'ผลการสุ่ม', live: 'ผลการสุ่ม', done: 'ได้ผลแล้ว', idle: 'พร้อมสุ่ม', running: 'กำลังสุ่ม...', count: 'ตัวเลือก', shuffling: 'กำลังสับไพ่'}, opts.labels || {});
     const root = html(doc, 'div', 'bp3rz-root');
     if (opts.id) root.id = opts.id;
     const card = html(doc, 'div', 'bp3rz-card');
@@ -662,7 +667,7 @@
       root.dataset.randomizerMode = settings.style;
       titleText.textContent = title;
       root.setAttribute('aria-label', 'การสุ่ม ' + title);
-      const ctx = {fontStack: fontStack(settings.font), icons, total: Math.max(items.length, parseInt(data.total, 10) || 0), doc, win, items, theme: THEMES[settings.color_theme], stage, winnerIndex, uid, onPop: () => confetti(doc, stage, THEMES[settings.color_theme])};
+      const ctx = {fontStack: fontStack(settings.font), labels: L, icons, total: Math.max(items.length, parseInt(data.total, 10) || 0), doc, win, items, theme: THEMES[settings.color_theme], stage, winnerIndex, uid, onPop: () => confetti(doc, stage, THEMES[settings.color_theme])};
       impl = BUILDERS[settings.style](ctx);
       api.ctx = ctx;
     }
@@ -782,6 +787,11 @@
       clear,
       handle(payload) {
         if (!payload) return null;
+        // Randomizer tool spins: only the styles its picker offers (wheel/slot); anything else stays the wheel as before
+        if (payload.settings) {
+          const st = normalize(payload.settings).style;
+          if (!STYLES.some((x) => x.id === st)) payload = Object.assign({}, payload, {settings: Object.assign({}, payload.settings, {style: 'wheel', mode: 'wheel'})});
+        }
         const host = cfg.getHost && cfg.getHost();
         const action = payload.action || 'spin';
         if (action === 'demo_stop') {clear(); return null;}

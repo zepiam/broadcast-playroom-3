@@ -1,6 +1,7 @@
 (() => {
   'use strict';
-  try {if(window.opener?.BP3Transport){window.BP3Transport=window.opener.BP3Transport;return;}} catch (_) {}
+  // Pop-out windows share the main window's relay; tell it which window published so the Composer preview isn't sent its own events back.
+  try {const main=window.opener?.BP3Transport;if(main){window.BP3Transport={publish(event,payload){main.publish(event,payload,window);}};return;}} catch (_) {}
   if (!/^https?:$/.test(location.protocol)) return;
   const client = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
   let cursor = null, epoch = null, stopped = false;
@@ -20,12 +21,30 @@
     return flushing;
   }
   const supported = new Set(['ASK_UPDATE','GIVEAWAY_UPDATE','CHAT_MESSAGE','CHAT_CLEAR','CHAT_DELETE','RANDOMIZER_SPIN','REPLIE_ACTION','REPLIE_DISMISS','PLAYROOM_PLAY_CLIP','AVATAR_STATE','VIEWERS_UPDATE','DOCK_CONTROL','CANVAS_LAYOUT_SAVED','EVENT_ALERT','EVENT_ALERT_CONFIG','EVENT_ALERT_SPEAK','EVENT_ALERT_START','EVENT_ALERT_SPOKEN']);
+  // The Composer pop-out previews the overlay but shares this relay (it never polls): Replie events never reached it.
+  function composerWindow() {try {const w=window._popoutWindows&&window._popoutWindows.composer;return w&&!w.closed?w:null;} catch (_) {return null;}}
+  // What the Composer preview is missing: the main window draws its own (and server) events into the Composer itself,
+  // except Replie; events published by another pop-out (Giveaway, ASK, Replie windows) never reached it.
+  // Alerts stay with the OBS page, which times the alert sound and the main window's read-aloud.
+  function composerNeeds(item, fromPopout) {
+    if (String(item.event).startsWith('EVENT_ALERT')) return false;
+    return fromPopout || item.event === 'REPLIE_ACTION' || item.event === 'REPLIE_DISMISS';
+  }
+  function deliverTo(w, item) {
+    try {
+      w.dispatchEvent(new w.CustomEvent('bp3:remote-event', {detail:item}));
+      const bus = w.BP3_BUS;
+      if (bus && bus.listeners && bus.listeners[item.event]) bus.listeners[item.event].forEach(fn => {try {fn(item.payload);} catch (error) {console.error(error);}});
+    } catch (_) {}
+  }
   window.BP3Transport = {
-    publish(event, payload) {
+    publish(event, payload, source) {
       if (!supported.has(event)) return;
       const item = { id: `${client}:${Date.now()}:${Math.random()}`, client, event, payload };
       pending.set(item.id, item);
       flush().catch(() => {});
+      const comp = composerWindow();
+      if (comp && comp !== source && composerNeeds(item, !!source && source !== window)) deliverTo(comp, item);
 
     }
   };
@@ -44,6 +63,8 @@
         // A reset snapshot contains old chat, not a new live message.
         if (data.reset && item.event === 'CHAT_MESSAGE') continue;
         if (item.client === client) continue;
+        const comp = composerWindow();
+        if (comp && composerNeeds(item, false)) deliverTo(comp, item);
         window.dispatchEvent(new CustomEvent('bp3:remote-event', {detail:item}));
         const bus = window.BP3_BUS;
         if (bus && bus.listeners && bus.listeners[item.event]) {

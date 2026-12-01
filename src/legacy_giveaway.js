@@ -1358,7 +1358,7 @@ function mountWinnerVisual(inner,data){
       icons:Array.isArray(data.icons)?data.icons:undefined,
       winnerIndex:wi,
       settings:{style:data.style||'gachapon',color_theme:cfg.draw_theme||'gold',font:cfg.draw_font||'prompt',spin_duration:5,duration:hold>0?hold:120,reduce_motion:!!cfg.draw_calm}
-    },{position:'static',keepVisible:hold===0,fitScale:1,labels:{winner:'ผู้โชคดี',live:'ผู้โชคดีคือ',done:'ประกาศแล้ว',idle:'พร้อมประกาศ',running:'กำลังสุ่ม...'}});
+    },{position:'static',keepVisible:hold===0,fitScale:1,labels:{winner:'ผู้โชคดี',live:'ผู้โชคดีคือ',done:'ประกาศแล้ว',idle:'พร้อมประกาศ',running:'กำลังสุ่ม...',count:'คน'}});
     ctl.show();
     const rec={host,ctl,ro:null};
     const refit=()=>{

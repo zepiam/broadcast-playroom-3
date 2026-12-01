@@ -16,11 +16,13 @@ with tempfile.TemporaryDirectory(prefix='bp3-demo-') as tmp:
    studio.locator('.composer-layer-item[data-id="gw"] .btn-layer-setting').click();studio.locator('#btnDemoGiveawayDraw').click()
    studio.locator('#widget-gw .giveaway-draw-box').wait_for(state='attached');obs.locator('.type-giveaway .giveaway-draw-box').wait_for(state='attached')
    assert not page.evaluate('!!window._liveGwState?.active')
-   if studio.locator('#btnCompCloseSetting').is_visible():studio.locator('#btnCompCloseSetting').click()
-   studio.locator('.composer-layer-item[data-id="ask"] .btn-layer-setting').click();studio.locator('#btnDemoAskVote').click()
-   studio.locator('#widget-ask').filter(has_text='[DEMO]').wait_for(state='attached');obs.locator('.type-ask').filter(has_text='[DEMO]').wait_for(state='attached')
+   # ASK is a built-in overlay layer now (no Composer widget): its OBS demo lives in the ASK tool window, tab 2
+   with page.expect_popup() as info:page.locator('#btnRailAsk').click()
+   ask=info.value;ask.set_default_timeout(7000);ask.wait_for_load_state();ask.locator('#btnAskTab2').click();ask.locator('#btnAskDemo').click()
+   obs.locator('.type-ask').filter(has_text='โหวตเลือกเกมถัดไป').wait_for(state='attached');assert ask.get_attribute('#btnAskDemo','aria-pressed')=='true'
    assert not page.evaluate('!!window._liveAskState?.active')
-   page.evaluate("window._liveAskState={active:true,question:'real'}");dialogs=[];page.on('dialog',lambda d:(dialogs.append(d.message),d.accept()));studio.locator('#btnDemoAskVote').click();page.wait_for_timeout(300)
-   assert dialogs and 'โพลจริง' in dialogs[-1];assert page.evaluate('window._liveAskState.question')=='real'
+   ask.locator('#btnAskDemo').click();assert ask.get_attribute('#btnAskDemo','aria-pressed')=='false'
+   ask.evaluate("window._askPollState={phase:'voting',question:'real',choices:[]};window._askPollActive=true");ask.locator('#btnAskDemo').click();ask.wait_for_timeout(300)
+   assert 'โหวตจริง' in ask.locator('#akDemoStatus').inner_text() and ask.get_attribute('#btnAskDemo','aria-pressed')=='false';assert ask.evaluate('window._askPollState.question')=='real'
    print('PASS demo controls on Composer/OBS and live poll guard');browser.close()
  finally:server.shutdown();server.server_close()

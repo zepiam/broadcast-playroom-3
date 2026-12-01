@@ -475,6 +475,8 @@ function renderBlockedSettings(){
 }
 
 window.BP3RefreshBlockedSettings=renderBlockedSettings;
+// Settings opens as its own window: a block/unblock made there takes effect here at once (the main window reads chat aloud)
+window.addEventListener('storage',e=>{if(e.key!=='bp3_blocked_users')return;window._blockedUsers=read('bp3_blocked_users',{});window.BP3SyncBotBlocklist?.();window.BP3PruneBlockedSpeech?.();renderBlockedSettings();render();});
 
 window.blockViewerFromSettings=function(){
 
@@ -495,6 +497,7 @@ window.BP3FilterUserCategory = value => { category = value; render(); };
 window.filterUserCategory = window.BP3FilterUserCategory;
 
 window.BP3RenderUserRoster = render;
+window.BP3GetRosterPerson = key => { const p = people.get(key); return p ? JSON.parse(JSON.stringify(p)) : null; };
 window.BP3SyncRosterFromBackend = syncRosterFromBackend;
 
 window.blockUserFromProfile=function(){
@@ -759,7 +762,10 @@ window.openAuthorModal=function(username,platform,avatar,nickname,isVip){
 
  // (removed) prune only runs once at startup
 
- const person=people.get(String(platform || 'Twitch').toLowerCase()+':'+String(username).toLowerCase());
+ const rosterKey=String(platform || 'Twitch').toLowerCase()+':'+String(username).toLowerCase();
+ // this window's copy of the roster can be up to ~12 s old (saved to storage in batches): take the freshest record from the windows that opened it
+ let person=people.get(rosterKey);
+ try{for(let w=window.opener,i=0;w && i<3;w=w.opener,i++){const other=w.BP3GetRosterPerson?.(rosterKey);if(other && (!person || (other.lastSeen||0)>(person.lastSeen||0) || (other.count||0)>(person.count||0))){person=other;people.set(rosterKey,{...other});}}}catch(_){}
 
 
 

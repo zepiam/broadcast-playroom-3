@@ -473,4 +473,10 @@
     if(new URLSearchParams(location.search).get('tool')==='composer') setTimeout(()=>openToolWindow('composer'),100);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+  // Replie and Playroom are edited in their own windows; chat triggers them here in the main window: take saved changes at once
+  window.addEventListener('storage',e=>{
+    if(e.key==='bp3_replie_commands')window._replieCommands=read('bp3_replie_commands',{});
+    else if(e.key==='bp3_playroom_clips')savedClips=read('bp3_playroom_clips',{});
+    else if(e.key==='bp3_playroom_trigger_meta')window._playroomTriggerMeta=read('bp3_playroom_trigger_meta',{});
+  });
 })();

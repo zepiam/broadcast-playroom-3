@@ -3,7 +3,9 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]));sys.dont_write_bytecode=True
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
-import launch_dev
+import launch_dev,tempfile
+# keep platform settings (channels, hidden platforms) in a temp file, never the dev/real data folder
+_ps=Path(tempfile.mkdtemp(prefix='bp3-conn-ui-'))/'platform_settings.json';launch_dev._get_platform_settings_paths=lambda:[_ps]
 server=ThreadingHTTPServer(('127.0.0.1',0),launch_dev.QuietHandler);threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}'
 try:
  with sync_playwright() as p:

@@ -56,12 +56,19 @@ def run():
         popout_page.wait_for_function("typeof window.togglePlatformVisibility === 'function'")
         
         # Check computed style of floating-actions-right in popout
+        # The settings pop-out hides its whole in-page header (the OS titlebar already has
+        # minimize/close), so the header's action row must not be rendered at all.
         actions_display = popout_page.evaluate("""() => {
             const el = document.querySelector('#win-settings .floating-actions-right');
-            return el ? window.getComputedStyle(el).display : 'none';
+            if (!el) return 'none';
+            const btns = [...el.querySelectorAll('button')];
+            const rendered = el.getClientRects().length > 0 || btns.some(b => b.getClientRects().length > 0);
+            return rendered ? window.getComputedStyle(el).display : 'none';
         }""")
-        print(f"Popout #win-settings .floating-actions-right computed display: {actions_display}")
+        print(f"Popout #win-settings .floating-actions-right rendered display: {actions_display}")
         assert actions_display == 'none', f"Expected 'none', got '{actions_display}'"
+        assert popout_page.locator('#win-settings').is_visible(), 'settings pop-out window itself must be visible'
+        assert not popout_page.locator('#win-settings .floating-actions-right button').first.is_visible()
         print("PASS: Popout window floating-actions-right is completely hidden!")
 
         # Test 2: Main window & Popout window sync for platform hiding

@@ -75,4 +75,7 @@
   render();save();updateAuth();setInterval(updateAuth,3000);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+ // Settings opens as its own window: take its saved Chat Bot changes here at once (polls end in the main window too)
+ window.addEventListener('storage',e=>{if(e.key!==key)return;let saved=null;try{saved=JSON.parse(e.newValue);}catch(_){}if(!saved || !Array.isArray(saved.commands) || !Array.isArray(saved.timers))return;
+  state=saved;state.enabled=state.enabled===true;state.platforms=Array.isArray(state.platforms)?state.platforms:[];state.postAsk=state.postAsk===true;askChoiceSaved=true;render();});
 })();

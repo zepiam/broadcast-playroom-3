@@ -2,7 +2,8 @@
 (() => {
  const key='bp3_secret_sound_settings_v1',usageKey='bp3_secret_sound_usage_v1';
  let stored;try{stored=JSON.parse(localStorage.getItem(key)||'null');}catch(_){stored=null;}
- let state={entries:Array.isArray(stored?.entries)?stored.entries.filter(item=>item && typeof item.code==='string'):[],muted:stored?.muted===true,dailyLimit:Math.max(0,Math.min(100,Number(stored?.dailyLimit)||0))};
+ const parse=stored=>({entries:Array.isArray(stored?.entries)?stored.entries.filter(item=>item && typeof item.code==='string'):[],muted:stored?.muted===true,dailyLimit:Math.max(0,Math.min(100,Number(stored?.dailyLimit)||0))});
+ let state=parse(stored);
  const doc=()=>typeof getToolDocument==='function'?getToolDocument('settings'):document;
  const save=()=>{localStorage.setItem(key,JSON.stringify(state));stored=state;};
  const safeUrl=url=>typeof url==='string' && /^\/(?:playroom-media\/[a-f0-9]{64}\.(?:mp3|wav|ogg|flac|m4a|aac)|legacy-secret-sound\/[a-f0-9]{64})$/i.test(url);
@@ -58,4 +59,6 @@
   fetch('/api/legacy/secret-sounds').then(r=>r.ok?r.json():{}).then(data=>{if(!stored && data.found){state.entries=Array.isArray(data.entries)?data.entries:[];state.dailyLimit=Math.max(0,Math.min(100,Number(data.daily_limit)||0));state.muted=!!data.muted;save();stored=state;render();}}).catch(()=>{});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+ // Settings opens as its own window: take its saved changes here at once (the main window plays the sounds)
+ window.addEventListener('storage',e=>{if(e.key!==key)return;let next=null;try{next=JSON.parse(e.newValue||'null');}catch(_){}const wasMuted=state.muted;state=parse(next);stored=next;render();if(state.muted && !wasMuted)window.BP3ClearSecretSoundQueue?.();});
 })();

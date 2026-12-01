@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory() as tmp:
  try:
   with sync_playwright() as p:
    browser=p.chromium.launch();page=browser.new_page();page.goto(f'http://127.0.0.1:{server.server_port}/index.html')
-   page.evaluate("""window.__audio=[];window.Audio=class {constructor(url){this.url=url;this.paused=false;window.__audio.push(this)}play(){return Promise.resolve()}pause(){this.paused=true}};window.bindTtsAvatarAudio=()=>{};injectIncomingChat({username:'One',platform:'Twitch',text:'one',event:'message'});injectIncomingChat({username:'Two',platform:'Twitch',text:'two',event:'message'});injectIncomingChat({username:'Three',platform:'Twitch',text:'three',event:'message'});""")
+   page.evaluate("""window.__audio=[];window.Audio=class extends EventTarget {constructor(url){super();this.url=url;this.paused=false;window.__audio.push(this)}play(){return Promise.resolve()}pause(){this.paused=true}};window.bindTtsAvatarAudio=()=>{};injectIncomingChat({username:'One',platform:'Twitch',text:'one',event:'message'});injectIncomingChat({username:'Two',platform:'Twitch',text:'two',event:'message'});injectIncomingChat({username:'Three',platform:'Twitch',text:'three',event:'message'});""")
    assert page.evaluate('_audioTtsQueue.length')==2
    page.locator('#btnMasterTts').click();assert page.evaluate('_audioTtsQueue.length')==0 and page.evaluate('window.__audio[0].paused')
    page.wait_for_timeout(250);page.locator('#btnMasterTts').click();page.wait_for_timeout(250);assert page.evaluate("window.__audio.filter(a=>a.url.startsWith('/api/tts')).length")==1

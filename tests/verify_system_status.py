@@ -19,6 +19,11 @@ with tempfile.TemporaryDirectory(prefix='bp3-status-') as tmp:
    with page.expect_popup() as pop:page.locator('#btnRailSettings').click()
    settings=pop.value;settings.wait_for_load_state();settings.evaluate("switchSettingsSection('networking')")
    settings.locator('#dnsTestResult').filter(has_text='ยังไม่ได้ทดสอบ').wait_for();assert not settings.locator('#chkEnableDns').is_disabled()
-   settings.evaluate("switchSettingsSection('defender')");assert 'ยังไม่ได้ตรวจสอบ' in settings.locator('#lblDefenderStatus').inner_text();assert 'E:\\DOCS' not in settings.locator('#lblDefenderPath').inner_text()
+   # Defender pane now reads the real recorded state (/api/defender/status). With no exclusion recorded (empty LOCALAPPDATA)
+   # it must say "not excluded" -- never a false success -- and show the folder the program really runs from.
+   settings.evaluate("switchSettingsSection('defender')")
+   settings.wait_for_function("!document.getElementById('lblDefenderStatus').textContent.includes('กำลังตรวจสอบ')")
+   status_text=settings.locator('#lblDefenderStatus').inner_text();assert 'ยังไม่ได้ยกเว้น' in status_text and '✅' not in status_text,status_text
+   assert settings.locator('#lblDefenderPath').inner_text().strip()==str(launch_dev.DefenderExclusionManager.get_app_info()[0])
    print('PASS TTS actual request success/failure, honest DNS and Defender status');browser.close()
  finally:server.shutdown();server.server_close()

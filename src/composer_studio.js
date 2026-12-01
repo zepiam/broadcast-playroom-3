@@ -575,7 +575,7 @@
     sendDanmakuMsg(w,text=null){window.sendSingleSimulatedChat?.(text);},
     sendBalloonMsg(w){window.sendSingleSimulatedChat?.();},
     triggerCharacterTalk(w){window.sendSingleSimulatedChat?.();},
-    toggleChatLoop(w,btn){window.toggleSimulateLiveChats?.();if(btn)btn.textContent=document.getElementById('lblSimChat')?.textContent || 'จำลองแชท';},
+    toggleChatLoop(w,btn){window.toggleSimulateLiveChats?.();if(btn)btn.textContent=window.BP3IsSimulatingChats?.()?'⏹ หยุดแชทต่อเนื่อง':'▶ เล่นแชทต่อเนื่อง';},
     toggleDanmakuLoop(w,btn){this.toggleChatLoop(w,btn);}
   });
 

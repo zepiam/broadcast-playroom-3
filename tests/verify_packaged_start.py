@@ -11,8 +11,19 @@ class StyleLinks(HTMLParser):
         attr = dict(attrs)
         if tag == 'link' and 'stylesheet' in attr.get('rel', '').split(): self.links.append(attr.get('href', ''))
 
+# usage: verify_packaged_start.py <app exe> <lite|full> [model.pth [--voice] | --overlay]
+# Without an exe argument (e.g. when a runner passes only an output folder) it checks BP3_PACKAGED_EXE or the extracted Lite test copy.
+if len(sys.argv) < 2 or not sys.argv[1].lower().endswith('.exe'):
+    default_exe = os.environ.get('BP3_PACKAGED_EXE') or r'C:/Users/Meng-PC/AppData/Local/Temp/claude/d6359319445e4d8a/c8794967-2aab-44ad-a2ff-36b57fd54b8d/scratchpad/frozen_test/lite/BroadcastPlayroom3-Lite.exe'
+    sys.argv = [sys.argv[0], default_exe, 'full' if 'full' in Path(default_exe).name.lower() else 'lite']
 exe = Path(sys.argv[1]).resolve()
-edition = sys.argv[2]
+edition = sys.argv[2] if len(sys.argv) > 2 else ('full' if 'full' in exe.name.lower() else 'lite')
+if not exe.is_file():
+    print('SKIP: packaged app not found:', exe); sys.exit(1)
+import socket
+with socket.socket() as probe:
+    if probe.connect_ex(('127.0.0.1', 8801)) == 0:
+        print('CANNOT RUN: port 8801 is already in use (another Broadcast Playroom is running); not touching it'); sys.exit(1)
 with tempfile.TemporaryDirectory(prefix='bp3-package-') as directory:
     env = dict(os.environ, LOCALAPPDATA=directory, USERPROFILE=directory, HOME=directory)
     if os.environ.get('BP3_TEST_LOCATOR') == '1':

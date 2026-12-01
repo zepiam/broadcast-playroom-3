@@ -38,13 +38,8 @@ with tempfile.TemporaryDirectory(prefix='bp3-obs-links-') as folder:
    assert launch_dev.obs_connection.public()['enabled'] and launch_dev.obs_connection.public()['has_password']
    assert settings.locator('#obsWsPassword').input_value()==''
    settings.locator('button[onclick="testObsConnection()"]').click();settings.wait_for_timeout(500);assert 'OBS test' in dialogs[-1]
-   page.locator('.split-btn-main[onclick*=markClip]').click()
-   page.wait_for_function("document.getElementById('clipMarkerStatus').textContent.includes('01:02:03')")
-   marker=launch_dev.clip_markers.folder/'clip_markers.txt';assert '[01:02:03]' in marker.read_text(encoding='utf-8')
-   page.on('dialog',lambda dialog:dialog.accept('ctrl+shift+m') if dialog.type=='prompt' else dialog.accept())
-   page.evaluate("configureClipHotkey()");page.wait_for_timeout(300);assert launch_dev.clip_hotkey.public()['shortcut']=='ctrl+shift+m'
-   page.evaluate("clipMarkerAction('clear')");page.wait_for_function("document.getElementById('clipMarkerStatus').textContent.includes('ล้าง')");assert marker.read_text(encoding='utf-8')==''
+   # Clip Marker checks removed: the feature is suspended on purpose (launch_dev.py POST /api/clip-hotkey|/api/clip-markers -> 410 'พักการใช้งานมาร์กคลิปชั่วคราว', src/obs_links.js 'Clip Marker is temporarily suspended', topbar group hidden with display:none!important).
    settings.locator('#obsWsPassword').fill('bad');settings.locator('button[onclick="testObsConnection()"]').click();settings.wait_for_timeout(300)
    assert 'ไม่สำเร็จ' in dialogs[-1]
-   print('PASS OBS links and tests, clip mark from OBS timecode and confirmed clear');browser.close()
+   print('PASS OBS links and OBS connection test/save (Clip Marker suspended in app)');browser.close()
  finally:launch_dev.clip_hotkey.stop();launch_dev.obs_connection.stop();server.shutdown();server.server_close()

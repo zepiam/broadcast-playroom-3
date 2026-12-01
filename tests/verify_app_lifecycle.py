@@ -24,7 +24,9 @@ launch_dev.obs_connection.start=lambda:None;launch_dev.obs_connection.stop=lambd
 folder=Path(sys.argv[2]);launch_dev.__file__=str(folder/'launch_dev.py');launch_dev.PORT=int(sys.argv[3]);launch_dev.LAYOUT_FILE=str(folder/'profile.json');launch_dev._LAYOUT_CACHE=None
 if not Path(launch_dev.LAYOUT_FILE).exists():launch_dev.save_layout({'pages':[{'id':'lifecycle','widgets':[]}],'activePageId':'lifecycle'})
 launch_dev.desktop_overlays._ensure_hotkeys=lambda *args:None
-launch_dev.open_app_window=lambda url:print('OPEN_APP '+url,flush=True)
+launch_dev.open_app_window=lambda url,*a,**k:print('OPEN_APP '+url,flush=True)
+# Never focus a real app window on this machine; the reopen path must open a fresh window instead.
+import app_window_frame;app_window_frame.bring_main_window_to_front=lambda *a,**k:False
 def legacy(*args):
  servers=[]
  for _ in range(2):
@@ -48,7 +50,11 @@ with tempfile.TemporaryDirectory(prefix='bp3-lifecycle-') as folder:
  try:
   first,log_path=start('first');identity=ready(first);check('Actual launcher starts server with stable app identity',identity['application']=='BroadcastPlayroom3')
   stream=urllib.request.urlopen(base+'/api/app-presence/stream?client=first',timeout=3);stream.readline();check('Main-window stream marks app active',get(base,'/api/app-presence')['active'])
-  duplicate,duplicate_log=start('duplicate');duplicate.wait(timeout=8);text=duplicate_log.read_text(encoding='utf-8');check('Duplicate launch reopens verified same-project server without crash',duplicate.returncode==0 and 'already running' in text and 'OPEN_APP ' in text and first.poll() is None and 'Traceback' not in text)
+  duplicate,duplicate_log=start('duplicate');duplicate.wait(timeout=8);text=duplicate_log.read_text(encoding='utf-8')
+  # The duplicate asks the running instance to reopen its window; the running instance opens it (OPEN_APP lands in its log).
+  deadline=time.monotonic()+5
+  while 'OPEN_APP ' not in log_path.read_text(encoding='utf-8') and time.monotonic()<deadline:time.sleep(.1)
+  check('Duplicate launch reopens verified same-project server without crash',duplicate.returncode==0 and 'already running' in text and 'OPEN_APP ' in log_path.read_text(encoding='utf-8') and 'OPEN_APP ' not in text and first.poll() is None and 'Traceback' not in text)
   second_stream=urllib.request.urlopen(base+'/api/app-presence/stream?client=second',timeout=3);second_stream.readline();stream.close();leave(base,'first');check('Another main window keeps server running',get(base,'/api/app-presence')['active'] and first.poll() is None)
   second_stream.close();leave(base,'second');first.wait(timeout=12);check('Last main-window close gracefully exits backend',first.returncode==0)
   log=log_path.read_text(encoding='utf-8');owned=json.loads(next(line.removeprefix('OWNED_PORTS ') for line in log.splitlines() if line.startswith('OWNED_PORTS ')))

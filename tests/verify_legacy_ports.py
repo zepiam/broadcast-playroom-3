@@ -13,7 +13,8 @@ try:
   with urllib.request.urlopen(f'http://localhost:{port}{path}',timeout=5) as response:
    html=response.read().decode();assert response.status==200 and 'window.BP3LegacyView='+json.dumps(view) in html
   results.append({'url':f'http://localhost:{port}{path}','view':view,'status':'PASS'})
- with urllib.request.urlopen('http://localhost:8801/dock',timeout=5) as response:assert b'btnDockTts' in response.read()
+ # The dock's read-aloud (TTS) button is #btnTtsToggle (the old #btnDockTts id only existed before the 3.0.0 baseline).
+ with urllib.request.urlopen('http://localhost:8801/dock',timeout=5) as response:assert b'id="btnTtsToggle"' in response.read()
  results.append({'url':'http://localhost:8801/dock','status':'PASS'})
 finally:
  for server in servers:server.shutdown();server.server_close()

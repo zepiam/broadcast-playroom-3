@@ -162,7 +162,7 @@ window.BP3Giveaway={import(data){if(!data || typeof data!=='object')return;const
 let ctl=null,fitBox=null,previewTimer=0;
 function sampleNames(){const names=participants().map(p=>p.username).slice(0,12);return names.length>=2?names:SAMPLE;}
 function previewData(idx){const items=sampleNames();return {title:'ประกาศผู้โชคดี',items,winnerIndex:Math.min(idx||0,items.length-1),settings:{style:settings.drawStyle,color_theme:settings.drawTheme,font:settings.drawFont,spin_duration:5,duration:60,reduce_motion:!!settings.calm,scale:100}};}
-const LABELS={winner:'ผู้โชคดี',live:'ผู้โชคดี',done:'ประกาศผู้ชนะแล้ว',idle:'พร้อมสุ่ม',running:'กำลังสุ่ม...'};
+const LABELS={winner:'ผู้โชคดี',live:'ผู้โชคดี',done:'ประกาศผู้ชนะแล้ว',idle:'พร้อมสุ่ม',running:'กำลังสุ่ม...',count:'คน'};
 function fit(){if(!ctl||!fitBox)return;const stage=fitBox.parentElement,avail=Math.max(160,stage.clientWidth-22),nat=ctl.naturalSize();const s=Math.max(0.2,Math.min(avail/640,480/Math.max(1,nat.h||700),1));ctl.setFit(s);fitBox.style.width=Math.round(640*s)+'px';fitBox.style.height=Math.round((nat.h||700)*s)+'px';}
 function mount(){const stage=$('gwStage'),v=V();if(!stage||!v||ctl)return;fitBox=doc().createElement('div');fitBox.className='rz-fit';stage.append(fitBox);
  try{ctl=v.create(fitBox,previewData(0),{position:'static',keepVisible:true,labels:LABELS,onDone:()=>{const b=$('btnGwPreview');if(b)b.textContent='ดูตัวอย่างอีกครั้ง';}}).show();fit();}catch(e){console.warn('giveaway preview',e);}

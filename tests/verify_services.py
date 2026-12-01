@@ -17,6 +17,7 @@ class Client:
     def connect(self,target):self.target=target;return True
     def disconnect(self):pass
 bridge=chat_module.ChatBridge()
+_verify_twitch=chat_module.verify_twitch_channel;chat_module.verify_twitch_channel=lambda channel:True  # network fixture: connect() now checks the Twitch channel exists online
 for platform,name in [('twitch','TwitchChat'),('youtube','YouTubeChat'),('kick','KickChat'),('tiktok','TikTokChat'),('soop','SoopChat'),('mylive','MyLiveChat')]:
     original=getattr(chat_module,name)
     setattr(chat_module,name,Client)
@@ -27,6 +28,7 @@ for platform,name in [('twitch','TwitchChat'),('youtube','YouTubeChat'),('kick',
         assert bridge.get_status()[platform]['viewers']==23
         bridge.disconnect(platform)
     finally:setattr(chat_module,name,original)
+chat_module.verify_twitch_channel=_verify_twitch
 print('PASS six platform button-to-client contracts (network fixtures)')
 class Watcher:
     def __init__(self,**callbacks):self.callbacks=callbacks
@@ -61,7 +63,7 @@ with tempfile.TemporaryDirectory() as directory:
     launch_dev.emote_service=EmoteService(cache)
     launch_dev.LAYOUT_FILE=str(Path(directory)/'layout.json')
     launch_dev._LAYOUT_CACHE=None
-    launch_dev.save_layout({'version':3,'activePageId':'music','pages':[{'id':'music','name':'Music','widgets':[{'id':'song','type':'now_playing','width':400,'height':100,'npSource':'spotify'},{'id':'clip','type':'playroom','width':400,'height':200},{'id':'clip-other','type':'playroom','width':400,'height':200}]+[dict(id=mode,type='chat',chatMode=mode,width=600,height=200,maxMessages=2,hideTimeout=1,speed=1) for mode in ['default','balloon','character','danmaku']]+[dict(id='emotes',type='emote_party',width=600,height=200,epDuration=1)]+[dict(id='text-'+mode,type='text',text_mode=mode,text_content='First legacy line\nSecond legacy line' if mode=='schedule' else '<literal legacy text>',text_interval=1,width=400,height=80) for mode in ['static','scroll','schedule']]+[dict(id='pngtuber',type='avatar',avatar_preset='man',avatar_mode='tts',avatar_breathing=False,avatar_sway=False,avatar_blink_rate=100,width=300,height=300)]+[dict(id='donation',type='donate_goal',dg_api_key='fixture-key',dg_start_amount=100,dg_goal_amount=1000,dg_goal_title='Actual donation goal',width=500,height=130)]+[dict(id='mic-tuber',type='avatar',avatar_preset='girl',avatar_mode='mic',avatar_breathing=False,avatar_sway=False,avatar_mic_threshold=-35,avatar_blink_rate=100,width=300,height=300)]+[dict(id='clock-'+style,type='clock',clockStyle=style,clockFormat='12',showSeconds=False,showDate=True,width=400,height=200) for style in ['none','dot2','fps1','ccsec1']]}]})
+    launch_dev.save_layout({'version':3,'activePageId':'music','pages':[{'id':'music','name':'Music','widgets':[{'id':'song','type':'now_playing','width':400,'height':100,'npSource':'spotify'},{'id':'clip','type':'playroom','width':400,'height':200},{'id':'clip-other','type':'playroom','width':400,'height':200}]+[dict(id=mode,type='chat',chatMode=mode,width=600,height=200,maxMessages=2,hideTimeout=1,speed=1,balloon_hide_after=1,character_hide_after=1) for mode in ['default','balloon','character','danmaku']]+[dict(id='emotes',type='emote_party',width=600,height=200,epDuration=1)]+[dict(id='text-'+mode,type='text',text_mode=mode,text_content='First legacy line\nSecond legacy line' if mode=='schedule' else '<literal legacy text>',text_interval=1,width=400,height=80) for mode in ['static','scroll','schedule']]+[dict(id='pngtuber',type='avatar',avatar_preset='man',avatar_mode='tts',avatar_breathing=False,avatar_sway=False,avatar_blink_rate=100,width=300,height=300)]+[dict(id='donation',type='donate_goal',dg_api_key='fixture-key',dg_start_amount=100,dg_goal_amount=1000,dg_goal_title='Actual donation goal',width=500,height=130)]+[dict(id='mic-tuber',type='avatar',avatar_preset='girl',avatar_mode='mic',avatar_breathing=False,avatar_sway=False,avatar_mic_threshold=-35,avatar_blink_rate=100,width=300,height=300)]+[dict(id='clock-'+style,type='clock',clockStyle=style,clockFormat='12',showSeconds=False,showDate=True,width=400,height=200) for style in ['none','dot2','fps1','ccsec1']]}]})
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
     threading.Thread(target=server.serve_forever,daemon=True).start()
     base=f'http://127.0.0.1:{server.server_port}'
@@ -70,6 +72,9 @@ with tempfile.TemporaryDirectory() as directory:
         with sync_playwright() as play:
             browser=play.chromium.launch(headless=True)
             page=browser.new_page()
+            # overlay pages now stay hidden and pause media while the main app window is closed (app_presence.js); simulate the open app window
+            app_open=lambda route:route.fulfill(json={'active':True,'closing':False})
+            page.route('**/api/app-presence',app_open)
             errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
             page.goto(base+'/?p=1')
             page.wait_for_selector('.widget-type-now-playing',state='attached')
@@ -119,27 +124,33 @@ with tempfile.TemporaryDirectory() as directory:
             page.evaluate("()=>{const widget=_overlayWidgets.find(widget=>widget.id==='clip');delete widget.ckEnabled;delete widget.ck_enabled;delete widget.ckColor;}")
             print('PASS edited Playroom camel-case chroma setting overrides stale imported raw value')
 
-            for mode in ['default','balloon','character','danmaku']:
-                assert 'ยินดีต้อนรับ' not in page.locator(f'.widget[data-id="{mode}"]').inner_text()
+            # Chat widgets of every mode are now rendered by the legacy chat page inside an iframe (#legacyChat_<id>);
+            # chatMode danmaku maps to the legacy 'slider' mode, maxMessages -> max_messages, hideTimeout/speed -> hide/slide time.
+            feeds={mode:page.frame_locator('#legacyChat_'+mode).locator('#chat') for mode in ['default','balloon','character','danmaku']}
+            for mode,feed in feeds.items():
+                feed.wait_for(state='attached')
+                assert 'ยินดีต้อนรับ' not in feed.text_content(),mode
             def relay(text):
                 bridge._on_message('Twitch',chat_module.ChatMessage(platform='twitch',author='Actual viewer',text=text))
                 launch_dev.overlay_events.publish({'event':'CHAT_MESSAGE','payload':bridge.get_messages()[-1]})
             relay('Actual chat 😀')
-            page.wait_for_function("document.querySelector('#widget-balloon-feed-balloon')?.textContent.includes('Actual chat')")
-            for selector in ['#widget-chat-feed-default','#widget-balloon-feed-balloon','#widget-character-feed-character','#widget-danmaku-feed-danmaku']:
-                assert 'Actual chat' in page.locator(selector).inner_text(),selector
+            for mode,feed in feeds.items():
+                feed.filter(has_text='Actual chat').wait_for(state='attached',timeout=10000)
             assert page.locator('[data-live-emote]').count()==1
+            # every mode expires the message on its own: the legacy slider clamps a pass to at least 1.5 s (legacy_chat.html dur=max(1.5,...))
             page.wait_for_timeout(1300)
-            assert page.locator('#widget-danmaku-feed-danmaku').inner_text()==''
-            assert not page.locator('#widget-character-feed-character').is_visible()
             assert page.locator('[data-live-emote]').count()==0
+            feeds['danmaku'].locator('.slider-msg').filter(has_text='Actual chat').wait_for(state='detached',timeout=3000)
+            page.frame_locator('#legacyChat_character').locator('.char-slot').filter(has_text='Actual chat').wait_for(state='hidden',timeout=3000)
             for i in range(3):relay(f'Message {i}')
-            page.wait_for_function("document.querySelector('#widget-chat-feed-default')?.textContent.includes('Message 2')")
-            assert page.locator('#widget-chat-feed-default > .chat-line').count()==2
-            assert 'Message 0' not in page.locator('#widget-chat-feed-default').inner_text()
+            feeds['default'].filter(has_text='Message 2').wait_for(state='attached',timeout=10000)
+            # messages over the cap play their exit animation, then are removed
+            feeds['default'].locator(':scope > .msg').nth(2).wait_for(state='detached',timeout=5000)
+            assert feeds['default'].locator(':scope > .msg').count()==2
+            assert 'Message 0' not in feeds['default'].text_content()
             launch_dev.overlay_events.publish({'event':'CHAT_CLEAR','payload':{}})
-            page.wait_for_function("document.querySelector('#widget-chat-feed-default')?.children.length===0")
-            assert page.locator('#widget-balloon-feed-balloon').inner_text()==''
+            for mode in feeds:
+                page.frame_locator('#legacyChat_'+mode).locator('body').evaluate("()=>new Promise((resolve,reject)=>{const end=Date.now()+5000;const timer=setInterval(()=>{if(!document.querySelector('#chat').children.length){clearInterval(timer);resolve();}else if(Date.now()>end){clearInterval(timer);reject(new Error('chat not cleared'));}},50);})")
             print('PASS actual provider message through relay into all four chat modes, emotes, caps and clear')
             assert page.locator('.widget[data-id="text-static"] .text-content').inner_text()=='<literal legacy text>'
             assert page.locator('.widget[data-id="text-scroll"] .text-content').text_content()=='<literal legacy text>'
@@ -199,7 +210,7 @@ with tempfile.TemporaryDirectory() as directory:
             migrated=[dict(id='old-'+mode,type='chat',appearance_mode=mode,theme='neon' if mode=='theme' else 'default',font_size=31,font_color='#aabbcc',width=600,height=300) for mode in ['default','theme','balloon','slider','character']]
             layout=launch_dev.get_layout();layout['pages'][0]['widgets']=migrated
             launch_dev.save_layout(layout)
-            legacy_page=browser.new_page();legacy_page.on('pageerror',lambda error:errors.append(str(error)))
+            legacy_page=browser.new_page();legacy_page.route('**/api/app-presence',app_open);legacy_page.on('pageerror',lambda error:errors.append(str(error)))
             legacy_page.goto(base+'/?p=1')
             legacy_page.wait_for_selector('iframe[data-legacy-chat]',state='attached')
             assert legacy_page.locator('iframe[data-legacy-chat]').count()==5

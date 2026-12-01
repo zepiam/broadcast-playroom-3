@@ -80,7 +80,8 @@ def parse_soop_target(value: str) -> tuple[str, str]:
     if '://' in value:
         parsed = urlparse(value)
         host = (parsed.hostname or '').lower()
-        if not any(domain in host for domain in ('sooplive', 'afreecatv')):
+        # the real SOOP domains or their subdomains only ('play.sooplive.com.evil.example' is not SOOP)
+        if not any(host == d or host.endswith('.' + d) for d in ('sooplive.co.kr', 'sooplive.com', 'afreecatv.com')):
             raise ValueError('ลิงก์นี้ไม่ใช่ช่อง SOOP ที่รองรับ')
         parts = [unquote(part) for part in parsed.path.split('/') if part]
         if parts and parts[0].lower() == 'station':
@@ -90,7 +91,9 @@ def parse_soop_target(value: str) -> tuple[str, str]:
         if not parts:
             raise ValueError('กรุณาระบุลิงก์ช่อง SOOP ที่ถูกต้อง')
         value = parts[0]
-        if len(parts) >= 2 and parts[1].isdigit():
+        if len(parts) >= 2:
+            if not parts[1].isdigit():
+                raise ValueError('เลขห้องถ่ายทอดสด SOOP ต้องเป็นตัวเลข')
             bno = parts[1]
     value = value.lstrip('@').strip()
     if not re.fullmatch(r'[A-Za-z0-9_\-\.~]{1,64}', value):

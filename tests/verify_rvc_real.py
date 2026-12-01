@@ -7,9 +7,12 @@ os.environ['OMP_NUM_THREADS']='2'
 os.environ['MKL_NUM_THREADS']='2'
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-OUT=Path(sys.argv[2]) if len(sys.argv)>2 else ROOT/'work'/'compat-audit'/'rvc-smoke.json'
+# usage: verify_rvc_real.py [model.pth] [result.json]   -- a single folder argument (runner output folder) is taken as where to write rvc-smoke.json
+args=sys.argv[1:]
+if len(args)==1 and Path(args[0]).is_dir():args=[None,str(Path(args[0])/'rvc-smoke.json')]
+OUT=Path(args[1]) if len(args)>1 else ROOT/'work'/'compat-audit'/'rvc-smoke.json'
 OUT.parent.mkdir(parents=True,exist_ok=True)
-model=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT.parent/'broadcast playroom dev/rvc_models/lumine-jp.pth'
+model=Path(args[0]) if args and args[0] else ROOT.parent/'broadcast playroom dev/rvc_models/lumine-jp.pth'
 started=time.time();engine=None;log=io.StringIO()
 result={'model':model.name,'device':'cpu','real_weights':True,'downloaded_weights':False}
 try:

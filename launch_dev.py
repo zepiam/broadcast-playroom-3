@@ -8260,7 +8260,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 
-                self.send_json(set_tool_owner(data.get('name','')))
+                self.send_json(set_tool_owner(data.get('name',''),data_root=str(DATA_ROOT)))
 
 
 

@@ -3,7 +3,8 @@
  const key='bp3_bot_blacklist_v1';
  const defaults=['nightbot','streamelements','streamlabs','moobot','wizebot','fossabot','deepbot','phantombot','sery_bot','buttsbot','kapsulebot'];
  let saved;try{saved=JSON.parse(localStorage.getItem(key)||'null');}catch(_){saved=null;}
- let state={names:Array.isArray(saved?.names)?saved.names:defaults,hideOverlay:typeof saved?.hideOverlay==='boolean'?saved.hideOverlay:true,botName:typeof saved?.botName==='string'?saved.botName:'Baitoei-Bot'};
+ const parse=saved=>({names:Array.isArray(saved?.names)?saved.names:defaults,hideOverlay:typeof saved?.hideOverlay==='boolean'?saved.hideOverlay:true,botName:typeof saved?.botName==='string'?saved.botName:'Baitoei-Bot'});
+ let state=parse(saved);
  const clean=value=>String(value || '').trim().toLowerCase();
  const persist=()=>{localStorage.setItem(key,JSON.stringify(state));syncBotBlocklist();window.BP3PruneBlockedSpeech?.();};
  let syncTimer,lastSyncBody='',lastSyncAt=0;
@@ -69,6 +70,8 @@
   hide?.addEventListener('change',()=>{state.hideOverlay=hide.checked;persist();window.BP3RefreshBlockedSettings?.();});own?.addEventListener('input',()=>{state.botName=own.value;persist();window.BP3RefreshBlockedSettings?.();});refresh();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+ // Settings opens as its own window: take its saved changes here at once (the main window reads chat aloud)
+ window.addEventListener('storage',e=>{if(e.key!==key)return;let next=null;try{next=JSON.parse(e.newValue||'null');}catch(_){}state=parse(next);refresh();syncBotBlocklist();window.BP3PruneBlockedSpeech?.();window.BP3RefreshBlockedSettings?.();});
  window.addEventListener('load',()=>{
   syncBotBlocklist();
   fetch('/api/legacy/user-filters').then(response=>response.ok?response.json():{}).then(data=>{window.BP3Blacklist.importLegacy(data);window.BP3BannedWords?.importLegacy(data);}).catch(()=>{});

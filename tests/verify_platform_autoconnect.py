@@ -5,7 +5,7 @@ from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 import launch_dev,legacy_user_filters
 with tempfile.TemporaryDirectory() as tmp:
- launch_dev.DATA_ROOT=Path(tmp)
+ launch_dev.DATA_ROOT=Path(tmp);_ps=Path(tmp)/'platform_settings.json';launch_dev._get_platform_settings_paths=lambda:[_ps]  # settings also live in shared/app data folders; keep them all in the temp folder
  old=Path(tmp)/'old.json';old.write_text(json.dumps({'auto_connect_twitch':True,'twitch_channel':'legacychannel','auto_connect_kick':False,'kick_channel':'legacykick','ask_post_result':True,'kick_oauth_token':'secret-example'}),encoding='utf-8');digest=hashlib.sha256(old.read_bytes()).digest();loader=legacy_user_filters.load;legacy_user_filters.load=lambda:loader([old]);launch_dev.LEGACY_FILTER_IMPORT_ENABLED=True
  launch_dev.LAYOUT_FILE=str(Path(tmp)/'layout.json');launch_dev._LAYOUT_CACHE=None;launch_dev.save_layout({'activePageId':'a','pages':[{'id':'a','widgets':[]}]})
  server=ThreadingHTTPServer(('127.0.0.1',0),launch_dev.QuietHandler);threading.Thread(target=server.serve_forever,daemon=True).start()

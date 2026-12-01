@@ -17,11 +17,12 @@ with tempfile.TemporaryDirectory() as tmp:
    assert not settings.locator('#cfgTwitchBotEnabled').is_checked() and not settings.locator('#cfgTwitchBotAskPost').is_checked()
    settings.locator('#cfgTwitchBotEnabled').check();settings.locator('#cfgTwitchBotAskPost').check();settings.evaluate("switchSettingsSection('chatbot')")
    assert settings.locator('#cfgMasterBotEnabled').is_checked() and settings.locator('#cfgBotPlatTwitch').is_checked() and settings.locator('#cfgBotAskPostGlobal').is_checked()
+   page.wait_for_timeout(600)   # Settings is its own window: the change reaches the main window via a storage event
    page.evaluate("window._botAuthStatuses={twitch:{ready:true}};window._askPollState={phase:'voting',question:'ทดสอบ',choices:[{key:'A',text:'One',votes:2},{key:'B',text:'Two',votes:1}],voters:{a:'A',b:'A',c:'B'}};endAskPoll();endAskPoll()")
    page.wait_for_timeout(250);assert len(sent)==1 and sent[0]['targets']==['twitch'] and '3 คนโหวต' in sent[0]['message']
    page.evaluate("window._askPollState={phase:'voting',question:'empty',choices:[],voters:{}};endAskPoll()")
    page.wait_for_timeout(250);assert len(sent)==1
-   settings.locator('#cfgBotAskPostGlobal').uncheck();assert not settings.locator('#cfgTwitchBotAskPost').is_checked()
+   settings.locator('#cfgBotAskPostGlobal').uncheck();assert not settings.locator('#cfgTwitchBotAskPost').is_checked();page.wait_for_timeout(600)
    page.evaluate("window._askPollState={phase:'voting',question:'off',choices:[{key:'A',text:'x',votes:1}],voters:{a:'A'}};endAskPoll()")
    page.wait_for_timeout(250);assert len(sent)==1
    print('PASS Twitch bot toggles synced and ASK result opt-in, once, only with voters (fake sender)');browser.close()

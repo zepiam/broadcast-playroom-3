@@ -9,6 +9,7 @@ function setHidden(all,value){for(const w of page()?.widgets || []){if(!all && w
 // DOCK_RESEND_MS so a restarted backend gets it back. Posting an unchanged state every second made the page's memory grow.
 let lastDockBody='',lastDockSentAt=0;const DOCK_RESEND_MS=30000;
 async function snapshot(){if(syncing)return;syncing=true;try{const st=window._liveAskState || {},choice=st.choices || [],rules=window._replieCommands || {},scheduled=[...schedules.keys()];const state={tts_reading:_masterTtsEnabled,translate_mode:typeof _currentTranslateMode==='undefined'?'translate':_currentTranslateMode,voice_gender:typeof _currentVoiceGender==='undefined'?'female':_currentVoiceGender,overlay_hidden:hidden,chat_hidden:chatHidden,ask:{...st,choices:choice.map(c=>c.text),keys:choice.map(c=>c.key || c.label),counts:choice.map(c=>c.votes || 0),remaining_sec:st.remainingSec},ask_presets:Object.entries(presets()).map(([name,preset])=>({name,...preset})),giveaway:window._liveGwState || {active:window._isGwCodeBroadcasting,participants:window._gwParticipants || []},replie:{commands:Object.entries(rules).map(([name,rule])=>({name,title:rule.title || '',enabled:rule.enabled!==false,duration_sec:rule.duration || 8,type:rule.legacyPayload?.display_mode || (rule.text && rule.imageUrl?'combo':rule.imageUrl?'image':'ticker'),scheduled:scheduled.includes(name),sched_interval_min:schedules.get(name)?.minutes,sched_next_ts:schedules.get(name)?.next/1000})),is_active:!!currentReplie,active_command:currentReplie?.cmd,duration_sec:currentReplie?.duration || 8,rem_active_sec:currentReplie?Math.max(0,(currentReplie.until-Date.now())/1000):0,loop_active:!!currentReplie?.isLoop}};const body=JSON.stringify(state);if(body===lastDockBody && Date.now()-lastDockSentAt<DOCK_RESEND_MS)return;await (await fetch('/api/dock/state',{method:'POST',headers:{'Content-Type':'application/json'},body})).text();lastDockBody=body;lastDockSentAt=Date.now();}catch(error){console.warn('Dock status update failed',error);}finally{syncing=false;}}
+function askWin(){const pop=window.BP3ToolPopout?.('ask');const phase=pop?._askPollState?.phase;return (pop && phase && phase!=='idle' && typeof pop.endAskPoll==='function')?pop:window;}
 function startAsk(data){const doc=getToolDocument('ask');doc.getElementById('askQuestion').value=data.question || '';const rows=doc.querySelector('#askChoicesList');rows.replaceChildren();for(const [index,value] of (data.choices || []).entries()){const row=doc.createElement('div');row.className='ask-choice-row';const input=doc.createElement('input');input.value=typeof value==='object'?value.text:value;row.append(input);rows.append(row);}doc.getElementById('askAnswerMode').value=data.answer_mode || 'letters';const select=doc.getElementById('askDurationSelect'),duration=data.no_limit?0:Number(data.duration_sec)||30;if(![...select.options].some(o=>Number(o.value)===duration)){const o=doc.createElement('option');o.value=duration;o.textContent=String(duration);select.append(o);}select.value=String(duration);startAskPoll();if(window._askPollState){_askPollState.realtime=data.realtime!==false;emitAskState();}}
 async function action(data){const a=data.action,p=data.payload || data;
  switch(a){
@@ -29,11 +30,11 @@ async function action(data){const a=data.action,p=data.payload || data;
  case 'open_replie_tool':openToolWindow('replie');break;
  case 'ask_start':if(p.question)startAsk(p);else sendAskPollToObs();break;
  case 'ask_poll':case 'trigger_ask':sendAskPollToObs();break;
- case 'ask_end':endAskPoll();break;
- case 'ask_close':closeAskOverlay();break;
+ case 'ask_end':askWin().endAskPoll();break;
+ case 'ask_close':askWin().closeAskOverlay();break;
  case 'ask_save_preset':{const value=presets();value[p.preset.name]=p.preset;putPresets(value);break;}
  case 'ask_delete_preset':{const value=presets();delete value[p.name];putPresets(value);break;}
- case 'giveaway_roll':case 'trigger_giveaway':rerollGwWinner();break;
+ case 'giveaway_roll':case 'trigger_giveaway':(window.BP3ToolPopout?.('giveaway') || window).rerollGwWinner();break;
  case 'giveaway_confirm':BP3_BUS.emit('GIVEAWAY_UPDATE',{active:false,phase:'idle'});break;
  case 'playroom_clip':case 'trigger_playroom':playroomFireActiveClip();break;
  case 'replie_action':{const name=Object.keys(window._replieCommands || {})[0];if(name)demoReplieAction(name);break;}

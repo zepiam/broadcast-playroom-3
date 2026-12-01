@@ -37,17 +37,27 @@ with tempfile.TemporaryDirectory() as directory:
    app.evaluate("desktopOverlayAction('game','edit')");app.wait_for_timeout(400)
    app.locator('#topbar-item-game-overlay').click();app.wait_for_timeout(600)
    check('Main application button stops its native Game Overlay',len(launch_dev.desktop_overlays.snapshot()['instances'])==0)
+   # Game Overlay font now lives in the Game Overlay window's chat customizer (saves on change); Overlay+ URLs moved to their own Overlay+ settings window (autosave on input).
    with app.expect_popup() as info:app.evaluate("openDesktopOverlaySettings()")
-   settings=info.value;settings.wait_for_load_state('domcontentloaded');
-   for index in range(3):settings.locator('#desktopOverlayUrl'+str(index)).fill(base+'/legacy-game-chat.html')
-   settings.locator('#desktop-game_overlay_font_size').fill('23');settings.locator('#btnSaveDesktopOverlays').click();app.wait_for_timeout(300)
+   settings=info.value;settings.wait_for_load_state('domcontentloaded');settings.locator('#gameChatCustomizer .game-chat-mode').first.wait_for()
+   font=settings.locator('details').filter(has_text='เนื้อหาและการจัดวาง').locator('input[data-game-chat-key=font_size]')
+   font.evaluate("e=>{e.value='23';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}")
+   until=time.monotonic()+10
+   while time.monotonic()<until and launch_dev.get_layout()['legacyTools'].get('game_overlay_font_size')!=23:app.wait_for_timeout(100)
    check('Game Overlay font setting saves actual value',launch_dev.get_layout()['legacyTools']['game_overlay_font_size']==23)
+   with app.expect_popup() as info:app.evaluate("openOverlayPlusSettings()")
+   plus=info.value;plus.wait_for_load_state('domcontentloaded');plus.locator('#opUrl0').wait_for()
+   for index in range(3):plus.locator('#opEnabled'+str(index)).check();plus.locator('#opUrl'+str(index)).fill(base+'/legacy-game-chat.html');plus.locator('#opUrl'+str(index)).press('Tab')
+   until=time.monotonic()+10
+   while time.monotonic()<until and not all(item.get('url')==base+'/legacy-game-chat.html' and item.get('enabled') for item in (launch_dev.get_layout()['legacyTools'].get('more_overlays') or [{}])[:3]):app.wait_for_timeout(100)
    check('Overlay+ actual URL saves to temporary profile',launch_dev.get_layout()['legacyTools']['more_overlays'][0]['url']==base+'/legacy-game-chat.html')
+   plus.close()
    settings.close();game.reload();game.wait_for_function('config.font_size===23');check('Saved Game Overlay font reaches original renderer',True)
    app.locator('#topbar-item-game-overlay').click();until=time.monotonic()+30
    while time.monotonic()<until and not any(item.get('ready') for item in launch_dev.desktop_overlays.snapshot()['instances']):app.wait_for_timeout(100)
    check('Game Overlay reopens with persisted dimensions',any(item.get('ready') for item in launch_dev.desktop_overlays.snapshot()['instances']))
    app.locator('#topbar-item-game-overlay').click();app.wait_for_timeout(300)
+   app.locator('#topbar-item-overlay-plus').wait_for(state='visible');check('Overlay+ topbar button appears once URLs are configured',True)
    app.locator('#topbar-item-overlay-plus').click();until=time.monotonic()+30
    while time.monotonic()<until:
     state=launch_dev.desktop_overlays.snapshot()

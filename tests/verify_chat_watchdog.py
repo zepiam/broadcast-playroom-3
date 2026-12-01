@@ -2,7 +2,7 @@
   1. quiet but healthy room: no false reconnect (our ping gets answered)
   2. connection that goes silent while chat is flowing (recv never returns data, sends go nowhere):
      detected, reconnected, chat flows again
-Usage: python tests/verify_chat_watchdog.py <live_twitch> <quiet_twitch> <live_kick> <quiet_kick>"""
+Usage: python tests/verify_chat_watchdog.py [<live_twitch> <quiet_twitch> <live_kick> <quiet_kick>]  (none given: picks live/offline channels itself)"""
 import os, socket, sys, tempfile, time
 from pathlib import Path
 sys.dont_write_bytecode = True; sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -11,7 +11,29 @@ import launch_dev, chat_twitch, chat_kick
 tmp = tempfile.mkdtemp()
 launch_dev._get_user_roster_paths = lambda _p=Path(tmp) / 'user_roster.json': [_p]
 launch_dev._save_user_roster = lambda data: None
-LIVE_T, QUIET_T, LIVE_K, QUIET_K = sys.argv[1:5]
+def _pick():
+    """No channels given: find a live and an offline one on each platform right now."""
+    import urllib.request
+    tw = ['summit1g', 'xqc', 'lirik', 'hasanabi', 'zackrawrr', 'jynxzi', 'tarik', 'sodapoppin', 'loltyler1', 'pestily', 'kaicenat', 'shroud', 'cohhcarnage', 'moonmoon']
+    kk = ['xqc', 'adinross', 'trainwreckstv', 'roshtein', 'westcol', 'amouranth', 'destiny', 'n3on', 'iceposeidon', 'classybeef']
+    live_t = quiet_t = live_k = quiet_k = None
+    for ch in tw:
+        try: up = urllib.request.urlopen(urllib.request.Request('https://decapi.me/twitch/uptime/' + ch, headers={'User-Agent': 'Mozilla/5.0'}), timeout=8).read().decode()
+        except Exception: continue
+        if 'offline' in up.lower(): quiet_t = quiet_t or ch
+        else: live_t = live_t or ch
+        if live_t and quiet_t: break
+    for slug in kk:
+        try: info = chat_kick._resolve_channel(slug) or {}
+        except Exception: continue
+        if info.get('is_live'): live_k = live_k or slug
+        else: quiet_k = quiet_k or slug
+        if live_k and quiet_k: break
+    return live_t, quiet_t, live_k, quiet_k
+LIVE_T, QUIET_T, LIVE_K, QUIET_K = sys.argv[1:5] if len(sys.argv) >= 5 else _pick()
+print('channels:', LIVE_T, QUIET_T, LIVE_K, QUIET_K, flush=True)
+if not all((LIVE_T, QUIET_T, LIVE_K, QUIET_K)):
+    print('FAIL could not find a live and an offline channel on Twitch and Kick right now'); os._exit(1)
 NEW = hasattr(chat_twitch.TwitchChat, 'IDLE_PING_AFTER')
 chat_twitch.TwitchChat.IDLE_PING_AFTER, chat_twitch.TwitchChat.IDLE_DEAD_AFTER = 10.0, 20.0
 chat_kick.KickChat.IDLE_PING_AFTER, chat_kick.KickChat.IDLE_DEAD_AFTER = 10.0, 20.0

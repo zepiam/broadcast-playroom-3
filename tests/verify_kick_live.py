@@ -4,6 +4,7 @@ sys.stdout.reconfigure(encoding='utf-8',errors='replace');sys.path.insert(0,str(
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 import launch_dev
+_ps=Path(tempfile.mkdtemp(prefix='bp3-kick-live-'))/'platform_settings.json';launch_dev._get_platform_settings_paths=lambda:[_ps]  # channel/hidden-platform settings in a temp file
 from chat_bridge import ChatBridge
 with tempfile.TemporaryDirectory(prefix='kick-live-') as temp:
  launch_dev.LAYOUT_FILE=str(Path(temp)/'layout.json');launch_dev._LAYOUT_CACHE=None;launch_dev.chat_bridge=ChatBridge()

@@ -2,7 +2,8 @@
 (() => {
  const key='bp3_banned_words_v1';let saved;
  try{saved=JSON.parse(localStorage.getItem(key)||'null');}catch(_){saved=null;}
- let state={words:typeof saved?.words==='string'?saved.words:'ควย',display:saved?.display==='censor'?'censor':'hide',tts:saved?.tts==='remove'?'remove':'skip'};
+ const parse=saved=>({words:typeof saved?.words==='string'?saved.words:'ควย',display:saved?.display==='censor'?'censor':'hide',tts:saved?.tts==='remove'?'remove':'skip'});
+ let state=parse(saved);
  function persist(){localStorage.setItem(key,JSON.stringify(state));window.BP3SyncBotBlocklist?.();}
  function pattern(){const words=state.words.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).sort((a,b)=>b.length-a.length);return words.length?new RegExp(words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'giu'):null;}
  function refresh(){const root=window._toolWindowNodes?.settings || document;for(const [id,value] of [['bannedWordsList',state.words],['bannedDisplayMode',state.display],['bannedTtsMode',state.tts]]){const el=root.querySelector?.('#'+id);if(el && el.value!==value)el.value=value;}}
@@ -29,4 +30,6 @@
   }refresh();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+ // Settings opens as its own window: take its saved changes here at once (the main window reads chat aloud)
+ window.addEventListener('storage',e=>{if(e.key!==key)return;let next=null;try{next=JSON.parse(e.newValue||'null');}catch(_){}state=parse(next);refresh();window.BP3SyncBotBlocklist?.();});
 })();

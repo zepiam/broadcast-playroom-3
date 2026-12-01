@@ -14,21 +14,25 @@ with tempfile.TemporaryDirectory(prefix='bp3-demo-') as folder:
  server=ThreadingHTTPServer(('127.0.0.1',0),launch_dev.QuietHandler);threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}'
  try:
   with sync_playwright() as play:
-   browser=play.chromium.launch(headless=True);context=browser.new_context(viewport={'width':1280,'height':800});context.route('https://**/*',lambda r:r.abort());app=context.new_page();app.on('pageerror',lambda e:errors.append(str(e)));app.goto(base+'/index.html');app.wait_for_selector('#btnSimulateChat')
+   browser=play.chromium.launch(headless=True);context=browser.new_context(viewport={'width':1280,'height':800});context.route('https://**/*',lambda r:r.abort());app=context.new_page();app.on('pageerror',lambda e:errors.append(str(e)));app.goto(base+'/index.html');app.wait_for_selector('#chatList',state='attached')
    obs=browser.new_page();obs.goto(base+'/?p=1');obs.wait_for_selector('.widget',state='attached')
    app.evaluate('window.demoSpeech=[];window.playChatMessageSpeech=(author)=>window.demoSpeech.push(author)')
-   app.locator('#simChatSeconds').fill('0.2');app.locator('#simChatSeconds').dispatch_event('change');app.locator('#btnSimulateChat').click();app.wait_for_function("document.querySelectorAll('#chatList .chat-row').length>=3")
-   check('Start button produces repeated local comments',app.locator('#btnSimulateChat').get_attribute('aria-pressed')=='true')
-   app.locator('#simChatSeconds').fill('1');app.locator('#simChatSeconds').dispatch_event('change');count=app.locator('#chatList .chat-row').count();app.wait_for_timeout(400);check('Changing interval while running takes effect',app.locator('#chatList .chat-row').count()==count)
-   obs.wait_for_function("document.body.textContent.includes('[DEMO]')");check('Independent overlay receives demo comments',True)
-   app.locator('#btnSimulateChat').click();count=app.locator('#chatList .chat-row').count();app.wait_for_timeout(1100);check('Stop button stops generation',app.locator('#chatList .chat-row').count()==count and app.locator('#btnSimulateChat').get_attribute('aria-pressed')=='false')
+   # The main page's demo chat controls were removed; the demo runs from the Composer chat widget's '▶ เล่นแชทต่อเนื่อง' button
+   with app.expect_popup() as ci:app.locator('#btnRailComposer').click()
+   comp=ci.value;comp.on('pageerror',lambda e:errors.append(str(e)));comp.wait_for_load_state();comp.evaluate("localStorage.setItem('bp3_demo_chat_seconds','0.2')")
+   comp.locator('#widget-chat').first.click(position={'x':12,'y':12});comp.locator('#widget-chat .btn-widget-gear').click();loop=comp.locator('#btnDemoChatLoop');loop.wait_for(state='visible')   # demo buttons sit in the widget's settings panel
+   demo_count=lambda:obs.frame_locator('#legacyChat_chat').locator('#chat').inner_text().count('[DEMO]')
+   loop.click();check('Loop button starts the demo and turns into a stop button',loop.inner_text().startswith('⏹'))
+   obs.wait_for_function("()=>{const f=document.getElementById('legacyChat_chat');return ((f&&f.contentDocument&&f.contentDocument.body.textContent)||'').split('[DEMO]').length>3}",timeout=8000)
+   check('Independent overlay receives repeated demo comments',demo_count()>=3)
+   loop.click();comp.wait_for_timeout(400);count=demo_count();comp.wait_for_timeout(1100)
+   check('Stop button stops generation',loop.inner_text().startswith('▶') and demo_count()==count)
    check('Demo does not pollute real roster, participants or TTS',app.evaluate("_activeChattersSet.size===0 && _gwParticipants.length===0 && !(JSON.parse(localStorage.getItem('bp3_user_roster') || '[]')).length && !demoSpeech.some(name=>String(name).startsWith('[DEMO]'))"))
-   app.locator('#simChatSeconds').fill('0');app.locator('#simChatSeconds').dispatch_event('change');check('Interval lower bound enforced',app.locator('#simChatSeconds').input_value()=='0.2')
    app.evaluate("()=>{for(let i=0;i<205;i++)injectIncomingChat({username:'[DEMO] bounded',demo:true,text:'bounded '+i,platform:'Twitch',avatar:'',icon:''})}")
    check('Main chat retains only latest 200 messages',app.locator('#chatList .chat-row').count()==200 and app.locator('#chatList .chat-body-msg').last.inner_text()=='bounded 204')
    app.wait_for_timeout(600)
    check('UTF-8 log retains older comments', '[DEMO]' in (Path(folder)/'log.txt').read_text(encoding='utf-8'))
-   app.reload();app.wait_for_selector('#simChatSeconds');check('Interval persists and demo does not auto-start',app.locator('#simChatSeconds').input_value()=='0.2' and app.locator('#btnSimulateChat').get_attribute('aria-pressed')=='false')
+   comp.reload();comp.wait_for_load_state();comp.locator('#widget-chat').first.click(position={'x':12,'y':12});comp.locator('#widget-chat .btn-widget-gear').click();comp.locator('#btnDemoChatLoop').wait_for(state='visible');check('Demo does not auto-start after reload',comp.locator('#btnDemoChatLoop').inner_text().startswith('▶') and not comp.evaluate('window.BP3IsSimulatingChats?.()'))
    check('EasyDonate setup hidden, saved data retained',app.evaluate("(()=>{const b=document.createElement('div');BP3LegacyControls.mount(b,{type:'donate_goal',dg_api_key:'saved-secret'},()=>{});return !b.querySelector('#compLegacy_dg_api_key') && !!b.querySelector('#compLegacy_dg_goal_title')})()"))
    entry={'id':'audit-log','event':'CHAT_MESSAGE','payload':{'username':'ผู้ชมจริง','platform':'Twitch','text':'<ข้อความจริง> ภาษาไทย\\nบรรทัดสอง'}}
    launch_dev.overlay_events.publish(entry);launch_dev.overlay_events.publish(entry)

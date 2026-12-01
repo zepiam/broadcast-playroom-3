@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory(prefix='bp3-secret-sound-') as tmp:
  try:
   with sync_playwright() as p:
    browser=p.chromium.launch();ctx=browser.new_context(viewport={'width':1280,'height':850});page=ctx.new_page();page.goto(f'http://127.0.0.1:{server.server_port}/index.html')
-   page.evaluate("window.__audio=[];window.Audio=class {constructor(url){this.url=url;this.paused=false;window.__audio.push(this)}play(){return Promise.resolve()}pause(){this.paused=true}};window.bindTtsAvatarAudio=()=>{};window._masterTtsEnabled=true")
+   page.evaluate("window.__audio=[];window.Audio=class extends EventTarget {constructor(url){super();this.url=url;this.paused=false;window.__audio.push(this)}play(){return Promise.resolve()}pause(){this.paused=true}};window.bindTtsAvatarAudio=()=>{};window._masterTtsEnabled=true")
    with page.expect_popup() as pop:page.locator('#btnRailSettings').click()
    settings=pop.value;settings.wait_for_load_state();settings.evaluate("switchSettingsSection('secret')");assert settings.locator('#secretSoundList').inner_text()==''
    buf=io.BytesIO()

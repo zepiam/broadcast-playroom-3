@@ -7,6 +7,7 @@ sys.path.insert(0,str(ROOT))
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 import launch_dev
+_ps=Path(tempfile.mkdtemp(prefix='bp3-yt-live-ps-'))/'platform_settings.json';launch_dev._get_platform_settings_paths=lambda:[_ps]  # channel/hidden-platform settings in a temp file
 OUT=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parents[1]/'work'/'compat-audit'
 OUT.mkdir(parents=True,exist_ok=True)
 result={'channel':'https://www.youtube.com/@LofiGirl/live','real_network':True,'sent_chat_messages':0,'tests':[]}
@@ -28,21 +29,22 @@ try:
    page.on('dialog',lambda dialog:dialog.accept('https://www.youtube.com/@LofiGirl/live'))
    page.goto(base+'/index.html');page.wait_for_timeout(1200)
    obs_context=browser.new_context(viewport={'width':1920,'height':1080});obs_context.route('https://**/*',lambda route:route.abort())
-   obs=obs_context.new_page();obs.on('pageerror',lambda error:errors.append(str(error)));obs.goto(base+'/?p=1');obs.wait_for_selector('#widget-chat-feed-actual-live-chat')
+   obs=obs_context.new_page();obs.on('pageerror',lambda error:errors.append(str(error)));obs.goto(base+'/?p=1');obs.wait_for_selector('#legacyChat_actual-live-chat',state='attached');overlay_rows=obs.frame_locator('#legacyChat_actual-live-chat').locator('#chat .msg')  # chat widget is now its own legacy-chat page in an iframe
    page.locator('#btn-plat-youtube').click()
-   page.wait_for_function("document.querySelector('#btn-plat-youtube')?.textContent.includes('หยุด') || document.querySelector('#status-youtube')?.textContent.includes('ไม่สำเร็จ')",timeout=40000)
+   # the button already reads 'หยุด...' while the connection is still pending, so wait for the card's real connected state (or a failure)
+   page.wait_for_function("document.querySelector('#card-youtube')?.classList.contains('connected') || document.querySelector('#status-youtube')?.textContent.includes('ไม่สำเร็จ')",timeout=40000)
    state=launch_dev.chat_bridge.get_status()['youtube']
    record('Actual YouTube connect button opens anonymous channel',state['connected'],json.dumps(state,ensure_ascii=False))
    start=time.monotonic()
    while state['connected'] and time.monotonic()-start<150:
     messages=launch_dev.chat_bridge.get_messages()
-    if messages and obs.locator('#widget-chat-feed-actual-live-chat .chat-line').count()>0:break
+    if messages and overlay_rows.count()>0:break
     page.wait_for_timeout(1000)
     if int(time.monotonic()-start)%30==0:print('Waiting for actual channel chat...',flush=True)
    messages=launch_dev.chat_bridge.get_messages()
    record('Actual channel sends provider messages',bool(messages),f'{len(messages)} messages received')
    record('Actual channel messages appear in main app',bool(messages) and page.locator('#chatList .chat-row').count()>0)
-   record('Actual channel messages reach independent overlay context',obs.locator('#widget-chat-feed-actual-live-chat .chat-line').count()>0)
+   record('Actual channel messages reach independent overlay context',overlay_rows.count()>0)
    page.screenshot(path=str(OUT/'live-youtube-app.png'),timeout=10000);obs.screenshot(path=str(OUT/'live-youtube-overlay.png'),omit_background=True,timeout=10000)
    if state['connected']:
     page.locator('#btn-plat-youtube').click();page.wait_for_timeout(700)

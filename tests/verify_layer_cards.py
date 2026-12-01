@@ -22,15 +22,15 @@ with tempfile.TemporaryDirectory(prefix='bp3-layers-') as folder:
     valid=studio.locator('.composer-layer-item').evaluate_all('''items=>items.every(item=>{const main=item.querySelector('.composer-layer-main'),name=item.querySelector('.composer-layer-name'),actions=item.querySelector('.composer-layer-actions'),a=main.getBoundingClientRect(),b=name.getBoundingClientRect(),c=actions.getBoundingClientRect();return b.bottom<=a.bottom+1 && c.top>=a.bottom-1 && name.scrollWidth<=name.clientWidth+1 && name.scrollHeight<=name.clientHeight+1 && item.scrollWidth<=item.clientWidth+1 && item.scrollHeight<=item.clientHeight+1 && actions.querySelectorAll('button').length===6})''')
     check(mode+' long names fit above full-width action bar',valid);studio.locator('.composer-sidebar-right').screenshot(path=str(out/f'layer-cards-{mode}.png'))
    rows=studio.locator('.composer-layer-item');check('Top up and bottom down buttons disabled and faded',rows.first.locator('[data-action=move-up]').is_disabled() and rows.last.locator('[data-action=move-down]').is_disabled() and rows.first.locator('[data-action=move-up]').evaluate('(e)=>Number(getComputedStyle(e).opacity)<.5'))
-   initial=rows.evaluate_all('(items)=>items.map(e=>e.dataset.id)');app.evaluate("window.layerKeptCanvas=document.getElementById('widget-layer0')")
+   initial=rows.evaluate_all('(items)=>items.map(e=>e.dataset.id)');studio.evaluate("window.layerKeptCanvas=document.getElementById('widget-layer0')");check('Canvas widget present in Composer window',studio.evaluate('!!layerKeptCanvas'))
    rows.nth(1).locator('[data-action=move-up]').click();check('Up arrow swaps exactly one visual layer',rows.evaluate_all('(items)=>items.slice(0,2).map(e=>e.dataset.id)')==[initial[1],initial[0]])
    check('New top button immediately disables',rows.first.locator('[data-action=move-up]').is_disabled())
    rows.first.locator('[data-action=move-down]').click();check('Down arrow restores previous order',rows.evaluate_all('(items)=>items.map(e=>e.dataset.id)')==initial)
    app.wait_for_function("async()=>{const data=await(await fetch('/api/composer/layout')).json();return data.pages[0].widgets.find(w=>w.id==='layer12').z===13}")
-   check('Layer order persists without replacing unrelated canvas widget',app.evaluate("layerKeptCanvas===document.getElementById('widget-layer0')"))
+   check('Layer order persists without replacing unrelated canvas widget',studio.evaluate("layerKeptCanvas===document.getElementById('widget-layer0')"))
    # Drag within visible rows; visual top goes below the third row.
    target_box=rows.nth(2).bounding_box();rows.nth(0).drag_to(rows.nth(2),source_position={'x':10,'y':10},target_position={'x':10,'y':target_box['height']-3});order=rows.evaluate_all('(items)=>items.map(e=>e.dataset.id)');check('Drag/drop and arrow order agree',order[:3]==[initial[1],initial[2],initial[0]])
-   app.evaluate("ComposerStudio.getActivePage().widgets=[ComposerStudio.getActivePage().widgets[0]];ComposerStudio.renderLayersList()")
+   studio.evaluate("ComposerStudio.getActivePage().widgets=[ComposerStudio.getActivePage().widgets[0]];ComposerStudio.renderLayersList()")
    check('Single layer disables both arrows',rows.locator('[data-action=move-up]').is_disabled() and rows.locator('[data-action=move-down]').is_disabled())
    check('No JavaScript errors',not errors);browser.close()
  finally:

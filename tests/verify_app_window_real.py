@@ -1,3 +1,4 @@
+import re
 import os,sys,tempfile,threading,time
 from pathlib import Path
 from http.server import ThreadingHTTPServer
@@ -13,7 +14,7 @@ with tempfile.TemporaryDirectory(prefix='bp3-real-tools-') as folder:
  def find(title):
   found=[]
   def cb(hwnd,_):
-   if win32gui.IsWindowVisible(hwnd) and win32gui.GetWindowText(hwnd)==title:found.append(hwnd)
+   if win32gui.IsWindowVisible(hwnd) and re.fullmatch(title,win32gui.GetWindowText(hwnd)):found.append(hwnd)
   win32gui.EnumWindows(cb,None);return found
  try:
   with sync_playwright() as p:
@@ -22,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='bp3-real-tools-') as folder:
    with page.expect_popup() as op:page.locator('#btnRailSettings').click()
    settings=op.value;settings.wait_for_load_state();deadline=time.monotonic()+6
    while time.monotonic()<deadline:
-    mains=find('Broadcast Playroom 3');wins=find('ตั้งค่าระบบ (Settings) - Broadcast Playroom 3')
+    mains=find(r'Broadcast Playroom v[\d.]+');wins=find(r'ตั้งค่าระบบ - Broadcast Playroom v[\d.]+')   # main window: app name + version; tool window: '<tool> - ' + that
     if len(mains)==len(wins)==1 and win32gui.GetWindow(wins[0],win32con.GW_OWNER)==mains[0]:break
     time.sleep(.1)
    assert len(mains)==len(wins)==1 and win32gui.GetWindow(wins[0],win32con.GW_OWNER)==mains[0]
@@ -30,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix='bp3-real-tools-') as folder:
    with page.expect_popup() as op:page.locator('#btnRailAsk').click()
    ask=op.value;ask.wait_for_load_state();deadline=time.monotonic()+5
    while time.monotonic()<deadline:
-    wins=find('ASK Widget ตั้งคำถามโหวต - Broadcast Playroom 3')
+    wins=find(r'ASK ตั้งคำถามโหวต - Broadcast Playroom v[\d.]+')
     if len(wins)==1 and win32gui.GetWindow(wins[0],win32con.GW_OWNER)!=mains[0]:break
     time.sleep(.1)
    assert len(wins)==1 and win32gui.GetWindow(wins[0],win32con.GW_OWNER)!=mains[0];print('PASS actual app buttons: settings owned by app, ASK independent, no global topmost')

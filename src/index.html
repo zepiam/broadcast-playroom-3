@@ -1019,7 +1019,11 @@ button.plat-edit-link:hover {
       if (!response.ok || !info || !info.version) throw new Error('no version');
 
       // 1. Update UI titlebar and badges (existing behavior preserved 100%)
-      document.title = 'Broadcast Playroom v' + info.version;
+      // a tool pop-out gets its own title, so the app can find it and make the main window its owner (see popoutToolWindow)
+      const _popName = new URLSearchParams(location.search).get('popout') || '';
+      const _popTitles = {'composer':'Overlay Composer','settings':'ตั้งค่าระบบ','user-manager':'จัดการผู้ชม','voice-settings':'ตั้งค่าเสียงอ่าน','chat-settings':'ตั้งค่าแชท','chat-widget':'ปรับแต่ง Chat Widget','author-profile':'โปรไฟล์ผู้ชม','playroom':'Playroom Studio','giveaway':'สุ่มแจกรางวัล','ask':'ASK ตั้งคำถามโหวต','replie':'Replie ข้อความตอบกลับ','randomizer':'สุ่มชื่อ'};
+      document.title = (_popName && _popTitles[_popName] ? _popTitles[_popName] + ' - ' : '') + 'Broadcast Playroom v' + info.version;
+
       document.querySelectorAll('.desktop-titlebar-tag, #appVersionBadge').forEach(node => {
         node.textContent = 'v' + info.version;
       });
@@ -5211,13 +5215,9 @@ SOFTWARE.
           <span id="askStatusMeta" class="ak1-status-meta"><span id="askStatusHint" class="ak1-hint">กรอกคำถามและตัวเลือก แล้วกด "🚀 เริ่มเปิดโหวตขึ้นจอ OBS"</span></span>
         </div>
         <div class="ak1-row">
-          <select class="voice-select-box ak1-ctl" aria-label="Preset โพลที่บันทึกไว้" style="flex:1;">
-            <option>🎯 Preset: -- โพลสตรีมประจำวัน (เล่นเกมอะไรต่อดี?) --</option>
-            <option>โพลทายผลการแข่งขัน (ทีม A หรือ ทีม B)</option>
-            <option>โพลความพึงพอใจคนดู</option>
-          </select>
-          <button class="btn-topbar-action ak1-btn" onclick="showToast('💾 บันทึก Preset โพลแล้ว')">💾 บันทึก</button>
-          <button class="btn-topbar-action ak1-btn" onclick="showToast('➕ สร้าง Preset โพลใหม่')">+ ใหม่</button>
+          <select class="voice-select-box ak1-ctl" id="askPresetSelect" aria-label="Preset โพลที่บันทึกไว้" style="flex:1;" onchange="askLoadPreset(this.value)"><option value="">🎯 Preset: -- เลือกโพลที่บันทึกไว้ --</option></select>
+          <button class="btn-topbar-action ak1-btn" onclick="askSavePreset(false)">💾 บันทึก</button>
+          <button class="btn-topbar-action ak1-btn" onclick="askSavePreset(true)">+ ใหม่</button>
         </div>
         <label class="ak1-lbl" for="askQuestion">คำถามโพล</label>
         <input type="text" class="modal-input ak1-ctl" id="askQuestion" value="สตรีมวันนี้ เล่นเกมอะไรต่อดีครับ?">
@@ -28819,6 +28819,8 @@ const _origGetElementById = document.getElementById.bind(document);
         const w = window.open(popUrl, `bp3_tool_${name.replace(/-/g, '_')}`, `width=${sz.w},height=${sz.h},left=${left},top=${top},menubar=no,toolbar=no,status=no,resizable=yes`);
         if (w && !w.closed) {
           window._popoutWindows[name] = w;
+          // the app finds both windows by title and makes the main window the owner (keeps the tool above it, no extra taskbar button)
+          fetch('/api/window/owner', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name})}).then(r => r.text()).catch(() => {});
           showToast('⧉ แยกหน้าต่างสำเร็จ');
           return;
         }
@@ -32148,6 +32150,45 @@ try {
 
 
 
+    // ASK presets: the same store as the Stream Deck dock ('bp3_ask_presets', {name: {name, question, choices, answer_mode, duration_sec}})
+    function askPresetsRead() { try { return JSON.parse(localStorage.getItem('bp3_ask_presets') || '{}') || {}; } catch (_) { return {}; } }
+    function askPresetsRender(selected) {
+      const d = getToolDocument('ask'), sel = d.getElementById('askPresetSelect'); if (!sel) return;
+      const names = Object.keys(askPresetsRead()); const keep = selected !== undefined ? selected : sel.value;
+      sel.replaceChildren();
+      const first = d.createElement('option'); first.value = ''; first.textContent = names.length ? '🎯 Preset: -- เลือกโพลที่บันทึกไว้ --' : '🎯 Preset: -- ยังไม่มีโพลที่บันทึกไว้ --'; sel.append(first);
+      for (const n of names) { const o = d.createElement('option'); o.value = n; o.textContent = n; sel.append(o); }
+      sel.value = names.includes(keep) ? keep : '';
+    }
+    function askCurrentPoll() {
+      const d = getToolDocument('ask');
+      return { question: (d.getElementById('askQuestion')?.value || '').trim(),
+        choices: [...d.querySelectorAll('#askChoicesList .ask-choice-row input')].map(i => i.value.trim()).filter(Boolean),
+        answer_mode: d.getElementById('askAnswerMode')?.value || 'letters', duration_sec: Number(d.getElementById('askDurationSelect')?.value) || 0 };
+    }
+    function askSavePreset(asNew) {
+      const d = getToolDocument('ask'), sel = d.getElementById('askPresetSelect'), poll = askCurrentPoll();
+      if (!poll.question || poll.choices.length < 2) { showToast('⚠️ กรอกคำถามและตัวเลือกอย่างน้อย 2 ตัวก่อนบันทึก Preset'); return; }
+      let name = asNew ? '' : (sel?.value || '');
+      if (!name) { name = String((d.defaultView || window).prompt('ตั้งชื่อ Preset โพล', poll.question) || '').trim(); if (!name) return; }
+      const all = askPresetsRead(); all[name] = { name, ...poll, no_limit: poll.duration_sec === 0 };
+      try { localStorage.setItem('bp3_ask_presets', JSON.stringify(all)); } catch (_) {}
+      askPresetsRender(name); showToast('💾 บันทึก Preset โพลแล้ว');
+    }
+    function askLoadPreset(name) {
+      const p = askPresetsRead()[name]; if (!p) return;
+      const d = getToolDocument('ask'), list = d.getElementById('askChoicesList'); if (!list) return;
+      d.getElementById('askQuestion').value = p.question || '';
+      list.replaceChildren();
+      for (const c of (p.choices || []).slice(0, 10)) { addAskChoice(); const rows = list.querySelectorAll('.ask-choice-row'); const input = rows[rows.length - 1]?.querySelector('input'); if (input) input.value = typeof c === 'object' ? (c.text || '') : String(c); }
+      const mode = d.getElementById('askAnswerMode'); if (mode && p.answer_mode) mode.value = p.answer_mode;
+      const select = d.getElementById('askDurationSelect'), duration = p.no_limit ? 0 : Number(p.duration_sec) || 30;
+      if (select) { if (![...select.options].some(o => Number(o.value) === duration)) { const o = d.createElement('option'); o.value = duration; o.textContent = String(duration); select.append(o); } select.value = String(duration); }
+      if (typeof onAskConfigChange === 'function') { try { onAskConfigChange(); } catch (_) {} }
+    }
+    window.askSavePreset = askSavePreset; window.askLoadPreset = askLoadPreset; window.askPresetsRender = askPresetsRender;
+    window.addEventListener('storage', e => { if (e.key === 'bp3_ask_presets') askPresetsRender(); });   // saved from the dock or another window
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => askPresetsRender(), { once: true }); else setTimeout(() => askPresetsRender(), 0);
     function addAskChoice() {
 
 
@@ -32877,6 +32918,14 @@ try {
 
 
     window._customUserMuteTts = _customUserMuteTts;
+    // the viewer profile is its own window: a per-viewer read-aloud mute set there applies here (the main window reads chat) at once
+    window.addEventListener('storage', e => {
+      if (e.key !== 'bp3_custom_mute_tts') return;
+      let next = {};
+      try { next = JSON.parse(e.newValue || '{}') || {}; } catch (_) { return; }
+      Object.keys(_customUserMuteTts).forEach(k => { if (!(k in next)) delete _customUserMuteTts[k]; });
+      Object.assign(_customUserMuteTts, next);   // same object: window._customUserMuteTts stays valid
+    });
 
 
 
@@ -33246,11 +33295,10 @@ try {
       const chkOv = doc.getElementById('chkProfBlockOverlay');
       const chkTts = doc.getElementById('chkProfBlockTts');
       const chkRep = doc.getElementById('chkProfBlockReplie');
-      if (checked) {
-        if (chkOv) chkOv.checked = true;
-        if (chkTts) chkTts.checked = true;
-        if (chkRep) chkRep.checked = true;
-      }
+      // "block all" ticks the three parts; unticking it clears them again, otherwise the viewer stays blocked after "unblock"
+      if (chkOv) chkOv.checked = !!checked;
+      if (chkTts) chkTts.checked = !!checked;
+      if (chkRep) chkRep.checked = !!checked;
     }
     window.onProfBlockAllToggled = onProfBlockAllToggled;
 
@@ -35532,14 +35580,14 @@ try {
 
       updateAllSettingsPanes(doc => {
         try {
-          doc.querySelectorAll('.settings-nav-item').forEach(el => el.classList.remove('active'));
+          doc.querySelectorAll('.settings-nav-item').forEach(el => { if (el.ownerDocument === doc) el.classList.remove('active'); });   // the main document's querySelectorAll also returns pop-out elements: touch only this document's own
           const activeNav = doc.getElementById(`nav-sec-${sectionId}`);
           if (activeNav) activeNav.classList.add('active');
 
           const targetPane = doc.getElementById(`sec-${sectionId}`);
           if (targetPane) {
             doc.querySelectorAll('.settings-section-pane').forEach(el => {
-              if (el !== targetPane) el.style.display = 'none';
+              if (el !== targetPane && el.ownerDocument === doc) el.style.display = 'none';
             });
             targetPane.style.display = 'block';
           }
@@ -37553,7 +37601,7 @@ try {
 
 
 
-          closeToolWindow('game-overlay');
+          // auto-saved on every slider/field change: keep the window open (it used to close after each save)
 
 
 
@@ -40730,6 +40778,8 @@ window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true)
 
       // 2. ?????? ESC
       if (e.key === 'Escape') {
+        // a hotkey field is recording keys: Esc cancels the recording there, it must not close the window
+        if (e.target && e.target.dataset && e.target.dataset.capturing === 'true') return;
         let handled = false;
 
         // 2.1 ?????????????????????????????????????? -> ?? ESC ???????????/?????????????????
@@ -40889,6 +40939,7 @@ window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true)
 
 
     };
+    window._platformStates = _platformStates;   // read by bot_settings.js (Chatbot notice); a top-level const is not on window
 
 
 
@@ -45774,6 +45825,8 @@ savedOrder.forEach(id => {
 
 
     let _topbarHiddenKeys = [];
+    // desktop_overlay_controls.js reads window._topbarHiddenKeys (a top-level let is not on window); always the current list
+    Object.defineProperty(window, '_topbarHiddenKeys', { get: () => _topbarHiddenKeys, configurable: true });
 
 
 
@@ -52945,6 +52998,7 @@ savedOrder.forEach(id => {
 
 
 
+    window.BP3IsSimulatingChats = () => _isSimulatingChats;
     function toggleSimulateLiveChats() {
 
 
@@ -53053,7 +53107,7 @@ savedOrder.forEach(id => {
 
 
 
-        _simChatTimer = setInterval(sendSingleSimulatedChat, Number(document.getElementById('simChatSeconds').value)*1000);
+        _simChatTimer = setInterval(sendSingleSimulatedChat, Math.max(.2, Number(document.getElementById('simChatSeconds')?.value || localStorage.getItem('bp3_demo_chat_seconds') || 3) || 3)*1000);   // the interval field no longer exists in the main page: use the saved value
 
 
 
@@ -55594,7 +55648,7 @@ savedOrder.forEach(id => {
 
 
 
-      if(!block.bot)checkRealAskVote(msg);
+      if(!block.bot){checkRealAskVote(msg);try{window.BP3ToolPopout?.('ask')?.checkRealAskVote?.(msg);}catch(_){}}   // chat arrives here only: a poll run from the ASK window counts its votes there
 
 
 
@@ -55618,7 +55672,7 @@ savedOrder.forEach(id => {
 
 
 
-      if(!block.bot)checkRealGwEntry(msg, effectiveName);
+      if(!block.bot){checkRealGwEntry(msg, effectiveName);try{window.BP3ToolPopout?.('giveaway')?.checkRealGwEntry?.(msg, effectiveName);}catch(_){}}   // entrants live in the Giveaway window
 
 
 
@@ -55741,6 +55795,8 @@ savedOrder.forEach(id => {
 
 
 
+    // an open tool pop-out window (ASK, Giveaway...) other than this one, or null
+    window.BP3ToolPopout = function(name) { try { const p = window._popoutWindows && window._popoutWindows[name]; return (p && !p.closed && p !== window) ? p : null; } catch (_) { return null; } };
     function getToolDocument(name) {
 
 
