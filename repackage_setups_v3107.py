@@ -1,5 +1,5 @@
-"""Rebuild the standalone Lite/Full install zips and the Setup installer at v3.107, upload them to Hugging Face,
-and copy them into release_v3.107_upload/ for the owner's Google Drive.
+"""Rebuild the standalone Lite/Full install zips and the Setup installer at v3.107 in dist_releases/ (overwriting the
+old ones; no extra copy folder, the owner's request) and upload them to Hugging Face.
 
 Zips = the base frozen folders (same exe as installed apps) + the published, SHA-256-verified patch-v3.107-<edition>.zip
 extracted over the folder and _internal (exactly what updater.apply_update_patch does).
@@ -14,7 +14,6 @@ VERSION = '3.107'
 PATCHES = Path(sys.argv[1])
 SEVEN_ZIP = Path(r'C:\Program Files\7-Zip\7z.exe')
 OUT = ROOT / 'dist_releases'
-DELIVER = ROOT / f'release_v{VERSION}_upload'
 TARGETS = [('lite', ROOT / 'build_trials' / 'lite' / 'BroadcastPlayroom3-Lite'),
            ('full', ROOT / 'build_trials' / 'full' / 'BroadcastPlayroom3-Full')]
 CACHE_DIRS = {'__pycache__', 'browser_profile', 'browser_profile_edge', 'webview_data', 'Cache', 'Code Cache', 'GPUCache', 'ShaderCache', 'DawnCache'}
@@ -77,10 +76,7 @@ for f in made:
 
 print('\n=== Copy for Google Drive', flush=True)
 DELIVER.mkdir(exist_ok=True)
-lines = []
-for f in made:
-    shutil.copy2(f, DELIVER / f.name)
-    lines.append(f'{f.name}  {f.stat().st_size / 1e6:.0f} MB  sha256 {sha(f)}')
-(DELIVER / 'SHA256.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+lines = [f'{f.name}  {f.stat().st_size / 1e6:.0f} MB  sha256 {sha(f)}' for f in made]
+(OUT / 'SHA256.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 print('\n'.join(lines))
-print('\nDONE ->', DELIVER)
+print('\nDONE ->', OUT)
