@@ -56664,69 +56664,8 @@ savedOrder.forEach(id => {
         </div>
       `;
       appendLiveChatRow(chatList, row);
-
-
-
-
-
-
-
-      if (window._popoutWindows) {
-
-
-
-        for (const pop of Object.values(window._popoutWindows)) {
-
-
-
-          if (pop && !pop.closed && pop.document) {
-
-
-
-            const popList = pop.document.getElementById('chatList');
-
-
-
-            if (popList) {
-
-
-
-              const clone = row.cloneNode(true);
-
-
-
-              const delBtn = clone.querySelector('.btn-delete');
-
-
-
-              if (delBtn) delBtn.onclick = () => clone.remove();
-
-
-
-              appendLiveChatRow(popList, clone);
-
-
-
-            }
-
-
-
-          }
-
-
-
-        }
-
-
-
-      }
-
-
-
+      // the card lives in the main window's live chat only (tool pop-outs have no live chat)
     }
-
-
-
     window.renderAskPollResultInChat = renderAskPollResultInChat;
 
 
@@ -57516,7 +57455,7 @@ savedOrder.forEach(id => {
 
 
 
-      renderAskPollResultInChat(window._askPollState);
+      // the result card is posted in the main window by ask_live_panel.js (here it landed in the ASK window when popped out)
 
 
 
@@ -58404,6 +58343,8 @@ savedOrder.forEach(id => {
 
 
 
+      // the live poll panel above the main window's chat (pop-outs share the relay id, so hand it over directly)
+      try { if (window.opener && !window.opener.closed && window.opener.BP3AskLivePanel) window.opener.BP3AskLivePanel.onState(JSON.parse(JSON.stringify(window._liveAskState))); } catch (_) {}
       if (window.BP3_BUS) {
 
 
@@ -67123,7 +67064,7 @@ savedOrder.forEach(id => {
 
 
 
-  <script src="./user_controls.js"></script>
+  <script src="./user_controls.js"></script><script src="./ask_live_panel.js"></script>
 
 
 

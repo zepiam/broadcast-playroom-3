@@ -183,6 +183,7 @@ window.BP3_I18N_EN = {
 "ใหม่": "New",
 "คำถามโพล": "Poll question",
 "สตรีมวันนี้ เล่นเกมอะไรต่อดีครับ": "What game should we play next?",
+"สตรีมวันนี้ เล่นเกมอะไรต่อดีครับ?": "What game should we play next?",
 "ตัวเลือกการโหวต": "Vote choices",
 "เพิ่มตัวเลือก": "Add choice",
 "Just Chatting คุยกับคนดู": "Just Chatting with viewers",
@@ -3670,5 +3671,9 @@ window.BP3_I18N_EN = {
 "พักการโหวต": "Voting paused",
 "ยังไม่มีรูป — คลิก ⚙ เพื่ออัปโหลด": "No picture yet. Click ⚙ to upload",
 "ข้อความยาว {0} ตัวอักษร (เกินกำหนด {1} ตัวอักษร)": "Message is {0} characters long (limit {1} characters)",
-"🔔 ชั้นแจ้งเตือน · ตั้งตำแหน่งในหน้า \"ตั้งค่าแจ้งเตือน\"": "🔔 Alert layer · set positions in \"Alert settings\""
+"🔔 ชั้นแจ้งเตือน · ตั้งตำแหน่งในหน้า \"ตั้งค่าแจ้งเตือน\"": "🔔 Alert layer · set positions in \"Alert settings\"",
+"โหวตที่กำลังเปิดอยู่": "Poll in progress",
+"ย่อ / ขยาย": "Collapse / expand",
+"โหวต": "votes",
+"พักโหวตอยู่": "Paused"
 };

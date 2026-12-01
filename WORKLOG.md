@@ -3474,3 +3474,28 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Not uploaded to HF: the overwrite of a public download needs the owner's OK.
 - Owner OK ("อัปทับได้เลย"): the new Setup.exe (Thai/English) is uploaded over HF BroadcastPlayroom3-Setup.exe. HF sha256 equals the local file (2bd19b2a…); dist_releases/SHA256.txt updated.
 - Owner tested the new Setup.exe with the real Windows permission prompt (Yes): after install the app shows the folder as excluded, with no second click. The Defender exclusion problem is closed.
+
+## 2026-12-02 — Live poll panel above the live chat (not released)
+- Owner: while an ASK poll is open, a panel should slide down at the top of the live chat (question, time bar, live votes, time left). When voting ends, a compact result card with vote bars goes into the live chat.
+- New `src/ask_live_panel.js` (main window only; added to `copy_dist_assets.py`):
+  - The panel sits above `#chatList` and shows: Live vote / Paused badge, question, ⏱ time left · total votes, a collapse button, a time bar, and one bar per choice with votes and %. The leader is highlighted.
+  - Transitions only; nothing loops.
+  - Updates come from `ASK_UPDATE` on the bus (ASK in the main window). When ASK is popped out, `emitAskState` calls `opener.BP3AskLivePanel.onState`, because pop-outs share the main window's relay id and the main window skips their relay events.
+  - When voting ends, the panel closes and posts the existing compact card (`renderAskPollResultInChat`) once.
+- `src/index.html`:
+  - `endAskPoll` no longer posts the card itself; the panel does it in the main window.
+  - `renderAskPollResultInChat` no longer copies the card into tool pop-outs. Tool pop-outs have no live chat, and the copy step put a second card in the main chat.
+- `src/i18n_en.js`: panel labels, plus the sample question with "?" (it showed "next??" in English).
+- New test `tests/verify_ask_live_panel.py [shot_dir] [en]`:
+  - ASK popped out: the panel appears above the chat, A 4 · 57% / B 2 · 29% / C 1 · 14% with A leading, the time goes down (1:00 → 0:57), pause shows Paused, the end gives exactly one card that is not repeated.
+  - ASK in the main window: panel shown, one card.
+  - No endless animation, no page errors. English run: no Thai in the panel.
+- Checked:
+  - verify_ask_live_panel ALL PASS (th and en).
+  - verify_bot_ask_post PASS.
+  - verify_compatibility 138 PASS 0 FAIL.
+  - verify_i18n_coverage ALL PASS.
+  - Build gates passed.
+- Not done:
+  - The "[เริ่มเปิดโหวตสด] … พิมพ์ A/B/C/D ในแชทเพื่อโหวต" start message stays Thai in English mode (existing behaviour; it is also the text sent to the platform chat).
+  - Not released; release only on the owner's word.
