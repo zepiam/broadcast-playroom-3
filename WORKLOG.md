@@ -3373,3 +3373,16 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Also PASS: randomizer_settings, giveaway_studio, compatibility (138), layer_cards, tool_windows, ui_followup, cursor_windows.
   - End to end (scratchpad rz_e2e.py): the settings picker shows all 5 styles. Pressing spin on cards, elim, list and wheel each shows that style on the OBS page with the right result; no page errors.
 - Not released.
+
+## 2026-12-01 — Replie check (owner asked "does Replie all work?"); no code change
+- New `tests/verify_replie_chat_path.py`, ALL PASS (12). A command is made in the Replie window, which is then closed. Chat arrives through chat_bridge, the real path. The test checks:
+  - the reply shows on the OBS page and clears after its 3 s
+  - the 10 s cooldown is honoured
+  - other case and trailing words still trigger
+  - a command mid-sentence does not trigger
+  - a viewer blocked from Replie cannot trigger it
+  - a turned-off command does not trigger
+  - KICK works
+  - nothing is left on the OBS page; no page errors
+- Replie shows the command's own text only, not the viewer's name; the name exists only in the internal trigger. Noted as by design, unchanged.
+- verify_compatibility, which includes the Replie create/edit/delete, test button, imported image, timeout and silent command checks, passed earlier today (138 PASS).
