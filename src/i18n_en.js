@@ -3675,5 +3675,16 @@ window.BP3_I18N_EN = {
 "โหวตที่กำลังเปิดอยู่": "Poll in progress",
 "ย่อ / ขยาย": "Collapse / expand",
 "โหวต": "votes",
-"พักโหวตอยู่": "Paused"
+"พักโหวตอยู่": "Paused",
+"ผู้ชนะ": "Winner",
+"เปิดภาพ": "Open image",
+"ยังไม่มีผลโหวตที่เก็บไว้": "No saved poll results yet",
+"โหลดรายการไม่สำเร็จ": "Couldn't load the list",
+"เปิดไฟล์ไม่สำเร็จ": "Couldn't open the file",
+"ลบผลโหวตนี้ออกจากเครื่องเลยไหม? ลบแล้วกู้คืนไม่ได้": "Delete this poll result from your computer? This can't be undone.",
+"เปิดโฟลเดอร์": "Open folder",
+"📂 เปิดโฟลเดอร์": "📂 Open folder",
+"ผลโหวตที่เก็บไว้": "Saved results",
+"🗂️ ผลโหวตที่เก็บไว้": "🗂️ Saved results",
+"ทุกครั้งที่จบโหวต โปรแกรมจะเก็บผลเป็นภาพไว้ในเครื่อง เปิดดูหรือลบได้จากหน้านี้": "Each time a poll ends, the app saves the result as an image on your computer. Open or delete them here."
 };

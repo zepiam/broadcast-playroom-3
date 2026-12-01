@@ -3519,3 +3519,45 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_ask_live_panel ALL PASS.
   - verify_bot_ask_post PASS; verify_i18n_coverage ALL PASS.
   - Screenshot: chat starts right under the panel. Not released.
+
+## 2026-12-02 — Saved poll results (image per poll) + chat stays on the newest message
+- Owner asked:
+  - Where the poll panel sits in the live chat. Answer: the main live chat has the newest message at the BOTTOM (rows are appended; "↓ back to latest").
+    - The panel sits above the chat list, outside it, so it never covers messages: the list just gets shorter while voting.
+    - The result card is added as a normal newest row, so newer chat pushes it up.
+  - Keep every poll result, as a small image, in the program folder; open and delete them from the app (deleting removes the files).
+- `src/ask_live_panel.js`:
+  - When the panel opens, closes or collapses and the streamer is at the newest message, the chat stays at the bottom (finite 450 ms follow, no loop).
+  - When voting ends, besides the chat card, it draws the result on a canvas: title, date-time, question, total votes, one bar per choice with votes · %, the winner. It saves a JPEG (q 0.86, about 24 kB) via POST /api/ask/history.
+  - Labels follow the app language.
+- `launch_dev.py`:
+  - `_ask_history_*` helpers write to `<data>/log/ask/<YYYY-MM-DD_HH-MM-SS>/result.jpg` + `result.json` (question, choices, total, winner).
+    - Installed app: `<install>/data/log/ask`, which survives updates.
+    - Test runs: the temp test data folder.
+  - Endpoints:
+    - GET `/api/ask/history` lists the results; GET `/api/ask/history/image?id=` serves an image.
+    - POST `/api/ask/history` saves (jpeg data URL only, max 3 MB).
+    - POST `/api/ask/history/open` opens the image or the folder with os.startfile; skipped in tests.
+    - POST `/api/ask/history/delete` removes the result folder.
+  - Ids must match the date-time pattern, so paths outside the folder are refused.
+- New `src/ask_history.js` (added to `copy_dist_assets.py`):
+  - New ASK window tab "🗂️ ผลโหวตที่เก็บไว้" / "Saved results": newest first, each row with thumbnail, date-time, question, winner · votes, an "Open image" button and a "Delete" button (with confirm).
+  - A "📂 Open folder" button opens the results folder.
+  - The list refreshes when a new result is saved.
+- `src/i18n_en.js`: English for the new tab, buttons, confirm text and the image labels.
+- Tests: `tests/verify_ask_live_panel.py` now also checks:
+  - Chat stays at the newest message when the panel opens and closes, and the panel does not overlap the list.
+  - Exactly one jpeg (23 772 bytes) plus json with question, 7 votes and winner A is saved, in the test folder.
+  - The saved-results tab lists it and the thumbnail loads.
+  - Open image and open folder respond.
+  - Delete refuses `../../x`, and a real delete removes the folder and the row.
+  - ASK in the main window also saves.
+  - English: no Thai in the tab.
+- Checked:
+  - verify_ask_live_panel ALL PASS (th and en).
+  - verify_i18n_coverage ALL PASS.
+  - verify_bot_ask_post PASS.
+  - verify_compatibility 138/0.
+  - verify_test_data_isolation ALL PASS.
+  - Build gates passed.
+- Release note for later: `launch_dev.py` changed and there is a new `src/ask_history.js`; both must ship. Not released.

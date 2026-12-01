@@ -1448,6 +1448,98 @@ def _read_ui_lang():
         return 'th'
 
 
+
+# ---- ASK poll results kept for the streamer: <data>/log/ask/<date_time>/result.jpg + result.json ----
+import re as _ask_re
+_ASK_ID_RE = _ask_re.compile(r'^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(?:_\d{1,3})?$')
+
+
+def _ask_history_dir():
+    base = _BP3_TEST_DATA if _BP3_TEST_DATA is not None else Path(DATA_ROOT)
+    return Path(base) / 'log' / 'ask'
+
+
+def _ask_history_save(payload):
+    import base64
+    poll = payload.get('poll') if isinstance(payload, dict) else None
+    poll = poll if isinstance(poll, dict) else {}
+    img = str((payload or {}).get('image') or '')
+    if not img.startswith('data:image/jpeg;base64,'):
+        raise ValueError('image must be a jpeg data url')
+    raw = base64.b64decode(img.split(',', 1)[1], validate=True)
+    if not raw or len(raw) > 3_000_000:
+        raise ValueError('image size not allowed')
+    root = _ask_history_dir()
+    root.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime('%Y-%m-%d_%H-%M-%S')
+    pid, n = stamp, 2
+    while (root / pid).exists() and n < 999:
+        pid, n = f'{stamp}_{n}', n + 1
+    d = root / pid
+    d.mkdir()
+    (d / 'result.jpg').write_bytes(raw)
+    choices = []
+    for c in (poll.get('choices') or [])[:30]:
+        if isinstance(c, dict):
+            choices.append({'label': str(c.get('label') or '')[:8], 'text': str(c.get('text') or '')[:200], 'votes': int(c.get('votes') or 0)})
+    win = poll.get('winner') if isinstance(poll.get('winner'), dict) else None
+    info = {'saved_at': time.strftime('%Y-%m-%d %H:%M:%S'), 'question': str(poll.get('question') or '')[:500],
+            'choices': choices, 'total_votes': sum(c['votes'] for c in choices),
+            'winner': {'label': str(win.get('label') or '')[:8], 'text': str(win.get('text') or '')[:200], 'votes': int(win.get('votes') or 0)} if win else None}
+    (d / 'result.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
+    info['id'] = pid
+    return info
+
+
+def _ask_history_list():
+    root, out = _ask_history_dir(), []
+    if root.is_dir():
+        for d in root.iterdir():
+            if not (d.is_dir() and _ASK_ID_RE.match(d.name)):
+                continue
+            try:
+                info = json.loads((d / 'result.json').read_text(encoding='utf-8'))
+                info = info if isinstance(info, dict) else {}
+            except Exception:
+                info = {}
+            info['id'] = d.name
+            info['has_image'] = (d / 'result.jpg').is_file()
+            out.append(info)
+    out.sort(key=lambda x: x['id'], reverse=True)
+    return out
+
+
+def _ask_history_item(pid):
+    if not isinstance(pid, str) or not _ASK_ID_RE.match(pid):
+        return None
+    d = _ask_history_dir() / pid
+    return d if d.is_dir() else None
+
+
+def _ask_history_open(pid=None):
+    # open one result image, or the results folder; test runs never open windows
+    if pid:
+        d = _ask_history_item(pid)
+        if d is None or not (d / 'result.jpg').is_file():
+            raise ValueError('not found')
+        target = d / 'result.jpg'
+    else:
+        target = _ask_history_dir()
+        target.mkdir(parents=True, exist_ok=True)
+    if _BP3_TEST_DATA is None:
+        os.startfile(str(target))
+    return str(target)
+
+
+def _ask_history_delete(pid):
+    import shutil
+    d = _ask_history_item(pid)
+    if d is None:
+        raise ValueError('not found')
+    shutil.rmtree(d)
+    return True
+
+
 def _apply_translate_target(lang):
     # chat translation goes into the app language: Thai app -> Thai, English app -> English
     try:
@@ -2796,6 +2888,26 @@ class QuietHandler(SimpleHTTPRequestHandler):
         except Exception:
             pass
         # --- end plugin system hook ---
+        # ASK poll results kept on disk (list + image)
+        if path == '/api/ask/history':
+            try:
+                self.send_json({'success': True, 'items': _ask_history_list(), 'folder': str(_ask_history_dir())})
+            except Exception as e:
+                self.send_json({'success': False, 'error': str(e)})
+            return
+        if path == '/api/ask/history/image':
+            d = _ask_history_item((urllib.parse.parse_qs(parsed.query).get('id') or [''])[0])
+            f = d / 'result.jpg' if d is not None else None
+            if f is None or not f.is_file():
+                self.send_response(404); self.end_headers(); return
+            body = f.read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type', 'image/jpeg')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            self.wfile.write(body)
+            return
 
 
 
@@ -6111,6 +6223,22 @@ class QuietHandler(SimpleHTTPRequestHandler):
                 data = json.loads(self.rfile.read(size).decode('utf-8'))
                 _save_platform_settings(data)
                 self.send_json({'success': True})
+            except Exception as e:
+                self.send_json({'success': False, 'error': str(e)})
+            return
+
+        if path in ('/api/ask/history', '/api/ask/history/open', '/api/ask/history/delete'):
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if size > 6_000_000:
+                    raise ValueError('request too large')
+                payload = json.loads(self.rfile.read(size).decode('utf-8') or '{}')
+                if path == '/api/ask/history':
+                    self.send_json({'success': True, 'item': _ask_history_save(payload)})
+                elif path == '/api/ask/history/open':
+                    self.send_json({'success': True, 'path': _ask_history_open(payload.get('id'))})
+                else:
+                    self.send_json({'success': _ask_history_delete(payload.get('id'))})
             except Exception as e:
                 self.send_json({'success': False, 'error': str(e)})
             return

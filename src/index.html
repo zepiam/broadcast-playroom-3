@@ -5154,6 +5154,7 @@ SOFTWARE.
 
 
         <button class="win-tab-btn" id="btnAskTab2" onclick="switchAskTab(2)">🎨 หน้าตา & ตำแหน่ง Overlay</button>
+        <button class="win-tab-btn" id="btnAskTab3" onclick="switchAskTab(3)">🗂️ ผลโหวตที่เก็บไว้</button>
 
 
 
@@ -5383,6 +5384,16 @@ SOFTWARE.
               <p class="ak-help" id="akDemoStatus" role="status" aria-live="polite" style="margin-top:8px;">ปิดอยู่ เปิดแล้วจะเห็นโพลตัวอย่างบนจอ OBS และปรับได้ทันที</p>
             </aside>
           </div>
+        </div>
+      </div>
+      <!-- TAB 3: saved poll results (ask_history.js) -->
+      <div id="paneAskTab3" style="display: none;">
+        <div class="akh-wrap">
+          <div class="akh-head">
+            <p class="akh-intro">ทุกครั้งที่จบโหวต โปรแกรมจะเก็บผลเป็นภาพไว้ในเครื่อง เปิดดูหรือลบได้จากหน้านี้</p>
+            <button type="button" class="btn-topbar-action" onclick="askHistoryOpen()">📂 เปิดโฟลเดอร์</button>
+          </div>
+          <div id="askHistoryList" class="akh-list" aria-live="polite"></div>
         </div>
       </div>
     </div>
@@ -32165,6 +32176,10 @@ try {
 
 
       document.getElementById('paneAskTab2').style.display = tabNum === 2 ? 'block' : 'none';
+      const b3 = document.getElementById('btnAskTab3'), p3 = document.getElementById('paneAskTab3');
+      if (b3) b3.classList.toggle('active', tabNum === 3);
+      if (p3) p3.style.display = tabNum === 3 ? 'block' : 'none';
+      if (tabNum === 3 && typeof askHistoryRender === 'function') askHistoryRender();
       if (tabNum === 2) { try { initAskTab2Controls(); } catch (_) {} }
 
 
@@ -67057,6 +67072,7 @@ savedOrder.forEach(id => {
 
 
   <script src="./user_controls.js"></script><script src="./ask_live_panel.js"></script>
+  <script src="./ask_history.js"></script>
 
 
 
