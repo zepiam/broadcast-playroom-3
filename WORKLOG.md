@@ -3271,3 +3271,8 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The group heading above the card was removed. The card title is now "👑 กำหนดให้ TTS อ่านผู้ชมกลุ่มใดบ้าง" with the owner's description text.
 - Tests: `tests/verify_tts_standing.py` now covers each box off on its own, a VIP who is also a sub, and the old saved key. Run after `npm run build` (the test server serves `dist/`): ALL PASS, 0 page errors. Build gates passed. `tests/blind_tts_standing_live.py` RULES use the new keys (not re-run; that rule logic is unchanged).
 - The owner checked the screenshot of the card. Next: release only on the owner's word.
+
+## 2026-12-01 — Read-aloud group card: new description text and line breaks (not released)
+- Owner reworded the description and asked that lines not break mid-phrase.
+- `src/index.html`: the description is now 2 lines plus a "Note :" line, in the owner's words. Each phrase is an inline-block, so a narrow window wraps only between phrases.
+- Verified: `npm run build` gates passed; screenshot of the card at 760 px wide shows the lines as intended. Not released.
