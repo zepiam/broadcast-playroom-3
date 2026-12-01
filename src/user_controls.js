@@ -293,7 +293,7 @@ function render(){
    else if (person.isVip) statusCell.style.color = '#eab308';
    else statusCell.style.color = '#94a3b8';
 
-   const lastSeenStr = person.lastSeen ? new Date(person.lastSeen).toLocaleTimeString() : '-';
+   const lastSeenStr = person.lastSeen ? new Date(person.lastSeen).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';   // date only here; the profile shows date and time
 
    row.append(name, nickname, cell(doc, person.platform || 'Twitch'), cell(doc, person.count || 1), statusCell, cell(doc, lastSeenStr));
 
@@ -813,7 +813,7 @@ window.openAuthorModal=function(username,platform,avatar,nickname,isVip){
 
   set('profGwCount',(person?.joinCount || 0)+' ครั้ง');
 
-  set('profLastSeen',person?.lastSeen?new Date(person.lastSeen).toLocaleString():'ยังไม่มีข้อมูล');
+  set('profLastSeen',person?.lastSeen?new Date(person.lastSeen).toLocaleString('th-TH',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' น.':'ยังไม่มีข้อมูล');
 
 
 
