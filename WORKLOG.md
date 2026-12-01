@@ -3473,3 +3473,4 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Setup.exe rebuilt into dist_releases (bundles defender_helper, version 3.107, sha256 2bd19b2a…).
 - Not uploaded to HF: the overwrite of a public download needs the owner's OK.
 - Owner OK ("อัปทับได้เลย"): the new Setup.exe (Thai/English) is uploaded over HF BroadcastPlayroom3-Setup.exe. HF sha256 equals the local file (2bd19b2a…); dist_releases/SHA256.txt updated.
+- Owner tested the new Setup.exe with the real Windows permission prompt (Yes): after install the app shows the folder as excluded, with no second click. The Defender exclusion problem is closed.
