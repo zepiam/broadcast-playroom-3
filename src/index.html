@@ -32871,7 +32871,7 @@ try {
           if (!span) return;
           const orig = row.dataset.username || span.getAttribute('data-original-user') || '';
           if (!orig) return;
-          const shown = getEffectiveAuthorName(orig) || orig;
+          const shown = getEffectiveAuthorName(orig, row.dataset.platform) || orig;
           if (span.textContent !== shown) span.textContent = shown;
         });
       } catch (_) {}
@@ -33004,126 +33004,31 @@ try {
 
 
 
-    function getEffectiveAuthorName(rawAuthor) {
-
-
-
-
-
-
-
+    // Nicknames are saved per platform ("twitch:Name"): the same name on another platform can be someone else.
+    // Older nicknames saved by name only ("Name") still apply on every platform until edited.
+    function nicknamePlatformKey(platform) { return String(platform || '').trim().toLowerCase(); }
+    function getEffectiveAuthorName(rawAuthor, platform) {
       if (!rawAuthor) return '';
-
-
-
-
-
-
-
       const clean = rawAuthor.replace(/^[@#]/, '').trim();
-
-
-
-
-
-
-
       if (typeof _customUserNicknames !== 'undefined' && _customUserNicknames) {
-
-
-
-
-
-
-
-        if (_customUserNicknames[clean] && _customUserNicknames[clean].trim()) {
-
-
-
-
-
-
-
-          return _customUserNicknames[clean].trim();
-
-
-
-
-
-
-
-        }
-
-
-
-
-
-
-
-        const lower = clean.toLowerCase();
-
-
-
-
-
-
-
-        for (const [k, v] of Object.entries(_customUserNicknames)) {
-
-
-
-
-
-
-
-          if (k.toLowerCase() === lower && v && v.trim()) {
-
-
-
-
-
-
-
-            return v.trim();
-
-
-
-
-
-
-
+        const lower = clean.toLowerCase(), plat = nicknamePlatformKey(platform);
+        if (plat) {
+          const own = _customUserNicknames[plat + ':' + clean];
+          if (own && own.trim()) return own.trim();
+          for (const [k, v] of Object.entries(_customUserNicknames)) {
+            if (k.toLowerCase() === plat + ':' + lower && v && v.trim()) return v.trim();
           }
-
-
-
-
-
-
-
         }
-
-
-
-
-
-
-
+        if (_customUserNicknames[clean] && _customUserNicknames[clean].trim()) {
+          return _customUserNicknames[clean].trim();
+        }
+        for (const [k, v] of Object.entries(_customUserNicknames)) {
+          if (k.toLowerCase() === lower && v && v.trim()) {
+            return v.trim();
+          }
+        }
       }
-
-
-
-
-
-
-
       return clean;
-
-
-
-
-
-
-
     }
 
 
@@ -33678,7 +33583,7 @@ try {
 
 
 
-      const effectiveNick = getEffectiveAuthorName(username);
+      const effectiveNick = getEffectiveAuthorName(username, platform);
 
 
 
@@ -34983,226 +34888,46 @@ try {
 
 
 
-    function editUserNickname(customUsername) {
-
-
-
+    function editUserNickname(customUsername, customPlatform) {
       const document=getToolDocument('author-profile');
-
-
-
-
-
-
-
       const targetUser = customUsername || _activeUserRecord.username;
-
-
-
-
-
-
-
       if (!targetUser) return;
-
-
-
-
-
-
-
-      const current = _customUserNicknames[targetUser] || (_activeUserRecord.username===targetUser?_activeUserRecord.nickname:'') || '';
-
-
-
-
-
-
-
+      const plat = nicknamePlatformKey(customPlatform || (_activeUserRecord && _activeUserRecord.username === targetUser ? _activeUserRecord.platform : ''));
+      const shownNow = getEffectiveAuthorName(targetUser, plat);
+      const current = (shownNow !== targetUser ? shownNow : '') || (_activeUserRecord.username===targetUser?_activeUserRecord.nickname:'') || '';
       const newName = prompt(`ตั้งชื่อเรียกเฉพาะสำหรับ ${targetUser} (ระบบและ TTS จะอ่านชื่อใหม่นี้):`, current);
-
-
-
-
-
-
-
       if (newName !== null) {
-
-
-
-
-
-
-
         const trimmed = newName.trim();
-
-
-
-
-
-
-
-        if (trimmed) {
-
-
-
-
-
-
-
+        if (plat) {
+          // an older name-only nickname stays on the other platforms; only this platform's viewer changes
+          const lower = targetUser.toLowerCase();
+          for (const k of Object.keys(_customUserNicknames)) {
+            if (k.includes(':') || k.toLowerCase() !== lower) continue;
+            const legacy = _customUserNicknames[k];
+            delete _customUserNicknames[k];
+            for (const other of ['twitch', 'youtube', 'kick', 'tiktok', 'soop', 'mylive']) {
+              if (other !== plat && legacy && !_customUserNicknames[other + ':' + targetUser]) _customUserNicknames[other + ':' + targetUser] = legacy;
+            }
+          }
+          for (const k of Object.keys(_customUserNicknames)) if (k.toLowerCase() === plat + ':' + lower) delete _customUserNicknames[k];
+          if (trimmed) _customUserNicknames[plat + ':' + targetUser] = trimmed;
+        } else if (trimmed) {
           _customUserNicknames[targetUser] = trimmed;
-
-
-
-
-
-
-
         } else {
-
-
-
-
-
-
-
           delete _customUserNicknames[targetUser];
-
-
-
-
-
-
-
         }
-
-
-
-
-
-
-
         try {
-
-
-
-
-
-
-
           localStorage.setItem('bp3_custom_nicknames', JSON.stringify(_customUserNicknames));
-
-
-
-
-
-
-
         } catch (e) {}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        if (_activeUserRecord && _activeUserRecord.username === targetUser) {
-
-
-
-
-
-
-
+        if (_activeUserRecord && _activeUserRecord.username === targetUser && (!plat || nicknamePlatformKey(_activeUserRecord.platform) === plat)) {
           _activeUserRecord.nickname = trimmed;
-
-
-
-
-
-
-
           const el = document.getElementById('profNickname');
-
-
-
-
-
-
-
           if (el) el.textContent = trimmed || '(ยังไม่ได้ตั้งชื่อเรียก)';
-
-
-
-
-
-
-
         }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         updateUserRosterNicknameInTable(targetUser, trimmed);
-
-
-
-
-
-
-
-        updateChatListUserNicknames(targetUser, trimmed);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+        updateChatListUserNicknames(targetUser, trimmed, plat);
         showToast(`✏️ บันทึกชื่อเรียก "${trimmed || targetUser}" เรียบร้อย (TTS จะอ่านชื่อใหม่นี้)`);
-
-
-
-
-
-
-
       }
-
-
-
-
-
-
-
     }
 
 
@@ -35335,70 +35060,15 @@ try {
 
 
 
-    function updateChatListUserNicknames(targetUser, newNick) {
-
-
-
-
-
-
-
-      const targetLower = targetUser.toLowerCase();
-
-
-
-
-
-
-
+    function updateChatListUserNicknames(targetUser, newNick, platform) {
+      const targetLower = targetUser.toLowerCase(), plat = nicknamePlatformKey(platform);
       document.querySelectorAll('#chatList .chat-row').forEach(row => {
-
-
-
-
-
-
-
         const userSpan = row.querySelector('.chat-username');
-
-
-
-
-
-
-
+        if (plat && nicknamePlatformKey(row.dataset.platform) !== plat) return;
         if (userSpan && userSpan.getAttribute('data-original-user')?.toLowerCase() === targetLower) {
-
-
-
-
-
-
-
           userSpan.textContent = newNick || targetUser;
-
-
-
-
-
-
-
         }
-
-
-
-
-
-
-
       });
-
-
-
-
-
-
-
     }
 
 
@@ -55175,7 +54845,7 @@ savedOrder.forEach(id => {
 
 
 
-      const effectiveName = getEffectiveAuthorName(msg.username);
+      const effectiveName = getEffectiveAuthorName(msg.username, msg.platform);
       const userDisplayAvatar = getViewerDisplayAvatar(msg.username, msg.platform || 'Twitch', msg.avatar);
       msg.avatar = userDisplayAvatar;
 
@@ -60600,7 +60270,7 @@ savedOrder.forEach(id => {
 
 
 
-        const effectiveName = getEffectiveAuthorName(cleanAuthor);
+        const effectiveName = getEffectiveAuthorName(cleanAuthor, platform);
 
 
 
@@ -60664,7 +60334,9 @@ savedOrder.forEach(id => {
 
 
 
-        for (const [uname, nick] of Object.entries(_customUserNicknames)) {
+        for (const [key, nick] of Object.entries(_customUserNicknames)) {
+          const cut = key.indexOf(':'), uname = cut > 0 ? key.slice(cut + 1) : key;
+          if (cut > 0 && key.slice(0, cut).toLowerCase() !== String(platform || '').toLowerCase()) continue;
 
 
 

@@ -240,7 +240,7 @@ function render(){
 
   const matches = list.filter(person => {
    const blocked = isBlocked(person.username);
-   const text = [person.username, getEffectiveAuthorName(person.username), person.platform].join(' ').toLowerCase();
+   const text = [person.username, getEffectiveAuthorName(person.username, person.platform), person.platform].join(' ').toLowerCase();
    return text.includes(query) && (category==='blocked'?blocked:category==='vip'?person.isVip:category==='active'?(Date.now()-(person.lastSeen || 0))<5*60*1000:true);
   });
 
@@ -279,13 +279,13 @@ function render(){
    strong.style.color = person.isVip ? '#f87171' : '#f2f3f5';
    wrap.append(strong);
    name.append(wrap);
-   name.onclick = () => openAuthorModal(person.username, person.platform, person.avatar, getEffectiveAuthorName(person.username), person.isVip);
+   name.onclick = () => openAuthorModal(person.username, person.platform, person.avatar, getEffectiveAuthorName(person.username, person.platform), person.isVip);
 
-   const effNick = getEffectiveAuthorName(person.username);
+   const effNick = getEffectiveAuthorName(person.username, person.platform);
    const nickname = cell(doc, (effNick && effNick !== person.username) ? effNick : '-');
    nickname.style.color = '#38bdf8';
    nickname.style.cursor = 'pointer';
-   nickname.onclick = () => editUserNickname(person.username);
+   nickname.onclick = () => editUserNickname(person.username, person.platform);
 
    const blocked = isBlocked(person.username);
    const statusCell = cell(doc, blocked ? 'ถูกบล็อก' : person.isVip ? 'VIP' : 'คนดูทั่วไป');
@@ -516,7 +516,7 @@ window.blockUserFromProfile=function(){
 
 window.exportUserRosterCsv=function(){
 
- const rows=[['ชื่อผู้ชม','ชื่อเรียก','แพลตฟอร์ม','จำนวนข้อความ','สถานะ','ใช้งานล่าสุด'],...[...people.values()].map(person=>[person.username,getEffectiveAuthorName(person.username),person.platform,person.count,isBlocked(person.username)?'บล็อก':person.isVip?'VIP':'คนดูทั่วไป',new Date(person.lastSeen).toLocaleString()])];
+ const rows=[['ชื่อผู้ชม','ชื่อเรียก','แพลตฟอร์ม','จำนวนข้อความ','สถานะ','ใช้งานล่าสุด'],...[...people.values()].map(person=>[person.username,getEffectiveAuthorName(person.username,person.platform),person.platform,person.count,isBlocked(person.username)?'บล็อก':person.isVip?'VIP':'คนดูทั่วไป',new Date(person.lastSeen).toLocaleString()])];
 
  const csv='\ufeff'+rows.map(row=>row.map(value=>'"'+String(value ?? '').replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
 
@@ -544,7 +544,7 @@ window.exportUserChatHistory = function(targetUsername, targetPlatform) {
 
   const person = people.get(key) || [...people.values()].find(p => p.username.toLowerCase() === username.toLowerCase());
 
-  const effectiveName = getEffectiveAuthorName(username);
+  const effectiveName = getEffectiveAuthorName(username, platform);
 
 
 
@@ -1074,7 +1074,7 @@ const entry=window.checkRealGwEntry;window.checkRealGwEntry=function(msg,name){
 
 const open=window.openToolWindow;window.openToolWindow=function(name, section){const fn=open || window.openToolWindowBase;const win=document.getElementById(`win-${name}`);if(fn)fn(name, section);else if(win){win.classList.add('active');win.classList.remove('minimized');if(name==='settings' && section && typeof switchSettingsSection==='function')switchSettingsSection(section);}if(name==='user-manager')setTimeout(()=>{render();const root=tool();const exportButton=root && [...root.querySelectorAll('button')].find(button=>button.textContent.includes('Export CSV'));if(exportButton){exportButton.id='btnUserRosterExport';exportButton.onclick=exportUserRosterCsv;}},100);};
 
-const vip=window.toggleUserVip;window.toggleUserVip=function(){vip();for(const person of people.values())if(_activeUserRecord?.username && String(person.username||'').toLowerCase()===String(_activeUserRecord.username).toLowerCase())person.isVip=_activeUserRecord.isVip;save();render();};
+const vip=window.toggleUserVip;window.toggleUserVip=function(){vip();for(const person of people.values())if(_activeUserRecord?.username && String(person.username||'').toLowerCase()===String(_activeUserRecord.username).toLowerCase() && String(person.platform||'Twitch').trim().toLowerCase()===String(_activeUserRecord.platform||'Twitch').trim().toLowerCase())person.isVip=_activeUserRecord.isVip;/* VIP is per platform: the same name elsewhere can be someone else */save();render();};
 
 const nickname=window.editUserNickname;window.editUserNickname=function(name){nickname(name);render();};
 

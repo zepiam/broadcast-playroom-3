@@ -3323,3 +3323,22 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The window's saved copy (localStorage bp3_user_roster in data\browser_profile_edge, origin 127.0.0.1:8801) was set to the same 4 records, using the scratchpad clean_window_roster.py. All 61 localStorage keys were kept.
 - A "removed viewers" list feature was prototyped and tested, then dropped (not committed): a direct cleanup was enough.
 - Still open: the owner opens the app and checks User Manager. The dev repo's own data/user_roster.json also holds test users (dev app only, not touched).
+
+## 2026-12-01 — Viewer list: last-seen date; VIP and nicknames per platform (not released)
+- Owner reports:
+  - The "เห็นล่าสุด" column should show a date (time only in the profile).
+  - Setting VIP or a nickname on Twitch MeN9CH also changed MeN9CH on KICK and MyLive. Someone could copy a name on another platform to get it.
+- `src/user_controls.js`:
+  - The list shows a Thai date, e.g. "1 ธ.ค. 2569". The profile shows date and time, e.g. "1 ธ.ค. 2569 21:37 น.".
+  - toggleUserVip now matches platform as well as name.
+  - Every nickname lookup passes the platform: list, search, profile, CSV.
+- `src/index.html`:
+  - getEffectiveAuthorName(name, platform) reads "platform:name" first, then the old name-only key, so existing nicknames still apply on every platform.
+  - editUserNickname saves "platform:name". When editing, an old name-only nickname is moved to the other platforms so they keep it.
+  - Chat rows, chat refresh, the profile, read-aloud "X พูดว่า", and @mention replacement (same platform only) all use the per-platform name.
+- Mistake caught by the build smoke gate: a `//` comment inside a one-line statement broke user_controls.js. Fixed with `/* */`; `node --check` OK.
+- Tests:
+  - New `tests/verify_viewer_per_platform.py`: ALL PASS. Covers the same name on Twitch, Kick and MyLive; VIP on Twitch only; the nickname on Twitch only, with the old one kept elsewhere; chat names per platform; no VIP badge on the Kick copy; no page errors.
+  - Related sets all exit 0: compatibility (138 PASS), viewer_retention, own_chat_users, user_export, tool_windows, tts_standing, event_chat_and_tts, blacklist_tts_queue, supporters_ui, settings_restoration, chat_retention.
+- Owner's own data: they set VIP on all 3 MeN9CH records while testing. Those stay VIP until toggled off. Their nickname "เม้ง" is an old name-only key, so it stays on all platforms until edited.
+- Not released; waiting for the owner's word.
