@@ -11,7 +11,8 @@
     if (flushing) return flushing;
     flushing = (async () => {
       for (const [id, item] of pending) {
-        const response = await fetch('/api/overlay/events', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});
+        // same 8 s limit: a resend after a timeout is safe, the relay ignores an event id it already has
+        const response = await fetch('/api/overlay/events', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item),signal:(typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(8000) : undefined});
         // Always read the reply: an unread reply keeps the request alive in the browser (memory grows).
         try { await response.text(); } catch (_) {}
         if (!response.ok) break;
@@ -54,7 +55,8 @@
       if (pending.size > 200) pending.delete(pending.keys().next().value);
       await flush();
       const query = cursor === null ? '' : `?after=${cursor}&epoch=${encodeURIComponent(epoch || '')}`;
-      const response = await fetch('/api/overlay/events' + query, {cache:'no-store'});
+      // a reply that never comes must not stop the overlay for good: give up after 8 s and poll again
+      const response = await fetch('/api/overlay/events' + query, {cache:'no-store', signal: (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(8000) : undefined});
       if (!response.ok) { try { await response.text(); } catch (_) {} throw new Error('Overlay relay unavailable'); }
       const data = await response.json();
       epoch = data.epoch;

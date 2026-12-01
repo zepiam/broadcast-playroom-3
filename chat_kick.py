@@ -171,6 +171,22 @@ def _resolve_channel(slug: str, timeout: float = 15.0) -> Optional[dict]:
 # ---------------------------------------------------------------------- #
 # KICK chat client
 # ---------------------------------------------------------------------- #
+def _kick_standing(sender: dict) -> dict:
+    """Sub status as KICK sends it with every chat message: identity.badges [{type:'subscriber', count:<months>}, ...]
+    (KICK has a single sub level)."""
+    badges = {}
+    for b in ((sender or {}).get("identity") or {}).get("badges") or []:
+        if isinstance(b, dict) and b.get("type"):
+            badges[str(b["type"]).lower()] = b
+    sub = badges.get("subscriber")
+    try:
+        months = int((sub or {}).get("count") or 0)
+    except (TypeError, ValueError):
+        months = 0
+    return {"sub": sub is not None, "tier": 1 if sub is not None else 0, "months": months,
+            "mod": "moderator" in badges, "vip": "vip" in badges, "owner": "broadcaster" in badges}
+
+
 class KickChat:
     """KICK live chat client — Pusher WebSocket (anonymous)
 
@@ -646,6 +662,7 @@ class KickChat:
                     "avatar_url": kick_avatar,
                     "segments": segments if segments else None,
                     "source_id": data.get("id") or None,   # KICK message id: central read-once rule
+                    "standing": _kick_standing(author_data),
                 },
             )
         )

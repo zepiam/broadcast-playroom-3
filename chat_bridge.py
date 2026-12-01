@@ -462,6 +462,7 @@ class ChatBridge:
                 'isVip': getattr(msg, 'is_vip', False) or getattr(msg, 'is_mod', False),
 
                 'badges': getattr(msg, 'badges', None) or extra.get('badges', []),
+                'standing': extra.get('standing') or None,   # sub/member, months, tier, mod, vip as the platform sent them with this message
 
                 'emotes': emotes,
 

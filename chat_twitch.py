@@ -223,6 +223,26 @@ TWITCH_GQL_URL = "https://gql.twitch.tv/gql"
 TWITCH_GQL_CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko"  # public web client-ID
 
 
+def _twitch_standing(tags: dict) -> dict:
+    """Sub status as Twitch sends it with every chat message (works for subs from before the app was used):
+    badges 'subscriber/<v>' where v >= 3000 is Tier 3, >= 2000 Tier 2, else Tier 1; badge-info 'subscriber/<months>'."""
+    badges = dict(b.split("/", 1) for b in (tags.get("badges") or "").split(",") if "/" in b)
+    info = dict(b.split("/", 1) for b in (tags.get("badge-info") or "").split(",") if "/" in b)
+    sub_v, founder = badges.get("subscriber"), "founder" in badges
+    is_sub = sub_v is not None or founder or tags.get("subscriber") == "1"
+    try:
+        v = int(sub_v or 0)
+    except ValueError:
+        v = 0
+    try:
+        months = int(info.get("subscriber") or info.get("founder") or 0)
+    except ValueError:
+        months = 0
+    return {"sub": bool(is_sub), "tier": (3 if v >= 3000 else 2 if v >= 2000 else 1) if is_sub else 0, "months": months,
+            "mod": tags.get("mod") == "1" or "moderator" in badges, "vip": "vip" in badges or tags.get("vip") == "1",
+            "owner": "broadcaster" in badges}
+
+
 class TwitchChat:
     """Twitch chat client — อ่านได้เสมอ + ส่งได้ถ้ามี OAuth token
 
@@ -877,6 +897,7 @@ class TwitchChat:
             "source_id": tags.get("id") or None,   # Twitch message id: central read-once rule (chat_bridge)
             "color": tags.get("color", ""),
             "badges": tags.get("badges", ""),
+            "standing": _twitch_standing(tags),
             "emotes": emote_list,    # list of {id, name, start, end} (offset ใน raw_text)
             "raw_text": raw_text,    # text ก่อน strip — GUI render ใช้อันนี้
         }

@@ -19719,6 +19719,34 @@ SOFTWARE.
 
 
 
+          <!-- Group: กำหนดให้ TTS อ่านผู้ชมกลุ่มใดบ้าง -->
+          <div style="margin: 18px 2px 8px; font-size: 14px; font-weight: 800; color: #f1f5f9;">กำหนดให้ TTS อ่านผู้ชมกลุ่มใดบ้าง</div>
+          <!-- Card: อ่านเสียงเฉพาะซับ / เมมเบอร์ แยกตามแพลตฟอร์ม -->
+          <div class="voice-setting-card" id="winTtsStandingCard" style="margin-bottom: 12px;">
+            <div class="voice-setting-card-title">
+              <div style="display: flex; align-items: center; gap: 8px;"><span>👑 อ่านเสียงเฉพาะซับ / เมมเบอร์</span></div>
+            </div>
+            <div style="font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.6;">เหมาะกับห้องที่แชทเยอะ ข้อความของคนอื่นยังขึ้นจอตามปกติ แค่ไม่อ่านออกเสียง<br>แพลตฟอร์มอื่นอ่านทุกคน</div>
+            <div style="display:flex; gap:8px; margin-top:12px; font-size:11.5px; font-weight:700; color:#94a3b8;"><span style="min-width:72px;"></span><span style="flex:1 1 180px;">ใครที่อ่าน</span><span style="flex:0 1 150px;">ซับมาแล้วอย่างน้อย</span></div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                <span style="min-width:72px; font-size:12.5px; font-weight:700; color:#e2e8f0;">Twitch</span>
+                <select class="voice-select-box" id="winStand_twitch" data-stand-plat="twitch" aria-label="ใครที่อ่านเสียงบน Twitch" style="flex:1 1 180px;"><option value="all">อ่านทุกคน</option><option value="t1">เฉพาะซับ Tier 1 ขึ้นไป</option><option value="t2">เฉพาะซับ Tier 2 ขึ้นไป</option><option value="t3">เฉพาะซับ Tier 3</option></select>
+                <select class="voice-select-box" id="winStandMonths_twitch" data-stand-months="twitch" aria-label="อายุซับขั้นต่ำบน Twitch" style="flex:0 1 150px;"><option value="0">ไม่จำกัดเดือน</option><option value="3">3 เดือนขึ้นไป</option><option value="6">6 เดือนขึ้นไป</option><option value="12">12 เดือนขึ้นไป</option><option value="24">24 เดือนขึ้นไป</option></select>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                <span style="min-width:72px; font-size:12.5px; font-weight:700; color:#e2e8f0;">YouTube</span>
+                <select class="voice-select-box" id="winStand_youtube" data-stand-plat="youtube" aria-label="ใครที่อ่านเสียงบน YouTube" style="flex:1 1 180px;"><option value="all">อ่านทุกคน</option><option value="subs">เฉพาะเมมเบอร์</option></select>
+                <span style="flex:0 1 150px; font-size:11.5px; color:#64748b;">ทุกระยะเวลา</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                <span style="min-width:72px; font-size:12.5px; font-weight:700; color:#e2e8f0;">KICK</span>
+                <select class="voice-select-box" id="winStand_kick" data-stand-plat="kick" aria-label="ใครที่อ่านเสียงบน KICK" style="flex:1 1 180px;"><option value="all">อ่านทุกคน</option><option value="subs">เฉพาะซับ</option></select>
+                <select class="voice-select-box" id="winStandMonths_kick" data-stand-months="kick" aria-label="อายุซับขั้นต่ำบน KICK" style="flex:0 1 150px;"><option value="0">ไม่จำกัดเดือน</option><option value="3">3 เดือนขึ้นไป</option><option value="6">6 เดือนขึ้นไป</option><option value="12">12 เดือนขึ้นไป</option><option value="24">24 เดือนขึ้นไป</option></select>
+              </div>
+              <label style="display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; color: #e2e8f0; cursor: pointer; user-select: none;">
+                <input type="checkbox" id="winStandModVip" checked> อ่านผู้ดูแลห้องและ VIP เสมอ
+              </label>
+          </div>
           <!-- Card: จำกัดความยาวข้อความ & เสียงแจ้งเตือน -->
           <div class="voice-setting-card" style="margin-bottom: 12px;">
             <div class="voice-setting-card-title">
@@ -35747,6 +35775,54 @@ try {
       return Infinity; // step 4: ไม่จำกัด
     }
     window.getTtsMaxCharsLimit = getTtsMaxCharsLimit;
+    // Read-aloud only for subs / members, per platform. Twitch, YouTube and KICK send the viewer's sub state with every
+    // chat message (msg.standing), so subs from before the app was used count too. Read from storage each time:
+    // the Voice Settings window saves it and the main window, which reads chat, sees it at once.
+    window.BP3TtsStanding = {
+      KEY: 'bp3_tts_standing',
+      read() { try { return JSON.parse(localStorage.getItem(this.KEY) || '{}') || {}; } catch (_) { return {}; } },
+      write(cfg) { try { localStorage.setItem(this.KEY, JSON.stringify(cfg)); } catch (_) {} },
+      // true = do not read this message aloud (it is still shown)
+      skip(msg) {
+        const cfg = this.read(), plat = String(msg.platform_key || msg.platform || '').toLowerCase(), rule = cfg[plat];
+        if (!rule || !rule.mode || rule.mode === 'all') return false;
+        const s = msg.standing || {};
+        if (s.owner) return false;
+        if (cfg.alwaysModVip !== false && (s.mod || s.vip)) return false;
+        if (!s.sub) return true;
+        if ((Number(rule.minTier) || 1) > (Number(s.tier) || 1)) return true;
+        if (plat !== 'youtube' && (Number(rule.minMonths) || 0) > (Number(s.months) || 0)) return true;   // YouTube: member or not only (months not reliable yet)
+        return false;
+      },
+      bindControls(doc) {
+        doc = doc || document;
+        const card = doc.getElementById('winTtsStandingCard'); if (!card || card.dataset.bound) return;
+        card.dataset.bound = '1';
+        const paint = () => {
+          const cfg = this.read();
+          for (const plat of ['twitch', 'youtube', 'kick']) {
+            const rule = cfg[plat] || {}, sel = doc.getElementById('winStand_' + plat), mon = doc.getElementById('winStandMonths_' + plat);
+            if (sel) sel.value = rule.mode === 'subs' ? (plat === 'twitch' ? 't' + Math.min(3, Math.max(1, Number(rule.minTier) || 1)) : 'subs') : 'all';
+            if (mon) { mon.value = String(Number(rule.minMonths) || 0); mon.disabled = !rule.mode || rule.mode === 'all'; }
+          }
+          const mv = doc.getElementById('winStandModVip'); if (mv) mv.checked = cfg.alwaysModVip !== false;
+        };
+        const save = () => {
+          const cfg = this.read();
+          for (const plat of ['twitch', 'youtube', 'kick']) {
+            const v = doc.getElementById('winStand_' + plat)?.value || 'all', m = plat === 'youtube' ? 0 : (Number(doc.getElementById('winStandMonths_' + plat)?.value) || 0);
+            cfg[plat] = v === 'all' ? { mode: 'all', minTier: 1, minMonths: 0 } : { mode: 'subs', minTier: v.startsWith('t') ? Number(v.slice(1)) : 1, minMonths: m };
+          }
+          cfg.alwaysModVip = doc.getElementById('winStandModVip')?.checked !== false;
+          this.write(cfg); paint(); window.BP3PruneStandingSpeech?.();
+        };
+        card.querySelectorAll('select, input').forEach(el => el.addEventListener('change', save));
+        paint();
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => window.BP3TtsStanding.bindControls(document), { once: true });
+    else setTimeout(() => window.BP3TtsStanding.bindControls(document), 0);
+
 
     function syncTtsMaxChars(step, fromServer = false) {
       step = Math.max(1, Math.min(4, Number(step) || 4));
@@ -55070,6 +55146,7 @@ savedOrder.forEach(id => {
       const spokenText=block.mute ? '' : getSpeakableChatText(spokenWithoutCode);
       const ttsCharLimit = (typeof getTtsMaxCharsLimit === 'function') ? getTtsMaxCharsLimit() : Infinity;
       const isOverTtsLimit = isFinite(ttsCharLimit) && spokenText && spokenText.length > ttsCharLimit;
+      const standingSkip = !msg.demo && !msg.own_message && (msg.event || 'message') === 'message' && !!spokenText && !!window.BP3TtsStanding?.skip(msg);   // read-aloud only for subs/members
 
 
 
@@ -55394,7 +55471,7 @@ savedOrder.forEach(id => {
 
 
 
-                ${emoteOnly ? '' : `<span class="chat-tts-time ${commandMessage || isOverTtsLimit || msg._bp3Backlog ? 'tts-skipped' : 'tts-pending'}" title="${isOverTtsLimit ? ('ข้อความยาว ' + spokenText.length + ' ตัวอักษร (เกินกำหนด ' + ttsCharLimit + ' ตัวอักษร)') : ''}">${isOverTtsLimit ? 'ข้อความยาวเกิน · ไม่อ่านเสียง' : commandMessage ? (msg.suppress_self_tts ? 'ไม่อ่านเสียง' : block.mute ? 'บล็อก TTS' : moderation.matched ? 'คำต้องห้าม · ไม่อ่านเสียง' : 'คำสั่ง · ไม่อ่านเสียง') : (_masterTtsEnabled && !msg._bp3Backlog ? 'รออ่าน' : 'ไม่อ่านเสียง')}</span>`}
+                ${emoteOnly ? '' : `<span class="chat-tts-time ${commandMessage || isOverTtsLimit || standingSkip || msg._bp3Backlog ? 'tts-skipped' : 'tts-pending'}" title="${isOverTtsLimit ? ('ข้อความยาว ' + spokenText.length + ' ตัวอักษร (เกินกำหนด ' + ttsCharLimit + ' ตัวอักษร)') : ''}">${isOverTtsLimit ? 'ข้อความยาวเกิน · ไม่อ่านเสียง' : standingSkip ? (String(msg.platform_key || msg.platform || '').toLowerCase() === 'youtube' ? 'เฉพาะเมมเบอร์ · ไม่อ่านเสียง' : 'เฉพาะซับ · ไม่อ่านเสียง') : commandMessage ? (msg.suppress_self_tts ? 'ไม่อ่านเสียง' : block.mute ? 'บล็อก TTS' : moderation.matched ? 'คำต้องห้าม · ไม่อ่านเสียง' : 'คำสั่ง · ไม่อ่านเสียง') : (_masterTtsEnabled && !msg._bp3Backlog ? 'รออ่าน' : 'ไม่อ่านเสียง')}</span>`}
 
 
 
@@ -55721,7 +55798,8 @@ savedOrder.forEach(id => {
 
 
 
-      if (isChatMessage && _masterTtsEnabled && !isHostEcho && spokenText && !isOverTtsLimit) {
+      if (isChatMessage && _masterTtsEnabled && !isHostEcho && spokenText && !isOverTtsLimit && !standingSkip) {
+        try { const sm = window._bp3StandingById || (window._bp3StandingById = new Map()); sm.set(String(msg.id), { platform_key: msg.platform_key || msg.platform, standing: msg.standing || null }); if (sm.size > 2000) sm.delete(sm.keys().next().value); } catch (_) {}
 
 
 
@@ -61007,6 +61085,21 @@ savedOrder.forEach(id => {
 
 
 
+    // "read only subs/members" switched on: drop waiting lines from viewers it now excludes (subs keep their place)
+    window.BP3PruneStandingSpeech = function() {
+      const rules = window.BP3TtsStanding, sm = window._bp3StandingById; if (!rules || !sm) return;
+      const excluded = item => { if (item.kind === 'secret' || item.isAlert || item.messageId == null) return false; const m = sm.get(String(item.messageId)); return !!m && rules.skip(m); };
+      const dropped = _audioTtsQueue.filter(excluded);
+      if (!dropped.length) { const a = window._currentTtsAudio; if (a && !a._bp3IsSecret && a._bp3MessageId != null && excluded({ messageId: a._bp3MessageId })) a._bp3Stop?.(); return; }
+      _audioTtsQueue = _audioTtsQueue.filter(item => !excluded(item));
+      for (const item of dropped) {
+        const row = [...document.querySelectorAll('#chatList .chat-row[data-message-id]')].find(el => el.dataset.messageId === String(item.messageId));
+        const badge = row?.querySelector('.chat-tts-time.tts-pending'); if (badge) { badge.textContent = String(item.platform || '').toLowerCase() === 'youtube' ? 'เฉพาะเมมเบอร์ · ไม่อ่านเสียง' : 'เฉพาะซับ · ไม่อ่านเสียง'; badge.classList.remove('tts-pending'); badge.classList.add('tts-skipped'); }
+        try { item.onDone && item.onDone(); } catch (_) {}
+      }
+      const a = window._currentTtsAudio; if (a && !a._bp3IsSecret && a._bp3MessageId != null && excluded({ messageId: a._bp3MessageId })) a._bp3Stop?.();
+    };
+    window.addEventListener('storage', e => { if (e.key === 'bp3_tts_standing') window.BP3PruneStandingSpeech(); });   // set in the Voice Settings window
     window.BP3PruneBlockedSpeech = function() {
 
 
@@ -61114,7 +61207,7 @@ savedOrder.forEach(id => {
 
 
 
-      audio._bp3Platform=item.platform;audio._bp3Author=item.author;audio._bp3IsSecret=item.kind==='secret';window._currentTtsAudio=audio;
+      audio._bp3Platform=item.platform;audio._bp3Author=item.author;audio._bp3IsSecret=item.kind==='secret';audio._bp3MessageId=item.messageId;window._currentTtsAudio=audio;
 
 
 
@@ -63129,7 +63222,8 @@ savedOrder.forEach(id => {
       _isPollingRealChats = true;
       try {
         if (_chatSuperseded) return;
-        const res = await fetch(`/api/messages?last_id=${_lastLiveChatId}&pid=${encodeURIComponent(window.__bp3PageId)}`);
+        // a reply that never comes must not stop chat for good: give up after 8 s, the next tick asks again
+        const res = await fetch(`/api/messages?last_id=${_lastLiveChatId}&pid=${encodeURIComponent(window.__bp3PageId)}`, (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? { signal: AbortSignal.timeout(8000) } : undefined);
 
 
 

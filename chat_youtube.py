@@ -92,6 +92,28 @@ class _RecentIds:
     def clear(self) -> None:
         self._ids.clear()
 
+def _youtube_standing(badges) -> dict:
+    """Member status as YouTube sends it with every chat message: authorBadges -> liveChatAuthorBadgeRenderer.
+    A member badge is a custom image (customThumbnail); its tooltip says how long, e.g. 'Member (6 months)',
+    'New member', 'สมาชิก (1 ปี)'. The badge does not name the membership level."""
+    out = {"sub": False, "tier": 0, "months": 0, "mod": False, "vip": False, "owner": False}
+    for b in badges or []:
+        r = (b or {}).get("liveChatAuthorBadgeRenderer") or {}
+        icon = ((r.get("icon") or {}).get("iconType") or "").upper()
+        if icon == "MODERATOR":
+            out["mod"] = True
+        elif icon == "OWNER":
+            out["owner"] = True
+        elif r.get("customThumbnail"):
+            out["sub"], out["tier"] = True, 1
+            tip = str(r.get("tooltip") or (r.get("accessibility") or {}).get("accessibilityData", {}).get("label") or "").lower()
+            m = re.search(r"(\d+)\s*(month|months|เดือน|year|years|ปี)", tip)
+            if m:
+                n = int(m.group(1))
+                out["months"] = n * 12 if m.group(2) in ("year", "years", "ปี") else n
+    return out
+
+
 class YouTubeChat:
     """YouTube live chat reader — direct InnerTube API polling
     ★ รองรับการส่งแชทผ่าน YouTube Data API v3 (ถ้ามี OAuth token)
@@ -886,7 +908,9 @@ class YouTubeChat:
         if text:
             msg = ChatMessage(
                 platform="youtube", author=author_name, text=text, event="message",
-                extra={"avatar_url": photo_url},
+                extra={"avatar_url": photo_url,
+                       "standing": {"sub": bool(author.get("isChatSponsor")), "tier": 1 if author.get("isChatSponsor") else 0, "months": 0,
+                                    "mod": bool(author.get("isChatModerator")), "vip": False, "owner": bool(author.get("isChatOwner"))}},
             )
             self.messages_read += 1
             self.on_message(msg)
@@ -1081,6 +1105,7 @@ class YouTubeChat:
                     "author_id": r.get("authorExternalChannelId"),
                     "avatar_url": self._extract_author_photo(r),
                     "segments": segments if segments else None,
+                    "standing": _youtube_standing(r.get("authorBadges")),
                 },
             )
         )
