@@ -689,6 +689,12 @@ body.win-is-resizing {
 .support-method p { margin:5px 0 0; color:#aab4c2; font-size:12px; }
 .support-method button,.support-pages button,.support-wall-header button { border:1px solid #475569; background:#263342; color:#e2e8f0; padding:8px 10px; cursor:pointer; white-space:nowrap; }
 .support-truemoney button { background:#ea580c; border-color:#ea580c; color:white; }
+/* Buy Me a Coffee (English version only): its yellow #FFDD00 with dark text, on the dark card style of the page */
+.support-bmc { border-color:#5c5214; border-left-color:#ffdd00; background:#26241a; }
+.support-bmc button { background:#ffdd00; border-color:#ffdd00; color:#0d0c22; font-weight:700; }
+.support-bmc button:hover { background:#ffe433; }
+.support-bmc-cup { display:inline-block; }
+html:not([lang="en"]) [data-i18n-only="en"] { display:none !important; }
 .support-promptpay { border:1px solid #285477; border-left:4px solid #38bdf8; }
 .support-promptpay .support-method { border:0; }
 .support-slip-link { border:0; border-top:1px solid #285477; width:100%; text-align:left; padding:11px 14px; background:#172538; color:#7dd3fc; cursor:pointer; }

@@ -3398,3 +3398,30 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Tests:
   - New `tests/verify_replie_defaults.py`, ALL PASS (10). A new user gets all 4 off; "!hi" does nothing; still off after reopening; the Replie window shows the switches off. An existing user who never changed Replie keeps them on and "!hi" works. An existing user with saved commands keeps their own on/off.
   - Also PASS: replie_chat_path, compatibility (138), tool_windows, widget_parity, blacklist_rules.
+
+## 2026-12-02 — English version (Thai/English switch) and Buy Me a Coffee (not released)
+- Owner asked for an English version, a TH/EN button above the gear, and a language question for new users only. Existing users default to Thai. The owner writes only Thai; Claude writes all English: short, plain, not AI-sounding.
+- `src/i18n.js`:
+  - Thai stays the source text. In English mode, text, tooltips, placeholders, button values and the app's own sample text in fields are swapped using `src/i18n_en.js`, a 3,671-entry Thai→English dictionary with {0} slots for names and numbers.
+  - Switching back restores the exact Thai. A MutationObserver runs only in English mode; Thai mode loads no dictionary and watches nothing.
+  - Never translated: chat text and names, in the app and in OBS chat widgets; danmaku and bubbles; draw entries and choices; song titles; anything typed in a field.
+- TH/EN button above the gear, main window only; tool windows follow through a storage event.
+- First-launch question: only when no app data existed before this launch, and only in the window the app opened (URL with `_v=`), so tests and other pages are never covered. Thai has focus. Closing without choosing asks again next time.
+- OBS pages (composer.html, overlay.html, dock.html, legacy chat/game chat/viewer) load i18n.js. The main window shares the language through `/api/ui-lang` (GET/POST, ui_lang.json in the data folder; a temp folder in test runs) and the overlay relay event `UI_LANG` (overlay_events.py allowed + state). OBS pages read it on load and switch live; pages without the relay check every 15 s.
+- Default content in English mode:
+  - Default alert title, subtitle, read-aloud text and test sample (event_alert.js `L`, `Lsample`; alert_studio uses them).
+  - Randomizer sample choices, only if the field is exactly the built-in sample.
+  - Read-aloud "X พูดว่า" becomes "X says"; messages already queued keep their phrase.
+- launch_dev.py: fallback browser opens use the `_v` URL too.
+- Supporters page, English only (`data-i18n-only="en"`): a Buy Me a Coffee card under TrueMoney. Yellow #FFDD00 button with dark text on the page's dark card style; it opens https://buymeacoffee.com/men9ch through openExternalUrl.
+- Tools and tests:
+  - `tools_i18n_extract.py` and `tools_i18n_extract_py.py` collect Thai text for the dictionary (dev only).
+  - New `tests/verify_language_switch.py`, ALL PASS (24). Covers:
+    - the new user is asked; the existing user isn't; a page not opened by the app isn't covered
+    - toggle switches at once; back to Thai is byte-identical; re-applying takes about 10 ms
+    - viewer chat is untouched; tool windows follow; typed field text is kept
+    - the OBS page opens in the app language and switches live; OBS chat is untouched; default alert text is English
+  - New `tests/verify_i18n_coverage.py`, PASS: every Thai UI text has English. Intentional leftovers are listed in `tests/i18n_ignore.json`.
+  - Probe with all windows in English: 0 Thai left on main, settings, voice, randomizer, replie, ASK, user manager, composer, chat settings, chat widget, playroom, profile, legacy chat, viewer and dock. The one exception is the dock's empty-chat placeholder, which sits inside the chat list and is skipped on purpose.
+  - Support card: visible and opens the right URL in EN; hidden in TH.
+- Full suite: running (all_i18n2); result to be appended.
