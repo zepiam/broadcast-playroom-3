@@ -3307,3 +3307,19 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Run C (stylishnoob4 + classybeef, 5 min, Mod on / VIP off): 998 msgs; a non-sub VIP correctly not read; 0 mismatches; 0 page errors.
 - No non-sub moderator chatted live in these windows; that case is covered by `tests/verify_tts_standing.py`.
 - Run with the owner's app open: the test uses its own server, port and data folders.
+
+## 2026-12-01 — Owner's viewer list full of test users: cause, guard, cleanup (no release)
+- Owner saw test users in User Manager in their installed app. The list had 1,098 people; 4 were real: MeN9CH on Twitch, MeN9CH on KICK, Men9ch on MyLive, WindyWildS.
+  - The rest came from my test runs: viewer_1..1071 from 2026-11-27/28, plus LoyalSub, Tester, Fixture, NightBot "bot visible two", and others.
+- Cause: most tests/verify_*.py only stay off the real data when run through the scratchpad runner. Run directly, they write the real user_roster.json.
+- Fix (commit 86c138d), in `launch_dev.py`:
+  - A script started from tests/, or named verify_/blind_/test_/debug_/soak_, or run with BP3_TEST_ISOLATE=1, gets a temp folder for the viewer list and platform settings, with no LOCALAPPDATA backup copy.
+  - The frozen app and `python launch_dev.py` are unaffected.
+  - `tests/verify_test_data_isolation.py` passes. Not released: it only matters on the dev PC.
+- Checked that nothing leaked to other users: patch zips v3.100–v3.105 (lite/full) contain no roster or platform-settings file; data/ is gitignored; the installer repack has a PRIVATE-file gate.
+- Owner's cleanup, with the owner's OK and the app closed:
+  - Backups are in %LOCALAPPDATA%\BroadcastPlayroom3\roster_backup_before_cleanup_20261201: every roster copy plus the Edge profile's Local Storage folder.
+  - Roster files cut to the 4 real records: LOCALAPPDATA, its settings_backup, E:\DOCS\Documents\BroadcastPlayroom3\data, full\data, full\settings_backup.
+  - The window's saved copy (localStorage bp3_user_roster in data\browser_profile_edge, origin 127.0.0.1:8801) was set to the same 4 records, using the scratchpad clean_window_roster.py. All 61 localStorage keys were kept.
+- A "removed viewers" list feature was prototyped and tested, then dropped (not committed): a direct cleanup was enough.
+- Still open: the owner opens the app and checks User Manager. The dev repo's own data/user_roster.json also holds test users (dev app only, not touched).
