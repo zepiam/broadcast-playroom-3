@@ -1249,6 +1249,8 @@ def _save_platform_settings(new_data):
         except Exception:
             pass
     try:
+        if _BP3_TEST_DATA is not None:
+            raise RuntimeError('test run: no backup copy in the real data folder')
         lad = os.environ.get('LOCALAPPDATA', '') or str(Path.home() / 'AppData' / 'Local')
         bak = Path(lad) / 'BroadcastPlayroom3' / 'settings_backup' / 'platform_settings.json'
         bak.parent.mkdir(parents=True, exist_ok=True)
@@ -1407,6 +1409,27 @@ def _load_user_roster():
                 pass
     return merged_roster
 
+# Test runs must never touch the owner's real viewer list or platform settings. A script started from tests/
+# (or named verify_/blind_/test_/debug_/soak_) gets a throw-away data folder for both, even when it forgets to
+# patch them itself. The installed app (frozen exe) and `python launch_dev.py` are never affected.
+def _bp3_is_test_run():
+    try:
+        if os.environ.get('BP3_TEST_ISOLATE') == '1':
+            return True
+        if getattr(_bp3_sys, 'frozen', False):
+            return False
+        main = Path(_bp3_sys.argv[0] or '')
+        return main.parent.name.lower() == 'tests' or main.name.lower().startswith(('verify_', 'blind_', 'test_', 'debug_', 'soak_'))
+    except Exception:
+        return False
+
+
+_BP3_TEST_DATA = Path(tempfile.mkdtemp(prefix='bp3-test-data-')) if _bp3_is_test_run() else None
+if _BP3_TEST_DATA is not None:
+    _get_user_roster_paths = lambda: [_BP3_TEST_DATA / 'user_roster.json']
+    _get_platform_settings_paths = lambda: [_BP3_TEST_DATA / 'platform_settings.json']
+
+
 def _save_user_roster(roster_data):
     if not isinstance(roster_data, list):
         return
@@ -1433,6 +1456,8 @@ def _save_user_roster(roster_data):
             except Exception:
                 pass
     try:
+        if _BP3_TEST_DATA is not None:
+            raise RuntimeError('test run: no backup copy in the real data folder')
         lad = os.environ.get('LOCALAPPDATA', '') or str(Path.home() / 'AppData' / 'Local')
         bak = Path(lad) / 'BroadcastPlayroom3' / 'settings_backup' / 'user_roster.json'
         bak.parent.mkdir(parents=True, exist_ok=True)
