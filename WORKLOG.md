@@ -3284,3 +3284,17 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 ## 2026-12-01 — Read-aloud group card: first column header (not released)
 - `src/index.html`: the column header "ใครที่อ่าน" now reads "อ่านข้อความของผู้ชมประเภท".
 - Verified: `npm run build` gates passed; screenshot of the card checked. Not released.
+
+## 2026-12-01 — Released v3.105 (owner: "อัพเดทได้เลย")
+- Contents: separate "อ่านข้อความของ Mod" / "อ่านข้อความของ VIP" boxes; read-aloud card title, description, and column wording. Front end only; updater.py changed for the version number only.
+- Full suite before release: 103 exit=0 at first.
+  - Reruns with the owner's BP3 closed: verify_app_window_real, verify_settings_restoration and verify_kick_live PASS.
+  - verify_chat_watchdog: every reconnect check PASS, using gaules / summit1g / classybeef / xqc. Its "live room busy before the drop" pre-check failed: 0 msgs in 15 s, quiet hour, most Twitch channels offline. Test conditions, not code.
+  - verify_release_backend: stale scratch frozen copy (known). verify_obs_real: skipped (real OBS).
+- publish_release_v3105.py: safety + smoke gates, changed-files gate (1 runtime .py), SHA-256 gate, HF + GitHub uploaded, tag v3.105, jsDelivr purged.
+- Clean-install check (scratchpad verify_release_3105.py into C:/bp3r): ALL PASS.
+  - HF SHA = manifest; GitHub = HF.
+  - App reports 3.105 and serves the Mod/VIP boxes and new wording.
+  - Keep-alive OK; running after 15 s; 8801 freed.
+- New test policy (owner): pick test depth by what a change touches; the full ~1 h suite only for backend/shared logic.
+- Still open: owner updates their own install; C:/bp3r is a leftover test folder to delete.
