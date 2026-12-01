@@ -234,7 +234,7 @@
       box.dataset.key = k;
       Object.assign(box.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px' });
       if (k === selected) {   // only the selected event shows its full preview; others are outlines (they often share a spot)
-        const sample = { platform: platOf(k), event: k.split(':')[1], ...meta.sample };
+        const sample = { platform: platOf(k), event: k.split(':')[1], ...(window.BP3EventAlert && window.BP3EventAlert.Lsample ? window.BP3EventAlert.Lsample(meta.sample) : meta.sample) };
         box.append(EA().renderCard(doc, k, a, sample, { mute: true, loop: true }));
       }
       const label = el(doc, 'div', 'ast-box-label', `${plat.name} · ${meta.label}`); box.append(label);
@@ -565,7 +565,7 @@
     ron.addEventListener('change', () => { a.ttsOn = ron.checked; changed(true); });
     const ronRow = el(doc, 'label', 'ast-check'); ronRow.append(ron, el(doc, 'span', null, 'อ่านแจ้งเตือนนี้ออกเสียงหลังเสียงแจ้งเตือนจบ')); rb.append(ronRow);
     if (a.ttsOn) {
-      const sample = { platform: platOf(selected), event: selected.split(':')[1], ...meta.sample };
+      const sample = { platform: platOf(selected), event: selected.split(':')[1], ...(window.BP3EventAlert && window.BP3EventAlert.Lsample ? window.BP3EventAlert.Lsample(meta.sample) : meta.sample) };
       const said = el(doc, 'div', 'ast-hint');
       const paintSaid = () => { said.textContent = 'ตัวอย่างที่จะอ่าน: ' + (EA().speechFor(selected, sample, { ...a, ttsOn: true, ttsMin: 0 }) || '-'); };
       rb.append(field(doc, 'ข้อความที่อ่าน', text(doc, a.ttsText, EA().ttsDefault(selected), v => { a.ttsText = v; paintSaid(); scheduleSave(); })));

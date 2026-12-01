@@ -12,7 +12,7 @@ from collections import deque
 
 class OverlayEvents:
     """Process-local event relay shared by the desktop app and OBS browser."""
-    allowed = {'ASK_UPDATE', 'GIVEAWAY_UPDATE', 'CHAT_MESSAGE', 'CHAT_CLEAR', 'CHAT_DELETE',
+    allowed = {'UI_LANG', 'ASK_UPDATE', 'GIVEAWAY_UPDATE', 'CHAT_MESSAGE', 'CHAT_CLEAR', 'CHAT_DELETE',
                'RANDOMIZER_SPIN', 'REPLIE_ACTION', 'REPLIE_DISMISS',
                'DESKTOP_CHAT_MESSAGE','DESKTOP_CHAT_CLEAR','DESKTOP_OVERLAY_STATE','DESKTOP_OVERLAY_SETTINGS', 'PLAYROOM_PLAY_CLIP', 'AVATAR_STATE', 'VIEWERS_UPDATE', 'DOCK_CONTROL', 'CANVAS_LAYOUT_SAVED', 'EVENT_ALERT', 'EVENT_ALERT_CONFIG', 'EVENT_ALERT_SPEAK', 'EVENT_ALERT_START', 'EVENT_ALERT_SPOKEN'}
 
@@ -83,7 +83,7 @@ class OverlayEvents:
             self.events.append(entry)
             if event == 'AVATAR_STATE':
                 self.states[event+':'+str(payload.get('widget_id') or '*')] = entry
-            elif event in ('ASK_UPDATE', 'GIVEAWAY_UPDATE', 'VIEWERS_UPDATE', 'AVATAR_STATE'):
+            elif event in ('ASK_UPDATE', 'GIVEAWAY_UPDATE', 'VIEWERS_UPDATE', 'AVATAR_STATE', 'UI_LANG'):
                 self.states[event] = entry
             elif event == 'CHAT_MESSAGE':
                 self.chat.append(entry)

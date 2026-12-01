@@ -60291,7 +60291,7 @@ savedOrder.forEach(id => {
 
 
 
-          sentence = `${effectiveName} พูดว่า ${sentence}`;
+          sentence = (window.BP3I18N && window.BP3I18N.lang === 'en') ? `${effectiveName} says ${sentence}` : `${effectiveName} พูดว่า ${sentence}`;
 
 
 

@@ -12,7 +12,11 @@
   var TH = /[฀-๿]/;
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt', 'data-tooltip', 'data-title'];
   // what viewers or the streamer wrote, and code: never translated
-  var SKIP = '.chat-username,.chat-body-msg,script,style,[contenteditable="true"],[data-i18n-skip],.bp3-i18n-skip';
+  // what viewers or the streamer wrote: chat (app and OBS widgets), names, song titles, draw entries and choices
+  var SKIP = '.chat-username,.chat-body-msg,script,style,[contenteditable="true"],[data-i18n-skip],.bp3-i18n-skip,'
+    + '.widget-type-chat,.live-chat-messages,.danmaku-bullet-item,.char-bubble,.bubble-text,.orig-text,.char-name,.np-title-text,'
+    + '.gacha-winner-name,.giveaway-slot-reel-name,.slot-reel-item-text,.bp3rz-winner-name,.bp3rz-cardx,.bp3rz-tile,.bp3rz-lrow,'
+    + '.bp3rz-reel-item,.bp3rz-face-text,.bp3rz-slice,.cwc-msg,.cwc-msg-author,.cwc-msg-text';
   var nodes = new WeakMap();   // text node -> {th, en}
   var attrs = new WeakMap();   // element -> {attr: {th, en}}
   var dict = null, tpl = null, missing = null, observer = null, pending = null;
@@ -152,6 +156,28 @@
         var e2 = tr(v); if (e2 !== null) { if (!rec) { rec = {}; attrs.set(el, rec); } rec.value = {th: v, en: e2}; el.value = e2; }
       } else if (lang !== 'en' && rv) { if (v === rv.en) el.value = rv.th; delete rec.value; }
     }
+    // the app's own sample text in a field (e.g. sample choices) follows the language;
+    // only when every line is exactly a known app text, so anything the user typed stays as typed
+    if (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|)$/i.test(el.type || ''))) {
+      var dv = rec && rec.value, cur = el.value;
+      if (lang === 'en' && cur && TH.test(cur) && !(dv && cur === dv.en)) {
+        var lines = cur.split('\n'), ok = true;
+        for (var li = 0; li < lines.length; li++) {
+          var ln = lines[li].trim();
+          if (!ln || !TH.test(ln)) continue;
+          if (!Object.prototype.hasOwnProperty.call(dict, ln)) { ok = false; break; }
+          lines[li] = lines[li].replace(ln, dict[ln]);
+        }
+        if (ok) {
+          var en3 = lines.join('\n');
+          if (en3 !== cur) { if (!rec) { rec = {}; attrs.set(el, rec); } rec.value = {th: cur, en: en3}; setValue(el, en3); }
+        }
+      } else if (lang !== 'en' && dv) { if (cur === dv.en) setValue(el, dv.th); delete rec.value; }
+    }
+  }
+  function setValue(el, v) {
+    el.value = v;
+    try { el.dispatchEvent(new Event('input', {bubbles: true})); } catch (e) {}
   }
   function walk(root) {
     if (!root) return;
@@ -308,7 +334,32 @@
     try { wrap.querySelector('button[data-lang="th"]').focus(); } catch (e) {}
   }
   listeners.push(paintToggle);
-  var setupUi = function () { addToggle(); askLanguage(); };
+
+  /* ---- OBS pages (Overlay, Dock, chat pages) have their own browser storage: the app tells them its language ---- */
+  var isMainApp = function () { return !isPopout() && !!document.getElementById('btnRailSettings'); };
+  var shared = null;
+  function shareLang() {
+    if (!isMainApp() || shared === lang) return;
+    shared = lang;
+    try { fetch('/api/ui-lang', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({lang: lang})}).then(function (r) { return r.text(); }).catch(function () {}); } catch (e) {}
+    try { if (window.BP3Transport) window.BP3Transport.publish('UI_LANG', {lang: lang}); } catch (e) {}
+  }
+  listeners.push(shareLang);
+  function followApp() {
+    if (isMainApp() || isPopout()) return;
+    var ask = function () {
+      try { fetch('/api/ui-lang', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (d) { if (d && (d.lang === 'en' || d.lang === 'th') && d.lang !== lang) setLang(d.lang); }).catch(function () {}); } catch (e) {}
+    };
+    ask();
+    // pages with the live event relay switch at once; the others check now and then
+    window.addEventListener('bp3:remote-event', function (e) {
+      var it = e && e.detail;
+      if (it && it.event === 'UI_LANG' && it.payload) setLang(it.payload.lang === 'en' ? 'en' : 'th');
+    });
+    setTimeout(function () { if (!window.BP3Transport) setInterval(ask, 15000); }, 3000);
+  }
+
+  var setupUi = function () { addToggle(); askLanguage(); followApp(); shareLang(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupUi, {once: true}); else setupUi();
 
   if (lang === 'en') {

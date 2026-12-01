@@ -1430,6 +1430,32 @@ if _BP3_TEST_DATA is not None:
     _get_platform_settings_paths = lambda: [_BP3_TEST_DATA / 'platform_settings.json']
 
 
+def _ui_lang_path():
+    base = _BP3_TEST_DATA if _BP3_TEST_DATA is not None else Path(DATA_ROOT)
+    return Path(base) / 'ui_lang.json'
+
+
+def _read_ui_lang():
+    try:
+        v = json.loads(_ui_lang_path().read_text(encoding='utf-8')).get('lang')
+        return 'en' if v == 'en' else 'th'
+    except Exception:
+        return 'th'
+
+
+def _write_ui_lang(lang):
+    lang = 'en' if lang == 'en' else 'th'
+    if _read_ui_lang() == lang and _ui_lang_path().is_file():
+        return lang
+    try:
+        pt = _ui_lang_path()
+        pt.parent.mkdir(parents=True, exist_ok=True)
+        pt.write_text(json.dumps({'lang': lang}), encoding='utf-8')
+    except Exception:
+        pass
+    return lang
+
+
 def _save_user_roster(roster_data):
     if not isinstance(roster_data, list):
         return
@@ -6062,6 +6088,15 @@ class QuietHandler(SimpleHTTPRequestHandler):
                 data = json.loads(self.rfile.read(size).decode('utf-8'))
                 _save_platform_settings(data)
                 self.send_json({'success': True})
+            except Exception as e:
+                self.send_json({'success': False, 'error': str(e)})
+            return
+
+        if path == '/api/ui-lang':
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                payload = json.loads(self.rfile.read(size).decode('utf-8') or '{}')
+                self.send_json({'success': True, 'lang': _write_ui_lang(payload.get('lang'))})
             except Exception as e:
                 self.send_json({'success': False, 'error': str(e)})
             return
@@ -11864,6 +11899,10 @@ class QuietHandler(SimpleHTTPRequestHandler):
             response_data = _load_platform_settings()
         elif path == '/api/user-roster':
             response_data = {'success': True, 'roster': _load_user_roster()}
+
+        elif path == '/api/ui-lang':
+            # app language for the OBS pages, which have their own browser storage
+            response_data = {'lang': _read_ui_lang()}
 
         elif path == '/api/plugins':
             try:

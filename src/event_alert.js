@@ -56,7 +56,10 @@
     raid: '{name} บุกมาพร้อมผู้ชม {viewers} คน', superchat: '{name} ส่ง Super Chat {amount} {message}', donation: '{name} โดเนท {amount} {message}',
     follow: '{name} กดติดตาม', balloon: '{name} ส่งบอลลูน {count} ลูก', adballoon: '{name} ส่งแอดบอลลูน {count} ลูก',
   };
-  const ttsDefault = (key) => TTS_DEFAULT[key.split(':')[1]] || '{name} {message}';
+  // built-in texts follow the app language (English when the TH/EN switch is EN); what the user typed is never changed
+  const L = (s) => (s && window.BP3I18N && window.BP3I18N.lang === 'en') ? window.BP3I18N.t(s) : s;
+  const Lsample = (o) => { if (!o || !(window.BP3I18N && window.BP3I18N.lang === 'en')) return o; const r = {...o}; for (const k of ['username', 'text', 'gift']) if (typeof r[k] === 'string') r[k] = L(r[k]); return r; };
+  const ttsDefault = (key) => L(TTS_DEFAULT[key.split(':')[1]] || '{name} {message}');
   const CURRENCY_WORD = [['CA$', 'ดอลลาร์แคนาดา'], ['A$', 'ดอลลาร์ออสเตรเลีย'], ['NZ$', 'ดอลลาร์นิวซีแลนด์'], ['HK$', 'ดอลลาร์ฮ่องกง'], ['NT$', 'ดอลลาร์ไต้หวัน'],
     ['R$', 'เรียลบราซิล'], ['S$', 'ดอลลาร์สิงคโปร์'], ['฿', 'บาท'], ['$', 'ดอลลาร์'], ['€', 'ยูโร'], ['£', 'ปอนด์'], ['¥', 'เยน'], ['₩', 'วอน'], ['₹', 'รูปี'],
     ['THB', 'บาท'], ['USD', 'ดอลลาร์'], ['JPY', 'เยน'], ['EUR', 'ยูโร']];
@@ -243,9 +246,9 @@
     const anim = (!opts.still && a.textAnim && a.textAnim !== 'none') ? a.textAnim : '';
     const target = a.animTarget || 'highlight';
     const perChar = anim === 'wave' && target === 'highlight';
-    const title = buildLine(doc, String(a.title || '').trim() || meta.title, vals, hl, perChar, true);
+    const title = buildLine(doc, String(a.title || '').trim() || L(meta.title), vals, hl, perChar, true);
     title.className = 'bp3ea-title'; text.append(title);
-    const subTpl = String(a.subtitle || '').trim() || meta.subtitle || '';
+    const subTpl = String(a.subtitle || '').trim() || L(meta.subtitle) || '';
     if (subTpl) { const s = buildLine(doc, subTpl, vals, hl, false, false); if (s) { s.className = 'bp3ea-subtitle'; s.style.fontSize = num(a.subtitleSize, 26) * k + 'px'; text.append(s); } }
     const message = String(p.text || '').trim();
     if (a.showMessage !== false && message) { const m = doc.createElement('div'); m.className = 'bp3ea-msg'; m.style.fontSize = num(a.messageSize, 24) * k + 'px'; m.textContent = message.slice(0, 220); text.append(m); }
@@ -438,7 +441,7 @@
   function test(which) {
     let key = KEYS[which] ? which : Object.keys(KEYS).find(k => k.endsWith(':' + which)) || 'twitch:sub';
     const [platform, event] = key.split(':');
-    const p = { id: 'demo-' + Date.now() + '-' + Math.random().toString(16).slice(2), event, platform, demo: true, ...KEYS[key].sample };
+    const p = { id: 'demo-' + Date.now() + '-' + Math.random().toString(16).slice(2), event, platform, demo: true, ...Lsample(KEYS[key].sample) };
     if (window.BP3_BUS && typeof window.BP3_BUS.emit === 'function') window.BP3_BUS.emit('EVENT_ALERT', p);
     else show(p);
     return p.id;
@@ -460,5 +463,5 @@
   window.addEventListener('load', hook, { once: true });
   reloadConfig();
 
-  window.BP3EventAlert = { show, test, speechFor, ttsDefault, spokenAmount, passesMin, KEYS, PLATFORM, CANVAS_W, CANVAS_H, defaultsFor, alertCfg, renderCard, reloadConfig, setConfig, getConfig: () => config };
+  window.BP3EventAlert = { L, Lsample, show, test, speechFor, ttsDefault, spokenAmount, passesMin, KEYS, PLATFORM, CANVAS_W, CANVAS_H, defaultsFor, alertCfg, renderCard, reloadConfig, setConfig, getConfig: () => config };
 })();
