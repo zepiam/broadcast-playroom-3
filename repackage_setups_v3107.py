@@ -74,8 +74,6 @@ for f in made:
                     commit_message=f'v{VERSION} install files: {f.name}')
     print(f'  [OK] {f.name} uploaded ({time.time() - t0:.0f} s)', flush=True)
 
-print('\n=== Copy for Google Drive', flush=True)
-DELIVER.mkdir(exist_ok=True)
 lines = [f'{f.name}  {f.stat().st_size / 1e6:.0f} MB  sha256 {sha(f)}' for f in made]
 (OUT / 'SHA256.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 print('\n'.join(lines))
