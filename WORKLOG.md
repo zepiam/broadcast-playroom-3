@@ -3342,3 +3342,14 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Related sets all exit 0: compatibility (138 PASS), viewer_retention, own_chat_users, user_export, tool_windows, tts_standing, event_chat_and_tts, blacklist_tts_queue, supporters_ui, settings_restoration, chat_retention.
 - Owner's own data: they set VIP on all 3 MeN9CH records while testing. Those stay VIP until toggled off. Their nickname "เม้ง" is an old name-only key, so it stays on all platforms until edited.
 - Not released; waiting for the owner's word.
+
+## 2026-12-01 — Released v3.106 (owner: "ปล่อยเลย")
+- Contents: VIP and nicknames per platform; the viewer list shows the last-seen date; the test-data guard in launch_dev.py, which does nothing in the frozen app.
+- Test depth: front-end feature logic. The new verify_viewer_per_platform plus 11 related sets already passed, before the version bump.
+- publish_release_v3106.py: safety and smoke gates passed; changed-files gate (2 runtime .py: launch_dev, updater); SHA-256 gate; HF and GitHub uploaded; tag v3.106; jsDelivr purged.
+- Clean-install check (scratchpad verify_release_3106.py, into C:/bp3r): ALL PASS.
+  - HF SHA matches the manifest; GitHub matches HF.
+  - The app reports 3.106 and serves the per-platform code and the date code.
+  - The installed app saves viewers in its own data folder, so the test guard is off in the frozen app.
+  - Keep-alive works; still running after 15 s; port 8801 freed.
+- Still open: the owner updates their app. C:/bp3r is a leftover test folder.
