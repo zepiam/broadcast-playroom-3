@@ -1,6 +1,6 @@
 """Blind test on real busy live chats: 'read only subs/members' on, then compare every real message:
 what should be read (from the badge the platform sent) vs what the main window actually read. Speech captured, not played.
-usage: python tests/blind_tts_standing_live.py <out_dir> <seconds> twitch=<ch> kick=<slug> youtube=<url>"""
+usage: python tests/blind_tts_standing_live.py <out_dir> <seconds> twitch=<ch> kick=<slug> youtube=<url> [mod=0|1] [vip=0|1]"""
 import json, os, sys, tempfile, threading, time, collections
 from pathlib import Path
 sys.dont_write_bytecode = True; sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -10,6 +10,7 @@ from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True); SECS = float(sys.argv[2])
 TARGETS = dict(a.split('=', 1) for a in sys.argv[3:])
+MOD, VIP = TARGETS.pop('mod', '1') == '1', TARGETS.pop('vip', '1') == '1'
 tmp = Path(tempfile.mkdtemp(prefix='bp3-blind-'))
 launch_dev.LAYOUT_FILE = str(tmp / 'layout.json'); launch_dev._LAYOUT_CACHE = None; launch_dev.save_layout({'activePageId': 'p', 'pages': [{'id': 'p', 'widgets': []}]})
 launch_dev._get_user_roster_paths = lambda _p=tmp / 'r.json': [_p]; launch_dev._save_user_roster = lambda d: None
@@ -20,11 +21,11 @@ except Exception: pass
 srv = ThreadingHTTPServer(('127.0.0.1', 0), launch_dev.QuietHandler); threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = f'http://127.0.0.1:{srv.server_port}'
 RULES = {'twitch': {'mode': 'subs', 'minTier': 1, 'minMonths': 0}, 'kick': {'mode': 'subs', 'minTier': 1, 'minMonths': 0},
-         'youtube': {'mode': 'subs', 'minTier': 1, 'minMonths': 0}, 'alwaysMod': True, 'alwaysVip': True}
+         'youtube': {'mode': 'subs', 'minTier': 1, 'minMonths': 0}, 'alwaysMod': MOD, 'alwaysVip': VIP}
 def expect_read(m):   # the rule, written independently of the page code
     s = m.get('standing') or {}
-    if s.get('owner') or s.get('mod') or s.get('vip'): return True
-    return bool(s.get('sub'))
+    if s.get('owner') or s.get('sub'): return True
+    return bool((MOD and s.get('mod')) or (VIP and s.get('vip')))
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(); ctx.route('https://**/*', lambda r: r.abort())
     ctx.add_init_script("localStorage.setItem('bp3_tts_standing', %s)" % json.dumps(json.dumps(RULES)))
@@ -51,10 +52,13 @@ for m in msgs:
     stats[plat]['with sub data' if m.get('standing') is not None else 'NO sub data'] += 1
     want = expect_read(m); got = mid in spoken; lab = labels.get(mid, ''); sub_only = 'เฉพาะซับ' in lab or 'เฉพาะเมมเบอร์' in lab
     stats[plat][('sub/mod/vip' if want else 'non-sub') + (' read' if got else (' skipped: sub-only' if sub_only else ' not read: other reason'))] += 1
+    st = m.get('standing') or {}
+    for role in ('mod', 'vip'):
+        if st.get(role) and not st.get('sub') and not st.get('owner'): stats[plat][f'{role} (not sub) ' + ('read' if got else 'not read')] += 1
     if not want and got: wrong.append({'why': 'non-sub was read', 'platform': plat, 'user': m.get('username'), 'standing': m.get('standing'), 'text': (m.get('text') or '')[:60]})
     if want and sub_only: wrong.append({'why': 'sub got the sub-only label', 'platform': plat, 'user': m.get('username'), 'standing': m.get('standing'), 'text': (m.get('text') or '')[:60]})
     if want and not got and not sub_only: reasons[lab or '(no label: emote only)'] += 1
 report = {'stats': {k: dict(v) for k, v in stats.items()}, 'subs_not_read_reasons': dict(reasons), 'mismatches': wrong[:40], 'mismatch_count': len(wrong), 'page_errors': errors}
 (OUT / 'blind_standing.json').write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding='utf-8')
-print(json.dumps(report['stats'], ensure_ascii=False, indent=1)); print('subs not read, why:', dict(reasons)); print('mismatches', len(wrong)); [print('  ', w) for w in wrong[:8]]
+print('rules: mod', MOD, 'vip', VIP); print(json.dumps(report['stats'], ensure_ascii=False, indent=1)); print('subs not read, why:', dict(reasons)); print('mismatches', len(wrong)); [print('  ', w) for w in wrong[:8]]
 print('ALL MATCH' if not wrong and not errors else 'CHECK MISMATCHES'); os._exit(0)

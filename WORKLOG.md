@@ -3298,3 +3298,12 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Keep-alive OK; running after 15 s; 8801 freed.
 - New test policy (owner): pick test depth by what a change touches; the full ~1 h suite only for backend/shared logic.
 - Still open: owner updates their own install; C:/bp3r is a leftover test folder to delete.
+
+## 2026-12-01 — v3.105 live blind test: separate Mod / VIP boxes (no code change to the app)
+- The owner's channel has no subs, so they asked me to verify on real busy chats.
+- `tests/blind_tts_standing_live.py` takes `mod=0|1 vip=0|1`. The expected result is computed from the platform badge on its own: owner or sub, or a mod with Mod on, or a VIP with VIP on. Mod and VIP non-subs are counted separately.
+- Run A (KICK classybeef, 5 min, Mod off / VIP on): 190 msgs; 7 non-sub VIP read; 0 mismatches. Twitch gaules was too quiet (444 viewers).
+- Run B (Twitch stylishnoob4 ~27k viewers, 5 min, Mod off / VIP on): 998 msgs, all with sub data; 432 read; 546 non-sub skipped with the label; 0 mismatches.
+- Run C (stylishnoob4 + classybeef, 5 min, Mod on / VIP off): 998 msgs; a non-sub VIP correctly not read; 0 mismatches; 0 page errors.
+- No non-sub moderator chatted live in these windows; that case is covered by `tests/verify_tts_standing.py`.
+- Run with the owner's app open: the test uses its own server, port and data folders.
