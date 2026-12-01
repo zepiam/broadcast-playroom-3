@@ -36,6 +36,10 @@ html:not([data-gw="1"]) .btn-add-widget[data-widget-type="giveaway"]{display:non
 #btnEventsToggle.active{color:#facc15;border-color:rgba(250,204,21,.45)}
 .chat-viewers-pill .lci,.chat-tts-latency-pill .lci{width:1.1em;height:1.1em;vertical-align:-0.18em;margin-right:2px}
 </style>
+<script id="bp3-fresh-profile">
+// true only on the very first launch (no saved app data yet): new-user defaults such as Replie commands starting off
+try{window.__bp3FreshProfile=!Object.keys(localStorage).some(function(k){return k.indexOf('bp3_')===0;});}catch(e){window.__bp3FreshProfile=false;}
+</script>
 <script id="bp3-giveaway-gate">
 (function(){
   var KEY='bp3_giveaway_enabled',NEED=20,root=document.documentElement,mem=false;

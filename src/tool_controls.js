@@ -4,7 +4,13 @@
   const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
   const posMap={'บนซ้าย':'top-left','บนกลาง':'top','บนขวา':'top-right','ซ้าย':'left','กลาง':'center','ขวา':'right','ล่างซ้าย':'bottom-left','ล่างกลาง':'bottom','ล่างขวา':'bottom-right'};
   const cooldowns=new Map();
-  window._replieCommands=read('bp3_replie_commands',window._replieCommands || {});
+  const storedReplie=read('bp3_replie_commands',null);
+  if(storedReplie && typeof storedReplie==='object')window._replieCommands=storedReplie;
+  else{
+    window._replieCommands=window._replieCommands || {};
+    // new users get the sample commands switched off; people already using the app keep them as they were (on)
+    if(window.__bp3FreshProfile){for(const rule of Object.values(window._replieCommands))rule.enabled=false;try{write('bp3_replie_commands',window._replieCommands);}catch(_){}}
+  }
   let savedClips=read('bp3_playroom_clips',{});
   window._playroomTriggerMeta=read('bp3_playroom_trigger_meta',{});
   const dailyUsage=new Map();

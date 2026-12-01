@@ -3386,3 +3386,15 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - nothing is left on the OBS page; no page errors
 - Replie shows the command's own text only, not the viewer's name; the name exists only in the internal trigger. Noted as by design, unchanged.
 - verify_compatibility, which includes the Replie create/edit/delete, test button, imported image, timeout and silent command checks, passed earlier today (138 PASS).
+
+## 2026-12-02 — Replie sample commands off for new users (not released)
+- Owner: Replie should default to all off; people already using the app who have them on keep them.
+- Before: the 4 samples (!hi !gg !bye !cheer) live only in memory in index.html with no `enabled`, so they count as on; nothing was saved until the user changed something.
+- `src/index.html`: a tiny first script sets `window.__bp3FreshProfile` = no `bp3_*` key in localStorage yet. It runs before any other script, so it means the very first launch.
+- `src/tool_controls.js`:
+  - Saved `bp3_replie_commands` is used as is.
+  - With nothing saved and a fresh profile, the samples are set `enabled:false` and saved, so they stay off.
+  - With nothing saved and an existing profile, nothing changes and they stay on, as before.
+- Tests:
+  - New `tests/verify_replie_defaults.py`, ALL PASS (10). A new user gets all 4 off; "!hi" does nothing; still off after reopening; the Replie window shows the switches off. An existing user who never changed Replie keeps them on and "!hi" works. An existing user with saved commands keeps their own on/off.
+  - Also PASS: replie_chat_path, compatibility (138), tool_windows, widget_parity, blacklist_rules.
