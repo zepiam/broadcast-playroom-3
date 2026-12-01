@@ -3280,3 +3280,7 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 ## 2026-12-01 — Read-aloud group card: label wording (not released)
 - `src/index.html`: the tick boxes now read "อ่านข้อความของ Mod" and "อ่านข้อความของ VIP"; the months column header now reads "เป็นสมาชิกมาแล้วอย่างน้อย".
 - Verified: `npm run build` gates passed; `tests/verify_tts_standing.py` exit 0 (35 PASS, 0 FAIL); screenshot of the card checked. Not released.
+
+## 2026-12-01 — Read-aloud group card: first column header (not released)
+- `src/index.html`: the column header "ใครที่อ่าน" now reads "อ่านข้อความของผู้ชมประเภท".
+- Verified: `npm run build` gates passed; screenshot of the card checked. Not released.
