@@ -1,0 +1,9 @@
+[
+ "(\\d+)\\s*(month|months|เดือน|year|years|ปี)",
+ "composerCanvasStage .widget-type-event-alert:empty::after { content: '🔔 ชั้นแจ้งเตือน · ตั้งตำแหน่งในหน้า \"ตั้งค่าแจ้งเตือน\"'; position: absolute; inset: 0; display: flex;",
+ "scanline เหมือนจอ CRT */",
+ "{isOverTtsLimit ? ('ข้อความยาว ' + spokenText.length + ' ตัวอักษร (เกินกำหนด ' + ttsCharLimit + ' ตัวอักษร)') : ''}",
+ "กระพริบมุมขวาล่าง — เหมือน cursor รอกดไปต่อ */",
+ "ควย",
+ "มุม pixel staircase 4 มุม — เหมือนกรอบเกม Famicom (ขั้นละ 4px) */"
+]

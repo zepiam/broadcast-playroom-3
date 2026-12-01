@@ -3668,5 +3668,7 @@ window.BP3_I18N_EN = {
 "กำลังปิดโหวต": "Closing the vote",
 "จะหมดเวลาในอีก": "Time left",
 "พักการโหวต": "Voting paused",
-"ยังไม่มีรูป — คลิก ⚙ เพื่ออัปโหลด": "No picture yet — click ⚙ to upload"
+"ยังไม่มีรูป — คลิก ⚙ เพื่ออัปโหลด": "No picture yet — click ⚙ to upload",
+"ข้อความยาว {0} ตัวอักษร (เกินกำหนด {1} ตัวอักษร)": "Message is {0} characters long (limit {1} characters)",
+"🔔 ชั้นแจ้งเตือน · ตั้งตำแหน่งในหน้า \"ตั้งค่าแจ้งเตือน\"": "🔔 Alert layer · set positions in \"Alert settings\""
 };
