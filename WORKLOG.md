@@ -3432,3 +3432,30 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - English labels for the translation settings now say English.
   - The settings translation preview (`data-i18n-sample`) follows the language, even though it is styled as chat.
   - New `tests/verify_translate_target.py` (fake service, no network): ALL PASS (8). verify_language_switch and verify_i18n_coverage still PASS.
+
+## 2026-12-02 — Defender exclusion fix; released v3.107 with new install files (owner: "release ... pack lite full ... installer")
+- Defender exclusion (owner: the installer's 1-click exclusion was ticked, yet the app later still asked to add it):
+  - The old installer wrote the "excluded" record without waiting for the Windows permission prompt, even when the box was unticked or the prompt was declined. The app read only the LocalAppData record.
+  - `defender_helper.py` (rewritten):
+    - One elevated step (Start-Process -Verb RunAs -Wait) adds the folder and both exes, then reads Defender's own list back.
+    - Exit codes: OK / DECLINED / FAILED / NOT_LISTED / DEFENDER_OFF. The record is written only for OK, or for DEFENDER_OFF (when Defender isn't the active antivirus, updates are no longer blocked).
+    - The record goes to LocalAppData and to `<install>/data/defender_state.json`; status reads either.
+    - The in-app button excludes the install folder (the parent of lite/full/data) and waits for the result.
+  - `installer_gui.py`: uses that step and waits for the prompt. If it didn't work, the finish message says how to add it later in the app; no false record.
+  - New `tests/verify_defender_exclusion.py`, ALL PASS (13). Fake elevation for every outcome; record in the data folder; moved folder; the button covers the install folder; both PowerShell parts syntax-checked; the script run without admin rights is not reported as done. No real UAC prompt was shown, so the owner should try it once.
+- English-only notice on Word replacements: "This page is for Thai text-to-speech only…". Dictionary words in the table are never translated; only the buttons switch.
+- Test runs: `run_one.py` now uses launch_dev's own guard (BP3_TEST_ISOLATE). In test mode, chat translation is off unless a test turns it on; before, tests read the owner's real settings, where it was off. keepalive, readability and compatibility (138) PASS.
+- Full suite before release: 113 exit=0 on the first pass. The remaining failures were test-setup causes, fixed and rerun as PASS: compatibility 138/138, keepalive, readability, legacy_ports (port taken by my install test), randomizer_new_styles (flip threshold), test_data_isolation and viewer_per_platform (runner patches). verify_release_backend is the stale scratch copy; verify_obs_real is skipped.
+- Released v3.107 with publish_release_v3107.py. Installer and dev tools were added to DEV_ONLY for the changed-files gate. 5 runtime .py; SHA gate; HF + GitHub; tag v3.107; jsDelivr purged.
+- Clean-install check (scratchpad verify_release_3107.py), ALL PASS: 3.107; English files served; /api/ui-lang; Defender status not_configured on a fresh install; keep-alive; still running after 15 s.
+- Install files (`repackage_setups_v3107.py`): base frozen folders + the verified v3.107 patches, version checks, private-file gate (none).
+  - BroadcastPlayroom3-Lite.zip 417 MB, sha256 9194ba3a…
+  - BroadcastPlayroom3-Full.zip 4339 MB, sha256 b2949d93…
+  - New BroadcastPlayroom3-Setup.exe 74 MB (bundles defender_helper, version 3.107), sha256 ccbf9f1f…
+  - All uploaded to HF main; HF LFS sha256 equals the local files.
+  - Copies plus SHA256.txt are in `release_v3.107_upload/` for the owner's Google Drive.
+- Test install of the new Lite zip with the installer's own code (box unticked): 3.107 runs, no false "excluded".
+- Still open:
+  - The owner tries the new Setup.exe once and presses Yes; the app should then show excluded.
+  - Upload to Google Drive as a new version of the same files, so the installer's backup links keep working.
+  - Delete C:\bp3r, C:\bp3x and C:\bp3y.
