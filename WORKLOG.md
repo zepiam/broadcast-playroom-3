@@ -3276,3 +3276,7 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Owner reworded the description and asked that lines not break mid-phrase.
 - `src/index.html`: the description is now 2 lines plus a "Note :" line, in the owner's words. Each phrase is an inline-block, so a narrow window wraps only between phrases.
 - Verified: `npm run build` gates passed; screenshot of the card at 760 px wide shows the lines as intended. Not released.
+
+## 2026-12-01 — Read-aloud group card: label wording (not released)
+- `src/index.html`: the tick boxes now read "อ่านข้อความของ Mod" and "อ่านข้อความของ VIP"; the months column header now reads "เป็นสมาชิกมาแล้วอย่างน้อย".
+- Verified: `npm run build` gates passed; `tests/verify_tts_standing.py` exit 0 (35 PASS, 0 FAIL); screenshot of the card checked. Not released.
