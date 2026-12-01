@@ -190,7 +190,12 @@
         var t = n.tagName;
         // text boxes: translate their hint and tooltip, never what is typed in them
         if (t === 'TEXTAREA') { if (!skipped(n)) doAttrs(n); return 2; }
-        if (t === 'SCRIPT' || t === 'STYLE' || n.isContentEditable || (n.matches && n.matches(SKIP) && !n.hasAttribute('data-i18n-sample'))) return 2;
+        if (t === 'SCRIPT' || t === 'STYLE' || n.isContentEditable) return 2;
+        if (n.matches && n.matches(SKIP) && !n.hasAttribute('data-i18n-sample')) {
+          // a skipped area (chat list) may still hold the app's own placeholder text
+          try { var inner = n.querySelectorAll('[data-i18n-sample]'); for (var q = 0; q < inner.length; q++) walk(inner[q]); } catch (e) {}
+          return 2;
+        }
         return 1;
       }
       return 1;

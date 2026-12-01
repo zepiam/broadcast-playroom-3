@@ -2248,7 +2248,7 @@
           </div>
           <div class="live-chat-body" id="liveChatBody">
             <div class="live-chat-messages" id="liveChatMessages">
-              <div class="live-chat-empty" id="liveChatEmpty">รอข้อความแชทสด...</div>
+              <div class="live-chat-empty" id="liveChatEmpty" data-i18n-sample>รอข้อความแชทสด...</div>
             </div>
             <div class="live-chat-footer">
               <div class="chat-font-tools">
@@ -4166,7 +4166,7 @@
     const box = document.getElementById('liveChatMessages');
     if (box) {
       window._dockClearedIds=new Set([...box.querySelectorAll('.live-chat-row')].map(row=>row.dataset.msgId));
-      box.innerHTML = '<div class="live-chat-empty" id="liveChatEmpty">รอข้อความแชทสด...</div>';
+      box.innerHTML = '<div class="live-chat-empty" id="liveChatEmpty" data-i18n-sample>รอข้อความแชทสด...</div>';
     }
   }
 
