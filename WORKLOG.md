@@ -3507,3 +3507,15 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - the result card (`renderAskPollResultInChat`): plain 1px border;
   - the vote-started message (`appendAskChatSystemMessage`): thin even border.
 - Checked: build gates passed; verify_ask_live_panel ALL PASS; new screenshots look right. Not released.
+
+## 2026-12-02 — No "vote started" text line in the live chat
+- Owner: the live poll panel already shows the open poll, so the old "[เริ่มเปิดโหวตสด] …" text box in the live chat is not needed.
+- `src/index.html` `startAskPoll`: the `appendAskChatSystemMessage` call for "vote started" is removed.
+  - The function itself stays, because the randomizer still uses it (`tool_controls.js`).
+  - The message was only shown in the app's own live chat; nothing is sent to the platforms, and the bot posting is unchanged.
+- This also settles the open item about that line being Thai in English mode.
+- Checked:
+  - Build gates passed.
+  - verify_ask_live_panel ALL PASS.
+  - verify_bot_ask_post PASS; verify_i18n_coverage ALL PASS.
+  - Screenshot: chat starts right under the panel. Not released.

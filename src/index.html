@@ -57123,15 +57123,7 @@ savedOrder.forEach(id => {
 
 
 
-      // Announce in live chat
-
-
-
-      const choiceHints = choices.map(c => `${c.label}=${c.text}`).join(' | ');
-
-
-
-      appendAskChatSystemMessage(`🗳️ [เริ่มเปิดโหวตสด] "${q}" ➔ พิมพ์ ${choices.map(c => c.label).join('/')} ในแชทเพื่อโหวต (${choiceHints})`);
+      // no 'vote started' line in the live chat: the live poll panel above the chat shows the open poll
 
 
 
