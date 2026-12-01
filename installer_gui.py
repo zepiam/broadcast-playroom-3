@@ -23,6 +23,23 @@ import urllib.request
 import urllib.parse
 import subprocess
 from pathlib import Path
+
+
+def _windows_is_thai():
+    """Thai Windows -> Thai installer, any other Windows language -> English (switchable with the TH/EN button)."""
+    try:
+        import ctypes
+        return (ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF) == 0x1E
+    except Exception:
+        return True
+
+
+UI_LANG = 'th' if _windows_is_thai() else 'en'
+
+
+def L(th, en):
+    """Text in the installer's current language."""
+    return en if UI_LANG == 'en' else th
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QIcon, QFont, QPixmap, QCursor
 from PySide6.QtWidgets import (
@@ -110,7 +127,7 @@ class InstallWorker(QThread):
             # Waits for the Windows permission prompt; recorded only when Defender really lists the folder
             self.defender_result = None
             if self.add_defender:
-                self.progress_changed.emit(5, "🛡️ กำลังตั้งค่า Windows Defender Exclusion...", "กด Yes ที่หน้าต่างขออนุญาตของ Windows เพื่อเพิ่มข้อยกเว้น")
+                self.progress_changed.emit(5, L("🛡️ กำลังตั้งค่า Windows Defender Exclusion...", "🛡️ Adding the Windows Defender exclusion..."), L("กด Yes ที่หน้าต่างขออนุญาตของ Windows เพื่อเพิ่มข้อยกเว้น", "Click Yes in the Windows permission prompt to add the exclusion"))
                 self.defender_result = self._apply_defender_exclusion(self.root_dir)
 
             # 3. Download ZIP Archive
@@ -129,7 +146,7 @@ class InstallWorker(QThread):
 
             download_success = False
             if found_local:
-                self.progress_changed.emit(40, "⚡ พบไฟล์ติดตั้งในเครื่อง (Instant Local Install)...", f"ติดตั้งจาก: {os.path.basename(found_local)}")
+                self.progress_changed.emit(40, L("⚡ พบไฟล์ติดตั้งในเครื่อง (Instant Local Install)...", "⚡ Found a local install file..."), L("ติดตั้งจาก: ", "Installing from: ") + os.path.basename(found_local))
                 shutil.copy2(found_local, zip_dest)
                 download_success = True
 
@@ -139,15 +156,15 @@ class InstallWorker(QThread):
                 if not mirror_url or "REPLACE_WITH" in mirror_url:
                     continue
                 domain = self._get_domain(mirror_url)
-                mirror_name = "Google Drive (ความเร็วสูง)" if "drive.google.com" in mirror_url else "Hugging Face (สำรอง)"
-                self.progress_changed.emit(10, f"⏳ กำลังเชื่อมต่อเซิร์ฟเวอร์ ({mirror_name})...", f"กำลังดาวน์โหลดจาก: {domain}")
+                mirror_name = "Google Drive" if "drive.google.com" in mirror_url else "Hugging Face"
+                self.progress_changed.emit(10, L(f"⏳ กำลังเชื่อมต่อเซิร์ฟเวอร์ ({mirror_name})...", f"⏳ Connecting to the server ({mirror_name})..."), L("กำลังดาวน์โหลดจาก: ", "Downloading from: ") + domain)
                 try:
                     self._download_file(mirror_url, zip_dest)
                     download_success = True
                     break
                 except Exception as e:
                     print(f"Mirror {idx} ({mirror_name}) failed: {e}")
-                    self.progress_changed.emit(10, f"⚠️ เซิร์ฟเวอร์หลักจำกัดโควตา กำลังสลับไปใช้ช่องทางสำรอง...", str(e))
+                    self.progress_changed.emit(10, L("⚠️ เซิร์ฟเวอร์หลักจำกัดโควตา กำลังสลับไปใช้ช่องทางสำรอง...", "⚠️ The main server is busy, switching to the backup..."), str(e))
                     time.sleep(1.0)
 
             if not download_success:
@@ -163,15 +180,15 @@ class InstallWorker(QThread):
                         found_local = True
                         break
                 if not found_local:
-                    self.install_finished.emit(False, "ไม่สามารถดาวน์โหลดไฟล์ติดตั้งได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตหรือลิงก์เซิร์ฟเวอร์")
+                    self.install_finished.emit(False, L("ไม่สามารถดาวน์โหลดไฟล์ติดตั้งได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตหรือลิงก์เซิร์ฟเวอร์", "Couldn't download the install file. Check your internet connection and try again."))
                     return
 
             # 4. Extract Archive into app_dir (<Root>/full or <Root>/lite)
-            self.progress_changed.emit(70, f"📦 กำลังแตกไฟล์ ({self.edition_folder.upper()})...", f"กำลังติดตั้งลงใน: {self.app_dir}")
+            self.progress_changed.emit(70, L(f"📦 กำลังแตกไฟล์ ({self.edition_folder.upper()})...", f"📦 Unpacking ({self.edition_folder.upper()})..."), L("กำลังติดตั้งลงใน: ", "Installing to: ") + str(self.app_dir))
             self._extract_zip(zip_dest, self.app_dir)
 
             # 5. Remove Temporary ZIP File Immediately (Zero Residual Waste)
-            self.progress_changed.emit(90, "🧹 กำลังทำความสะอาดไฟล์ชั่วคราว...", "ลบไฟล์บีบอัดชั่วคราวทิ้ง ไม่เปลืองพื้นที่ฮาร์ดดิสก์")
+            self.progress_changed.emit(90, L("🧹 กำลังทำความสะอาดไฟล์ชั่วคราว...", "🧹 Cleaning up temporary files..."), L("ลบไฟล์บีบอัดชั่วคราวทิ้ง ไม่เปลืองพื้นที่ฮาร์ดดิสก์", "Removing the downloaded archive to free disk space"))
             if os.path.isfile(zip_dest):
                 try:
                     os.remove(zip_dest)
@@ -191,7 +208,7 @@ class InstallWorker(QThread):
             # 6. Create Shortcuts & Uninstaller with explicit new icon
             edition_label = "Full" if self.edition == "full" else "Lite"
             shortcut_name = f"Broadcast Playroom 3 ({edition_label}).lnk"
-            self.progress_changed.emit(95, "🔗 กำลังสร้างไอคอนและชอร์ตคัต...", "บันทึกข้อมูลเข้าสู่ระบบ Windows")
+            self.progress_changed.emit(95, L("🔗 กำลังสร้างไอคอนและชอร์ตคัต...", "🔗 Creating shortcuts..."), L("บันทึกข้อมูลเข้าสู่ระบบ Windows", "Registering with Windows"))
 
             # Ensure model folder and seed default models for full edition
             if self.edition == "full":
@@ -240,7 +257,7 @@ class InstallWorker(QThread):
             # Installation record (the Defender record is written only when the exclusion really worked)
             self._save_install_record(self.root_dir, self.edition)
 
-            self.progress_changed.emit(100, "✅ ติดตั้งเสร็จสมบูรณ์ 100%!", f"พร้อมเปิดใช้งาน Broadcast Playroom 3 ({edition_label}) ทันที")
+            self.progress_changed.emit(100, L("✅ ติดตั้งเสร็จสมบูรณ์ 100%!", "✅ Installation complete"), L(f"พร้อมเปิดใช้งาน Broadcast Playroom 3 ({edition_label}) ทันที", f"Broadcast Playroom 3 ({edition_label}) is ready to use"))
             time.sleep(0.5)
 
             if self.launch_after and os.path.isfile(exe_path):
@@ -248,11 +265,11 @@ class InstallWorker(QThread):
 
             defender_note = ""
             if self.add_defender and self.defender_result not in (0, 4):
-                defender_note = "\n\n⚠️ ยังไม่ได้เพิ่มข้อยกเว้น Windows Defender (ไม่ได้กด Yes หรือ Windows ไม่อนุญาต)\nกดเพิ่มได้ภายหลังในโปรแกรม: ตั้งค่า > Windows Defender"
-            self.install_finished.emit(True, f"ติดตั้ง Broadcast Playroom 3 ({edition_label}) สำเร็จเรียบร้อยแล้วครับ!\n(ข้อมูลการใช้งานจะถูกบันทึกร่วมกันในโฟลเดอร์ data)" + defender_note)
+                defender_note = L("\n\n⚠️ ยังไม่ได้เพิ่มข้อยกเว้น Windows Defender (ไม่ได้กด Yes หรือ Windows ไม่อนุญาต)\nกดเพิ่มได้ภายหลังในโปรแกรม: ตั้งค่า > Windows Defender", "\n\n⚠️ The Windows Defender exclusion was not added (Yes was not clicked, or Windows refused).\nYou can add it later in the app: Main settings > Windows Defender.")
+            self.install_finished.emit(True, L(f"ติดตั้ง Broadcast Playroom 3 ({edition_label}) สำเร็จเรียบร้อยแล้วครับ!\n(ข้อมูลการใช้งานจะถูกบันทึกร่วมกันในโฟลเดอร์ data)", f"Broadcast Playroom 3 ({edition_label}) is installed.\nYour settings are kept in the shared data folder.") + defender_note)
 
         except Exception as e:
-            self.install_finished.emit(False, f"เกิดข้อผิดพลาดระหว่างการติดตั้ง: {e}")
+            self.install_finished.emit(False, L("เกิดข้อผิดพลาดระหว่างการติดตั้ง: ", "Installation error: ") + str(e))
 
     def _patch_pe_subsystem_to_gui(self, exe_path):
         """Patch PE header subsystem from 3 (Console) to 2 (Windows GUI) to ensure ZERO CMD window ever pops up."""
@@ -350,13 +367,13 @@ class InstallWorker(QThread):
                         pct = int(10 + (downloaded / total) * 58)  # 10% to 68%
                         mb_done = downloaded / (1024 * 1024)
                         mb_total = total / (1024 * 1024)
-                        detail = f"ดาวน์โหลดแล้ว: {mb_done:.1f} / {mb_total:.1f} MB ({pct}%) • ความเร็ว: {speed_mb:.2f} MB/s"
+                        detail = L("ดาวน์โหลดแล้ว: ", "Downloaded: ") + f"{mb_done:.1f} / {mb_total:.1f} MB ({pct}%) • " + L("ความเร็ว: ", "Speed: ") + f"{speed_mb:.2f} MB/s"
                     else:
                         pct = 40
                         mb_done = downloaded / (1024 * 1024)
-                        detail = f"ดาวน์โหลดแล้ว: {mb_done:.1f} MB • ความเร็ว: {speed_mb:.2f} MB/s"
+                        detail = L("ดาวน์โหลดแล้ว: ", "Downloaded: ") + f"{mb_done:.1f} MB • " + L("ความเร็ว: ", "Speed: ") + f"{speed_mb:.2f} MB/s"
 
-                    self.progress_changed.emit(pct, f"⚡ กำลังดาวน์โหลดแพ็กเกจ ({self.edition.upper()})...", detail)
+                    self.progress_changed.emit(pct, L(f"⚡ กำลังดาวน์โหลดแพ็กเกจ ({self.edition.upper()})...", f"⚡ Downloading ({self.edition.upper()})..."), detail)
 
     def _extract_zip(self, zip_path, extract_to):
         with zipfile.ZipFile(zip_path, "r") as zf:
@@ -366,7 +383,7 @@ class InstallWorker(QThread):
                 zf.extract(member, extract_to)
                 if idx % 100 == 0:
                     pct = int(70 + (idx / total) * 18)
-                    self.progress_changed.emit(pct, "📦 กำลังแตกไฟล์และติดตั้งลงในเครื่อง...", f"กำลังแตกไฟล์: {member.filename[:45]} ({idx}/{total})")
+                    self.progress_changed.emit(pct, L("📦 กำลังแตกไฟล์และติดตั้งลงในเครื่อง...", "📦 Unpacking and installing..."), L("กำลังแตกไฟล์: ", "Unpacking: ") + f"{member.filename[:45]} ({idx}/{total})")
 
     def _apply_defender_exclusion(self, folder_path):
         try:
@@ -517,7 +534,7 @@ class EditionCard(QFrame):
         self.lbl_title.setStyleSheet("font-size: 14.5px; font-weight: 800; color: #ffffff; background: transparent; border: none;")
 
         self.lbl_badge = QLabel(badge_text)
-        if "แนะนำ" in badge_text:
+        if edition_id == "full":
             self.lbl_badge.setStyleSheet("font-size: 11px; font-weight: 700; color: #38bdf8; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 2px 8px;")
         else:
             self.lbl_badge.setStyleSheet("font-size: 11px; font-weight: 700; color: #a1a1aa; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 2px 8px;")
@@ -545,10 +562,18 @@ class EditionCard(QFrame):
 
         self.update_style()
 
+    def set_texts(self, title, badge_text, desc, specs):
+        self.lbl_title.setText(title)
+        self.orig_badge_text = badge_text
+        if not self.is_installed:
+            self.lbl_badge.setText(badge_text)
+        self.lbl_desc.setText(desc)
+        self.lbl_specs.setText(specs)
+
     def set_installed_state(self, is_installed):
         self.is_installed = is_installed
         if is_installed:
-            self.lbl_badge.setText("✅ ติดตั้งแล้ว")
+            self.lbl_badge.setText(L("✅ ติดตั้งแล้ว", "✅ Installed"))
             self.lbl_badge.setStyleSheet("font-size: 11px; font-weight: 700; color: #4ade80; background: rgba(74, 222, 128, 0.15); border: 1px solid rgba(74, 222, 128, 0.35); border-radius: 6px; padding: 2px 8px;")
             self.setCursor(QCursor(Qt.ArrowCursor))
             self.setStyleSheet(f"""
@@ -562,7 +587,7 @@ class EditionCard(QFrame):
             self.lbl_check.setText("✓")
         else:
             self.lbl_badge.setText(self.orig_badge_text)
-            if "แนะนำ" in self.orig_badge_text:
+            if self.edition_id == "full":
                 self.lbl_badge.setStyleSheet("font-size: 11px; font-weight: 700; color: #38bdf8; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 2px 8px;")
             else:
                 self.lbl_badge.setStyleSheet("font-size: 11px; font-weight: 700; color: #a1a1aa; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 2px 8px;")
@@ -616,7 +641,6 @@ class EditionCard(QFrame):
 class SetupWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("ติดตั้ง Broadcast Playroom 3 — Setup")
         self.resize(720, 660)
         self.setFixedSize(720, 660)
 
@@ -726,6 +750,7 @@ class SetupWindow(QMainWindow):
         self._init_config_page()
         self._init_progress_page()
         self._init_finish_page()
+        self._retranslate()   # every text in the current language (Windows language, then the TH/EN button)
 
     def _init_config_page(self):
         page = QWidget()
@@ -762,8 +787,15 @@ class SetupWindow(QMainWindow):
         h_title_row.addWidget(lbl_title)
         h_title_row.addWidget(lbl_tag)
         h_title_row.addStretch()
+        # TH/EN switch for the whole installer
+        self.btn_lang = QPushButton()
+        self.btn_lang.setCursor(QCursor(Qt.PointingHandCursor))
+        self.btn_lang.setFixedSize(52, 28)
+        self.btn_lang.setStyleSheet("QPushButton { font-size: 12px; font-weight: 800; color: #dbdee1; background: #2b2d31; border: 1px solid #4e5058; border-radius: 6px; } QPushButton:hover { border-color: #5865f2; color: #ffffff; }")
+        self.btn_lang.clicked.connect(self._toggle_lang)
+        h_title_row.addWidget(self.btn_lang)
 
-        lbl_sub = QLabel("ระบบสตูดิโอจัดแชทสดและอินเทอร์แอกทีฟโอเวอร์เลย์สำหรับสตรีมเมอร์")
+        lbl_sub = self.lbl_sub = QLabel()
         lbl_sub.setStyleSheet("font-size: 12.5px; color: #949ba4;")
 
         header_text.addLayout(h_title_row)
@@ -780,7 +812,7 @@ class SetupWindow(QMainWindow):
         main_layout.addWidget(sep)
 
         # 2. Selectable Cards
-        lbl_select = QLabel("เลือกเวอร์ชันที่ต้องการติดตั้ง:")
+        lbl_select = self.lbl_select = QLabel()
         lbl_select.setStyleSheet("font-size: 13px; font-weight: 700; color: #dbdee1;")
         main_layout.addWidget(lbl_select)
 
@@ -791,20 +823,14 @@ class SetupWindow(QMainWindow):
 
         self.card_lite = EditionCard(
             edition_id="lite",
-            title="⚡ Lite Edition (ขนาดกะทัดรัด)",
-            badge_text="รุ่นประหยัดพื้นที่",
-            desc="เน้นดึงแชทสดทุกแพลตฟอร์ม โอเวอร์เลย์ วิดเจ็ต และเสียงอ่าน TTS ทั่วไป (ไม่มี AI แปลงเสียง)",
-            specs="ดาวน์โหลด ~318 MB • พื้นที่ติดตั้ง ~800 MB (เปิดโปรแกรมได้รวดเร็วทันใจ)",
+            title="", badge_text="", desc="", specs="",
             is_selected=True
         )
         self.card_lite.clicked.connect(self._select_edition)
 
         self.card_full = EditionCard(
             edition_id="full",
-            title="🚀 Full Edition (ครบวงจร)",
-            badge_text="✨ แนะนำสำหรับสตรีมเมอร์",
-            desc="บรรจุโมเดลแปลงเสียง AI Voice RVC, PyTorch, CUDA และเอฟเฟกต์เสียงอ่านสดครบครัน",
-            specs="ดาวน์โหลด ~4.0 GB • พื้นที่ติดตั้ง ~6.7 GB (รองรับ GPU และ CPU)",
+            title="", badge_text="", desc="", specs="",
             is_selected=False
         )
         self.card_full.clicked.connect(self._select_edition)
@@ -816,7 +842,7 @@ class SetupWindow(QMainWindow):
         # 3. Destination Root Folder
         dir_box = QVBoxLayout()
         dir_box.setSpacing(6)
-        lbl_dir = QLabel("โฟลเดอร์หลักสำหรับติดตั้ง (Root Directory):")
+        lbl_dir = self.lbl_dir = QLabel()
         lbl_dir.setStyleSheet("font-size: 12px; font-weight: 700; color: #b5bac1;")
 
         dir_h = QHBoxLayout()
@@ -826,7 +852,7 @@ class SetupWindow(QMainWindow):
         self.txt_dir = QLineEdit(initial_dir)
         self.txt_dir.textChanged.connect(self._update_paths_preview)
 
-        btn_browse = QPushButton("เลือกโฟลเดอร์...")
+        btn_browse = self.btn_browse = QPushButton()
         btn_browse.setProperty("class", "btn-browse")
         btn_browse.setCursor(QCursor(Qt.PointingHandCursor))
         btn_browse.clicked.connect(self._browse_dir)
@@ -851,18 +877,18 @@ class SetupWindow(QMainWindow):
         opt_box.setSpacing(8)
 
         row1 = QHBoxLayout()
-        self.chk_defender = QCheckBox("🛡️ เพิ่มข้อยกเว้น Windows Defender (แนะนำ เพื่อความปลอดภัยของโมเดล AI)")
+        self.chk_defender = QCheckBox()
         self.chk_defender.setChecked(True)
         row1.addWidget(self.chk_defender)
         row1.addStretch()
 
         row2 = QHBoxLayout()
         row2.setSpacing(20)
-        self.chk_desktop = QCheckBox("🖥️ สร้างไอคอน Desktop")
+        self.chk_desktop = QCheckBox()
         self.chk_desktop.setChecked(True)
-        self.chk_start = QCheckBox("📁 เพิ่มใน Start Menu")
+        self.chk_start = QCheckBox()
         self.chk_start.setChecked(True)
-        self.chk_launch = QCheckBox("🚀 เปิดโปรแกรมทันทีหลังติดตั้ง")
+        self.chk_launch = QCheckBox()
         self.chk_launch.setChecked(True)
 
         row2.addWidget(self.chk_desktop)
@@ -878,12 +904,12 @@ class SetupWindow(QMainWindow):
 
         # 5. Bottom Actions
         bottom_h = QHBoxLayout()
-        btn_cancel = QPushButton("ยกเลิก")
+        btn_cancel = self.btn_cancel = QPushButton()
         btn_cancel.setProperty("class", "btn-cancel")
         btn_cancel.setCursor(QCursor(Qt.PointingHandCursor))
         btn_cancel.clicked.connect(self.close)
 
-        self.btn_install = QPushButton("⚡ เริ่มการติดตั้ง (Install Now)")
+        self.btn_install = QPushButton()
         self.btn_install.setProperty("class", "btn-primary")
         self.btn_install.setCursor(QCursor(Qt.PointingHandCursor))
         self.btn_install.clicked.connect(self._start_installation)
@@ -892,8 +918,6 @@ class SetupWindow(QMainWindow):
         bottom_h.addWidget(btn_cancel)
         bottom_h.addWidget(self.btn_install)
         main_layout.addLayout(bottom_h)
-
-        self._update_paths_preview()
 
         self.stack.addWidget(page)
 
@@ -905,7 +929,7 @@ class SetupWindow(QMainWindow):
 
         # Header
         h_box = QHBoxLayout()
-        lbl_p_title = QLabel("กำลังติดตั้ง Broadcast Playroom 3")
+        lbl_p_title = self.lbl_p_title = QLabel()
         lbl_p_title.setStyleSheet("font-size: 20px; font-weight: 800; color: #ffffff;")
         h_box.addWidget(lbl_p_title)
         h_box.addStretch()
@@ -913,7 +937,7 @@ class SetupWindow(QMainWindow):
 
         layout.addSpacing(16)
 
-        self.lbl_progress_title = QLabel("กำลังเตรียมการติดตั้ง...")
+        self.lbl_progress_title = QLabel()
         self.lbl_progress_title.setStyleSheet("font-size: 15px; font-weight: 700; color: #38bdf8;")
 
         self.pbar = QProgressBar()
@@ -921,7 +945,7 @@ class SetupWindow(QMainWindow):
         self.pbar.setTextVisible(True)
         self.pbar.setFixedHeight(18)
 
-        self.lbl_progress_detail = QLabel("กำลังเริ่มต้นกระบวนการ...")
+        self.lbl_progress_detail = QLabel()
         self.lbl_progress_detail.setStyleSheet("font-size: 12.5px; color: #949ba4; line-height: 1.5;")
         self.lbl_progress_detail.setWordWrap(True)
 
@@ -938,14 +962,14 @@ class SetupWindow(QMainWindow):
         layout.setContentsMargins(48, 60, 48, 48)
         layout.setSpacing(20)
 
-        self.lbl_finish_title = QLabel("✅ ติดตั้งเสร็จสมบูรณ์!")
+        self.lbl_finish_title = QLabel()
         self.lbl_finish_title.setStyleSheet("font-size: 22px; font-weight: 800; color: #23a55a;")
 
-        self.lbl_finish_msg = QLabel("Broadcast Playroom 3 ได้รับการติดตั้งลงในเครื่องของคุณเรียบร้อยแล้ว พร้อมเปิดใช้งานทันที")
+        self.lbl_finish_msg = QLabel()
         self.lbl_finish_msg.setStyleSheet("font-size: 13.5px; color: #dbdee1; line-height: 1.6;")
         self.lbl_finish_msg.setWordWrap(True)
 
-        btn_finish = QPushButton("เสร็จสิ้น (ปิดหน้าต่าง)")
+        btn_finish = self.btn_finish = QPushButton()
         btn_finish.setProperty("class", "btn-primary")
         btn_finish.setCursor(QCursor(Qt.PointingHandCursor))
         btn_finish.clicked.connect(self.close)
@@ -957,6 +981,42 @@ class SetupWindow(QMainWindow):
         layout.addStretch()
 
         self.stack.addWidget(page)
+
+    def _toggle_lang(self):
+        global UI_LANG
+        UI_LANG = 'en' if UI_LANG == 'th' else 'th'
+        self._retranslate()
+
+    def _retranslate(self):
+        """Every fixed text of the installer, in the current language."""
+        self.setWindowTitle(L("ติดตั้ง Broadcast Playroom 3 — Setup", "Broadcast Playroom 3 Setup"))
+        self.btn_lang.setText("EN" if UI_LANG == 'en' else "TH")
+        self.btn_lang.setToolTip(L("เปลี่ยนเป็นภาษาอังกฤษ", "Switch to Thai"))
+        self.lbl_sub.setText(L("ระบบสตูดิโอจัดแชทสดและอินเทอร์แอกทีฟโอเวอร์เลย์สำหรับสตรีมเมอร์", "Live chat and interactive overlay studio for streamers"))
+        self.lbl_select.setText(L("เลือกเวอร์ชันที่ต้องการติดตั้ง:", "Choose the edition to install:"))
+        self.card_lite.set_texts(
+            L("⚡ Lite Edition (ขนาดกะทัดรัด)", "⚡ Lite Edition"), L("รุ่นประหยัดพื้นที่", "Small download"),
+            L("เน้นดึงแชทสดทุกแพลตฟอร์ม โอเวอร์เลย์ วิดเจ็ต และเสียงอ่าน TTS ทั่วไป (ไม่มี AI แปลงเสียง)", "Live chat from every platform, overlays, widgets and text-to-speech. No AI voice changer."),
+            L("ดาวน์โหลด ~318 MB • พื้นที่ติดตั้ง ~800 MB (เปิดโปรแกรมได้รวดเร็วทันใจ)", "Download ~420 MB • Disk ~800 MB • Starts fast"))
+        self.card_full.set_texts(
+            L("🚀 Full Edition (ครบวงจร)", "🚀 Full Edition"), L("✨ แนะนำสำหรับสตรีมเมอร์", "✨ Recommended for streamers"),
+            L("บรรจุโมเดลแปลงเสียง AI Voice RVC, PyTorch, CUDA และเอฟเฟกต์เสียงอ่านสดครบครัน", "Everything in Lite plus the AI voice changer (RVC, PyTorch, CUDA)."),
+            L("ดาวน์โหลด ~4.0 GB • พื้นที่ติดตั้ง ~6.7 GB (รองรับ GPU และ CPU)", "Download ~4.3 GB • Disk ~6.7 GB • GPU or CPU"))
+        self.lbl_dir.setText(L("โฟลเดอร์หลักสำหรับติดตั้ง (Root Directory):", "Install folder:"))
+        self.btn_browse.setText(L("เลือกโฟลเดอร์...", "Browse..."))
+        self.chk_defender.setText(L("🛡️ เพิ่มข้อยกเว้น Windows Defender (แนะนำ เพื่อความปลอดภัยของโมเดล AI)", "🛡️ Add a Windows Defender exclusion (recommended, keeps scans from slowing the app)"))
+        self.chk_desktop.setText(L("🖥️ สร้างไอคอน Desktop", "🖥️ Desktop shortcut"))
+        self.chk_start.setText(L("📁 เพิ่มใน Start Menu", "📁 Start Menu shortcut"))
+        self.chk_launch.setText(L("🚀 เปิดโปรแกรมทันทีหลังติดตั้ง", "🚀 Open the app when done"))
+        self.btn_cancel.setText(L("ยกเลิก", "Cancel"))
+        self.lbl_p_title.setText(L("กำลังติดตั้ง Broadcast Playroom 3", "Installing Broadcast Playroom 3"))
+        if not getattr(self, 'worker', None):
+            self.lbl_progress_title.setText(L("กำลังเตรียมการติดตั้ง...", "Preparing..."))
+            self.lbl_progress_detail.setText(L("กำลังเริ่มต้นกระบวนการ...", "Starting..."))
+            self.lbl_finish_title.setText(L("✅ ติดตั้งเสร็จสมบูรณ์!", "✅ Installation complete"))
+            self.lbl_finish_msg.setText(L("Broadcast Playroom 3 ได้รับการติดตั้งลงในเครื่องของคุณเรียบร้อยแล้ว พร้อมเปิดใช้งานทันที", "Broadcast Playroom 3 is installed and ready to use."))
+        self.btn_finish.setText(L("เสร็จสิ้น (ปิดหน้าต่าง)", "Finish"))
+        self._update_paths_preview()
 
     def _detect_installed_editions(self, root_dir):
         if not root_dir or not os.path.isdir(root_dir):
@@ -1009,21 +1069,21 @@ class SetupWindow(QMainWindow):
             self.selected_edition = "lite"
             self.card_lite.set_selected(True)
             self.card_full.set_selected(False)
-            self.btn_install.setText("⚡ ติดตั้ง Lite Edition เพิ่มเติม")
+            self.btn_install.setText(L("⚡ ติดตั้ง Lite Edition เพิ่มเติม", "⚡ Add the Lite Edition"))
             self.btn_install.setEnabled(True)
         elif has_lite and not has_full:
             self.selected_edition = "full"
             self.card_full.set_selected(True)
             self.card_lite.set_selected(False)
-            self.btn_install.setText("⚡ ติดตั้ง Full Edition เพิ่มเติม")
+            self.btn_install.setText(L("⚡ ติดตั้ง Full Edition เพิ่มเติม", "⚡ Add the Full Edition"))
             self.btn_install.setEnabled(True)
         elif has_full and has_lite:
             self.card_full.set_selected(False)
             self.card_lite.set_selected(False)
-            self.btn_install.setText("✨ ติดตั้งครบทั้ง 2 เวอร์ชันแล้ว")
+            self.btn_install.setText(L("✨ ติดตั้งครบทั้ง 2 เวอร์ชันแล้ว", "✨ Both editions are installed"))
             self.btn_install.setEnabled(False)
         else:
-            self.btn_install.setText("⚡ เริ่มการติดตั้ง (Install Now)")
+            self.btn_install.setText(L("⚡ เริ่มการติดตั้ง", "⚡ Install Now"))
             self.btn_install.setEnabled(True)
             self.card_full.set_selected(self.selected_edition == "full")
             self.card_lite.set_selected(self.selected_edition == "lite")
@@ -1034,32 +1094,32 @@ class SetupWindow(QMainWindow):
 
         if has_full and has_lite:
             self.lbl_path_tree.setText(
-                f"✅ <b>ตรวจพบการติดตั้งทั้ง 2 เวอร์ชันแล้วใน:</b> <span style='color: #4ade80;'>{root}</span><br>"
-                f"💾 <b>ข้อมูลการใช้งานส่วนกลาง:</b> <span style='color: #a1a1aa;'>{data_target}</span>"
+                L("✅ <b>ตรวจพบการติดตั้งทั้ง 2 เวอร์ชันแล้วใน:</b> ", "✅ <b>Both editions are installed in:</b> ") + f"<span style='color: #4ade80;'>{root}</span><br>"
+                + L("💾 <b>ข้อมูลการใช้งานส่วนกลาง:</b> ", "💾 <b>Shared data:</b> ") + f"<span style='color: #a1a1aa;'>{data_target}</span>"
             )
         elif has_full or has_lite:
             installed_name = "Full Edition" if has_full else "Lite Edition"
             self.lbl_path_tree.setText(
-                f"🔍 <b>ตรวจพบ {installed_name} ติดตั้งแล้วในโฟลเดอร์นี้</b> — เลือกลงอีกเวอร์ชันเพิ่มเติมได้ทันที<br>"
-                f"📁 <b>ปลายทางเวอร์ชันใหม่:</b> <span style='color: #38bdf8;'>{app_target}</span> • 💾 <b>แชร์ข้อมูลร่วมกัน:</b> <span style='color: #a1a1aa;'>{data_target}</span>"
+                L(f"🔍 <b>ตรวจพบ {installed_name} ติดตั้งแล้วในโฟลเดอร์นี้</b> — เลือกลงอีกเวอร์ชันเพิ่มเติมได้ทันที<br>", f"🔍 <b>{installed_name} is already installed here.</b> You can add the other edition.<br>")
+                + L("📁 <b>ปลายทางเวอร์ชันใหม่:</b> ", "📁 <b>New edition goes to:</b> ") + f"<span style='color: #38bdf8;'>{app_target}</span> • " + L("💾 <b>แชร์ข้อมูลร่วมกัน:</b> ", "💾 <b>Shared data:</b> ") + f"<span style='color: #a1a1aa;'>{data_target}</span>"
             )
         else:
             self.lbl_path_tree.setText(
-                f"📁 <b>โปรแกรมจะติดตั้งลงใน:</b> <span style='color: #38bdf8;'>{app_target}</span><br>"
-                f"💾 <b>ข้อมูลการใช้งานส่วนกลาง:</b> <span style='color: #a1a1aa;'>{data_target} (แชร์ร่วมกันทั้ง Full และ Lite)</span>"
+                L("📁 <b>โปรแกรมจะติดตั้งลงใน:</b> ", "📁 <b>The app installs to:</b> ") + f"<span style='color: #38bdf8;'>{app_target}</span><br>"
+                + L("💾 <b>ข้อมูลการใช้งานส่วนกลาง:</b> ", "💾 <b>Shared data:</b> ") + f"<span style='color: #a1a1aa;'>{data_target} " + L("(แชร์ร่วมกันทั้ง Full และ Lite)", "(shared by Full and Lite)") + "</span>"
             )
         self.lbl_path_tree.setStyleSheet("font-size: 11.5px; color: #dbdee1; line-height: 1.5; padding-top: 2px;")
 
         drive = os.path.splitdrive(root)[0].upper()
         if drive and not drive.startswith("C:"):
-            self.lbl_portable_hint.setText(f"✨ <b>ตรวจพบไดรฟ์สำรอง ({drive}):</b> บันทึกข้อมูลแบบ Portable ทั้งหมดลงในไดรฟ์นี้ เมื่อฟอร์แมตเครื่อง C:\ ข้อมูลจะไม่หาย")
+            self.lbl_portable_hint.setText(L(f"✨ <b>ตรวจพบไดรฟ์สำรอง ({drive}):</b> บันทึกข้อมูลแบบ Portable ทั้งหมดลงในไดรฟ์นี้ เมื่อฟอร์แมตเครื่อง C:\\ ข้อมูลจะไม่หาย", f"✨ <b>Installing on {drive}</b> so your data survives reinstalling Windows on C:"))
             self.lbl_portable_hint.setStyleSheet("font-size: 11.5px; color: #4ade80; font-weight: 500; padding-top: 3px;")
         else:
-            self.lbl_portable_hint.setText("💡 <i>คำแนะนำ: หากต้องการให้ข้อมูลไม่หายเวลาฟอร์แมตคอม สามารถกด 'เลือกโฟลเดอร์...' ไปไว้ไดรฟ์ D:\ หรือ E:\ ได้ครับ</i>")
+            self.lbl_portable_hint.setText(L("💡 <i>คำแนะนำ: หากต้องการให้ข้อมูลไม่หายเวลาฟอร์แมตคอม สามารถกด 'เลือกโฟลเดอร์...' ไปไว้ไดรฟ์ D:\\ หรือ E:\\ ได้ครับ</i>", "💡 <i>Tip: to keep your data when you reinstall Windows, choose a folder on another drive such as D:.</i>"))
             self.lbl_portable_hint.setStyleSheet("font-size: 11px; color: #949ba4; padding-top: 2px;")
 
     def _browse_dir(self):
-        chosen = QFileDialog.getExistingDirectory(self, "เลือกโฟลเดอร์หลักสำหรับติดตั้ง", self.txt_dir.text())
+        chosen = QFileDialog.getExistingDirectory(self, L("เลือกโฟลเดอร์หลักสำหรับติดตั้ง", "Choose the install folder"), self.txt_dir.text())
         if chosen:
             chosen_path = os.path.abspath(chosen)
             # If user selected an existing full/lite/data folder inside, step up 1 level
@@ -1108,11 +1168,11 @@ class SetupWindow(QMainWindow):
         self.stack.setCurrentIndex(2)
         edition_label = "Full" if self.selected_edition == "full" else "Lite"
         if success:
-            self.lbl_finish_title.setText(f"🎉 ติดตั้ง Broadcast Playroom 3 ({edition_label}) สำเร็จ!")
+            self.lbl_finish_title.setText(L(f"🎉 ติดตั้ง Broadcast Playroom 3 ({edition_label}) สำเร็จ!", f"🎉 Broadcast Playroom 3 ({edition_label}) installed"))
             self.lbl_finish_title.setStyleSheet("font-size: 22px; font-weight: 800; color: #23a55a;")
             self.lbl_finish_msg.setText(msg)
         else:
-            self.lbl_finish_title.setText("❌ การติดตั้งไม่สำเร็จ")
+            self.lbl_finish_title.setText(L("❌ การติดตั้งไม่สำเร็จ", "❌ Installation failed"))
             self.lbl_finish_title.setStyleSheet("font-size: 22px; font-weight: 800; color: #ef4444;")
             self.lbl_finish_msg.setText(msg)
 

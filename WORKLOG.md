@@ -3459,3 +3459,16 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The owner tries the new Setup.exe once and presses Yes; the app should then show excluded.
   - Upload to Google Drive as a new version of the same files, so the installer's backup links keep working.
   - Delete C:\bp3r, C:\bp3x and C:\bp3y.
+
+## 2026-12-02 — Installer in Thai/English (not uploaded yet)
+- Owner: the installer should have English with a toggle.
+- `installer_gui.py`:
+  - Language follows Windows: Thai Windows gets Thai, any other gets English. A TH/EN button sits at the top right of the installer.
+  - Every fixed text is set by `_retranslate()`; worker progress, errors and the finish message use `L(th, en)`.
+  - The Thai Install button no longer carries "(Install Now)". The edition card badge style is chosen by edition, not by Thai text.
+  - The uninstaller .bat is unchanged (Thai).
+- Checked:
+  - Offscreen Qt screenshots in both languages: no Thai left in English; toggling both ways works.
+  - Test install of the v3.107 Lite zip with English messages (fake user folders, no UAC): installed, 3.107 runs, progress messages in English.
+- Setup.exe rebuilt into dist_releases (bundles defender_helper, version 3.107, sha256 2bd19b2a…).
+- Not uploaded to HF: the overwrite of a public download needs the owner's OK.
