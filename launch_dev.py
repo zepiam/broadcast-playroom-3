@@ -1428,6 +1428,11 @@ _BP3_TEST_DATA = Path(tempfile.mkdtemp(prefix='bp3-test-data-')) if _bp3_is_test
 if _BP3_TEST_DATA is not None:
     _get_user_roster_paths = lambda: [_BP3_TEST_DATA / 'user_roster.json']
     _get_platform_settings_paths = lambda: [_BP3_TEST_DATA / 'platform_settings.json']
+    # tests never call the online translator unless they turn it on themselves (no network, stable chat text)
+    try:
+        chat_bridge.set_translate_mode('off')
+    except Exception:
+        pass
 
 
 def _ui_lang_path():
@@ -1615,7 +1620,8 @@ except Exception:
     pass
 try:
     _saved_settings = _load_platform_settings()
-    _saved_trans_mode = _saved_settings.get('translate_mode', 'translate')
+    # test runs default to no online translation (see the test-data guard); a saved choice still applies
+    _saved_trans_mode = _saved_settings.get('translate_mode', 'off' if _BP3_TEST_DATA is not None else 'translate')
     if _saved_trans_mode in ('translate', 'multilang'):
         chat_bridge.set_translate_mode(_saved_trans_mode)
 except Exception:
