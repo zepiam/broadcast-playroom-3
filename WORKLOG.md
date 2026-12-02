@@ -3699,3 +3699,33 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - All 45 removed (back to 1098; backups in the scratchpad), and the scratchpad copies deleted.
   - The owner's installed list is unchanged (a5af747c…).
 - Full suite v3108d running from bump + build with all changes.
+
+## 2026-12-02 — v3.108 released; real update check; updater script hardened (not released)
+- v3.108 published by `publish_release_v3108.py`.
+  - Gates passed (safety, smoke, changed-files: launch_dev, chat_bridge, overlay_events, updater).
+  - Patches on GitHub and HF.
+  - Downloaded back: SHA-256 of all four zips equals version.json (a8fe8853…). Every new file is present; nothing private.
+  - Tag v3.108 pushed; jsDelivr purged.
+- Install files rebuilt (`repackage_setups_v3108.py` → dist_releases + HF): Lite 417 MB, Full 4.3 GB, Setup 74 MB. HF SHA-256 equals local.
+  - The owner then said: from now on build install files only when asked.
+- Full suite before release (v3108d, after bump + build): 122 tests, all pass.
+  - Exceptions: verify_obs_real skipped (needs real OBS); verify_release_backend (checks an older frozen copy, as in v3.107).
+  - verify_chat_steady_load failed only on the runner's folder argument; fixed and rerun ALL PASS.
+  - Viewer-list fingerprints unchanged.
+- Real update check (`update_check_v3108.py`, test installs outside the project as the owner asked):
+  - First run failed: the update script reported "Update failed" and the app did not come back.
+  - Traced with a copy of the generated `bp3_finish_update.bat`. Every `tar` said "Cannot connect to C: resolve failed", because the test was started from Git Bash and Git's GNU tar was first in PATH (it reads C:\ as a remote host).
+  - Also: the script runs with no console, and there `timeout` returns at once (error 125), so none of its waits happened. Files were locked only ~1.2 s after exit: two .pyd files.
+  - With a normal Windows PATH (System32 first): v3.107 → v3.108 through the real channel ALL PASS.
+    - The app restarted by itself as 3.108, with the new page, ASK designs, saved-results and batch endpoints.
+    - The old log.txt was split into daily files, and the 10-day-old part deleted.
+    - The owner's data folders were unchanged.
+- Hardened `updater.py` (only used from the next update on; not released):
+  - `%SystemRoot%\System32\tar.exe` (falls back to `tar`).
+  - Waits use `ping` instead of `timeout`.
+  - On failure the installed exe is started again, so the streamer is never left without the program.
+  - Checked with `new_updater_check.py` on a 3.108 install with Git's tar first in PATH:
+    - A real patch applies and the app comes back by itself.
+    - A broken patch file writes update_failure.txt and opens the installed version again.
+  - verify_services and verify_i18n_coverage PASS.
+- Test folders outside the project for the owner to delete: C:\bp3u, C:\bp3u2, C:\bp3u3, C:\bp3u4, C:\bp3u5, C:\bp3u6, C:\bp3u7.

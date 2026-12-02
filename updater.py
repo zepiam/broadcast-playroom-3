@@ -1446,23 +1446,29 @@ def restart_application_with_patch(patch_zip: Optional[str] = None):
             exe_path = sys.executable if getattr(sys, "frozen", False) else os.path.abspath(sys.argv[0])
 
             if patch_zip and os.path.isfile(patch_zip):
+                # This script runs with no console window: `timeout` returns at once there (error 125), so waits use
+                # ping. `tar` is Windows' own (System32): another tar first in PATH (e.g. Git's GNU tar) reads "C:\..."
+                # as a remote host and every extraction fails. If the update still fails, the old version is opened
+                # again instead of leaving the streamer with no program.
                 bat_script = rf"""@echo off
+set "BP3_TAR=%SystemRoot%\System32\tar.exe"
+if not exist "%BP3_TAR%" set "BP3_TAR=tar"
 set "BP3_WAIT_COUNT=0"
 :wait_for_exit
 tasklist /FI "PID eq {os.getpid()}" /NH | findstr /R /C:" {os.getpid()} " >nul
 if errorlevel 1 goto wait_extra
 set /a BP3_WAIT_COUNT+=1
 if %BP3_WAIT_COUNT% GEQ 120 goto update_failed
-timeout /t 1 /nobreak >nul
+ping -n 2 127.0.0.1 >nul
 goto wait_for_exit
 
 :wait_extra
 rem Allow OS and Windows Defender 2 seconds to release file handles completely
-timeout /t 2 /nobreak >nul
+ping -n 3 127.0.0.1 >nul
 rem Terminate any lingering Broadcast Playroom browser windows so cache directories can be fully purged
 taskkill /F /IM chrome.exe /FI "WINDOWTITLE eq Broadcast Playroom*" >nul 2>&1
 taskkill /F /IM msedge.exe /FI "WINDOWTITLE eq Broadcast Playroom*" >nul 2>&1
-timeout /t 1 /nobreak >nul
+ping -n 2 127.0.0.1 >nul
 
 :apply_patch
 if not exist "%LOCALAPPDATA%\BroadcastPlayroom3\settings_backup" mkdir "%LOCALAPPDATA%\BroadcastPlayroom3\settings_backup"
@@ -1477,11 +1483,11 @@ if exist "%LOCALAPPDATA%\BroadcastPlayroom3\user_roster.json" for %%F in ("%LOCA
 
 set "BP3_TAR_RETRY=0"
 :do_tar
-tar -xf "{patch_zip}" -C "{install_dir}"
+"%BP3_TAR%" -xf "{patch_zip}" -C "{install_dir}"
 if not errorlevel 1 goto tar_done
 set /a BP3_TAR_RETRY+=1
 if %BP3_TAR_RETRY% GEQ 5 goto update_failed
-timeout /t 2 /nobreak >nul
+ping -n 3 127.0.0.1 >nul
 goto do_tar
 :tar_done
 if exist "{install_dir}\_internal" (
@@ -1536,6 +1542,8 @@ del "%~f0"
 exit /b 0
 :update_failed
 echo Update failed. Archive retained: "{patch_zip}" > "{install_dir}\update_failure.txt"
+rem open the version that is still installed, so the streamer is never left without the program
+start "" "{exe_path}"
 exit /b 1
 
 """
