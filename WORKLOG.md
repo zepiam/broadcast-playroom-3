@@ -3593,3 +3593,43 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_compatibility 138/0.
   - verify_test_data_isolation ALL PASS.
   - Build gates passed. Not released.
+
+## 2026-12-02 — ASK overlay: 6 new designs, plus new frames, bars and colors (not released)
+- Owner asked for new ASK overlay looks, each a new design rather than the same card layout but showing the same information.
+  - Colors must be easy to read, nothing glaring.
+  - Every placement must be covered: left/right column, top/bottom band, floating box, compact, thin strip.
+- New "ดีไซน์" / "Design" select in ASK tab 2, step 1. Each design changes the whole arrangement and keeps the same data: question, key to type, choice, votes and %, time left, winner.
+  - กราฟแท่งตั้ง / Columns
+  - วงแหวน / Rings
+  - ใบเสร็จ / Receipt
+  - แถบสัดส่วน / Share bar (each part as wide as its share)
+  - สกอร์บอร์ด / Scoreboard
+  - โน้ตแปะ / Sticky notes
+  - A design brings its own frame and bars, so the frame and bar selects are locked while it is on, with a note. Color themes still apply.
+  - Each design has a band version (top/bottom) and a thin-strip version.
+- Also added to the existing selects (no emoji, no brackets):
+  - Frames: มุมเล็ง, เงาแข็ง, หัวแถบสี, มุมพิกเซล, ตะเข็บ, กรอบรูป.
+  - Bars: เต็มกล่อง, ปุ่มเลื่อน, ลูกศร, ลายสาน, พิกเซล, ดาวหาง.
+  - Colors: ทรายอุ่น, มัทฉะ, ลาเวนเดอร์, หมึกดำแดง, ทีลคอรัล, พลัมมัสตาร์ด.
+  - Light colors were made into muted dark versions on the owner's note. The receipt paper, sticky notes and photo-frame border use dimmed tones.
+- `src/legacy_ask.js`:
+  - Each choice gets `--pct` and `data-pct`, only when counts are shown.
+  - The widget gets `ask-design-<name>`.
+  - With a design on, the classes are forced to classic frame and bar.
+- `src/legacy_ask.css`: ASK v3 frames, bars and colors, and the designs, using `@property --pct` so the bars ease in.
+  - All static: nothing loops.
+- `src/index.html`: the design select, `ask_design` in the tab-2 defaults/selects, locking frame and bar in `askT2Refresh`, the new options. `src/i18n_en.js`: English for all of it.
+- Found, not changed: the existing color options "coffee" and "synthwave" have no CSS, so they show as violet.
+- New test `tests/verify_ask_designs.py`:
+  - The design select reaches the config and locks/unlocks frame and bar.
+  - On dist overlay.html at 1920x1080, every design × 8 placements × voting/ended: panel on screen, key, text and votes readable, share present, one winner marked.
+  - No endless animation.
+  - The new frames, bars and colors render in column, box and strip.
+  - No page errors.
+- Checked:
+  - Build gates passed.
+  - verify_ask_designs ALL PASS.
+  - verify_ask_live_panel ALL PASS.
+  - verify_i18n_coverage ALL PASS.
+  - verify_compatibility: first run 136/1 (harness timed out closing the viewer-list window, unrelated to ASK); second run 138/0.
+- Preview sheets were made with a scratch gallery (each design, each placement, ended state). Not released.

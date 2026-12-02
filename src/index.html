@@ -5304,6 +5304,9 @@ SOFTWARE.
                   <label class="ak-opt"><input type="radio" name="akLayoutRadio" value="lite" onchange="askT2PickLayout(this.value)"><span class="ak-face"><span class="ak-ic">▭</span><b>กล่องเล็ก</b><small>กะทัดรัด กินพื้นที่น้อย</small></span></label>
                 </div>
                 <select id="askLayoutSelect" hidden onchange="onAskConfigChange()"><option value="vright"></option><option value="vleft"></option><option value="hband"></option><option value="strip"></option><option value="minimal"></option><option value="lite"></option></select>
+                <div class="ak-field"><label class="ak-label" for="askDesignSelect">ดีไซน์</label>
+<select class="voice-select-box" id="askDesignSelect" style="margin:0;width:100%;" onchange="onAskConfigChange()"><option value="none">แบบเดิม</option><option value="cols">กราฟแท่งตั้ง</option><option value="rings">วงแหวน</option><option value="receipt">ใบเสร็จ</option><option value="share">แถบสัดส่วน</option><option value="board">สกอร์บอร์ด</option><option value="notes">โน้ตแปะ</option></select>
+<p class="ak-help" id="akDesignNote" hidden></p></div>
                 <div class="ak-field"><label class="ak-label" for="askColorThemeSelect">ธีมสี</label>
 <select class="voice-select-box" id="askColorThemeSelect" style="margin:0;width:100%;" onchange="onAskConfigChange()">
               <option value="violet">🟣 ม่วงมาตรฐาน (Violet)</option>
@@ -5329,7 +5332,7 @@ SOFTWARE.
               <option value="neonframe">🖼️ กรอบนีออนล้ำ (Neon Frame)</option>
               <option value="vintage">📜 วินเทจคลาสสิก (Vintage)</option>
               <option value="electric">⚡ อิเล็กทริกสปาร์ก (Electric)</option>
-            </select></div>
+            <option value="sand">ทรายอุ่น</option><option value="matcha">มัทฉะ</option><option value="lavender">ลาเวนเดอร์</option><option value="ink">หมึกดำแดง</option><option value="tealcoral">ทีลคอรัล</option><option value="plum">พลัมมัสตาร์ด</option></select></div>
               </section>
 
               <section class="ak-step">
@@ -5353,9 +5356,9 @@ SOFTWARE.
                 <div class="ak-slider"><label for="askCfsRange">ขนาดตัวอักษรตัวเลือก</label><input type="range" id="askCfsRange" min="12" max="36" step="1" value="18" oninput="askT2FromRange('askCfsRange')"><span class="ak-unit"><input type="number" id="askCfsRangeNum" min="12" max="36" step="1" value="18" aria-label="ขนาดตัวอักษรตัวเลือก" oninput="askT2FromNum('askCfsRange')" onchange="askT2FromNum('askCfsRange',true)">px</span></div>
                 <div class="ak-two">
                   <div class="ak-field"><label class="ak-label" for="askBarStyleSelect">สไตล์แท่งคะแนน</label>
-<select class="voice-select-box" id="askBarStyleSelect" style="margin:0;width:100%;" onchange="onAskConfigChange()"><option value="classic">▬ แถบมน (Classic)</option><option value="thick">🧱 แท่งหนานูน (Thick)</option><option value="slant">📐 เฉียง (Slant)</option><option value="shine">✨ แสงวิ่งผ่าน (Shine)</option><option value="glow">💡 เรืองแสง (Glow)</option><option value="neonline">⚡ เส้นนีออน (Neon Line)</option><option value="gradientflow">🌈 ไล่สีไหล (Gradient Flow)</option><option value="pulse">💓 เต้นเป็นจังหวะ (Pulse)</option><option value="striped">🚧 ลายเฉียงวิ่ง (Striped)</option><option value="segmented">▮▮▮ แบ่งช่อง (Segmented)</option><option value="blocks">🟦 บล็อก (Blocks)</option><option value="chunky">🔳 บล็อกหนา (Chunky)</option><option value="ticks">📏 ไม้บรรทัด (Ticks)</option><option value="outline">⭕ กรอบกลวง (Outline)</option><option value="wavy">🌊 คลื่น (Wavy)</option><option value="dots">●●● จุดกลม (Dots)</option><option value="thin">─ เส้นบาง (Thin)</option></select></div>
+<select class="voice-select-box" id="askBarStyleSelect" style="margin:0;width:100%;" onchange="onAskConfigChange()"><option value="classic">▬ แถบมน (Classic)</option><option value="thick">🧱 แท่งหนานูน (Thick)</option><option value="slant">📐 เฉียง (Slant)</option><option value="shine">✨ แสงวิ่งผ่าน (Shine)</option><option value="glow">💡 เรืองแสง (Glow)</option><option value="neonline">⚡ เส้นนีออน (Neon Line)</option><option value="gradientflow">🌈 ไล่สีไหล (Gradient Flow)</option><option value="pulse">💓 เต้นเป็นจังหวะ (Pulse)</option><option value="striped">🚧 ลายเฉียงวิ่ง (Striped)</option><option value="segmented">▮▮▮ แบ่งช่อง (Segmented)</option><option value="blocks">🟦 บล็อก (Blocks)</option><option value="chunky">🔳 บล็อกหนา (Chunky)</option><option value="ticks">📏 ไม้บรรทัด (Ticks)</option><option value="outline">⭕ กรอบกลวง (Outline)</option><option value="wavy">🌊 คลื่น (Wavy)</option><option value="dots">●●● จุดกลม (Dots)</option><option value="thin">─ เส้นบาง (Thin)</option><option value="fillcard">เต็มกล่อง</option><option value="knob">ปุ่มเลื่อน</option><option value="arrow">ลูกศร</option><option value="hatch">ลายสาน</option><option value="pixels">พิกเซล</option><option value="comet">ดาวหาง</option></select></div>
                   <div class="ak-field"><label class="ak-label" for="askFrameStyleSelect">กรอบหน้าต่าง</label>
-<select class="voice-select-box" id="askFrameStyleSelect" style="margin:0;width:100%;" onchange="onAskConfigChange()"><option value="classic">📦 มนมีขอบ (Classic)</option><option value="sharp">◼ เหลี่ยมคม (Sharp)</option><option value="roundedlg">⬭ มนใหญ่ (Rounded)</option><option value="floating">☁ ลอยไร้ขอบ (Floating)</option><option value="glow">💡 ขอบเรืองแสง (Glow)</option><option value="rainbow">🌈 ขอบรุ้งหมุน (Rainbow)</option><option value="double">🔲 ขอบคู่ (Double)</option><option value="emboss">🔘 นูน (Emboss)</option><option value="ticket">🎫 ตั๋ว (Ticket)</option><option value="hologram">🔮 โฮโลแกรม (Hologram)</option><option value="carbon">🏎️ คาร์บอน (Carbon)</option></select></div>
+<select class="voice-select-box" id="askFrameStyleSelect" style="margin:0;width:100%;" onchange="onAskConfigChange()"><option value="classic">📦 มนมีขอบ (Classic)</option><option value="sharp">◼ เหลี่ยมคม (Sharp)</option><option value="roundedlg">⬭ มนใหญ่ (Rounded)</option><option value="floating">☁ ลอยไร้ขอบ (Floating)</option><option value="glow">💡 ขอบเรืองแสง (Glow)</option><option value="rainbow">🌈 ขอบรุ้งหมุน (Rainbow)</option><option value="double">🔲 ขอบคู่ (Double)</option><option value="emboss">🔘 นูน (Emboss)</option><option value="ticket">🎫 ตั๋ว (Ticket)</option><option value="hologram">🔮 โฮโลแกรม (Hologram)</option><option value="carbon">🏎️ คาร์บอน (Carbon)</option><option value="bracket">มุมเล็ง</option><option value="brutal">เงาแข็ง</option><option value="header">หัวแถบสี</option><option value="pixel">มุมพิกเซล</option><option value="stitch">ตะเข็บ</option><option value="photo">กรอบรูป</option></select></div>
                 </div>
                 <div class="ak-field"><label class="ak-label" for="askCountdownSelect">การแสดงเวลานับถอยหลัง</label>
                   <select class="voice-select-box" id="askCountdownSelect" style="margin:0;width:100%;" onchange="onAskConfigChange()"><option value="text">ตัวเลขเวลา</option><option value="bar">หลอดเวลา</option><option value="both">ทั้งตัวเลขและหลอด</option></select></div>
@@ -64914,10 +64917,10 @@ savedOrder.forEach(id => {
 
 
     // ---- ASK overlay settings (Tab 2) ----
-    const ASK_T2_DEFAULTS = {ask_layout:'vright',ask_theme:'violet',ask_bar_style:'classic',ask_frame_style:'classic',ask_countdown_style:'text',ask_anchor:'top',
+    const ASK_T2_DEFAULTS = {ask_layout:'vright',ask_theme:'violet',ask_bar_style:'classic',ask_frame_style:'classic',ask_design:'none',ask_countdown_style:'text',ask_anchor:'top',
       ask_extend_pct:20,ask_min_width:340,ask_strip_w:1920,ask_anim_in:'auto',ask_anim_out:'auto',ask_anim_ms:600,ask_offset_x:0,ask_offset_y:0,ask_scale:1,ask_opacity_pct:100,ask_question_fs:24,ask_choice_fs:18};
     const ASK_T2_RANGES = {askExtendRange:'ask_extend_pct',askMinWRange:'ask_min_width',askStripWRange:'ask_strip_w',askAnimMsRange:'ask_anim_ms',askOxRange:'ask_offset_x',askOyRange:'ask_offset_y',askScaleRange:'ask_scale',askOpacityRange:'ask_opacity_pct',askQfsRange:'ask_question_fs',askCfsRange:'ask_choice_fs'};
-    const ASK_T2_SELECTS = {askLayoutSelect:'ask_layout',askColorThemeSelect:'ask_theme',askBarStyleSelect:'ask_bar_style',askFrameStyleSelect:'ask_frame_style',askCountdownSelect:'ask_countdown_style',askAnchorSelect:'ask_anchor',askAnimInSelect:'ask_anim_in',askAnimOutSelect:'ask_anim_out'};
+    const ASK_T2_SELECTS = {askLayoutSelect:'ask_layout',askColorThemeSelect:'ask_theme',askBarStyleSelect:'ask_bar_style',askFrameStyleSelect:'ask_frame_style',askDesignSelect:'ask_design',askCountdownSelect:'ask_countdown_style',askAnchorSelect:'ask_anchor',askAnimInSelect:'ask_anim_in',askAnimOutSelect:'ask_anim_out'};
     function getAskTab2Config() {
       const doc = getToolDocument('ask');
       const cfg = {};
@@ -64993,6 +64996,11 @@ savedOrder.forEach(id => {
       const vert = r.mode === 'vleft' || r.mode === 'vright', band = r.mode === 'hband', strip = r.mode === 'strip';
       const show = (id, on) => { const e = doc.getElementById(id); if (e) e.hidden = !on; };
       show('akRowAnchor', band || strip); show('akRowExtend', vert || band); show('akRowMinW', !vert && !band && !strip); show('akRowStripW', strip);
+      // a design brings its own frame and bars; the one-line strip keeps the standard look
+      const des = c.ask_design && c.ask_design !== 'none';
+      ['askBarStyleSelect', 'askFrameStyleSelect'].forEach(id => { const e = doc.getElementById(id); if (e) e.disabled = des; });
+      const dn = doc.getElementById('akDesignNote');
+      if (dn) { dn.hidden = !des; dn.textContent = 'ดีไซน์นี้มีกรอบและหลอดของตัวเอง ใช้คู่กับธีมสีได้'; }
       const lab = doc.getElementById('akExtendLabel'); if (lab) lab.textContent = band ? 'ความสูงของแถบ' : 'ความกว้างของเสา';
       const ex = doc.getElementById('askExtendRange'); if (ex) { ex.min = band ? 8 : 10; ex.max = band ? 40 : 45; const n = doc.getElementById('askExtendRangeNum'); if (n) { n.min = ex.min; n.max = ex.max; } }
       rect.style.left = (r.x / 19.2) + '%'; rect.style.top = (r.y / 10.8) + '%'; rect.style.width = (r.w / 19.2) + '%'; rect.style.height = (r.h / 10.8) + '%';

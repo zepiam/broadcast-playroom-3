@@ -65,6 +65,7 @@ function updateAskDynamic(inner, d, ctx) {
       if (cntEl && cntEl.textContent !== String(c)) cntEl.textContent = c;
       const barEl = el.querySelector('.ask-bar');
       if (barEl) barEl.style.width = pct + '%';
+      if (showCounts) { el.style.setProperty('--pct', pct); el.dataset.pct = pct; }
     });
     // footer — ยอดรวม
     const footer = inner.querySelector('.ask-footer span');
@@ -124,7 +125,7 @@ function renderAskInto(inner) {
     const c = counts[i] || 0;
     const pct = total > 0 ? Math.round(c / total * 100) : 0;
     const win = ended && maxI === i && maxC > 0 && !tie;
-    html += '<div class="ask-choice' + (win ? ' winner' : '') + '">';
+    html += '<div class="ask-choice' + (win ? ' winner' : '') + '"' + (showCounts ? ' style="--pct:' + pct + '" data-pct="' + pct + '"' : '') + '>';
     // ★ บรรทัด 1: ป้ายวิธีโหวต [พิมพ์ "A"] ซ้าย + ยอดโหวตขวา
     html += '<div class="ask-choice-top">';
     html += '<span class="ask-choice-key" data-k="' + esc(key) + '">พิมพ์ &quot;' + esc(key) + '&quot;</span>';
@@ -213,10 +214,12 @@ function askWidgetClasses(w) {
   // ★ โหมดวาง (vleft/vright/hband/minimal) — เดิม card/bar/tower map ให้อัตโนมัติ
   const _mode = { card: 'minimal', bar: 'hband', tower: 'vright' }[w.ask_layout] || w.ask_layout || 'vright';
   const _anchor = w.ask_anchor || ((_mode === 'hband' || _mode === 'strip') ? 'top' : 'tr');
+  const _design = (w.ask_design && w.ask_design !== 'none') ? String(w.ask_design) : 'none';
   return [
     'ask-theme-' + _th,
-    'ask-bar-' + (w.ask_bar_style || 'classic'),
-    'ask-frame-' + (w.ask_frame_style || 'classic'),
+    'ask-bar-' + (_design !== 'none' ? 'classic' : (w.ask_bar_style || 'classic')),
+    'ask-frame-' + (_design !== 'none' ? 'classic' : (w.ask_frame_style || 'classic')),
+    'ask-design-' + _design,
     'ask-mode-' + _mode,
     'ask-anchor-' + _anchor,
   ];
@@ -302,7 +305,7 @@ function tickAskCountdowns() {
     }
     widgets.forEach(el=>{
       const w=(!_lastAskData && el._askCfg) ? el._askCfg : { ...(config.widgets?.find(item=>item.id===el.dataset.id) || {}), ...(data?.widget || {}) };
-      Array.from(el.classList).filter(c=>/^ask-(theme|bar|frame|mode|anchor)-/.test(c)).forEach(c=>el.classList.remove(c));
+      Array.from(el.classList).filter(c=>/^ask-(theme|bar|frame|mode|anchor|design)-/.test(c)).forEach(c=>el.classList.remove(c));
       el.classList.add(...askWidgetClasses(w));
       let inner=el.querySelector('.widget-inner');
       if(!inner){inner=document.createElement('div');inner.className='widget-inner composer-widget-inner';inner.id='compAskPanel_'+w.id;el.replaceChildren(inner);}
