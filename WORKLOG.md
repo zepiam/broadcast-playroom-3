@@ -3986,3 +3986,31 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - a file with a fake 30-char EasyDonate key: commit BLOCKED;
   - an ordinary file: guard passes.
   - Temp test files removed.
+
+## 2026-12-03 — v3.111 released: EasyDonate / Hiwdo donations in live chat, activity list and donor history
+- Owner asked:
+  - donations from EasyDonate and Hiwdo show in the home activity list with which service they came through, and so does the donor's history;
+  - then also in the live chat;
+  - test-button donations visible but tagged;
+  - the on-stream alert stays "name โดเนท amount" with no service, because viewers see it, not the streamer.
+  - "ทำแล้วเทส เทสผ่านหมด release ได้เลย", then shut down when done.
+- src/user_controls.js, the EVENT_ALERT donation handler (main window only):
+  - Real donations: User Manager entry as before, plus `appendActivityEvent` (platform EasyDonate/Hiwdo) and a live-chat row `.chat-donation-item`. The row is the same short style as other chat events, with a coin icon in the service colour and the text "โดเนท ฿X ผ่าน Hiwdo/EasyDonate"; the donor's message goes on the line below. It is not read aloud, since the alert already reads it.
+  - Test donations (`payload.test`): activity list and chat only, tagged "ทดสอบ", never saved as viewers, name not clickable.
+  - Profile history label: "โดเนทผ่าน <service>".
+- src/index.html:
+  - activity row: action "โดเนทผ่าน <service>" and the "ทดสอบ" tag (`event-test-tag`); `test` kept in stored events;
+  - coin badges for easydonate/hiwdo in `getPlatformIconHtml`;
+  - profile avatar badge map gains EasyDonate/Hiwdo. It used to fall back to the YouTube icon.
+- New src/assets/easydonate.svg and hiwdo.svg (coin, yellow and pink). English added: "โดเนทผ่าน {0}", "โดเนท {0} ผ่าน {1}", "ทดสอบ".
+- Tests:
+  - hiwdo_test has 33 checks: activity list rows and amounts; test tag only on test donations; chat rows for both services with messages, each donation once, the test tagged; profile label; screenshots.
+  - ezd_test has 20 checks: real donation untagged in chat, test replay tagged.
+  - Screenshots for the owner: alert on OBS, activity list, donor profile, live chat (all support events plus donation rows).
+- Release v3.111:
+  - Version bumped and built first; i18n ALL PASS; alert suites pass.
+  - Full suite: 125 tests, all pass except verify_release_backend (old frozen copy, as v3.107–3.110) and verify_obs_real (skipped).
+  - publish_release_v3111.py: changed-files gate, SHA gate and private-data guard passed. Commit 632221d with tag v3.111 pushed; GitHub release created; HF uploaded; jsDelivr purged.
+  - All 4 zips downloaded back: SHA-256 f4b734154d1ef9f6… equals version.json. The patch holds dist/user_controls.js and the two svgs; nothing private.
+  - Real update (scratchpad update_check_v3111.py, test install C:\bp3u11): v3.108 Lite → v3.111, restarted by itself. Serves the donation chat rows, test tags and icons; Hiwdo on the live relay; EasyDonate test endpoint answers; owner data unchanged (0 files); ALL PASS.
+- Test folders for the owner to delete: C:\bp3u10, C:\bp3u11.
