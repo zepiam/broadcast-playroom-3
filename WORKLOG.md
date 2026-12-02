@@ -3968,3 +3968,21 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Sturdier updater present; no failure file.
   - The script's own cleanup also killed the script, so its last line never printed. Checked separately: no file in the owner's data folders changed in the last 20 min, and port 8801 is free. The script is fixed to skip its own process.
 - Test folder for the owner to delete: C:\bp3u10.
+
+## 2026-12-03 — Absolute rule: the owner's private data never goes into git (private_guard.py + pre-commit hook)
+- Owner: "ไปทำ rule ห้ามเด็ดขาดไว้ด้วย จะได้ไม่พลาดอีก", after the v3.110 publish script's `git add -A` almost committed `log/chat/2026-11-27..29.txt` (real chat logs). It was caught by hand and `log/` added to .gitignore before publishing; nothing private reached GitHub in v3.110.
+- New `private_guard.py`. It blocks staged files that are private by path:
+  - log/, data/, browser_profile/, playroom_uploads/, settings_backup/ and similar folders;
+  - user_roster.json, *.dat, hiwdo_seen.json, event_alerts.json, .env, tokens;
+  - daily chat-log names;
+  - the root composer_layout.json.
+- It also blocks added lines that look like real keys: EasyDonate, Hiwdo, Hugging Face, GitHub, Twitch oauth, long bearer tokens, private key blocks. Hiwdo's published doc sample is allowed. There is no override flag.
+- `githooks/pre-commit` runs it on every commit; enabled with `git config core.hooksPath githooks`.
+- publish_release_v3110.py (the template for the next release) runs it before its commit: on failure it unstages and stops before commit, tag or push.
+- AGENTS.md: new "ABSOLUTE RULE" section. Never bypass with --no-verify or by loosening the guard; only the owner may approve rule changes.
+- Found by checking all 1049 tracked files: `browser_profile/50f843b3-….tmp` had been tracked since v3.55. It is 0 bytes, so no data, but it is removed from git now. .gitignore adds browser_profile/, playroom_uploads/, settings_backup/.
+- Tests run with the real hook:
+  - fake log/chat/2099-01-01.txt (force-added): commit BLOCKED;
+  - a file with a fake 30-char EasyDonate key: commit BLOCKED;
+  - an ordinary file: guard passes.
+  - Temp test files removed.

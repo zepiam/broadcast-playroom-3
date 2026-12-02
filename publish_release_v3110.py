@@ -265,6 +265,11 @@ print("\n=== [STEP 4] Git Commit & Tag v" + VERSION + " ===")
 subprocess.run(["git", "add", "-A"], cwd=ROOT, check=True)
 subprocess.run(["git", "reset", "-q", "--", "composer_layout.json"], cwd=ROOT, check=False)
 print("  [OK] composer_layout.json excluded from release commit")
+# hard stop: the owner's private data (chat logs, viewer lists, keys, live layout) never goes into git. See private_guard.py.
+if subprocess.run([sys.executable, "-I", str(ROOT / "private_guard.py"), "--staged"], cwd=ROOT).returncode != 0:
+    subprocess.run(["git", "reset", "-q"], cwd=ROOT)
+    raise SystemExit("[GATE FAILED] private files were staged; nothing committed or pushed (patches are already uploaded: fix and commit by hand)")
+print("  [OK] Private-data guard: nothing private staged")
 subprocess.run(["git", "commit", "-m", f"release: Broadcast Playroom v{VERSION} (Hiwdo donations through the BP3 relay sharing the EasyDonate alert, EasyDonate test-connection button, tests never touch real connections or the Composer layout)", "-m", "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"], cwd=ROOT, check=True)
 subprocess.run(["git", "tag", "-a", f"v{VERSION}", "-m", f"Release v{VERSION}"], cwd=ROOT, check=True)
 subprocess.run(["git", "push", "origin", "master", "--tags"], cwd=ROOT, check=True)

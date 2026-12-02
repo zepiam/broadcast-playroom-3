@@ -1,0 +1,9 @@
+#!/bin/sh
+# Hard stop for the owner's private data (chat logs, viewer lists, saved keys, live Composer layout).
+# See private_guard.py. Never bypass with --no-verify.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+for py in python python3 py; do
+  if command -v "$py" >/dev/null 2>&1; then exec "$py" -I private_guard.py --staged; fi
+done
+echo "[PRIVATE GUARD] python not found: commit blocked (the private-data check could not run)" >&2
+exit 1

@@ -42,6 +42,15 @@ Before reporting work finished, update **both `HANDOFF.md` and `WORKLOG.md`**. T
 
 ---
 
+## 🔒 ABSOLUTE RULE: The Owner's Private Data Never Goes Into Git
+- Never commit or push: chat logs (`log/`, daily `YYYY-MM-DD.txt` files), viewer lists (`user_roster*.json`), saved connections and keys (`*.dat`, `hiwdo_seen.json`, `event_alerts.json`, `.env`, tokens), `browser_profile/`, `playroom_uploads/`, `data/`, `settings_backup/`, and the owner's live `composer_layout.json`.
+- `private_guard.py` enforces this. It runs as the git pre-commit hook (`githooks/pre-commit`; enable it on a new clone with `git config core.hooksPath githooks`) and inside every publish script before the commit. It blocks private paths and real-looking keys or tokens.
+- **Never** bypass it (`--no-verify`, removing the hook, editing the guard to get a commit through). If something is blocked, unstage it and add it to `.gitignore`. Only the owner may approve changing the guard's rules, in its own commit.
+- Before any `git add -A` (publish scripts included), check `git status --short` for new untracked folders and ignore any that hold user data first.
+- Why: on 2026-12-03 the v3.110 release script's `git add -A` almost committed `log/chat/*.txt`, the owner's real chat logs.
+
+---
+
 ## Quality & Performance Constraints:
 - **Zero Arbitrary Additions**: Never add unrequested sound effects, unprompted UI animations, or arbitrary workflows. Mirror `broadcast playroom dev` behavior 100%.
 - **Zero GPU Lockup**: No full-screen `backdrop-filter: blur(...)`. Use CSS containment `contain: layout style paint; isolation: isolate;`. Settle to 0% GPU idle when viewing.

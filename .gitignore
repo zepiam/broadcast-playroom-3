@@ -66,3 +66,6 @@ _install_tests/
 server/bp3-hiwdo-relay-*.zip
 composer_layout.release-keep.json
 log/
+browser_profile/
+playroom_uploads/
+settings_backup/
