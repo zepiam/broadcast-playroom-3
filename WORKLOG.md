@@ -3639,3 +3639,63 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - `src/legacy_ask.css`: muted colors for both. Coffee is warm brown with a tan accent. Synthwave is deep purple with a soft pink accent and a teal winner color.
 - `tests/verify_ask_designs.py`: both added to the color checks, plus a check that their background differs from violet.
 - Checked: build gates passed; verify_ask_designs ALL PASS (coffee #241a14, synthwave #1c1330, violet unchanged); preview picture looks right. Not released.
+
+## 2026-12-02 — Vote codes not read aloud; chat bursts (many votes at once) handled
+- Owner asked:
+  - Test many people voting at once.
+  - While a vote is open, TTS should not read messages that are only a vote code (A B C / 1 2 3); everything else is read as usual.
+  - The live chat should show that such a row is skipped instead of a read time.
+  - Clean any test users out of the viewer list afterwards.
+- TTS:
+  - `ask_live_panel.js` keeps the open poll's codes; `BP3AskLivePanel.isVoteCode(text)` checks an exact match, case-insensitive, while voting or paused.
+  - `injectIncomingChat` sets `askVoteSkip`: no read-aloud, and the row shows "โค้ดโหวต · ไม่อ่านเสียง" / "Vote code · not read" (tts-skipped).
+  - "A เลยครับ" and all other text are read as usual. After the vote ends, "A" is read again.
+- Burst test `tests/verify_ask_vote_load.py [n]`: 1500 different viewers in ~5.5 s through chat_bridge, sent from a thread, with the ASK pop-out, the main window and an OBS overlay page in its own context.
+  - Problems it found:
+    1. Votes lost. 1180/1500 arrived, because the server kept only the last 1000 chat messages.
+    2. The main window froze for 1–2 s on a big batch.
+    3. OBS ran 12–18 s behind: one POST /api/overlay/events per chat message, sent one after another.
+  - (An early 4.5 s stall was the test itself: votes were sent on the Playwright thread, which must answer the request routing. Moved to a thread.)
+- Fixes:
+  - `chat_bridge.py`: `LIVE_BUFFER = 5000` (was 1000).
+  - `src/index.html` `pollIncomingRealChats`: a batch over 100 messages yields every 60 via MessageChannel (not throttled when the window is hidden). Normal chat is unchanged.
+  - `src/index.html` `emitAskState`: during voting, updates go out at most every 250 ms with a trailing send; phase changes go at once.
+  - `src/overlay_transport.js`: pending events go in batches `{items:[...]}` (≤100 events, ≤600 kB). `launch_dev.py` POST /api/overlay/events accepts the batch and skips a bad item instead of failing the rest; single events still work.
+- Results after the fixes:
+  - 1500 votes: all counted; live panel caught up 1.6 s after the last vote, OBS 2.2 s; longest frame 222 ms; overlay POSTs 1530 → 23; 0 vote codes read; result saved with 1501 voters. ALL PASS.
+  - 3000 votes in 11.4 s: all counted; panel 3.0 s, OBS 4.3 s; longest frame 211 ms.
+- Viewer lists:
+  - The owner's installed app (E:\DOCS\Documents\BroadcastPlayroom3\data, 4 real entries) was never touched.
+  - The dev list (AI TOOLS\data and the project's data) had chatter0 and voter0–6 from the first verify_ask_live_panel runs, before that test set BP3_TEST_ISOLATE. Those 8 were removed (1106 → 1098, backup in the scratchpad).
+- Release testing: the first full run was invalid. I bumped the version mid-run, and the source/bundle mismatch made pages self-reload. It was rerun after bump + build: 118 pass; verify_release_backend fails as in v3.107 (it checks an older frozen copy); verify_obs_real skipped (needs real OBS). A third full run is going because chat_bridge/launch_dev/transport changed after that.
+
+## 2026-12-02 — Chat log as one file per day; log never blocks chat; steady-load test
+- Owner chose the recommended option: one chat log file per day, kept 7 days, in v3.108.
+  - Users' existing log.txt must follow the same 7-day rule.
+  - Release v3.108 only when everything is done.
+- `overlay_events.py`:
+  - `chat_log_dir` (set in launch_dev to `<data>/log/chat`): each chat line goes to `YYYY-MM-DD.txt`.
+  - `prune_chat_log` deletes whole day files older than 7 days. Other files in the folder are left alone.
+  - `migrate_chat_log` (run by prune, so at start-up and hourly): the old `log.txt` is split by the date on each line. A line without a date stays with the line before it. Then the old file is removed, and days older than 7 are deleted by the same prune.
+  - The old single-file mode still works when no folder is set.
+- Robustness: a log problem must never stop chat.
+  - `publish` marks the hourly cleanup as done before trying it, and catches any error from prune or append. The batch relay also skips a bad item.
+  - launch_dev's two prune calls now catch any error; before, only OSError/UnicodeError, so another error could stop start-up.
+  - Found because verify_soop_live sets `chat_log_path` as a Path (not a function). The new migrate raised TypeError inside publish, and every CHAT_MESSAGE was dropped from the OBS relay.
+- Release safety: `release_audit.py` blocks a `log` folder; `repackage_setups_v3108.py` refuses files under `log/chat` or `log/ask`.
+- Tests:
+  - `tests/verify_chat_retention.py`: old single-file mode as before.
+    - Daily mode: log.txt moved by date (a 9-day-old line deleted, a 2-day-old line plus its undated continuation kept, today kept), the old file removed, new chat goes to today, an 8-day-old day file deleted, a non-log file kept.
+    - Broken settings (path as a value, folder that throws PermissionError) still deliver every chat message. PASS.
+  - `tests/verify_demo_controls.py` reads today's daily file. PASS.
+  - New `tests/verify_chat_steady_load.py [seconds] [rate]`: 60 s at 40 msg/s with a vote open, half votes and half normal chat.
+    - The panel was never more than 20 votes behind (one 0.8 s poll) and caught up 0.52 s after the end.
+    - Longest frame 178 ms in both the main window and OBS.
+    - 1200/1200 normal messages queued for read-aloud, 0 vote codes.
+    - 2400/2400 lines in today's log file. ALL PASS.
+  - verify_soop_live PASS again after the fix.
+- Viewer list:
+  - My scratchpad debug copy of the SOOP test (`dbg_soop.py`, not detected as a test) wrote 37 live SOOP viewers into the dev list. It also merged back chatter0/voter0–6 from an old scratchpad copy.
+  - All 45 removed (back to 1098; backups in the scratchpad), and the scratchpad copies deleted.
+  - The owner's installed list is unchanged (a5af747c…).
+- Full suite v3108d running from bump + build with all changes.

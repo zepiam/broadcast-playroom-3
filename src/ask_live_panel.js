@@ -30,6 +30,7 @@
 .alp-num{position:relative;font-size:11px;color:#cbd5e1;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .alp-num b{color:#f8fafc;}
 `;
+  let openKeys = null;   // vote codes of the open poll (TTS skips messages that are only a code)
   let panel = null, lastPhase = 'idle', lastKey = '', collapsed = false, sawVoting = false;
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const fmt = (s) => { s = Math.max(0, Math.floor(Number(s) || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -172,6 +173,7 @@
     const phase = st.phase || (st.active ? 'voting' : 'idle');
     const key = String(st.question || '') + '|' + (st.choices || []).map((c) => c.label + c.text).join(',');
     if (phase === 'voting' || phase === 'paused') {
+      openKeys = new Set((st.choices || []).map((c) => String(c.key || c.label || '').trim().toUpperCase()).filter(Boolean));
       sawVoting = true; lastKey = key; render(st);
     } else {
       // voting just ended for a poll this window watched: the compact result goes into the live chat, once
@@ -184,6 +186,7 @@
           voters: ballots.map((b) => ({name: b.name, platform: b.platform, choice: labelOf(b.choice)}))});
         sawVoting = false;
       }
+      openKeys = null;
       hide();
     }
     lastPhase = phase;
@@ -195,5 +198,6 @@
     else setTimeout(hook, 300);
   };
   hook();
-  window.BP3AskLivePanel = {onState, resultImage};
+  const isVoteCode = (text) => !!openKeys && openKeys.has(String(text == null ? '' : text).trim().toUpperCase());
+  window.BP3AskLivePanel = {onState, resultImage, isVoteCode};
 })();

@@ -10695,37 +10695,24 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
                 item = json.loads(self.rfile.read(size))
-
-
-
-
-
-
-
+                # the main window sends what piled up in one request ({"items": [...]}) during a chat burst;
+                # one bad item is skipped instead of blocking the rest
+                batch = item.get('items') if isinstance(item, dict) and isinstance(item.get('items'), list) else None
+                if batch is not None:
+                    sequence, done = None, 0
+                    for one in batch[:500]:
+                        try:
+                            sequence = overlay_events.publish(one)
+                            done += 1
+                            if one.get('event') == 'CHAT_CLEAR':
+                                chat_bridge.clear_messages()
+                        except (ValueError, TypeError, AttributeError):
+                            pass
+                    self.send_json({'ok': True, 'cursor': sequence, 'published': done})
+                    return
                 sequence = overlay_events.publish(item)
-
-
-
-
-
-
-
                 if item.get('event') == 'CHAT_CLEAR':
-
-
-
-
-
-
-
                     chat_bridge.clear_messages()
-
-
-
-
-
-
-
                 self.send_json({'ok': True, 'cursor': sequence})
 
 
@@ -13605,7 +13592,7 @@ def main():
 
 
 
-    except (OSError, UnicodeError): logging.getLogger(__name__).exception('Unable to prune chat log')
+    except Exception: logging.getLogger(__name__).exception('Unable to prune chat log')   # never stops start-up or chat
 
 
 
@@ -13758,7 +13745,7 @@ def main():
 
 
 
-                except (OSError, UnicodeError): logging.getLogger(__name__).exception('Unable to prune chat log')
+                except Exception: logging.getLogger(__name__).exception('Unable to prune chat log')   # never stops start-up or chat
 
 
 
@@ -13928,7 +13915,8 @@ def main():
 
 
 
-overlay_events.chat_log_path=lambda: Path(LAYOUT_FILE).resolve().parent / "log.txt"
+overlay_events.chat_log_path=lambda: Path(LAYOUT_FILE).resolve().parent / "log.txt"   # old single file: moved into the daily files once
+overlay_events.chat_log_dir=lambda: Path(LAYOUT_FILE).resolve().parent / "log" / "chat"   # one file per day, kept 7 days
 
 
 

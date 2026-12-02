@@ -59,3 +59,6 @@ event_alerts.json
 easydonate_alerts.dat
 streamlabs_alerts.dat
 release_v*_upload/
+
+# test installs made by the release checks (deleted after each check)
+_install_tests/

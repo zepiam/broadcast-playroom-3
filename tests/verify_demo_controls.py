@@ -31,12 +31,12 @@ with tempfile.TemporaryDirectory(prefix='bp3-demo-') as folder:
    app.evaluate("()=>{for(let i=0;i<205;i++)injectIncomingChat({username:'[DEMO] bounded',demo:true,text:'bounded '+i,platform:'Twitch',avatar:'',icon:''})}")
    check('Main chat retains only latest 200 messages',app.locator('#chatList .chat-row').count()==200 and app.locator('#chatList .chat-body-msg').last.inner_text()=='bounded 204')
    app.wait_for_timeout(600)
-   check('UTF-8 log retains older comments', '[DEMO]' in (Path(folder)/'log.txt').read_text(encoding='utf-8'))
+   check('UTF-8 log retains older comments', '[DEMO]' in (Path(folder)/'log'/'chat'/(__import__('time').strftime('%Y-%m-%d')+'.txt')).read_text(encoding='utf-8'))
    comp.reload();comp.wait_for_load_state();comp.locator('#widget-chat').first.click(position={'x':12,'y':12});comp.locator('#widget-chat .btn-widget-gear').click();comp.locator('#btnDemoChatLoop').wait_for(state='visible');check('Demo does not auto-start after reload',comp.locator('#btnDemoChatLoop').inner_text().startswith('▶') and not comp.evaluate('window.BP3IsSimulatingChats?.()'))
    check('EasyDonate setup hidden, saved data retained',app.evaluate("(()=>{const b=document.createElement('div');BP3LegacyControls.mount(b,{type:'donate_goal',dg_api_key:'saved-secret'},()=>{});return !b.querySelector('#compLegacy_dg_api_key') && !!b.querySelector('#compLegacy_dg_goal_title')})()"))
    entry={'id':'audit-log','event':'CHAT_MESSAGE','payload':{'username':'ผู้ชมจริง','platform':'Twitch','text':'<ข้อความจริง> ภาษาไทย\\nบรรทัดสอง'}}
    launch_dev.overlay_events.publish(entry);launch_dev.overlay_events.publish(entry)
-   history=(Path(folder)/'log.txt').read_text(encoding='utf-8')
+   history=(Path(folder)/'log'/'chat'/(__import__('time').strftime('%Y-%m-%d')+'.txt')).read_text(encoding='utf-8')
    check('Real text retained literally and duplicate relay not logged twice',history.count('<ข้อความจริง>')==1)
    check('No JavaScript errors' ,not errors);browser.close()
  finally:

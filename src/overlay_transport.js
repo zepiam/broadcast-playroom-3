@@ -10,13 +10,22 @@
   function flush() {
     if (flushing) return flushing;
     flushing = (async () => {
-      for (const [id, item] of pending) {
+      while (pending.size) {
+        // what piled up goes in one request (up to 100 events, well under the relay's 1 MB limit): a burst of chat
+        // used to queue one request per message and kept OBS seconds behind
+        const batch = []; let bytes = 0;
+        for (const item of pending.values()) {
+          const n = JSON.stringify(item).length;
+          if (batch.length && (batch.length >= 100 || bytes + n > 600000)) break;
+          batch.push(item); bytes += n;
+        }
         // same 8 s limit: a resend after a timeout is safe, the relay ignores an event id it already has
-        const response = await fetch('/api/overlay/events', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item),signal:(typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(8000) : undefined});
+        const body = batch.length === 1 ? JSON.stringify(batch[0]) : JSON.stringify({items: batch});
+        const response = await fetch('/api/overlay/events', {method:'POST',headers:{'Content-Type':'application/json'},body,signal:(typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(8000) : undefined});
         // Always read the reply: an unread reply keeps the request alive in the browser (memory grows).
         try { await response.text(); } catch (_) {}
         if (!response.ok) break;
-        pending.delete(id);
+        batch.forEach((item) => pending.delete(item.id));
       }
     })().finally(() => {flushing = null;});
     return flushing;

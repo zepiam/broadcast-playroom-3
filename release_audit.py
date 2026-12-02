@@ -11,7 +11,7 @@ PRIVATE_NAMES={
  'replace_words.json','.env','.env.local','.env.production',
  'event_alerts.json','easydonate_alerts.dat','streamlabs_alerts.dat',
 }
-PRIVATE_DIRS={'browser_profile','playroom_uploads','__pycache__'}
+PRIVATE_DIRS={'browser_profile','playroom_uploads','__pycache__','log'}   # log: daily chat files and saved polls
 REVIEW_ASSETS={'men9ch-qr-500x500.png','promptpay_qr.png','sample_qr.png','truemoney_qr.png'}
 
 def is_link_or_reparse(path):

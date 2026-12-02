@@ -370,6 +370,8 @@ class ChatBridge:
         self.__dict__.setdefault('_recent_plain', {}).setdefault(platform, deque(maxlen=self.REPLAY_HISTORY)).append(key)
         return False
 
+    LIVE_BUFFER = 5000   # chat messages kept for /api/messages (was 1000: a 300-a-second vote burst outran it)
+
     def _on_message(self, platform_name: str, msg: ChatMessage):
         if getattr(msg, 'event', '') == 'join':
             return
@@ -505,9 +507,10 @@ class ChatBridge:
             except Exception:
                 pass
 
-            if len(self._messages) > 1000:
+            # keep enough for the main window to catch up after a burst (e.g. hundreds of poll votes a second)
+            if len(self._messages) > self.LIVE_BUFFER:
 
-                self._messages = self._messages[-1000:]
+                self._messages = self._messages[-self.LIVE_BUFFER:]
 
             if is_translated:
                 print(f"[{platform_name}] {author}: {translated_text} (ต้นฉบับ: {text})", flush=True)

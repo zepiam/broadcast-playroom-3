@@ -3721,5 +3721,6 @@ window.BP3_I18N_EN = {
 "มุมพิกเซล": "Pixel corners",
 "ตะเข็บ": "Stitched",
 "กรอบรูป": "Photo frame",
-"ดีไซน์นี้มีกรอบและหลอดของตัวเอง ใช้คู่กับธีมสีได้": "This design has its own frame and bars. It works with any color theme."
+"ดีไซน์นี้มีกรอบและหลอดของตัวเอง ใช้คู่กับธีมสีได้": "This design has its own frame and bars. It works with any color theme.",
+"โค้ดโหวต · ไม่อ่านเสียง": "Vote code · not read"
 };
