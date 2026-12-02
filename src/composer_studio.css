@@ -3169,3 +3169,13 @@ body.preview-clean-mode .composer-widget.type-playroom {
 /* Smart Grid toggle: bright frame when on, soft grey frame when off (no ON/OFF text) */
 #btnCompSnap{border-color:rgba(255,255,255,.28);}
 #btnCompSnap.active{border-color:#38bdf8;}
+
+/* A locked widget can't be clicked on the editor canvas: clicks go through to the widget underneath.
+   It is still picked from the layer list. (Editor only; the OBS page is untouched.) */
+#composerCanvasStage .composer-widget.locked,
+#composerCanvasStage .composer-widget.locked * { pointer-events: none !important; }
+
+/* drag bar under the layer list: makes the list taller or shorter */
+.composer-layers-resizer { height: 10px; margin: 0 8px 4px; cursor: ns-resize; border-radius: 4px; position: relative; flex-shrink: 0; touch-action: none; }
+.composer-layers-resizer::after { content: ''; position: absolute; left: 50%; top: 3px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: rgba(148,163,184,.35); }
+.composer-layers-resizer:hover::after, .composer-layers-resizer.dragging::after { background: var(--dc-blurple, #5865F2); }

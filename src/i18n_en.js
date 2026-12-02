@@ -3726,5 +3726,6 @@ window.BP3_I18N_EN = {
 "อนิเมชันตัวหนังสือ": "Text animation",
 "ทุก {0} วินาที": "Every {0} seconds",
 "จังหวะ": "Rhythm",
-"ต่อเนื่อง": "Continuous"
+"ต่อเนื่อง": "Continuous",
+"ลากเพื่อปรับความสูงรายการเลเยอร์ ดับเบิลคลิกเพื่อคืนค่า": "Drag to change the layer list height. Double-click to reset."
 };

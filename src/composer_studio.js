@@ -1015,6 +1015,48 @@
       });
     }
 
+    // Layer list height: drag the bar under the list to show more or fewer layers (remembered); double-click resets
+    if (layersList && !document.getElementById('composerLayersResizer')) {
+      const grip = document.createElement('div');
+      grip.id = 'composerLayersResizer';
+      grip.className = 'composer-layers-resizer';
+      grip.title = 'ลากเพื่อปรับความสูงรายการเลเยอร์ ดับเบิลคลิกเพื่อคืนค่า';
+      grip.setAttribute('role', 'separator');
+      grip.setAttribute('aria-orientation', 'horizontal');
+      layersList.after(grip);
+      const KEY = 'bp3_composer_layers_h';
+      const view = layersList.ownerDocument.defaultView || window;
+      const apply = (h) => {
+        h = Math.max(100, Math.min(Math.round(h), Math.round((view.innerHeight || 900) * 0.85)));
+        layersList.style.height = h + 'px';
+        layersList.style.maxHeight = 'none';
+        layersList.style.flexShrink = '0';   // keep the chosen height; the side panel scrolls instead of squeezing it
+        return h;
+      };
+      try { const saved = Number(localStorage.getItem(KEY)); if (saved > 0) apply(saved); } catch (_) {}
+      let drag = null;
+      grip.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        if (layersList.classList.contains('expanded')) btnToggleLayers?.click();   // a set height replaces "show all"
+        drag = { y: e.clientY, h: layersList.getBoundingClientRect().height };
+        grip.classList.add('dragging');
+        try { grip.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      grip.addEventListener('pointermove', (e) => { if (drag) apply(drag.h + (e.clientY - drag.y)); });
+      const end = () => {
+        if (!drag) return;
+        drag = null; grip.classList.remove('dragging');
+        try { localStorage.setItem(KEY, String(Math.round(layersList.getBoundingClientRect().height))); } catch (_) {}
+      };
+      grip.addEventListener('pointerup', end);
+      grip.addEventListener('pointercancel', end);
+      grip.addEventListener('dblclick', () => {
+        layersList.style.height = ''; layersList.style.maxHeight = ''; layersList.style.flexShrink = '';
+        try { localStorage.removeItem(KEY); } catch (_) {}
+      });
+    }
+
         // Right Sidebar Collapsible Sections (Quick Align & Props)
     document.querySelectorAll('.composer-collapsible-header').forEach(header => {
       header.addEventListener('click', () => {

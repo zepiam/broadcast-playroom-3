@@ -3773,3 +3773,23 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Screenshot on the OBS page shows Mitr, Itim, Sriracha and Chakra Petch.
   - (An early blank screenshot was the page hiding itself on purpose while the app is not open: `html.bp3-app-offline body`.)
 - Not released.
+
+## 2026-12-03 — Composer: layer list height adjustable; locked widgets let clicks through
+- Owner asked for two things in the Composer.
+  - The right-side layer list should stretch taller or shorter to show more layers.
+  - A locked layer should not be clickable on the canvas: a click should go through to the unlocked widget underneath, at that position.
+- `src/composer_studio.js`: a drag bar (`#composerLayersResizer`) under the layer list.
+  - Height 100 px to 85 % of the window; it switches off "show all" while dragging.
+  - Remembered in localStorage `bp3_composer_layers_h`; double-click resets.
+  - With a set height the list keeps it (flex-shrink 0) and the side panel scrolls. The default look is unchanged.
+- `src/composer_studio.css`: `#composerCanvasStage .composer-widget.locked` (and its contents) get `pointer-events: none`.
+  - Selection is DOM-based, so clicks reach the widget underneath.
+  - Locked widgets are still picked from the layer list. Editor only; the OBS page is unaffected.
+- `src/i18n_en.js`: the drag bar tooltip.
+- New test `tests/verify_composer_layers_lock.py`:
+  - Unlocked: an overlap click picks the top widget. Locked: the same click picks the widget underneath, a click on empty area picks nothing, and dragging doesn't move it.
+  - The locked widget is still selectable in the layer list.
+  - Drag bar: 454→629 px taller, →504 shorter, remembered after reopening, double-click resets.
+  - ALL PASS.
+- 19 related tests (lock/layer/composer/widget/blacklist…), verify_i18n_coverage, verify_text_widget_font_shake, verify_viewer_demo_reset, verify_chat_replay_layout all exit 0; verify_compatibility 138/0.
+- Owner: "ทำเสร็จแล้ว เทสแล้วปกติดี ใช้ได้ ก็ release update ได้เลย" → release as v3.109 after the full suite.
