@@ -79,7 +79,7 @@ with sync_playwright() as p:
     check('no endless animation in any design', loops == 0, str(loops))
     # the new frames / bars / colors with the standard design
     bad2 = []
-    for kind, vals in (('ask_frame_style', ['bracket', 'brutal', 'header', 'pixel', 'stitch', 'photo']), ('ask_bar_style', ['fillcard', 'knob', 'arrow', 'hatch', 'pixels', 'comet']), ('ask_theme', ['sand', 'matcha', 'lavender', 'ink', 'tealcoral', 'plum'])):
+    for kind, vals in (('ask_frame_style', ['bracket', 'brutal', 'header', 'pixel', 'stitch', 'photo']), ('ask_bar_style', ['fillcard', 'knob', 'arrow', 'hatch', 'pixels', 'comet']), ('ask_theme', ['sand', 'matcha', 'lavender', 'ink', 'tealcoral', 'plum', 'coffee', 'synthwave'])):
         for v in vals:
             for mode in ('vright', 'minimal', 'strip'):
                 w = {'ask_layout': mode, 'ask_theme': 'violet', 'ask_design': 'none', 'ask_bar_style': 'classic', 'ask_frame_style': 'classic', 'ask_min_width': 420, kind: v}
@@ -87,6 +87,8 @@ with sync_playwright() as p:
                 m = ov.evaluate(MEASURE)
                 if not m or any(c['lw'] < 8 for c in m['ch']) or m['inf']: bad2.append(f'{kind}={v}/{mode}')
     check('new frames, bars and colors render (side column, box, strip)', not bad2, ', '.join(bad2[:8]))
+    cols = ov.evaluate("(()=>{const out={};for(const t of ['violet','coffee','synthwave']){const w=document.querySelector('.widget.type-ask');w.className=w.className.replace(/ask-theme-\S+/,'ask-theme-'+t);out[t]=getComputedStyle(w).getPropertyValue('--ask-bg').trim();}return out})()")
+    check('coffee and synthwave have their own colors (not violet)', len(set(cols.values())) == 3, str(cols))
     check('no page errors', not errors, '; '.join(errors[:3]))
     br.close()
 srv.shutdown()

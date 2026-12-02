@@ -3633,3 +3633,9 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_i18n_coverage ALL PASS.
   - verify_compatibility: first run 136/1 (harness timed out closing the viewer-list window, unrelated to ASK); second run 138/0.
 - Preview sheets were made with a scratch gallery (each design, each placement, ended state). Not released.
+
+## 2026-12-02 — ASK colors coffee and synthwave get their own colors
+- Owner OK: the existing options "กาแฟอบอุ่น" (coffee) and "ซินธ์เวฟ" (synthwave) had no CSS and showed as violet.
+- `src/legacy_ask.css`: muted colors for both. Coffee is warm brown with a tan accent. Synthwave is deep purple with a soft pink accent and a teal winner color.
+- `tests/verify_ask_designs.py`: both added to the color checks, plus a check that their background differs from violet.
+- Checked: build gates passed; verify_ask_designs ALL PASS (coffee #241a14, synthwave #1c1330, violet unchanged); preview picture looks right. Not released.

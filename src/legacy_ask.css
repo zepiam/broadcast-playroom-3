@@ -624,6 +624,11 @@
 
 /* ═══ ASK v3: new frames, bars and color themes — all static (no looping animation) ═══ */
 /* ── colors ── */
+/* coffee and synthwave were listed in the app but had no colors (showed as violet) */
+.widget.ask-theme-coffee   { --ask-accent:#a0714f; --ask-accent2:#d4a373; --ask-bg:#241a14; --ask-card:#33261d;
+                             --ask-border:rgba(212,163,115,.28); --ask-text:#f5ece2; --ask-dim:#c9b39c; --ask-win:#8fbf7a; }
+.widget.ask-theme-synthwave{ --ask-accent:#b9508f; --ask-accent2:#d98bb6; --ask-bg:#1c1330; --ask-card:#2a1d45;
+                             --ask-border:rgba(217,139,182,.3); --ask-text:#f4ecfb; --ask-dim:#bfa9d6; --ask-win:#5fc7c9; }
 .widget.ask-theme-sand     { --ask-accent:#c8693f; --ask-accent2:#e0a27a; --ask-bg:#2a2520; --ask-card:#38312a;
                              --ask-border:rgba(224,162,122,.28); --ask-text:#f3ece2; --ask-dim:#c2b5a3; --ask-win:#8fbf7a; }
 .widget.ask-theme-matcha   { --ask-accent:#6f9a4c; --ask-accent2:#a9c98a; --ask-bg:#1f271c; --ask-card:#2b3626;
