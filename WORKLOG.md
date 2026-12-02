@@ -3746,3 +3746,30 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - ALL PASS with the fix. With the old files it fails: the click times out, as the owner saw.
 - Related tests: verify_obs_delivery_timing PASS, verify_settings_restoration all True, verify_compatibility 138/0. Build gates passed.
 - Not released (the owner has more work first).
+
+## 2026-12-03 — Text widget: Thai Google fonts and text animations (not released)
+- Owner asked for two things on the text widget.
+  - A font choice from Thai Google Fonts, like the chat widget.
+  - Text animations: first "shake", then "all the options like the alert widget".
+- `src/composer_studio.js`
+  - `BP3_WEB_FONTS`: the chat widget's list, which the chat widget now also uses.
+  - `ensureWebFont(family)` adds the Google Fonts link once per family (Composer and OBS page; the OBS page loads composer_studio.js).
+  - `TEXT_ANIMS` + `textAnimStyle(w)`: wave (letter by letter, Thai graphemes kept together), bounce, shake, float, pulse, wiggle. These are the same keyframes, periods and easing as event_alert.js.
+  - Rhythm: "ต่อเนื่อง" (back to back) or every 3/5/10/30 s: one round of the motion, then still.
+  - Inside `#composerCanvasStage` (editor only) each animation runs 3 rounds and stops; OBS repeats it.
+  - Text widget settings: ฟอนต์, อนิเมชันตัวหนังสือ (คลื่น, เด้ง, สั่น, ค่อยๆ ลอยขึ้นลง, ขยายเบาๆ, ส่าย, นิ่ง), จังหวะ (shown only when moving).
+  - Fields: `fontFamily/font_family`, `textAnim/text_anim`, `textAnimEvery/text_anim_every`.
+  - The motion is on its own inner span, so marquee scrolling keeps working.
+- `src/legacy_text.js` (old-format text widgets on the OBS page): loads the chosen font and applies the same animation to its text lines.
+- `src/i18n_en.js`: Text animation, Rhythm, Continuous, Every {0} seconds, Wave, Bounce, Float, Pulse, Wiggle, Still.
+- New test `tests/verify_text_widget_font_shake.py`:
+  - Font menu (29 fonts); font changes the text and its Google Fonts link appears.
+  - The 7 options match the alert widget; each motion runs 3 rounds in the Composer; wave splits into letters; the text is unchanged.
+  - Marquee still scrolls while moving; settings saved.
+  - OBS page: same font, animation repeats every 5 s; an old-format widget gets font and animation.
+  - Choosing นิ่ง leaves plain text.
+  - ALL PASS.
+- Also ran verify_i18n_coverage, verify_settings_restoration, verify_chat_replay_layout, verify_obs_delivery_timing, verify_viewer_demo_reset (all PASS) and verify_compatibility (138/0). Build gates passed.
+- Screenshot on the OBS page shows Mitr, Itim, Sriracha and Chakra Petch.
+  - (An early blank screenshot was the page hiding itself on purpose while the app is not open: `html.bp3-app-offline body`.)
+- Not released.

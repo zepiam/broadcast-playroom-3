@@ -1681,6 +1681,57 @@
   }
 
   // Render Inner HTML according to Widget Type
+  // Google Fonts offered for text (same list as the chat widget); a chosen font is loaded on demand,
+  // in the Composer and on the OBS page alike
+  const BP3_WEB_FONTS = ['Kanit', 'Noto Sans Thai Looped', 'Sarabun', 'Prompt', 'Mitr', 'Chonburi', 'Mali', 'Bai Jamjuree', 'Krub', 'Taviraj',
+    'Pattaya', 'Itim', 'Pridi', 'Athiti', 'Chakra Petch', 'Kavivanar', 'Charmonman', 'Sriracha', 'KoHo', 'Fahkwang', 'Roboto', 'Inter', 'Outfit',
+    'Fredoka', 'Bebas Neue', 'Montserrat', 'Poppins', 'Open Sans', 'Press Start 2P'];
+  function ensureWebFont(family) {
+    try {
+      if (!family || !BP3_WEB_FONTS.includes(family) || !document.head) return;
+      const id = 'bp3font-' + family.replace(/[^a-z0-9]/gi, '-');
+      if (document.getElementById(id)) return;
+      const link = document.createElement('link');
+      link.id = id; link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=' + family.replace(/ /g, '+') + ':wght@300;400;500;600;700&display=swap';
+      document.head.appendChild(link);
+    } catch (_) {}
+  }
+  window.BP3EnsureWebFont = ensureWebFont;
+  // text animations, the same motions as the alert widget's "ระหว่างแสดง" list (event_alert.js). One round of the
+  // motion, then still until the next round ("ต่อเนื่อง" = back to back). OBS repeats it; the Composer canvas plays it
+  // 3 times only (no endless animation in the editor).
+  const TEXT_ANIMS = {
+    wave:   { period: 1.2, ease: 'ease-in-out', perChar: true, frames: [[0, 'none'], [30, 'translateY(-0.18em)'], [60, 'none'], [100, 'none']] },
+    bounce: { period: 1.2, ease: 'ease-out', frames: [[0, 'none'], [20, 'translateY(-0.28em)'], [40, 'none'], [55, 'translateY(-0.1em)'], [70, 'none'], [100, 'none']] },
+    shake:  { period: 1.5, ease: 'linear', frames: [[0, 'none'], [4, 'translateX(-0.06em) rotate(-1deg)'], [8, 'translateX(0.06em) rotate(1deg)'], [12, 'translateX(-0.05em)'],
+              [16, 'translateX(0.05em)'], [20, 'translateX(-0.03em)'], [24, 'translateX(0.03em)'], [28, 'translateX(-0.01em)'], [36, 'none'], [100, 'none']] },
+    float:  { period: 2.4, ease: 'ease-in-out', frames: [[0, 'translateY(0)'], [50, 'translateY(-0.12em)'], [100, 'translateY(0)']] },
+    pulse:  { period: 1.2, ease: 'ease-in-out', frames: [[0, 'none'], [50, 'scale(1.08)'], [100, 'none']] },
+    wiggle: { period: 1.2, ease: 'ease-in-out', frames: [[0, 'none'], [20, 'rotate(-4deg)'], [40, 'rotate(4deg)'], [60, 'rotate(-2deg)'], [80, 'rotate(1deg)'], [100, 'none']] }
+  };
+  function textAnimStyle(w) {
+    const anim = w.textAnim || w.text_anim || 'none';
+    const def = TEXT_ANIMS[anim];
+    if (!def) return null;
+    const every = Math.min(60, Math.max(def.period, Number(w.textAnimEvery ?? w.text_anim_every) || def.period));
+    const name = 'bp3tx-' + anim + '-' + String(every).replace('.', '_');
+    const k = def.period / every;   // the motion keeps its own speed; the rest of the round stays still
+    const frames = def.frames.map(([at, t]) => `${(at * k).toFixed(2)}% { transform: ${t}; }`).join(' ') + (k < 1 ? ' 100% { transform: none; }' : '');
+    const sel = def.perChar ? `.bp3-tx-ch.${name}` : `.bp3-tx-anim.${name}`;
+    return {
+      name, perChar: !!def.perChar,
+      css: `@keyframes ${name} { ${frames} } ${sel} { display: inline-block; animation: ${name} ${every}s ${def.ease} infinite; } #composerCanvasStage ${sel} { animation-iteration-count: 3; }`
+    };
+  }
+  window.BP3TextAnimStyle = textAnimStyle;
+  // grapheme-safe split for the per-letter wave (Thai vowels and tone marks stay with their letter)
+  function textGraphemes(str) {
+    try { if (window.Intl && Intl.Segmenter) return Array.from(new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(str), (x) => x.segment); } catch (_) {}
+    return Array.from(str);
+  }
+  window.BP3TextGraphemes = textGraphemes;
+
   function renderWidgetInnerHtml(w) {
     if (w.type === 'chat') {
       const chatSrc = `/legacy-chat.html?id=${encodeURIComponent(w.id)}&p=${encodeURIComponent(getActivePage()?.id || '')}`;
@@ -1813,6 +1864,12 @@
       const shadowCss = shadowB > 0 ? `text-shadow:0 1px ${shadowB}px ${w.textShadowColor || '#000000'};` : '';
       
       const fFam = w.fontFamily || 'Kanit';
+      ensureWebFont(fFam);
+      const anim = textAnimStyle(w);
+      const escTx = (v) => String(v).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+      const shown = !anim ? text : anim.perChar
+        ? `<style>${anim.css}</style>` + textGraphemes(String(text)).map((g, i) => /^\s+$/.test(g) ? g : `<span class="bp3-tx-ch ${anim.name}" style="animation-delay:${(i * 0.05).toFixed(2)}s">${escTx(g)}</span>`).join('')
+        : `<style>${anim.css}</style><span class="bp3-tx-anim ${anim.name}">${text}</span>`;
       const dur = w.marqueeSpeed || 15;
       const vAlign = w.vAlign || 'center';
       const justifyVal = vAlign === 'top' ? 'flex-start' : (vAlign === 'bottom' ? 'flex-end' : 'center');
@@ -1820,14 +1877,14 @@
       if (isTicker) {
         return `
           <div class="composer-widget-inner widget-type-text widget-text-ticker" style="font-family:'${fFam}',sans-serif;font-weight:${w.fontWeight || '600'}; font-size:${fsz}px; color:${clr}; background:${bg}; ${strokeCss} ${shadowCss}; --marquee-duration:${dur}s; --marquee-top:${vAlign==='top'?'0%':vAlign==='bottom'?'100%':'50%'}; --marquee-shift-y:${vAlign==='top'?'0%':vAlign==='bottom'?'-100%':'-50%'}; display:flex; flex-direction:column; justify-content:${justifyVal};">
-            <span>${text}</span>
+            <span>${shown}</span>
           </div>
         `;
       }
 
       return `
         <div class="composer-widget-inner widget-type-text" style="font-family:'${fFam}',sans-serif;font-weight:${w.fontWeight || '600'}; font-size:${fsz}px; color:${clr}; background:${bg}; ${strokeCss} ${shadowCss}; display:flex; flex-direction:column; justify-content:${justifyVal}; text-align:center;">
-          <span>${text}</span>
+          <span>${shown}</span>
         </div>
       `;
     }
@@ -3554,37 +3611,7 @@
 
       // Helper function for full categorized accordion sections
       function renderFullChatAccordionSections(w) {
-        const fonts = [
-          'Kanit',
-          'Noto Sans Thai Looped',
-          'Sarabun',
-          'Prompt',
-          'Mitr',
-          'Chonburi',
-          'Mali',
-          'Bai Jamjuree',
-          'Krub',
-          'Taviraj',
-          'Pattaya',
-          'Itim',
-          'Pridi',
-          'Athiti',
-          'Chakra Petch',
-          'Kavivanar',
-          'Charmonman',
-          'Sriracha',
-          'KoHo',
-          'Fahkwang',
-          'Roboto',
-          'Inter',
-          'Outfit',
-          'Fredoka',
-          'Bebas Neue',
-          'Montserrat',
-          'Poppins',
-          'Open Sans',
-          'Press Start 2P'
-        ];
+        const fonts = BP3_WEB_FONTS.slice();
 
         let fontOpts = fonts.map(f => `<option value="${f}" ${(w.fontFamily || 'Kanit') === f ? 'selected' : ''}>${f}</option>`).join('');
 
@@ -4387,6 +4414,18 @@
               </div>
             </div>
             <div class="comp-field-row">
+              <span class="comp-field-label">ฟอนต์</span>
+              <select class="cwc-select" id="compTextFontFamily">${BP3_WEB_FONTS.map(f => `<option value="${f}" ${(w.fontFamily || 'Kanit') === f ? 'selected' : ''}>${f}</option>`).join('')}</select>
+            </div>
+            <div class="comp-field-row">
+              <span class="comp-field-label">อนิเมชันตัวหนังสือ</span>
+              <select class="cwc-select" id="compTextAnim">${[['wave', 'คลื่น'], ['bounce', 'เด้ง'], ['shake', 'สั่น'], ['float', 'ค่อยๆ ลอยขึ้นลง'], ['pulse', 'ขยายเบาๆ'], ['wiggle', 'ส่าย'], ['none', 'นิ่ง']].map(([v, l]) => `<option value="${v}" ${(w.textAnim || 'none') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+            </div>
+            <div class="comp-field-row" id="compTextAnimEveryRow" style="display:${(w.textAnim || 'none') !== 'none' ? 'flex' : 'none'};">
+              <span class="comp-field-label">จังหวะ</span>
+              <select class="cwc-select" id="compTextAnimEvery">${[[0, 'ต่อเนื่อง'], [3, 'ทุก 3 วินาที'], [5, 'ทุก 5 วินาที'], [10, 'ทุก 10 วินาที'], [30, 'ทุก 30 วินาที']].map(([v, l]) => `<option value="${v}" ${Number(w.textAnimEvery || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+            </div>
+            <div class="comp-field-row">
               <span class="comp-field-label">ตำแหน่งแนวตั้ง</span>
               <div style="display:flex; gap:6px;">
                 <button type="button" class="composer-btn-sub ${w.vAlign === 'top' ? 'active' : ''}" id="btnTextVAlignTop">⬆️ บน</button>
@@ -5117,6 +5156,15 @@
       }
       bindField('compTextSpeed', 'marqueeSpeed', 'number', ' วิ');
       bindField('compTextFontSize', 'fontSize', 'number', 'px');
+      bindField('compTextFontFamily', 'fontFamily');
+      document.getElementById('compTextFontFamily')?.addEventListener('change', (e) => { w.font_family = e.target.value; });
+      bindField('compTextAnim', 'textAnim');
+      document.getElementById('compTextAnim')?.addEventListener('change', (e) => {
+        const row = document.getElementById('compTextAnimEveryRow'); if (row) row.style.display = e.target.value !== 'none' ? 'flex' : 'none';
+        w.text_anim = e.target.value;
+      });
+      bindField('compTextAnimEvery', 'textAnimEvery', 'number');
+      document.getElementById('compTextAnimEvery')?.addEventListener('change', (e) => { w.text_anim_every = Number(e.target.value); });
       bindField('compTextFontColor', 'fontColor');
       bindField('compTextBgColor', 'bgColor');
 

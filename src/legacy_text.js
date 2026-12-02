@@ -215,6 +215,19 @@ function setupTextWidget(inner, w) {
 // Video widget — <video> loop (webcam frame animation ฯลฯ)
 // ════════════════════════════════════════════════════════════
 
+// text animation (same motions as the Composer text widget and the alert widget), on the text lines themselves
+function applyShake(inner,w){
+  const an=window.BP3TextAnimStyle?.(w);
+  inner.querySelectorAll(':scope > style[data-bp3-shake]').forEach(n=>n.remove());
+  inner.querySelectorAll('.text-content,.text-line').forEach(el=>{
+    const plain=el.dataset.bp3Text ?? el.textContent;
+    if(!an){if(el.dataset.bp3Text!==undefined){el.textContent=plain;delete el.dataset.bp3Text;}return;}
+    el.dataset.bp3Text=plain;el.textContent='';
+    if(an.perChar){(window.BP3TextGraphemes?.(plain)||Array.from(plain)).forEach((g,i)=>{if(/^\s+$/.test(g)){el.append(g);return;}const c=document.createElement('span');c.className='bp3-tx-ch '+an.name;c.style.animationDelay=(i*0.05).toFixed(2)+'s';c.textContent=g;el.append(c);});}
+    else{const sp=document.createElement('span');sp.className='bp3-tx-anim '+an.name;sp.textContent=plain;el.append(sp);}
+  });
+  if(an){const st=document.createElement('style');st.dataset.bp3Shake='1';st.textContent=an.css;inner.prepend(st);}
+}
 window.BP3LegacyText={
  dispose(){mounted.forEach(inner=>{if(inner._textCleanup)inner._textCleanup();if(inner._textTimer){clearInterval(inner._textTimer);clearTimeout(inner._textTimer);cancelAnimationFrame(inner._textTimer);}});mounted.clear();},
  mount(){
@@ -222,7 +235,8 @@ window.BP3LegacyText={
    const el=document.querySelector('.widget[data-id="'+CSS.escape(String(w.id))+'"]');if(!el)return;
    const inner=el.querySelector('.composer-widget-inner');if(!inner)return;
    const cfg={...w,text_mode:w.text_mode || (w.textMode==='ticker'?'scroll':w.textMode) || 'static',text_content:w.text_content ?? w.textContent ?? w.text ?? '',text_interval:w.text_interval ?? w.textInterval ?? 10};
-   config.font_family=w.fontFamily || w.font_family || 'Kanit';el.classList.add('text-'+cfg.text_mode);setupTextWidget(inner,cfg);mounted.add(inner);
+   config.font_family=w.fontFamily || w.font_family || 'Kanit';try{window.BP3EnsureWebFont?.(config.font_family);}catch(_){}
+   el.classList.add('text-'+cfg.text_mode);setupTextWidget(inner,cfg);mounted.add(inner);applyShake(inner,w);
   });
  }
 };

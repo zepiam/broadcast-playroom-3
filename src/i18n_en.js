@@ -3722,5 +3722,9 @@ window.BP3_I18N_EN = {
 "ตะเข็บ": "Stitched",
 "กรอบรูป": "Photo frame",
 "ดีไซน์นี้มีกรอบและหลอดของตัวเอง ใช้คู่กับธีมสีได้": "This design has its own frame and bars. It works with any color theme.",
-"โค้ดโหวต · ไม่อ่านเสียง": "Vote code · not read"
+"โค้ดโหวต · ไม่อ่านเสียง": "Vote code · not read",
+"อนิเมชันตัวหนังสือ": "Text animation",
+"ทุก {0} วินาที": "Every {0} seconds",
+"จังหวะ": "Rhythm",
+"ต่อเนื่อง": "Continuous"
 };

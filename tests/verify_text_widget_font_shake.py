@@ -1,0 +1,79 @@
+"""Text widget: pick a Thai Google font and a "shake" text animation (same motion as the alert widget), in the
+Composer pop-out, and the OBS page shows the same. The Composer canvas plays the shake 3 times only (no endless
+animation in the editor); OBS repeats it on the chosen rhythm. Old-format text widgets (text_mode/text_content,
+drawn by legacy_text.js) get the same font and shake.
+usage: python tests/verify_text_widget_font_shake.py"""
+import json, os, sys, tempfile, threading
+from pathlib import Path
+sys.dont_write_bytecode = True; sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT)); os.chdir(ROOT)
+os.environ['BP3_TEST_ISOLATE'] = '1'
+import launch_dev
+from http.server import ThreadingHTTPServer
+from playwright.sync_api import sync_playwright
+tmp = Path(tempfile.mkdtemp(prefix='bp3-textfont-'))
+launch_dev.LAYOUT_FILE = str(tmp / 'layout.json'); launch_dev._LAYOUT_CACHE = None
+launch_dev.save_layout({'activePageId': 'p', 'pages': [{'id': 'p', 'name': 'p', 'widgets': [
+    {'id': 't1', 'type': 'text', 'x': 100, 'y': 100, 'width': 900, 'height': 120, 'textMode': 'static', 'text': 'สวัสดีครับ ทดสอบฟอนต์'},
+    {'id': 't2', 'type': 'text', 'x': 100, 'y': 400, 'width': 900, 'height': 120, 'text_mode': 'static', 'text_content': 'ข้อความแบบเก่า', 'fontFamily': 'Itim', 'textAnim': 'shake', 'textAnimEvery': 5}]}]})
+srv = ThreadingHTTPServer(('127.0.0.1', 0), launch_dev.QuietHandler); threading.Thread(target=srv.serve_forever, daemon=True).start()
+B = f'http://127.0.0.1:{srv.server_port}'
+res, errors = [], []
+def check(name, ok, detail=''):
+    res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if detail else ''), flush=True)
+INFO = """(id)=>{const el=document.querySelector('#widget-'+id+' .widget-type-text, .widget[data-id="'+id+'"] .widget-type-text');if(!el)return null;
+ const sh=el.querySelector('.bp3-tx-anim');const a=sh?sh.getAnimations()[0]:null;
+ return {font:getComputedStyle(el).fontFamily,shake:!!sh,iter:a?a.effect.getTiming().iterations:null,dur:a?a.effect.getTiming().duration:null,text:el.innerText.trim()}}"""
+with sync_playwright() as p:
+    br = p.chromium.launch(channel='msedge'); ctx = br.new_context(viewport={'width': 1500, 'height': 1000})
+    ctx.on('page', lambda pg: pg.on('pageerror', lambda e: errors.append(str(e)[:200])))
+    page = ctx.new_page(); page.goto(B + '/index.html'); page.wait_for_function("typeof openToolWindow==='function'"); page.wait_for_timeout(1200)
+    with page.expect_popup() as info: page.evaluate("openToolWindow('composer')")
+    c = info.value; c.wait_for_load_state('domcontentloaded'); c.wait_for_timeout(2500)
+    c.evaluate("ComposerStudio.selectWidget('t1'); ComposerStudio.openWidgetSettings('t1')"); c.wait_for_timeout(1200)
+    opts = c.evaluate("[...document.querySelectorAll('#compTextFontFamily option')].map(o=>o.value)")
+    check('font menu offers the Thai Google fonts (same list as the chat widget)', 'Mitr' in opts and 'Sarabun' in opts and len(opts) >= 25, f'{len(opts)} fonts')
+    c.select_option('#compTextFontFamily', 'Mitr'); c.wait_for_timeout(800)
+    i = c.evaluate(INFO, 't1')
+    check('choosing a font changes the text in the Composer', i and 'Mitr' in i['font'], str(i))
+    check('the font is loaded from Google Fonts', c.evaluate("!!document.getElementById('bp3font-Mitr') && document.getElementById('bp3font-Mitr').href.includes('family=Mitr')"))
+    check('rhythm is hidden while the text is still', c.evaluate("getComputedStyle(document.getElementById('compTextAnimEveryRow')).display") == 'none')
+    c.select_option('#compTextAnim', 'shake'); c.wait_for_timeout(300); c.select_option('#compTextAnimEvery', '5'); c.wait_for_timeout(800)
+    i = c.evaluate(INFO, 't1')
+    check('shake plays in the Composer, 3 rounds only (no endless animation in the editor)', i and i['shake'] and i['iter'] == 3 and abs(i['dur'] - 5000) < 1, str(i))
+    check('rhythm shows once an animation is chosen', c.evaluate("getComputedStyle(document.getElementById('compTextAnimEveryRow')).display") != 'none')
+    anims = c.evaluate("[...document.querySelectorAll('#compTextAnim option')].map(o=>o.value+':'+o.textContent)")
+    check('the same choices as the alert widget', anims == ['wave:คลื่น', 'bounce:เด้ง', 'shake:สั่น', 'float:ค่อยๆ ลอยขึ้นลง', 'pulse:ขยายเบาๆ', 'wiggle:ส่าย', 'none:นิ่ง'], str(anims))
+    seen = {}
+    for an in ['wave', 'bounce', 'float', 'pulse', 'wiggle']:
+        c.select_option('#compTextAnim', an); c.wait_for_timeout(500)
+        seen[an] = c.evaluate("""(()=>{const el=document.querySelector('#widget-t1 .widget-type-text');const parts=[...el.querySelectorAll('.bp3-tx-anim,.bp3-tx-ch')];
+          const a=parts[0]&&parts[0].getAnimations()[0];return {parts:parts.length,name:a?a.animationName:'',iter:a?a.effect.getTiming().iterations:null,text:el.innerText.trim()}})()""")
+    ok = all(v['name'].startswith('bp3tx-' + k) and v['iter'] == 3 and v['text'] == 'สวัสดีครับ ทดสอบฟอนต์' for k, v in seen.items()) and seen['wave']['parts'] > 10 and seen['bounce']['parts'] == 1
+    check('every motion plays in the Composer (3 rounds), wave letter by letter, text unchanged', ok, str({k: (v['parts'], v['name'], v['iter']) for k, v in seen.items()}))
+    c.select_option('#compTextAnim', 'shake'); c.wait_for_timeout(500)
+    c.select_option('#compTextMode', 'ticker'); c.wait_for_timeout(800)
+    tk = c.evaluate("(()=>{const el=document.querySelector('#widget-t1 .widget-text-ticker');const sp=el&&el.querySelector(':scope > span');const sh=el&&el.querySelector('.bp3-tx-anim');return {ticker:!!el,marquee:sp?sp.getAnimations().length:0,shake:sh?sh.getAnimations().length:0}})()")
+    check('marquee mode: the text still scrolls and shakes', tk['ticker'] and tk['shake'] == 1, str(tk))
+    c.select_option('#compTextMode', 'static'); c.wait_for_timeout(1500)
+    saved = json.loads((tmp / 'layout.json').read_text(encoding='utf-8'))
+    t1 = next(w for pg in saved['pages'] for w in pg['widgets'] if w['id'] == 't1')
+    check('settings are saved', t1.get('fontFamily') == 'Mitr' and t1.get('textAnim') == 'shake' and float(t1.get('textAnimEvery')) == 5, str({k: t1.get(k) for k in ('fontFamily', 'textAnim', 'textAnimEvery')}))
+    # OBS page (own browser context, like OBS)
+    octx = br.new_context(viewport={'width': 1920, 'height': 1080}); octx.on('page', lambda pg: pg.on('pageerror', lambda e: errors.append(str(e)[:200])))
+    o = octx.new_page(); o.goto(B + '/overlay.html'); o.wait_for_timeout(4000)
+    i = o.evaluate(INFO, 't1')
+    check('OBS page: same font, loaded from Google Fonts', i and 'Mitr' in i['font'] and o.evaluate("!!document.getElementById('bp3font-Mitr')"), str(i))
+    check('OBS page: shake keeps repeating every 5 s', i and i['shake'] and i['iter'] == float('inf') and abs(i['dur'] - 5000) < 1, str(i))
+    old = o.evaluate("""(()=>{const el=document.querySelector('.widget[data-id="t2"] .text-content');const sh=el&&el.querySelector('.bp3-tx-anim');const a=sh&&sh.getAnimations()[0];
+      return el?{font:getComputedStyle(el).fontFamily,shake:!!sh,iter:a?a.effect.getTiming().iterations:null,text:el.innerText.trim(),link:!!document.getElementById('bp3font-Itim')}:null})()""")
+    check('old-format text widget on the OBS page: font and shake too', old and 'Itim' in old['font'] and old['shake'] and old['iter'] == float('inf') and old['text'] == 'ข้อความแบบเก่า' and old['link'], str(old))
+    # turn the shake off again: plain text, no animation left
+    c.evaluate("ComposerStudio.openWidgetSettings('t1')"); c.wait_for_timeout(800)
+    c.select_option('#compTextAnim', 'none'); c.wait_for_timeout(1500)
+    i = c.evaluate(INFO, 't1')
+    check('turning shake off leaves plain text', i and not i['shake'] and i['text'] == 'สวัสดีครับ ทดสอบฟอนต์', str(i))
+    check('no page errors', not errors, '; '.join(errors[:3]))
+    br.close()
+srv.shutdown()
+print('ALL PASS' if all(res) else 'SOME FAILED'); os._exit(0 if all(res) else 1)
