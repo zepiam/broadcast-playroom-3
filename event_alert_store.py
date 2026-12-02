@@ -15,7 +15,7 @@ EVENTS = {
     'youtube': ('sub', 'giftsub', 'superchat', 'follow'),
     'kick': ('sub', 'giftsub', 'bits', 'follow'),
     'soop': ('balloon', 'adballoon'),
-    'easydonate': ('donation',),
+    'easydonate': ('donation',),   # all donation services (EasyDonate, Hiwdo) share this one alert
 }
 LAYOUTS = ('left', 'right', 'top', 'over')
 TEXT_ANIMS = ('none', 'wave', 'bounce', 'shake', 'float', 'pulse', 'wiggle')

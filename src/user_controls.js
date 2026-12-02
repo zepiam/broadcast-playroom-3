@@ -1089,7 +1089,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 
 
-// EasyDonate donations and Streamlabs follows come from the backend (not from a chat reader): save each one to the donor's User Manager entry.
+// EasyDonate / Hiwdo donations and Streamlabs follows come from the backend (not from a chat reader): save each one to the donor's User Manager entry.
 // Only the main window records them, so pop-out windows never add the same donation twice.
 (() => {
   let isMain = true;
@@ -1101,9 +1101,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (d.event !== 'EVENT_ALERT') return;
     const p = d.payload || {};
     if (p.demo || p.test || !p.username || seen.has(p.id)) return;
-    if (p.platform === 'easydonate') {
+    if (p.platform === 'easydonate') {   // donation alerts: EasyDonate, or Hiwdo (source: 'hiwdo')
       seen.add(p.id);
-      window.BP3RegisterUserToRoster?.({ username: String(p.username), platform: 'EasyDonate', event: 'donation', amount: p.amount, text: String(p.text || ''),
+      window.BP3RegisterUserToRoster?.({ username: String(p.username), platform: p.source === 'hiwdo' ? 'Hiwdo' : 'EasyDonate', event: 'donation', amount: p.amount, text: String(p.text || ''),
         extra: { detail: { amount_display: p.amountText || '', currency: 'THB' } } });
     } else if (p.source === 'streamlabs' && p.event === 'follow') {
       // follows / YouTube subscribers relayed by Streamlabs (our chat readers cannot see them)

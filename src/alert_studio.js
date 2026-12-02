@@ -15,20 +15,27 @@
   }
   function shareCfg() { const o = mainWin(); try { o && o.BP3EventAlert && o.BP3EventAlert.setConfig(JSON.parse(JSON.stringify(cfg))); } catch (_) {} }
   const W = 1920, H = 1080;
-  const conns = { easydonate: { connected: false, state: 'disabled' }, streamlabs: { connected: false, state: 'disabled' } };
+  const conns = { easydonate: { connected: false, state: 'disabled' }, streamlabs: { connected: false, state: 'disabled' }, hiwdo: { connected: false, state: 'disabled' } };
   const connForm = {}; let connBusy = false;
   const CONN = {
     easydonate: { name: 'EasyDonate', api: '/api/easydonate', field: 'api_key', placeholder: 'ezdn_v1_...',
       intro: 'รับเฉพาะข้อมูลโดเนทจาก EasyDonate มาแสดงด้วยดีไซน์ของโปรแกรมนี้',
       how: 'สร้าง API Key ใน EasyDonate ที่หน้า นักพัฒนา › API Keys แล้วติ๊กสิทธิ์ "อ่านประวัติและสถิติการบริจาค" กับ "อ่านข้อมูลโปรไฟล์ของคุณ" ไม่ต้องติ๊กอันอื่น จากนั้นวางคีย์ที่นี่',
-      link: 'https://easydonate.app/dashboard/developer?tab=apiKeys', linkLabel: 'เปิดหน้าสร้าง API key', pollNote: ' · เช็คโดเนทใหม่ทุก 10 วิ' },
+      link: 'https://easydonate.app/dashboard/developer?tab=apiKeys', linkLabel: 'เปิดหน้าสร้าง API key', pollNote: ' · เช็คโดเนทใหม่ทุก 10 วิ', test: true },
+    hiwdo: { name: 'Hiwdo', api: '/api/hiwdo', field: 'secret', placeholder: 'hw_...',
+      intro: 'รับเฉพาะข้อมูลโดเนทจาก Hiwdo มาแสดงด้วยดีไซน์ของโปรแกรมนี้ แจ้งเตือนขึ้นทันทีที่มีคนโดเนท',
+      link: 'https://hiwdo.com/dashboard', linkLabel: 'เปิดหน้า Hiwdo', pollNote: '' },
     streamlabs: { name: 'Streamlabs', api: '/api/streamlabs', field: 'token', placeholder: 'Socket API Token',
       intro: 'เชื่อม Streamlabs ที่ผูก Twitch, Kick หรือ YouTube ไว้ เพื่อรับแจ้งเตือนผู้ติดตามใหม่ ซึ่งแชทไม่ได้บอก',
       how: 'คัดลอก Socket API Token จาก Streamlabs ที่ Settings › API Settings › API Tokens แล้ววางที่นี่ โปรแกรมรับเฉพาะอีเวนต์ผู้ติดตาม',
       link: 'https://streamlabs.com/dashboard#/settings/api-settings', linkLabel: 'เปิดหน้า API Tokens', pollNote: '' },
   };
   const needOf = (k) => (EA().KEYS[k] || {}).needs || (EA().PLATFORM[k.split(':')[0]]?.needsConnection ? k.split(':')[0] : '');
-  const lockedKey = (k) => { const n = needOf(k); return !!n && !(conns[n] && conns[n].connected); };
+  // the donation alert opens once any donation service is connected
+  const NEED_ANY = { easydonate: ['easydonate', 'hiwdo'] };
+  const needList = (n) => NEED_ANY[n] || [n];
+  const lockedKey = (k) => { const n = needOf(k); return !!n && !needList(n).some(x => conns[x] && conns[x].connected); };
+  const needName = (n) => needList(n).map(x => CONN[x].name).join(' / ');
   let zoomMode = 'fit', snapOn = true;
   try { snapOn = localStorage.getItem('bp3_alert_snap') !== '0'; } catch (_) {}
   const ZOOM_STEPS = [0.1, 0.15, 0.2, 0.25, 0.33, 0.4, 0.5, 0.67, 0.75, 0.9, 1, 1.25, 1.5, 2];
@@ -312,15 +319,15 @@
         const locked = lockedKey(k), need = needOf(k);
         if (locked) it.classList.add('off');
         const cb = el(doc, 'input'); cb.type = 'checkbox'; cb.checked = !locked && a.enabled !== false; cb.disabled = locked;
-        cb.title = locked ? 'เชื่อมต่อ ' + CONN[need].name + ' ก่อนจึงจะเปิดใช้ได้' : 'เปิด/ปิดแจ้งเตือนนี้';
+        cb.title = locked ? 'เชื่อมต่อ ' + needName(need) + ' ก่อนจึงจะเปิดใช้ได้' : 'เปิด/ปิดแจ้งเตือนนี้';
         cb.addEventListener('click', e => e.stopPropagation());
         cb.addEventListener('change', () => { a.enabled = cb.checked; renderAll(); scheduleSave(); });
         it.append(cb, el(doc, 'span', null, meta.icon), el(doc, 'span', 'ast-item-name', meta.label));
-        if (need && need !== p) it.append(el(doc, 'span', 'ast-hint', locked ? '🔒 ' + CONN[need].name : CONN[need].name));
+        if (need && need !== p) it.append(el(doc, 'span', 'ast-hint', locked ? '🔒 ' + needName(need) : needName(need)));
         it.addEventListener('click', () => select(k));
         list.append(it);
       }
-      if (p === 'easydonate') list.append(renderConn(doc, 'easydonate'));
+      if (p === 'easydonate') list.append(renderConn(doc, 'easydonate'), renderHiwdo(doc));   // both donation services, one alert
     }
     const h = el(doc, 'div', 'ast-plat'); const dot = el(doc, 'span', 'ast-dot'); dot.style.background = '#80f5d2'; h.append(dot, 'Streamlabs'); list.append(h);
     list.append(renderConn(doc, 'streamlabs'));
@@ -348,7 +355,25 @@
       box.append(el(doc, 'div', 'ast-hint', ok ? `เชื่อมต่อ ${C.name} แล้ว${st.account ? ' · ' + st.account : ''}${C.pollNote}` : `เชื่อมต่อ ${C.name} มีปัญหา: ${st.error || ''}`));
       const off = el(doc, 'button', 'ast-btn danger', 'ตัดการเชื่อมต่อ'); off.type = 'button'; off.dataset.connOff = kind;
       off.addEventListener('click', async () => { await fetch(C.api + '/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(r=>r.text()).catch(() => {}); await refreshConns(); renderAll(); });
-      box.append(off);
+      if (!C.test) { box.append(off); return box; }
+      // EasyDonate cannot send a test donation: ask its API now and replay the newest real donation as a test alert
+      const msg = el(doc, 'div', 'ast-hint'); msg.dataset.connMsg = kind;
+      const test = el(doc, 'button', 'ast-btn', 'ทดสอบการเชื่อมต่อ'); test.type = 'button'; test.dataset.connTest = kind;
+      test.title = `อ่านโดเนทล่าสุดจาก ${C.name} ตอนนี้ แล้วเล่นเป็นแจ้งเตือนทดสอบบน OBS`;
+      test.addEventListener('click', async () => {
+        if (connBusy) return; connBusy = true; msg.style.color = ''; msg.textContent = 'กำลังตรวจสอบ...';
+        try {
+          const r = await fetch(C.api + '/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+          const out = await r.json().catch(() => ({}));
+          if (!r.ok) throw Error(out.error || 'ทดสอบการเชื่อมต่อไม่สำเร็จ');
+          const L = out.latest;
+          msg.textContent = L ? `เชื่อมต่อถูกต้อง อ่านโดเนทล่าสุดได้: ${L.name} ${L.amountText} · เล่นเป็นแจ้งเตือนทดสอบแล้ว`
+                              : 'เชื่อมต่อถูกต้อง ยังไม่มีโดเนทในบัญชีนี้ · เล่นแจ้งเตือนตัวอย่างแล้ว';
+          msg.style.color = '#4ade80';
+        } catch (e) { msg.textContent = e.message; msg.style.color = '#f87171'; }
+        finally { connBusy = false; }
+      });
+      const row = el(doc, 'div', 'ast-row'); row.append(test, off); box.append(row, msg);
       return box;
     }
     if (st.state === 'authorizing') {
@@ -397,6 +422,104 @@
       } catch (e) { msg.textContent = e.message; msg.style.color = '#f87171'; }
       finally { connBusy = false; }
     });
+    const row = el(doc, 'div', 'ast-row'); row.append(go, cancel);
+    box.append(link, key, row, msg);
+    return box;
+  }
+
+  // Hiwdo: webhook only, through the BP3 relay. Step 1 makes this PC's webhook link, step 2 takes the Hiwdo secret.
+  async function hiwdoPost(action, body) {
+    const r = await fetch('/api/hiwdo/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(out.error || 'เชื่อมต่อไม่สำเร็จ');
+    return out;
+  }
+  function copyText(doc, text, btn) {
+    const label = btn.textContent;
+    const done = () => { btn.textContent = 'คัดลอกแล้ว'; setTimeout(() => { btn.textContent = label; }, 1500); };
+    const fallback = () => {
+      const ta = doc.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; doc.body.append(ta); ta.select();
+      try { if (doc.execCommand('copy')) done(); } catch (_) {}
+      ta.remove();
+    };
+    try { (doc.defaultView || window).navigator.clipboard.writeText(text).then(done, fallback); } catch (_) { fallback(); }
+  }
+  function hiwdoUrlRow(doc, url) {
+    const row = el(doc, 'div', 'ast-row');
+    const inp = el(doc, 'input', 'ast-in ast-grow'); inp.type = 'text'; inp.readOnly = true; inp.value = url; inp.dataset.hiwdoUrl = '1';
+    inp.addEventListener('focus', () => inp.select());
+    const cp = el(doc, 'button', 'ast-btn', 'คัดลอก'); cp.type = 'button'; cp.dataset.hiwdoCopy = '1';
+    cp.addEventListener('click', () => copyText(doc, url, cp));
+    row.append(inp, cp); return row;
+  }
+  function renderHiwdo(doc) {
+    const C = CONN.hiwdo, st = conns.hiwdo || {};
+    const box = el(doc, 'div', 'ast-card-b'); box.id = 'astConn-hiwdo'; box.style.margin = '2px 8px 6px'; box.style.padding = '8px 10px';
+    box.style.background = '#232428'; box.style.border = '1px solid rgba(255,255,255,.06)'; box.style.borderRadius = '5px';
+    const msg = el(doc, 'div', 'ast-hint'); msg.dataset.connMsg = 'hiwdo';
+    const run = async (fn) => {
+      if (connBusy) return; connBusy = true; msg.style.color = ''; msg.textContent = 'กำลังตรวจสอบ...';
+      try { await fn(); } catch (e) { msg.textContent = e.message; msg.style.color = '#f87171'; } finally { connBusy = false; }
+    };
+    if (st.state === 'unavailable') { box.append(el(doc, 'div', 'ast-hint', 'ส่วนเชื่อม Hiwdo ใช้ไม่ได้ในเครื่องนี้')); return box; }
+    if (st.connected) {
+      const bad = st.state === 'error';
+      const line = el(doc, 'div', 'ast-hint', bad ? `เชื่อมต่อ ${C.name} มีปัญหา: ${st.error || ''}` : 'เชื่อมต่อ Hiwdo แล้ว · แจ้งเตือนขึ้นทันทีที่มีคนโดเนท');
+      if (bad) line.style.color = '#f87171';
+      box.append(line);
+      if (!st.last_donation && !bad) box.append(el(doc, 'div', 'ast-hint', 'ยังไม่เคยได้รับโดเนทจาก Hiwdo ลองกด ส่งทดสอบ ในหน้า Webhook ของ Hiwdo ถ้าไม่ขึ้น ให้เช็คว่าเปิดสวิตช์และกดบันทึกแล้ว'));
+      box.append(el(doc, 'div', 'ast-hint', 'ลิงก์ Webhook ของเครื่องนี้'), hiwdoUrlRow(doc, st.webhook_url || ''));
+      const test = el(doc, 'button', 'ast-btn', 'ส่งทดสอบ'); test.type = 'button'; test.dataset.hiwdoTest = '1';
+      test.title = 'ส่งโดเนทตัวอย่างผ่านเซิร์ฟเวอร์รับโดเนทกลับมาที่โปรแกรม เพื่อเช็คว่าเชื่อมต่อครบ';
+      test.addEventListener('click', () => run(async () => {
+        await hiwdoPost('test');
+        msg.textContent = 'ส่งแล้ว แจ้งเตือนทดสอบจะขึ้นในไม่กี่วินาที';
+        setTimeout(async () => { await refreshConns(); renderList(); }, 3000);
+      }));
+      const off = el(doc, 'button', 'ast-btn danger', 'ตัดการเชื่อมต่อ'); off.type = 'button'; off.dataset.connOff = 'hiwdo';
+      off.addEventListener('click', () => run(async () => { conns.hiwdo = await hiwdoPost('disconnect'); connForm.hiwdo = false; renderAll(); }));
+      const row = el(doc, 'div', 'ast-row'); row.append(test, off); box.append(row, msg);
+      return box;
+    }
+    if (!connForm.hiwdo && !st.webhook_url) {
+      box.append(el(doc, 'div', 'ast-hint', C.intro));
+      const b = el(doc, 'button', 'ast-btn primary', '🔌 เชื่อมต่อ Hiwdo'); b.type = 'button'; b.dataset.connOpen = 'hiwdo';
+      b.addEventListener('click', () => { connForm.hiwdo = true; renderList(); });
+      box.append(b);
+      if (st.error) { const er = el(doc, 'div', 'ast-hint', st.error); er.style.color = '#f87171'; box.append(er); }
+      return box;
+    }
+    const cancel = el(doc, 'button', 'ast-btn', 'ยกเลิก'); cancel.type = 'button'; cancel.dataset.hiwdoCancel = '1';
+    cancel.addEventListener('click', () => run(async () => {
+      if (st.webhook_url) conns.hiwdo = await hiwdoPost('disconnect');
+      connForm.hiwdo = false; connForm.hiwdoServer = false; renderAll();
+    }));
+    if (!st.webhook_url) {
+      // step 1: this PC's webhook link. The relay address is built in once the owner's relay is up; it can also be typed.
+      box.append(el(doc, 'div', 'ast-hint', 'ขั้นที่ 1: สร้างลิงก์ Webhook ของเครื่องนี้'));
+      const server = el(doc, 'input', 'ast-in'); server.type = 'text'; server.dataset.hiwdoServer = '1'; server.placeholder = 'https://...';
+      server.value = st.relay_url || ''; server.spellcheck = false; server.autocomplete = 'off';
+      if (!st.default_relay_url || connForm.hiwdoServer) box.append(el(doc, 'div', 'ast-hint', 'เซิร์ฟเวอร์รับโดเนท'), server);
+      const make = el(doc, 'button', 'ast-btn primary', 'สร้างลิงก์ Webhook'); make.type = 'button'; make.dataset.hiwdoPrepare = '1';
+      make.addEventListener('click', () => run(async () => { conns.hiwdo = await hiwdoPost('prepare', { relay_url: server.value.trim() }); connForm.hiwdo = true; renderList(); }));
+      const row = el(doc, 'div', 'ast-row'); row.append(make, cancel); box.append(row);
+      if (st.default_relay_url && !connForm.hiwdoServer) {
+        const other = el(doc, 'button', 'ast-btn', 'เปลี่ยนเซิร์ฟเวอร์'); other.type = 'button'; other.dataset.hiwdoOther = '1';
+        other.addEventListener('click', () => { connForm.hiwdoServer = true; renderList(); });
+        box.append(other);
+      }
+      box.append(msg);
+      return box;
+    }
+    // step 2: paste the link into Hiwdo, bring the secret back
+    box.append(el(doc, 'div', 'ast-hint', 'ขั้นที่ 2: คัดลอกลิงก์นี้ไปใส่ใน Hiwdo'), hiwdoUrlRow(doc, st.webhook_url));
+    box.append(el(doc, 'div', 'ast-hint', 'ใน Hiwdo ไปที่เมนู นักพัฒนา › Webhook กด เพิ่ม Webhook URL วางลิงก์ เปิดสวิตช์ แล้วกดบันทึก จากนั้นคัดลอก Secret ที่ขึ้นต้นด้วย hw_ มาวางที่นี่'));
+    const link = el(doc, 'button', 'ast-btn', C.linkLabel); link.type = 'button';
+    link.addEventListener('click', () => fetch('/api/open-external', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: C.link }) }).then(r => r.text()).catch(() => {}));
+    const key = el(doc, 'input', 'ast-in ast-secret'); key.type = 'text'; key.dataset.connKey = 'hiwdo'; key.placeholder = C.placeholder; key.autocomplete = 'off';
+    key.spellcheck = false; key.setAttribute('autocapitalize', 'off'); key.setAttribute('data-lpignore', 'true'); key.setAttribute('data-1p-ignore', '');
+    const go = el(doc, 'button', 'ast-btn primary', 'เชื่อมต่อ'); go.type = 'button'; go.dataset.connGo = 'hiwdo';
+    go.addEventListener('click', () => run(async () => { conns.hiwdo = await hiwdoPost('connect', { secret: key.value.trim() }); connForm.hiwdo = false; key.value = ''; renderAll(); }));
     const row = el(doc, 'div', 'ast-row'); row.append(go, cancel);
     box.append(link, key, row, msg);
     return box;

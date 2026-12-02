@@ -3814,3 +3814,127 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The owner's data folders were unchanged.
 - Install files not rebuilt (only on request).
 - For the owner to delete: C:\bp3u8.
+
+## 2026-12-02 — Hiwdo donations (relay server + BP3 side), not released
+- Why: Hiwdo (hiwdo.com) has no pull API, only webhooks to a public https URL. Hiwdo told the owner to use the webhook. The owner's dev friend will host a relay; the owner asked for Node.js + TypeScript + Express and asked that it need no later edits.
+- New `server/hiwdo-relay/` (not part of the app or its patches):
+  - Express server. `POST /hiwdo/{inbox}` stores the raw body and the `X-Hiwdo-Signature` header, then answers 200.
+  - BP3 calls `GET /bp3/pull?after&wait` (long pull up to 25 s, deletes handled items), `GET /bp3/status` and `GET /health` (`api: 1`).
+  - Inbox id = sha256 of BP3's random read key, so the webhook URL alone can't read donations.
+  - The relay never sees the Hiwdo secret or decodes donations; BP3 verifies HMAC on the exact bytes. It only needs JSON plus some signature header, so a Hiwdo format change needs no relay edit.
+  - Files per inbox, written atomically. Items expire after 24 h; idle inboxes are forgotten after 30 days.
+  - Limits: 200 items per inbox (oldest dropped), 20 000 inboxes (then 503, Hiwdo retries), 120 requests per minute.
+  - Optional `BASE_PATH` for a sub-path.
+  - README in Thai: install, pm2/systemd, nginx/Caddy, privacy, API.
+  - `npm test`: 18 checks, all pass. Hiwdo's guide example signature reproduces exactly.
+  - Packed as `server/bp3-hiwdo-relay-1.0.0.zip` (git-ignored). Unzipped to an empty folder, `npm ci` + `npm test`: 18/18 pass.
+- New `hiwdo_alerts.py`:
+  - Setup: makes or keeps a read key, checks the relay `/health`, gets the webhook link; then takes the `hw_` secret.
+  - Stores relay, key and secret with DPAPI in `hiwdo_alerts.dat`; seen refs go in `hiwdo_seen.json`.
+  - Background long pull with backoff. Verifies the signature and de-duplicates by ref.
+  - Donations older than 15 minutes on arrival (app was closed) don't alert.
+  - Hiwdo's and BP3's own test donations alert but aren't saved as viewers.
+  - "Send test" signs a sample with the secret and posts it through the relay.
+  - `DEFAULT_RELAY_URL` stays empty until the friend sends the deployed URL; until then the settings show a server field.
+- One donation alert for all services (owner's request): Hiwdo publishes as `easydonate:donation` with `source: 'hiwdo'`.
+  - The alert settings group is "EasyDonate · Hiwdo" with both connection boxes. Either connection unlocks the alert, and both can be connected at once.
+  - User Manager records the platform as "Hiwdo".
+- Other changes:
+  - `launch_dev.py`: `/api/hiwdo/status|prepare|connect|disconnect|test` (local origin only); start at boot, stop at exit.
+  - `updater.py` (both lists) backs up `hiwdo_alerts.dat` and `hiwdo_seen.json`; `release_audit.py` treats them as private.
+  - `src/i18n_en.js`: 35 English texts.
+- New `tests/event_alerts/hiwdo_test.py` (27 checks), using the real Node relay, the app and the alert settings window:
+  - Setup steps and refusals.
+  - Neither the secret nor the key leaves the app; the relay never stores the secret.
+  - OBS alert 0.7 s after the webhook.
+  - Repeat, forged and hours-old donations don't alert; the forged one shows the secret warning and the next real one clears it.
+  - The relay deletes handled items. User Manager records Hiwdo once. Test donations aren't saved.
+  - Restart: same link, the donation sent during the restart arrives once.
+  - EasyDonate and Hiwdo together both alert on the one donation alert; Hiwdo-only and both-off lock states are right.
+  - Real data untouched.
+- Results:
+  - `tests/verify_event_alerts.py`: all 12 suites pass, after the build of the merged code.
+    - An earlier background run showed alert_studio_test and hiwdo_test failing; it ran on a build from before the merge.
+    - Both pass after rebuilding, together with the test's sort fix.
+  - verify_i18n_coverage ALL PASS. `npm run build`: safety and smoke gates pass.
+- Not done: the full 125-test suite (do it before release). Releasing also needs `hiwdo_alerts.py` added to CORE_FILES.
+- Next: the friend deploys the zip and sends the base URL → set `DEFAULT_RELAY_URL` → real test with Hiwdo's "send test" → release on the owner's word.
+
+## 2026-12-02 — Hiwdo relay README: setup gaps filled (zip rebuilt)
+- Checked server/hiwdo-relay/README.md against what the dev friend must do. Added the missing steps:
+  - `pm2 startup` so the relay comes back after a reboot, and how to pass env such as BASE_PATH with pm2;
+  - systemd: build first, then `systemctl daemon-reload` and `enable --now`;
+  - Cloudflare: Bot Fight Mode, Under Attack Mode and challenge WAF rules block Hiwdo and BP3, so the relay path must be excluded; port 3002 must not be opened publicly;
+  - an outside POST check: `curl -X POST .../hiwdo/000…` must return the relay's own 401 "Invalid signature", not a 403/405/502 from the proxy.
+- No code changed. Rebuilt server/bp3-hiwdo-relay-1.0.0.zip, unzipped it into an empty folder, then `npm ci` and `npm test`: 18/18 pass.
+
+## 2026-12-03 — Live relay check: https://bp-relay.mylive.in.th
+- `/health` returns `{"ok":true,"service":"bp3-hiwdo-relay","version":"1.0.0","api":1}` behind nginx/1.30.8.
+- **Blocker: the TLS certificate is wrong.** The server presents the Let's Encrypt certificate for `rdn.mylive.in.th`, and its SAN does not include `bp-relay.mylive.in.th`, so certificate checks fail (curl SEC_E_WRONG_PRINCIPAL). Hiwdo and BP3 will both refuse it until the friend issues a certificate for bp-relay.mylive.in.th.
+- With certificate checks off, for testing only, every other part works:
+  - unsigned POST gets 401 Invalid signature;
+  - signed POST gets 200 in 0.05 s;
+  - a waiting long pull returned 3.1 s after the POST, with the body and signature byte-exact;
+  - an empty long pull holds the full 25.1 s through nginx (no proxy timeout);
+  - the item is deleted after the ack.
+  - Script: scratchpad live_relay_check.py.
+- DEFAULT_RELAY_URL not set yet. Waiting for the certificate fix, then a real-app test with Hiwdo.
+
+## 2026-12-03 — Hiwdo relay live at https://bp-relay.mylive.in.th; set as the app default
+- The friend fixed the certificate: it is now valid for bp-relay.mylive.in.th. Rechecked with TLS verification on:
+  - /health reports api 1;
+  - unsigned POST gets 401;
+  - signed POST gets 200 in 0.04 s;
+  - long pull returns as soon as a donation arrives, byte-exact;
+  - an empty pull holds 25.0 s through nginx;
+  - the item is deleted after the ack.
+- hiwdo_alerts.py: `DEFAULT_RELAY_URL = 'https://bp-relay.mylive.in.th'`. Users no longer see the server box; "เปลี่ยนเซิร์ฟเวอร์" still lets them type one.
+- src/alert_studio.js: that button gets `data-hiwdo-other` so tests can find it.
+- tests/event_alerts/hiwdo_test.py: new check that the default is used and the box is hidden. The test then presses "change server" to keep using its own local relay; it never touches the live one.
+- BP3 code against the live relay (scratch script, temp data, fake DPAPI):
+  - prepare with the default made a webhook link on bp-relay;
+  - connect succeeded;
+  - send test produced an EVENT_ALERT (easydonate/donation, source hiwdo) 0.04 s later;
+  - then disconnected.
+- `npm run build`: gates pass. tests/verify_event_alerts.py: all 12 suites pass (hiwdo_test 28 checks).
+- Not done yet:
+  - a test with Hiwdo's own "send test" button, which needs the owner's Hiwdo account;
+  - the full suite and adding hiwdo_alerts.py to CORE_FILES before release;
+  - not committed.
+
+## 2026-12-03 — Hiwdo verified with the real service
+- The owner ran the dev build (run.bat), made a webhook link, added it in Hiwdo, pasted the hw_ secret, and pressed Hiwdo's own "send test". The alert showed. The full chain works: Hiwdo → bp-relay.mylive.in.th → BP3 → OBS.
+
+## 2026-12-03 — EasyDonate "ทดสอบการเชื่อมต่อ" button; test runs never see real donation connections
+- The owner asked for a test button for EasyDonate, like Hiwdo's, so users can see the API connection is right.
+- EasyDonate has no API to send a test donation, so the button works differently:
+  - It asks EasyDonate right away with the saved key (no 10 s wait).
+  - It shows "เชื่อมต่อถูกต้อง อ่านโดเนทล่าสุดได้: <name> <amount>".
+  - It replays that latest real donation as a test alert on OBS. With no donations yet, it plays a sample "ทดสอบจาก BP3 ฿100".
+  - Test alerts are not saved to the User Manager and do not affect which donations count as already seen. On an error, the reason shows in red.
+- Files:
+  - easydonate_alerts.py: `test()`;
+  - launch_dev.py: POST /api/easydonate/test, local origin only;
+  - src/alert_studio.js: a `test` flag on the EasyDonate connection; the connected view gets the button `data-conn-test` and a message line;
+  - src/i18n_en.js: 4 English texts.
+- Found while testing: alert test suites run while the owner's dev app was connected to Hiwdo read the real hiwdo_alerts.dat, so ezd_test saw the donation alert already unlocked. Polling never started in tests, so no real donations were taken, and the file was unchanged.
+- Fix in launch_dev.py: in test runs (`_BP3_TEST_DATA`), the EasyDonate, Hiwdo and Streamlabs files are kept in the throw-away test folder. Checked under BP3_TEST_ISOLATE=1: all three point at the test folder; the test sees Hiwdo disconnected; the real file still exists.
+- Tests:
+  - ezd_test now has 19 checks: latest donation read and replayed; empty account plays the sample; an EasyDonate HTTP 500 shows the error with no alert; test alerts are not saved as viewers; no late alerts for old donations.
+  - `npm run build` gates pass.
+  - verify_event_alerts: all 12 suites pass.
+  - verify_i18n_coverage: ALL PASS.
+- Not committed or released.
+
+## 2026-12-03 — Composer alert widget "not saved": the test runner was wiping the owner's layout
+- Owner report: after the dev app was restarted, Hiwdo's test button showed nothing, and the alert widget they had added in Composer was gone.
+- Checked the live app (read only):
+  - Hiwdo connected, receiving fine: 5 distinct refs in hiwdo_seen.json, last donation 01:32.
+  - Alert config fine: donation enabled, min 0.
+  - So alerts had no widget to show on.
+- Composer saves right away when a widget is added (`saveState()` after `page.widgets.push`), so the app was not at fault.
+- **Cause:** `tests/verify_event_alerts.py` ran `git checkout -- composer_layout.json` at the end of every run. From source, that tracked file IS the owner's live layout, so each of my alert runs tonight reset it to the committed version and removed widgets the owner had added. `run_release.py` did the same before every release.
+- **Fixes:**
+  - tests/verify_event_alerts.py: no more checkout. It fingerprints composer_layout.json (size and mtime) around each suite and only prints a NOTE if it changed. It never restores the file. All suites already use a temp LAYOUT_FILE; checked that every test that writes a layout patches LAYOUT_FILE.
+  - run_release.py: copies the owner's layout to composer_layout.release-keep.json, restores the committed one for the build, then writes the owner's back in `finally`. The keep file is git-ignored.
+- The owner re-added the widget at 01:32; it is in the file now. Earlier layout edits that were reset cannot be recovered from the file.

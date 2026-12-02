@@ -54,12 +54,15 @@ real_dat_before = REAL_DAT.exists()
 DON = [{'id': 'old1', 'donatorName': 'เก่า1', 'amount': 50, 'donateMessage': 'old', 'createdAt': '2026-11-29T10:00:00Z'},
        {'id': 'old2', 'donatorName': 'เก่า2', 'amount': 70, 'message': 'old', 'createdAt': '2026-11-29T11:00:00Z'}]
 class Fake:
+    mode = ''   # '' normal, 'empty' no donations yet, 'down' EasyDonate error
     def __init__(self, key): self.key = key
     def me(self):
         if self.key != 'ezdn_v1_good': raise PermissionError('API key ไม่ถูกต้อง หรือไม่มีสิทธิ์ read:donations')
         return {'id': 'u1', 'username': 'teststreamer'}
     def donations(self):
         if self.key != 'ezdn_v1_good': raise PermissionError('API key ไม่ถูกต้อง หรือไม่มีสิทธิ์ read:donations')   # like the real API (401)
+        if Fake.mode == 'down': raise RuntimeError('EasyDonate ตอบกลับ HTTP 500')
+        if Fake.mode == 'empty': return {'size': 20, 'total': 0, 'histories': []}
         return {'size': 20, 'total': len(DON), 'histories': list(reversed(DON))}
 launch_dev.easydonate_alerts = EasyDonateAlerts(Path(tmp) / 'easydonate_alerts.dat', launch_dev.overlay_events.publish,
     protect=lambda b: b[::-1], unprotect=lambda b: b[::-1], client_factory=Fake, interval=1)
@@ -107,6 +110,25 @@ with sync_playwright() as p:
     t = m.evaluate("(() => { const w = window._popoutWindows && window._popoutWindows['author-profile']; const d = (w && !w.closed) ? w.document : document; const p = d.getElementById('paneProfTab2'); return p ? p.innerText : ''; })()")
     print('   profile', t.replace('\n', ' | ')[:120])
     rec('profile shows โดเนท ฿150', 'โดเนท' in t and '฿150' in t)
+    # "test connection": reads EasyDonate now and replays the newest real donation as a test alert
+    tmsg = st.locator('[data-conn-msg=easydonate]')
+    st.locator('[data-conn-test=easydonate]').click(); st.wait_for_timeout(1500)
+    rec('test button: reads the latest donation (%s)' % tmsg.text_content(), 'คนใจดี' in tmsg.text_content() and '฿150' in tmsg.text_content())
+    ov.wait_for_timeout(1500); al = ov.evaluate('window.__alerts')
+    rec('test button: latest donation played again on OBS', len(al) == 2 and al[1]['title'] == 'คนใจดี โดเนท ฿150')
+    Fake.mode = 'empty'; ov.wait_for_timeout(2500)
+    st.locator('[data-conn-test=easydonate]').click(); st.wait_for_timeout(1500); ov.wait_for_timeout(1500); al = ov.evaluate('window.__alerts')
+    rec('test button with no donations yet: says so and plays a sample (%s)' % tmsg.text_content(),
+        'ยังไม่มีโดเนท' in tmsg.text_content() and len(al) == 3 and al[2]['title'] == 'ทดสอบจาก BP3 โดเนท ฿100')
+    Fake.mode = 'down'; ov.wait_for_timeout(2500)
+    st.locator('[data-conn-test=easydonate]').click(); st.wait_for_timeout(1500); ov.wait_for_timeout(1500)
+    rec('test button when EasyDonate fails: shows the error, no alert (%s)' % tmsg.text_content(), 'HTTP 500' in tmsg.text_content() and len(ov.evaluate('window.__alerts')) == 3)
+    Fake.mode = ''; m.wait_for_timeout(12000)
+    roster = json.loads(urllib.request.urlopen(BASE + '/api/user-roster').read())['roster']
+    rec('test alerts not saved as viewers (คนใจดี still one ฿150, no ทดสอบจาก BP3)',
+        [len(e['events']) for e in roster if e['username'] == 'คนใจดี'] == [1] and not [e for e in roster if e['username'] == 'ทดสอบจาก BP3'])
+    ov.wait_for_timeout(4000)
+    rec('test alerts do not make the real poll alert old donations', len(ov.evaluate('window.__alerts')) == 3)
     st.locator('[data-conn-off=easydonate]').click(); st.wait_for_timeout(1200)
     rec('disconnect -> locked again, key file removed', cb.is_disabled() and not api('/api/easydonate/status')['connected'] and not (Path(tmp) / 'easydonate_alerts.dat').exists())
     st.screenshot(path=os.path.join(OUT, 'ezd_studio.png'))

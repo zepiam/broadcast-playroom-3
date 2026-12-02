@@ -11,7 +11,17 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SUITES = ['alert_studio_test', 'roster_events_test', 'ezd_test', 'sl_test', 'defaults_test', 'gaps_test', 'zoom_test', 'chroma_test', 'soop_test', 'tts_test', 'popout_tts_test']
+REAL_LAYOUT = ROOT / 'composer_layout.json'   # the owner's live Composer layout when running from source: never restore or overwrite it
+
+
+def _layout_stamp():
+    try:
+        st = REAL_LAYOUT.stat(); return (st.st_size, st.st_mtime_ns)
+    except OSError:
+        return None
+
+
+SUITES = ['alert_studio_test', 'roster_events_test', 'ezd_test', 'sl_test', 'defaults_test', 'gaps_test', 'zoom_test', 'chroma_test', 'soop_test', 'tts_test', 'popout_tts_test', 'hiwdo_test']
 
 
 def main():
@@ -19,6 +29,7 @@ def main():
     env = dict(os.environ, PYTHONIOENCODING='utf-8')
     failed = []
     for name in SUITES:
+        before = _layout_stamp()
         try:
             proc = subprocess.run([sys.executable, '-B', str(ROOT / 'tests' / 'event_alerts' / f'{name}.py'), str(ROOT), out],
                                   cwd=str(ROOT), env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900)
@@ -40,10 +51,10 @@ def main():
                 if tail:
                     print(f'   --- {label} (last {len(tail)} lines) ---')
                     for l in tail: print('   ' + l[:300])
-    try:
-        subprocess.run(['git', 'checkout', '--', 'composer_layout.json'], cwd=str(ROOT), capture_output=True)
-    except OSError:
-        pass
+        if _layout_stamp() != before:
+            # every suite uses a temp layout; if the real one changed, either a suite leaked or the owner edited it
+            # in the running app meanwhile. Say so, never "fix" it: restoring it from git once wiped the owner's widgets.
+            print(f'   NOTE composer_layout.json changed while {name} ran (a suite writing it, or edits in the running app)')
     print('ALL EVENT ALERT SUITES PASSED' if not failed else f'FAILED: {", ".join(failed)}')
     return 1 if failed else 0
 

@@ -155,14 +155,27 @@ def main():
 
     start_time = time.time()
 
-    # Revert transient files before building
+    # The release builds from the committed default layout, but the working file is the owner's live Composer layout
+    # (dev runs save there). Keep a copy, use the committed one for the build, then put the owner's back.
+    layout = Path(ROOT) / "composer_layout.json"
+    keep = Path(ROOT) / "composer_layout.release-keep.json"
+    owner_layout = None
     try:
+        if layout.exists():
+            owner_layout = layout.read_bytes(); keep.write_bytes(owner_layout)
         subprocess.run(["git", "checkout", "composer_layout.json"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception:
         pass
 
     # Execute the release script
-    res = subprocess.run([sys.executable, str(script_path)], cwd=ROOT)
+    try:
+        res = subprocess.run([sys.executable, str(script_path)], cwd=ROOT)
+    finally:
+        if owner_layout is not None:
+            try:
+                layout.write_bytes(owner_layout); keep.unlink()
+            except Exception:
+                print(f"คืนเลย์เอาต์ Composer ไม่สำเร็จ สำเนาอยู่ที่ {keep}")
     elapsed = time.time() - start_time
 
     print("\n" + "=" * 72)

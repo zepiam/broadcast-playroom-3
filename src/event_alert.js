@@ -14,7 +14,8 @@
     youtube: { color: '#ff3b3b', name: 'YouTube' },
     kick:    { color: '#53fc18', name: 'Kick' },
     soop:    { color: '#4f7dff', name: 'SOOP' },
-    easydonate: { color: '#f5b301', name: 'EasyDonate', needsConnection: true },
+    // one donation alert for every donation service: EasyDonate and Hiwdo both arrive as easydonate:donation (payload.source tells which)
+    easydonate: { color: '#f5b301', name: 'EasyDonate · Hiwdo', needsConnection: true },
   };
   // key -> label, icon, default title/subtitle, which value "minimum" applies to, test sample
   // `pending: true` = we have not seen this event's real data yet: hidden from the settings, never alerted.

@@ -62,3 +62,7 @@ release_v*_upload/
 
 # test installs made by the release checks (deleted after each check)
 _install_tests/
+
+server/bp3-hiwdo-relay-*.zip
+composer_layout.release-keep.json
+log/

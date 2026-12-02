@@ -2430,14 +2430,21 @@ from obs_connection import ObsConnection
 
 
 obs_connection = ObsConnection(bot_account_dir / 'obs_connection.dat', clip_markers, source_ports=lambda: {PORT, *(item['port'] for item in LEGACY_STATUS if item.get('status')=='online')})
+# donation services: test runs get their own empty folder, so a test never sees (or changes) the owner's real connections
+_alerts_dir = _BP3_TEST_DATA if _BP3_TEST_DATA is not None else bot_account_dir
 try:
     from easydonate_alerts import EasyDonateAlerts
-    easydonate_alerts = EasyDonateAlerts(bot_account_dir / 'easydonate_alerts.dat', overlay_events.publish)
+    easydonate_alerts = EasyDonateAlerts(_alerts_dir / 'easydonate_alerts.dat', overlay_events.publish)
 except Exception:  # missing module must never stop the app
     easydonate_alerts = None
 try:
+    from hiwdo_alerts import HiwdoAlerts
+    hiwdo_alerts = HiwdoAlerts(_alerts_dir / 'hiwdo_alerts.dat', overlay_events.publish)
+except Exception:  # missing module must never stop the app
+    hiwdo_alerts = None
+try:
     from streamlabs_alerts import StreamlabsAlerts
-    streamlabs_alerts = StreamlabsAlerts(bot_account_dir / 'streamlabs_alerts.dat', overlay_events.publish)
+    streamlabs_alerts = StreamlabsAlerts(_alerts_dir / 'streamlabs_alerts.dat', overlay_events.publish)
 except Exception:  # missing module must never stop the app
     streamlabs_alerts = None
 
@@ -5677,6 +5684,8 @@ class QuietHandler(SimpleHTTPRequestHandler):
             self.send_json(streamlabs_alerts.public() if streamlabs_alerts is not None else {'connected': False, 'state': 'unavailable'}); return
         if path == '/api/easydonate/status':
             self.send_json(easydonate_alerts.public() if easydonate_alerts is not None else {'connected': False, 'state': 'unavailable'}); return
+        if path == '/api/hiwdo/status':
+            self.send_json(hiwdo_alerts.public() if hiwdo_alerts is not None else {'connected': False, 'state': 'unavailable'}); return
         if path == '/api/event-alerts/config':
             if event_alert_store is None:
                 self.send_json({'error': 'event alerts unavailable'}, 503); return
@@ -10771,7 +10780,30 @@ class QuietHandler(SimpleHTTPRequestHandler):
             except Exception as error:
                 self.send_json({'error': str(error)[:300] or 'เชื่อมต่อไม่สำเร็จ'}, 400)
             return
-        if path in ('/api/easydonate/connect', '/api/easydonate/disconnect'):
+        if path in ('/api/hiwdo/prepare', '/api/hiwdo/connect', '/api/hiwdo/disconnect', '/api/hiwdo/test'):
+            _o = self.headers.get('Origin')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            if hiwdo_alerts is None:
+                self.send_json({'error': 'Hiwdo unavailable'}, 503); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                data = json.loads(self.rfile.read(size).decode('utf-8')) if 0 < size <= 4096 else {}
+                if not isinstance(data, dict):
+                    data = {}
+                action = path.rsplit('/', 1)[1]
+                if action == 'prepare':
+                    self.send_json(hiwdo_alerts.prepare(data.get('relay_url', '')))
+                elif action == 'connect':
+                    self.send_json(hiwdo_alerts.connect(data.get('secret', '')))
+                elif action == 'test':
+                    self.send_json(hiwdo_alerts.send_test())
+                else:
+                    self.send_json(hiwdo_alerts.disconnect())
+            except Exception as error:
+                self.send_json({'error': str(error)[:300] or 'เชื่อมต่อไม่สำเร็จ'}, 400)
+            return
+        if path in ('/api/easydonate/connect', '/api/easydonate/disconnect', '/api/easydonate/test'):
             _o = self.headers.get('Origin')
             if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
                 self.send_json({'error': 'Forbidden origin'}, 403); return
@@ -10782,6 +10814,8 @@ class QuietHandler(SimpleHTTPRequestHandler):
                 data = json.loads(self.rfile.read(size).decode('utf-8')) if 0 < size <= 4096 else {}
                 if path.endswith('/connect'):
                     self.send_json(easydonate_alerts.connect(data.get('api_key', '')))
+                elif path.endswith('/test'):
+                    self.send_json(easydonate_alerts.test())
                 else:
                     self.send_json(easydonate_alerts.disconnect())
             except Exception as error:
@@ -13319,6 +13353,8 @@ def main():
     donation_goal_service.sync(get_layout())
     if easydonate_alerts is not None and easydonate_alerts.public()['connected']:
         easydonate_alerts.start()
+    if hiwdo_alerts is not None and hiwdo_alerts.public()['connected']:
+        hiwdo_alerts.start()
     if streamlabs_alerts is not None and streamlabs_alerts.public()['connected']:
         streamlabs_alerts.start()
 
@@ -13835,6 +13871,7 @@ def main():
 
         donation_goal_service.stop()
         if easydonate_alerts is not None: easydonate_alerts.stop()
+        if hiwdo_alerts is not None: hiwdo_alerts.stop()
         if streamlabs_alerts is not None: streamlabs_alerts.stop()
 
 

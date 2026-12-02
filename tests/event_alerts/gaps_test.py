@@ -63,7 +63,7 @@ for path, body in [('/api/event-alerts/config', cfg), ('/api/easydonate/disconne
 rec('the app itself (127.0.0.1 origin) may save settings', post('/api/event-alerts/config', cfg, BASE) == 200)
 import updater, inspect
 src = inspect.getsource(updater)
-rec('updater backs up event_alerts.json + connection files (both lists)', src.count("'event_alerts.json', 'easydonate_alerts.dat', 'streamlabs_alerts.dat'") == 2)
+rec('updater backs up event_alerts.json + connection files (both lists)', src.count("'event_alerts.json', 'easydonate_alerts.dat', 'streamlabs_alerts.dat', 'hiwdo_alerts.dat', 'hiwdo_seen.json'") == 2)
 import streamlabs_oauth, socket as _s
 blocker = _s.socket();
 try:

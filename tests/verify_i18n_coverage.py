@@ -11,7 +11,7 @@ OBS = ['src/composer.html', 'src/overlay.html', 'src/dock.html', 'src/legacy_cha
        'src/legacy_replie.js', 'src/legacy_text.js', 'src/legacy_video.js', 'src/now_playing_renderer.js', 'src/viewer_connections.js',
        'src/widget_patch.js', 'src/chat_content.js', 'src/event_alert.js', 'src/randomizer_visual.js', 'src/legacy_giveaway.js']
 PY = ['chat_bridge.py', 'chat_twitch.py', 'chat_kick.py', 'chat_youtube.py', 'chat_tiktok.py', 'chat_soop.py', 'chat_mylive.py', 'launch_dev.py',
-      'streamlabs_alerts.py', 'easydonate_alerts.py', 'bot_auth.py', 'updater.py', 'twitch_oauth.py', 'kick_oauth.py', 'streamlabs_oauth.py',
+      'streamlabs_alerts.py', 'easydonate_alerts.py', 'hiwdo_alerts.py', 'bot_auth.py', 'updater.py', 'twitch_oauth.py', 'kick_oauth.py', 'streamlabs_oauth.py',
       'overlay_events.py', 'dns_settings.py', 'translator.py']
 tmp = Path(tempfile.mkdtemp())
 files = [f for f in APP + OBS if Path(f).is_file() and not f.endswith(('i18n.js', 'i18n_en.js'))]

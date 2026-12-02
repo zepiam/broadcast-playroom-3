@@ -50,7 +50,7 @@ logger = logging.getLogger("updater")
 
 
 
-CURRENT_VERSION = "3.109"
+CURRENT_VERSION = "3.110"
 
 REPO_OWNER = "zepiam"
 
@@ -745,7 +745,7 @@ def backup_user_settings(install_dir: str):
             'platform_settings.json', 'composer_layout.json', 'bot_accounts.dat',
             'obs_connection.dat', 'defender_state.json', 'dns_settings.json',
             'replace_words.json', 'rvc_settings.json', 'user_roster.json',
-            'event_alerts.json', 'easydonate_alerts.dat', 'streamlabs_alerts.dat'
+            'event_alerts.json', 'easydonate_alerts.dat', 'streamlabs_alerts.dat', 'hiwdo_alerts.dat', 'hiwdo_seen.json'
         ]
         
         for c_name in config_names:
@@ -836,7 +836,7 @@ def restore_user_settings(install_dir: str):
             'platform_settings.json', 'composer_layout.json', 'bot_accounts.dat',
             'obs_connection.dat', 'defender_state.json', 'dns_settings.json',
             'replace_words.json', 'rvc_settings.json', 'user_roster.json',
-            'event_alerts.json', 'easydonate_alerts.dat', 'streamlabs_alerts.dat'
+            'event_alerts.json', 'easydonate_alerts.dat', 'streamlabs_alerts.dat', 'hiwdo_alerts.dat', 'hiwdo_seen.json'
         ]
         for c_name in config_names:
             if c_name == 'platform_settings.json':
