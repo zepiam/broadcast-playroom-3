@@ -3938,3 +3938,33 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - tests/verify_event_alerts.py: no more checkout. It fingerprints composer_layout.json (size and mtime) around each suite and only prints a NOTE if it changed. It never restores the file. All suites already use a temp LAYOUT_FILE; checked that every test that writes a layout patches LAYOUT_FILE.
   - run_release.py: copies the owner's layout to composer_layout.release-keep.json, restores the committed one for the build, then writes the owner's back in `finally`. The keep file is git-ignored.
 - The owner re-added the widget at 01:32; it is in the file now. Earlier layout edits that were reset cannot be recovered from the file.
+
+## 2026-12-03 — v3.110 released (Hiwdo, EasyDonate test button)
+- The owner asked to release ("ถ้าโอเคแล้วก็ build release อัพเดทได้เลย").
+- Contents:
+  - Hiwdo donations through the relay at bp-relay.mylive.in.th, sharing the EasyDonate donation alert;
+  - EasyDonate "ทดสอบการเชื่อมต่อ" button;
+  - updater backs up the Hiwdo files;
+  - tests isolate the real donation connections;
+  - the alert test runner and run_release.py no longer reset the owner's composer_layout.json.
+- Test depth: full suite, because backend .py changed (launch_dev, updater, easydonate/hiwdo modules).
+- Version bumped and built first. Full suite (scratchpad run_all.sh, now changed to never restore composer_layout.json and only report): 125 tests.
+  - 120 passed outright.
+  - verify_app_lifecycle and verify_app_window_real failed while the owner's dev app was still open; after it was closed, both pass on rerun.
+  - verify_legacy_ports fails: port 8080 is held by the owner's other project (node "MeN9CH Hideout" dev server), not BP3. Environment only; that process was left alone.
+  - verify_release_backend fails as in v3.107–v3.109 (it checks an older frozen copy).
+  - verify_obs_real skipped (needs real OBS).
+  - All 12 alert suites pass. The Composer layout is byte-identical before and after.
+- Found before publishing: `log/chat/*.txt` (the owner's chat logs) was untracked and would have been committed by `git add -A`. Added `log/` to .gitignore.
+- publish_release_v3110.py:
+  - CORE_FILES adds hiwdo_alerts.py; run_release.py marked dev-only; changed-files gate passed.
+  - Patches uploaded to GitHub and HF; commit 72bbfd5 with tag v3.110 pushed; GitHub release created; jsDelivr purged.
+  - The relay source (server/hiwdo-relay) is now in git. It is not in the patch.
+- Downloaded back all 4 zips (GitHub and HF, lite and full): every SHA-256 is 23594294f73a8e67…, equal to version.json. The patch holds hiwdo_alerts.py, easydonate_alerts.py, launch_dev.py and dist/alert_studio.js; nothing private.
+- Real update check (scratchpad update_check_v3110.py, Windows-first PATH, test install C:\bp3u10):
+  - A v3.108 Lite install found v3.110, downloaded and checked the patch, and restarted as 3.110.
+  - It serves the Hiwdo box and the EasyDonate test button.
+  - /api/hiwdo/status uses the live relay by default; prepare made a real webhook link on bp-relay; /api/easydonate/test answers "เชื่อมต่อ EasyDonate ก่อน".
+  - Sturdier updater present; no failure file.
+  - The script's own cleanup also killed the script, so its last line never printed. Checked separately: no file in the owner's data folders changed in the last 20 min, and port 8801 is free. The script is fixed to skip its own process.
+- Test folder for the owner to delete: C:\bp3u10.
