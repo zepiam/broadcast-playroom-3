@@ -203,11 +203,59 @@ try:
         st.locator('[data-conn-key=easydonate]').fill('ezdn_v1_good'); st.locator('[data-conn-go=easydonate]').click(); st.wait_for_timeout(1500)
         rec('EasyDonate and Hiwdo connected together', api('/api/easydonate/status')['connected'] and api('/api/hiwdo/status')['connected'])
         st.wait_for_timeout(2500)   # EasyDonate's first look only remembers what is there
-        EZD.append({'id': 'ezd1', 'donatorName': 'จากอีซี่', 'amount': 70, 'donateMessage': 'ezd', 'createdAt': _dt.datetime.now(_dt.timezone.utc).isoformat()})
-        hiwdo_send(url, 'จากฮิวโด', 30, 'hw')
+        EZD.append({'id': 'ezd1', 'donatorName': 'จากอีซี่', 'amount': 70, 'donateMessage': 'ขอบคุณที่ไลฟ์ครับ', 'createdAt': _dt.datetime.now(_dt.timezone.utc).isoformat()})
+        hiwdo_send(url, 'จากฮิวโด', 30, 'เป็นกำลังใจให้นะ')
+        ov.wait_for_selector('.bp3ea-box', timeout=12000); ov.wait_for_timeout(900)   # alert on screen: picture for the owner
+        try:
+            ov.evaluate("(() => { const st = document.createElement('style'); st.textContent = 'html, body { background: #2b2d31 !important; }'; document.head.append(st); })()")   # the overlay is transparent in OBS; grey only for the picture
+            ov.screenshot(path=os.path.join(OUT, 'donation_alert_obs.png'))
+        except Exception as e: print('   (alert screenshot skipped)', e)
         ov.wait_for_function('window.__alerts.length >= 7', timeout=12000); ov.wait_for_timeout(1500)
         titles = sorted(a['title'] for a in ov.evaluate('window.__alerts')[5:])
         rec('both services alert with the same donation alert %s' % titles, titles == sorted(['จากฮิวโด โดเนท ฿30', 'จากอีซี่ โดเนท ฿70']))
+        # home page activity list: each donation, labelled with the service it came through
+        m.wait_for_timeout(1500)
+        feed = m.evaluate("""() => [...document.querySelectorAll('#eventsList .event-box')].map(r => ({ p: r.dataset.platform,
+            a: (r.querySelector('.event-action-text') || {}).textContent, n: (r.querySelector('.event-author-name') || {}).textContent,
+            amt: (r.querySelector('.event-amount-pill') || {}).textContent, test: !!r.querySelector('.event-test-tag') }))""")
+        print('   activity', feed[:6])
+        rec('home activity list: "โดเนทผ่าน Hiwdo" ฿30 and "โดเนทผ่าน EasyDonate" ฿70',
+            any(f['p'] == 'hiwdo' and f['a'] == 'โดเนทผ่าน Hiwdo' and f['n'] == 'จากฮิวโด' and f['amt'] == '฿30' for f in feed)
+            and any(f['p'] == 'easydonate' and f['a'] == 'โดเนทผ่าน EasyDonate' and f['n'] == 'จากอีซี่' and f['amt'] == '฿70' for f in feed))
+        rec('test donation in the activity list only with the "ทดสอบ" tag; real ones untagged',
+            any(f['n'] == 'ทดสอบจาก BP3' and f['test'] for f in feed) and not any(f['test'] for f in feed if f['n'] in ('จากฮิวโด', 'จากอีซี่', 'ต้นกล้า')))
+        chat = m.evaluate("""() => [...document.querySelectorAll('#chatList .chat-donation-item')].map(r => ({ n: r.querySelector('.chat-event-username').textContent,
+            a: r.querySelector('.chat-event-action').textContent, msg: (r.querySelector('.chat-event-msg') || {}).textContent || '', test: r.dataset.test === '1' }))""")
+        print('   chat', chat[-6:])
+        rec('live chat: "โดเนท ฿30 ผ่าน Hiwdo" and "โดเนท ฿70 ผ่าน EasyDonate" with the message',
+            any(c['n'] == 'จากฮิวโด' and c['a'] == 'โดเนท ฿30 ผ่าน Hiwdo' and c['msg'] == 'เป็นกำลังใจให้นะ' and not c['test'] for c in chat)
+            and any(c['n'] == 'จากอีซี่' and c['a'] == 'โดเนท ฿70 ผ่าน EasyDonate' and c['msg'] == 'ขอบคุณที่ไลฟ์ครับ' for c in chat))
+        rec('live chat: each donation once, test donation tagged', [c['n'] for c in chat].count('จากฮิวโด') == 1 and any(c['n'] == 'ทดสอบจาก BP3' and c['test'] for c in chat))
+        try:
+            m.evaluate("(() => { const l = document.getElementById('chatList'); l.scrollTop = l.scrollHeight; })()"); m.wait_for_timeout(300)
+            m.locator('#chatList').screenshot(path=os.path.join(OUT, 'donation_live_chat.png'))
+        except Exception as e: print('   (chat screenshot skipped)', e)
+        try:
+            m.evaluate("(() => { const l = document.getElementById('eventsList'); let e = l; while (e && e !== document.body) { if (getComputedStyle(e).display === 'none') { (window.toggleEventsPanel || (() => {}))(); break; } e = e.parentElement; } })()")
+            m.wait_for_timeout(600); m.locator('#eventsList').scroll_into_view_if_needed()
+            box = m.locator('#eventsList').bounding_box()
+            m.screenshot(path=os.path.join(OUT, 'donation_activity_list.png'), clip={'x': max(0, box['x'] - 8), 'y': max(0, box['y'] - 40), 'width': box['width'] + 16, 'height': min(box['height'] + 48, 520)})
+        except Exception as e: print('   (activity screenshot skipped)', e)
+        # donor profile history says which service
+        pages_before = len(ctx.pages)
+        m.evaluate("window.openAuthorModal('ต้นกล้า', 'Hiwdo', '', '', false)"); m.wait_for_timeout(1800)
+        m.evaluate("(window.switchProfTab || (() => {}))(2)"); m.wait_for_timeout(400)
+        prof = ctx.pages[-1] if len(ctx.pages) > pages_before else m
+        t = prof.evaluate("(() => { const w = window._popoutWindows && window._popoutWindows['author-profile']; const d = (w && !w.closed) ? w.document : document; const p = d.getElementById('paneProfTab2'); return p ? p.innerText : ''; })()")
+        print('   profile', t.replace(chr(10), ' | ')[:160])
+        rec('donor profile history: "โดเนทผ่าน Hiwdo" ฿100', 'โดเนทผ่าน Hiwdo' in t and '฿100' in t)
+        try:
+            try: prof.locator('#btnProfTab2').click(timeout=3000)
+            except Exception: prof.evaluate("(window.switchProfTab || window.opener?.switchProfTab || (() => {}))(2)")
+            prof.wait_for_timeout(500); prof.screenshot(path=os.path.join(OUT, 'donation_donor_profile.png'))
+        except Exception as e: print('   (profile screenshot skipped)', e)
+        try: prof.evaluate("(() => { const w = window._popoutWindows && window._popoutWindows['author-profile']; if (w && !w.closed) w.close(); })()")
+        except Exception: pass
         st.screenshot(path=os.path.join(OUT, 'hiwdo_studio.png'))
         st.locator('[data-conn-off=hiwdo]').click(); st.wait_for_timeout(1200)
         rec('Hiwdo disconnected: settings file removed, alert stays on for EasyDonate', not cb.is_disabled() and not api('/api/hiwdo/status')['connected'] and not DAT.exists())

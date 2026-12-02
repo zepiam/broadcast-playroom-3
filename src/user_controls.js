@@ -951,6 +951,7 @@ window.openAuthorModal=function(username,platform,avatar,nickname,isVip){
 
         const evPlat = String(item.platform || person?.platform || '').toLowerCase();
         if (evKey === 'bits' && evPlat === 'kick') labelBox.lastElementChild.textContent = 'ส่ง KICKs';
+        if ((evKey === 'donation' || evKey === 'donate') && (evPlat === 'easydonate' || evPlat === 'hiwdo')) labelBox.lastElementChild.textContent = `โดเนทผ่าน ${evPlat === 'hiwdo' ? 'Hiwdo' : 'EasyDonate'}`;
         let amtStr = '';
         if (item.amountText) amtStr = String(item.amountText);
         else if (evKey === 'bits' || evKey === 'cheer') amtStr = item.amount ? `${Number(item.amount).toLocaleString()} ${evPlat === 'kick' ? 'KICKs' : 'Bits'}` : '';
@@ -1096,16 +1097,51 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   try { isMain = !new URLSearchParams(location.search).get('popout') && !/overlay|composer\.html|dock\.html/.test(location.pathname); } catch (_) {}
   if (!isMain) return;
   const seen = new Set();
+  // A donation in the live chat: the same short event row as chat events (bits, Super Chat...). Not read aloud here:
+  // the donation alert already reads it.
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  function donationChatRow(svc, p, test) {
+    const list = document.getElementById('chatList');
+    if (!list || typeof window.appendLiveChatRow !== 'function') return;
+    const key = svc.toLowerCase(), amount = String(p.amountText || (p.amount != null ? '฿' + p.amount : '')).trim();
+    const row = document.createElement('div');
+    row.className = 'chat-row chat-event-item chat-donation-item';
+    row.dataset.messageId = String(p.id || ''); row.dataset.username = String(p.username || ''); row.dataset.platform = svc;
+    if (test) row.dataset.test = '1';
+    row.style.cssText = 'padding:3px 10px; margin:2px 0; display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; font-size:11px; color:var(--dc-text-muted,#94a3b8); background:rgba(255,255,255,0.02); border-radius:6px; min-height:24px; border-left:2px solid ' + (key === 'hiwdo' ? 'rgba(255,77,109,0.6)' : 'rgba(245,179,1,0.6)') + ';';
+    const time = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    const msg = String(p.text || '').trim();
+    row.innerHTML = `
+      <span style="font-size:12px; display:inline-flex; align-items:center;">💵</span>
+      <img src="./assets/${key}.svg" alt="${svc}" title="${svc}" style="width:12px; height:12px; border-radius:50%;" onerror="this.style.display='none'">
+      <span style="display:inline-flex; align-items:center; gap:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;">
+        <strong class="chat-event-username" style="color:#cbd5e1; font-weight:500; cursor:${test ? 'default' : 'pointer'};">${esc(p.username)}</strong>
+        <span class="chat-event-action" style="color:#94a3b8;">${esc(`โดเนท ${amount} ผ่าน ${svc}`)}</span>
+        ${test ? `<span class="chat-event-test" style="font-size:10px; padding:0 5px; border-radius:4px; background:rgba(148,163,184,0.18); color:#cbd5e1;">${esc('ทดสอบ')}</span>` : ''}
+      </span>
+      <span class="chat-timestamp" style="margin-left:auto; font-size:10px; color:#64748b; white-space:nowrap;">${time}</span>
+      ${msg ? `<div class="chat-event-msg" style="flex-basis:100%; padding:1px 0 2px 38px; color:#e2e8f0; font-size:12.5px; line-height:1.4; white-space:normal; overflow-wrap:anywhere;">${esc(msg)}</div>` : ''}`;
+    if (!test) row.querySelector('.chat-event-username')?.addEventListener('click', () => window.openAuthorModal?.(String(p.username), svc));
+    window.appendLiveChatRow(list, row);
+  }
   window.addEventListener('bp3:remote-event', (e) => {
     const d = e.detail || {};
     if (d.event !== 'EVENT_ALERT') return;
     const p = d.payload || {};
-    if (p.demo || p.test || !p.username || seen.has(p.id)) return;
+    if (p.demo || !p.username || seen.has(p.id)) return;
     if (p.platform === 'easydonate') {   // donation alerts: EasyDonate, or Hiwdo (source: 'hiwdo')
       seen.add(p.id);
-      window.BP3RegisterUserToRoster?.({ username: String(p.username), platform: p.source === 'hiwdo' ? 'Hiwdo' : 'EasyDonate', event: 'donation', amount: p.amount, text: String(p.text || ''),
+      const svc = p.source === 'hiwdo' ? 'Hiwdo' : 'EasyDonate', test = !!p.test;
+      // test donations (the services' test buttons) show in the activity list and chat tagged "ทดสอบ", but are never saved as viewers
+      if (!test) window.BP3RegisterUserToRoster?.({ username: String(p.username), platform: svc, event: 'donation', amount: p.amount, text: String(p.text || ''),
         extra: { detail: { amount_display: p.amountText || '', currency: 'THB' } } });
-    } else if (p.source === 'streamlabs' && p.event === 'follow') {
+      // the home page's activity list and the live chat, labelled with the service it came through (only the streamer sees these)
+      try { window.appendActivityEvent?.({ event: 'donation', platform: svc, platform_key: svc.toLowerCase(), username: String(p.username), amount: p.amountText || p.amount, text: String(p.text || ''), timestamp: Date.now(), test }); } catch (_) {}
+      try { donationChatRow(svc, p, test); } catch (_) {}
+      return;
+    }
+    if (p.test) return;
+    if (p.source === 'streamlabs' && p.event === 'follow') {
       // follows / YouTube subscribers relayed by Streamlabs (our chat readers cannot see them)
       seen.add(p.id);
       const platform = { twitch: 'Twitch', kick: 'Kick', youtube: 'Youtube' }[p.platform];

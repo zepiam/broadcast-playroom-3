@@ -116,6 +116,8 @@ with sync_playwright() as p:
     rec('test button: reads the latest donation (%s)' % tmsg.text_content(), 'คนใจดี' in tmsg.text_content() and '฿150' in tmsg.text_content())
     ov.wait_for_timeout(1500); al = ov.evaluate('window.__alerts')
     rec('test button: latest donation played again on OBS', len(al) == 2 and al[1]['title'] == 'คนใจดี โดเนท ฿150')
+    chat = m.evaluate("[...document.querySelectorAll('#chatList .chat-donation-item')].map(r => [r.querySelector('.chat-event-action').textContent, r.dataset.test === '1'])")
+    rec('live chat: real donation untagged, test replay tagged %s' % chat, ['โดเนท ฿150 ผ่าน EasyDonate', False] in chat and ['โดเนท ฿150 ผ่าน EasyDonate', True] in chat)
     Fake.mode = 'empty'; ov.wait_for_timeout(2500)
     st.locator('[data-conn-test=easydonate]').click(); st.wait_for_timeout(1500); ov.wait_for_timeout(1500); al = ov.evaluate('window.__alerts')
     rec('test button with no donations yet: says so and plays a sample (%s)' % tmsg.text_content(),

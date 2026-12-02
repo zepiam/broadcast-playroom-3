@@ -3765,5 +3765,7 @@ window.BP3_I18N_EN = {
 "เชื่อมต่อ EasyDonate ก่อน": "Connect EasyDonate first",
 "อ่านโดเนทล่าสุดจาก {0} ตอนนี้ แล้วเล่นเป็นแจ้งเตือนทดสอบบน OBS": "Read the latest donation from {0} now and play it as a test alert on OBS",
 "เชื่อมต่อถูกต้อง อ่านโดเนทล่าสุดได้: {0} {1} · เล่นเป็นแจ้งเตือนทดสอบแล้ว": "Connection OK. Latest donation read: {0} {1} · played as a test alert",
-"เชื่อมต่อถูกต้อง ยังไม่มีโดเนทในบัญชีนี้ · เล่นแจ้งเตือนตัวอย่างแล้ว": "Connection OK. No donations on this account yet · played a sample alert"
+"เชื่อมต่อถูกต้อง ยังไม่มีโดเนทในบัญชีนี้ · เล่นแจ้งเตือนตัวอย่างแล้ว": "Connection OK. No donations on this account yet · played a sample alert",
+"โดเนทผ่าน {0}": "Donated via {0}",
+"โดเนท {0} ผ่าน {1}": "donated {0} via {1}"
 };
