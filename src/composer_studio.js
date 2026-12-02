@@ -4723,7 +4723,10 @@
     window.BP3LegacyControls?.polish(bodyEl,w.type);
     if(settingsChanged)bodyEl.scrollTop=0;
 
-    document.getElementById('btnViewerUseLive')?.addEventListener('click',()=>window.BP3ViewerPreview?.reset(w));
+    // the button belongs to the widget whose panel is open (not whatever is selected on the canvas right now):
+    // with nothing selected it used to stay disabled and the test number stuck
+    const btnViewerUseLive=document.getElementById('btnViewerUseLive');
+    if(btnViewerUseLive){btnViewerUseLive.dataset.widgetId=w.id;btnViewerUseLive.addEventListener('click',()=>window.BP3ViewerPreview?.reset(w));window.BP3ViewerPreview?.mount();}
 
     document.getElementById('btnDemoChatClear')?.addEventListener('click',()=>window.clearChat?.());
     // Bind Demo Action Buttons

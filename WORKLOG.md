@@ -3729,3 +3729,20 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
     - A broken patch file writes update_failure.txt and opens the installed version again.
   - verify_services and verify_i18n_coverage PASS.
 - Test folders outside the project for the owner to delete: C:\bp3u, C:\bp3u2, C:\bp3u3, C:\bp3u4, C:\bp3u5, C:\bp3u6, C:\bp3u7.
+
+## 2026-12-03 — Composer viewer-count test: "back to real counts" works again (not released)
+- Owner: in the Overlay Composer, the viewer-count widget's "↩ กลับไปใช้ยอดจริง" button could not be pressed, and the test number did not go back to 0.
+- Cause:
+  - The main window replaces `document.getElementById` with a version that also searches the tool pop-outs.
+  - The main window's own copy of `viewer_preview.js` (which has no test values) found the Composer pop-out's button through that and set it disabled on every 1 s status round.
+  - So right after a test button the "back" button turned itself off within a second.
+- Fix:
+  - `src/viewer_preview.js` looks up elements only in its own window (`Document.prototype.getElementById`).
+  - `src/composer_studio.js` ties the button to the widget whose panel is open (`data-widget-id`), not to whatever is selected on the canvas.
+- New test `tests/verify_viewer_demo_reset.py` (Composer popped out):
+  - Before a test the button is off and the count is real.
+  - A test button changes only the preview.
+  - 3 s later, and with nothing selected, the button is still usable; pressing it shows the real count and ends the test.
+  - ALL PASS with the fix. With the old files it fails: the click times out, as the owner saw.
+- Related tests: verify_obs_delivery_timing PASS, verify_settings_restoration all True, verify_compatibility 138/0. Build gates passed.
+- Not released (the owner has more work first).
