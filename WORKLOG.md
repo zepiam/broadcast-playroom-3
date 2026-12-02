@@ -3793,3 +3793,24 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - ALL PASS.
 - 19 related tests (lock/layer/composer/widget/blacklist…), verify_i18n_coverage, verify_text_widget_font_shake, verify_viewer_demo_reset, verify_chat_replay_layout all exit 0; verify_compatibility 138/0.
 - Owner: "ทำเสร็จแล้ว เทสแล้วปกติดี ใช้ได้ ก็ release update ได้เลย" → release as v3.109 after the full suite.
+
+## 2026-12-03 — v3.109 released
+- Contents:
+  - Text widget fonts and animations.
+  - Composer: layer list drag bar and locked layers that let clicks through.
+  - Viewer-count "back to real counts" fix.
+  - Sturdier update installer from d43ae6d: Windows tar by full path, ping waits, reopen the installed version if an update fails.
+- Version bumped and built before the full suite (v3109): 125 tests, 35 min.
+  - All pass except verify_obs_real (skipped, needs real OBS) and verify_release_backend (checks an older frozen copy, as in v3.107/v3.108).
+  - verify_secret_sounds also failed once, at line 35: the sound limit is set in the settings pop-out and checked 0.2 s later in the main window.
+    - Reruns: fail, pass, pass, so it is a timing-flaky test. Nothing in this release touches secret sounds.
+  - Viewer-list fingerprints unchanged.
+- `publish_release_v3109.py`: gates passed (changed-files: updater.py); patches on GitHub and HF; tag v3.109 pushed; jsDelivr purged.
+  - Downloaded back: SHA-256 of all four zips equals version.json (e1383c97…).
+  - The patch holds the new updater, composer_studio.js/css, legacy_text.js and viewer_preview.js; nothing private.
+- Real update check `update_check_v3109.py` (Windows-first PATH, test install C:\bp3u8): ALL PASS.
+  - A v3.108 Lite install found v3.109, downloaded it, restarted as 3.109 by itself, with no failure file.
+  - It serves the new Composer, text and layer code and the viewer fix, and now has the sturdier updater for the next update.
+  - The owner's data folders were unchanged.
+- Install files not rebuilt (only on request).
+- For the owner to delete: C:\bp3u8.
