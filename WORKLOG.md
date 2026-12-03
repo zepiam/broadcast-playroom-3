@@ -4444,3 +4444,15 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Version 3.123 bumped and built; safety gate and smoke test passed; owner layout unchanged (cmp). i18n coverage ALL PASS.
 - Not tested: a real start-up against men9ch.com (the test uses a fake wiki).
 - Not released. To release: publish_release_v3123.py from v3122 (dictionary_manager.py and launch_dev.py changed, both must be in the patch); port 8801 must be free before the update check.
+
+## 2026-12-04 — v3.123 released and verified
+- Owner said "Release it". Port 8801 was checked free first.
+- publish_release_v3123.py (copied from v3122: VERSION 3.123, PREV_TAG v3.122, changelog, commit message).
+  - Safety gate and smoke test passed. The changed-files gate saw 3 runtime .py files, all in the patch (dictionary_manager.py, launch_dev.py, updater.py).
+  - Commit d5d571c, tag v3.123 pushed, GitHub release created, HF mirror uploaded, jsDelivr purged.
+  - composer_layout.json was left out; the private-data guard was clean; owner layout unchanged (cmp).
+- Downloaded check: version.json on GitHub and HF both say 3.123; lite and full zips from GitHub and HF all match version.json (SHA-256 2b15db9cdea8…, 45,319,797 bytes).
+- Real update test (update_check_v3123.py with the port-8801 guard, C:\bp3u25): installed v3.108 found v3.123, downloaded and checked the patch, and restarted as v3.123.
+  - The Replace page has the Auto sync switch; the installed backend reports auto_sync ON and 42 words loaded from the real Men9ch Wiki; the installed dictionary_manager.py has the start-up sync.
+  - Every earlier change through v3.122 is still there. No failure file; owner data untouched (0 changed). ALL PASS (25 checks).
+- Test folder for the owner to delete: C:\bp3u25.
