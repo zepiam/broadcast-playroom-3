@@ -73,6 +73,7 @@
 .ast-theme-pager button:hover:not(:disabled) { border-color: #4e5058; color: #fff; }
 .ast-theme-pager button.on { background: #5865f2; border-color: #5865f2; color: #fff; }
 .ast-theme-pager button:disabled { opacity: .35; cursor: default; }
+.ast-theme-gap { color: #6d7178; font-size: 11px; padding: 0 1px; }
 .ast-theme-inner { position: absolute; left: 50%; top: 50%; width: 300px; height: 96px; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%) scale(.34); }
 .ast-colorrow { display: flex; align-items: center; gap: 8px; flex: 1; }
 .ast-hint.ast-warn-text { color: #fbbf24; }
@@ -136,7 +137,8 @@
 `;
   const CARD_STYLES = [['none', 'ไม่มีกรอบ'], ['trophy', 'ถ้วยรางวัล'], ['unlock', 'ปลดล็อกความสำเร็จ'], ['gold', 'กรอบทอง'], ['neon', 'นีออน'], ['ribbon', 'ริบบิ้น'],
     ['cyber', 'ไซเบอร์'], ['pixel', 'พิกเซล'], ['carbon', 'คาร์บอน'], ['fire', 'เพลิง'], ['galaxy', 'กาแล็กซี่'], ['aurora', 'ออโรรา'], ['minimal', 'มินิมอล'], ['pastel', 'พาสเทล'], ['sakura', 'ซากุระ'], ['candy', 'ลูกกวาด'], ['bubble', 'ฟองคำพูด'], ['comic', 'การ์ตูน'],
-    ['royal', 'รอยัล'], ['ocean', 'มหาสมุทร'], ['forest', 'ป่าเขียว'], ['sunset', 'อาทิตย์อัสดง'], ['ice', 'น้ำแข็ง'], ['glass', 'กระจกใส'], ['chrome', 'โครเมียม'], ['esports', 'อีสปอร์ต'], ['hud', 'HUD'], ['terminal', 'เทอร์มินัล'], ['vaporwave', 'เวเปอร์เวฟ'], ['paper', 'กระดาษโน้ต'], ['chalk', 'กระดานชอล์ก'], ['wood', 'ลายไม้'], ['halloween', 'ฮาโลวีน'], ['christmas', 'คริสต์มาส'], ['thai', 'ไทยแดงทอง'], ['love', 'หัวใจ']];
+    ['royal', 'รอยัล'], ['ocean', 'มหาสมุทร'], ['forest', 'ป่าเขียว'], ['sunset', 'อาทิตย์อัสดง'], ['ice', 'น้ำแข็ง'], ['glass', 'กระจกใส'], ['chrome', 'โครเมียม'], ['esports', 'อีสปอร์ต'], ['hud', 'HUD'], ['terminal', 'เทอร์มินัล'], ['vaporwave', 'เวเปอร์เวฟ'], ['paper', 'กระดาษโน้ต'], ['chalk', 'กระดานชอล์ก'], ['wood', 'ลายไม้'], ['halloween', 'ฮาโลวีน'], ['christmas', 'คริสต์มาส'], ['thai', 'ไทยแดงทอง'], ['love', 'หัวใจ'],
+    ['arcade', 'อาร์เคด'], ['rpg', 'เกม RPG'], ['scifi', 'ไซไฟ'], ['circuit', 'แผงวงจร'], ['blueprint', 'พิมพ์เขียว'], ['lcd', 'จอ LCD'], ['lava', 'ลาวา'], ['rain', 'สายฝน'], ['thunder', 'สายฟ้า'], ['snow', 'หิมะ'], ['desert', 'ทะเลทราย'], ['moon', 'แสงจันทร์'], ['cookie', 'คุกกี้'], ['mint', 'มิ้นต์'], ['lemon', 'เลมอน'], ['peach', 'พีช'], ['grape', 'องุ่น'], ['cloud', 'ก้อนเมฆ'], ['marble', 'หินอ่อน'], ['platinum', 'แพลทินัม'], ['ruby', 'ทับทิม'], ['emerald', 'มรกต'], ['sapphire', 'ไพลิน'], ['rosegold', 'โรสโกลด์'], ['newspaper', 'หนังสือพิมพ์'], ['photo', 'รูปถ่าย'], ['sticker', 'สติกเกอร์'], ['denim', 'ยีนส์'], ['graffiti', 'กราฟฟิตี้'], ['ticket', 'ตั๋ว']];
   const FONTS = [['', 'Noto Sans Thai'], ['leelawadee', 'Leelawadee UI'], ['tahoma', 'Tahoma'], ['angsana', 'Angsana New'], ['cordia', 'Cordia New'], ['browallia', 'Browallia New']];
   const LAYOUTS = [['left', 'ภาพซ้าย ข้อความขวา'], ['right', 'ภาพขวา ข้อความซ้าย'], ['top', 'ภาพบน ข้อความล่าง'], ['over', 'ข้อความทับภาพ']];
   const ENTERS = [['pop', 'เด้งขึ้น'], ['fade', 'ค่อยๆ ปรากฏ'], ['slide-up', 'เลื่อนขึ้น'], ['slide-down', 'เลื่อนลง'], ['slide-left', 'เลื่อนจากขวา'], ['slide-right', 'เลื่อนจากซ้าย']];
@@ -654,7 +656,7 @@
 
     // layout
     const [lc, lb] = card(doc, '🧩 รูปแบบ');
-    // themes: small still previews (the event's icon instead of its GIF, so 18 tiles cost nothing)
+    // themes: small still previews (the event's icon instead of its GIF), 6 per page
     const grid = el(doc, 'div', 'ast-themes'), pager = el(doc, 'div', 'ast-theme-pager');
     const tileSample = { platform: platOf(selected), event: selected.split(':')[1], ...(window.BP3EventAlert && window.BP3EventAlert.Lsample ? window.BP3EventAlert.Lsample(meta.sample) : meta.sample) };
     const pages = Math.ceil(CARD_STYLES.length / THEMES_PER_PAGE);
@@ -679,10 +681,13 @@
       const back = el(doc, 'button', null, '‹'); back.type = 'button'; back.title = 'หน้าก่อน'; back.disabled = themePage === 0; back.dataset.themePage = 'prev';
       back.addEventListener('click', () => go(themePage - 1));
       pager.append(back);
-      for (let n = 0; n < pages; n++) {
+      // many pages: first, last and the pages next to this one, with … for the rest (the row fits the narrow column)
+      const shown = [...new Set([0, pages - 1, themePage - 1, themePage, themePage + 1])].filter(n => n >= 0 && n < pages).sort((x, y) => x - y);
+      shown.forEach((n, i) => {
+        if (i && n - shown[i - 1] > 1) pager.append(el(doc, 'span', 'ast-theme-gap', '…'));
         const b = el(doc, 'button', n === themePage ? 'on' : null, String(n + 1)); b.type = 'button'; b.dataset.themePage = String(n);
         b.addEventListener('click', () => go(n)); pager.append(b);
-      }
+      });
       const next = el(doc, 'button', null, '›'); next.type = 'button'; next.title = 'หน้าถัดไป'; next.disabled = themePage >= pages - 1; next.dataset.themePage = 'next';
       next.addEventListener('click', () => go(themePage + 1));
       pager.append(next);

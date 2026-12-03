@@ -40,8 +40,9 @@
   const PENDING = new Set([]);   // filled after live verification
   const KEYS = Object.fromEntries(Object.entries(KEYS_ALL).filter(([k, v]) => !v.pending && !PENDING.has(k)));
   const CARD_STYLES = ['none', 'trophy', 'unlock', 'gold', 'neon', 'ribbon', 'cyber', 'pixel', 'carbon', 'fire', 'galaxy', 'aurora', 'minimal', 'pastel', 'sakura', 'candy', 'bubble', 'comic',
-    'royal', 'ocean', 'forest', 'sunset', 'ice', 'glass', 'chrome', 'esports', 'hud', 'terminal', 'vaporwave', 'paper', 'chalk', 'wood', 'halloween', 'christmas', 'thai', 'love'];
-  const LIGHT_STYLES = ['minimal', 'pastel', 'sakura', 'candy', 'bubble', 'comic', 'ice', 'chrome', 'paper', 'love'];   // light panels: dark text
+    'royal', 'ocean', 'forest', 'sunset', 'ice', 'glass', 'chrome', 'esports', 'hud', 'terminal', 'vaporwave', 'paper', 'chalk', 'wood', 'halloween', 'christmas', 'thai', 'love',
+    'arcade', 'rpg', 'scifi', 'circuit', 'blueprint', 'lcd', 'lava', 'rain', 'thunder', 'snow', 'desert', 'moon', 'cookie', 'mint', 'lemon', 'peach', 'grape', 'cloud', 'marble', 'platinum', 'ruby', 'emerald', 'sapphire', 'rosegold', 'newspaper', 'photo', 'sticker', 'denim', 'graffiti', 'ticket'];
+  const LIGHT_STYLES = ['minimal', 'pastel', 'sakura', 'candy', 'bubble', 'comic', 'ice', 'chrome', 'paper', 'love', 'lcd', 'snow', 'desert', 'cookie', 'mint', 'lemon', 'peach', 'cloud', 'marble', 'platinum', 'rosegold', 'newspaper', 'photo', 'sticker', 'ticket'];   // light panels: dark text
   // each theme's colours: t = main line, n = name and amount (null = the platform colour), s = sub line (null = like the main line)
   const THEME_COLORS = {
     trophy: { t: '#ffffff', n: null, s: '#c9d6ee' }, unlock: { t: '#ffffff', n: null }, gold: { t: '#ffffff', n: '#f5c542', s: '#f1d27a' },
@@ -54,6 +55,14 @@
     esports: { t: '#ffffff', n: null }, hud: { t: '#e0f2fe', n: null }, terminal: { t: '#4ade80', n: '#bbf7d0' }, vaporwave: { t: '#ffffff', n: '#fffb96', s: '#a5f3fc' },
     paper: { t: '#3f3a2e', n: '#b45309' }, chalk: { t: '#f8fafc', n: '#fde68a' }, wood: { t: '#fff7e6', n: '#fcd34d' }, halloween: { t: '#ffffff', n: '#fb923c' },
     christmas: { t: '#ffffff', n: '#fde68a' }, thai: { t: '#fff7d6', n: '#f5c542', s: '#f1d27a' }, love: { t: '#881337', n: '#e11d48' },
+    arcade: { t: '#ffffff', n: '#fde047', s: '#a5f3fc' }, rpg: { t: '#ffffff', n: '#fcd34d' }, scifi: { t: '#e0fbff', n: '#5eead4' }, circuit: { t: '#ecfdf5', n: '#fbbf24' },
+    blueprint: { t: '#eff6ff', n: '#bfdbfe' }, lcd: { t: '#1f2d0f', n: '#0f380f' }, lava: { t: '#ffffff', n: '#fdba74' }, rain: { t: '#f1f5f9', n: '#93c5fd' },
+    thunder: { t: '#ffffff', n: '#facc15' }, snow: { t: '#1e3a8a', n: '#2563eb' }, desert: { t: '#451a03', n: '#9a3412' }, moon: { t: '#ffffff', n: '#fef3c7' },
+    cookie: { t: '#3b1f0b', n: '#7c2d12' }, mint: { t: '#064e3b', n: '#047857' }, lemon: { t: '#422006', n: '#a16207' }, peach: { t: '#431407', n: '#c2410c' },
+    grape: { t: '#ffffff', n: '#f5d0fe' }, cloud: { t: '#0c4a6e', n: '#0369a1' }, marble: { t: '#1f2937', n: '#a16207' }, platinum: { t: '#111827', n: '#4b5563' },
+    ruby: { t: '#ffffff', n: '#fecdd3' }, emerald: { t: '#ffffff', n: '#bbf7d0' }, sapphire: { t: '#ffffff', n: '#bfdbfe' }, rosegold: { t: '#3f1d24', n: '#7f1d3a' },
+    newspaper: { t: '#111111', n: '#b91c1c' }, photo: { t: '#1f2937', n: '#db2777' }, sticker: { t: '#1f2937', n: '#7c3aed' }, denim: { t: '#ffffff', n: '#fcd34d' },
+    graffiti: { t: '#ffffff', n: '#a3e635' }, ticket: { t: '#451a03', n: '#b91c1c' },
   };
   // fonts: the bundled Noto Sans Thai, or a Thai font that ships with Windows (OBS runs on the same PC); Noto stays as fallback
   const FONT_STACKS = { leelawadee: "'Leelawadee UI', 'Leelawadee'", tahoma: 'Tahoma', angsana: "'Angsana New', 'AngsanaUPC'", cordia: "'Cordia New', 'CordiaUPC'", browallia: "'Browallia New', 'BrowalliaUPC'" };
@@ -340,6 +349,134 @@
   box-shadow: 0 0.1em 0.45em rgba(225,29,72,.3); }
 .bp3ea-s-love::before { content: '💖'; position: absolute; right: 0.4em; top: 0.12em; font-size: 0.7em; z-index: 1; }
 .bp3ea-s-love .bp3ea-media { border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 0 0 0.06em #fda4af; }
+/* ---- themes added in v3.122 (::before only for decorations; ::after is the one-time shine) ---- */
+/* arcade: dark cabinet, pink and cyan double edge */
+.bp3ea-s-arcade { border-radius: 0.3em; background: linear-gradient(180deg, #1a1037, #0b0620); border: 0.05em solid #22d3ee;
+  box-shadow: 0 0 0 0.09em #0b0620, 0 0 0 0.14em #f472b6, 0 0.14em 0.5em rgba(0,0,0,.6); }
+.bp3ea-s-arcade .bp3ea-media { border-radius: 0.15em; overflow: hidden; background: rgba(34,211,238,.1); }
+/* rpg: dialogue box, navy with a white double frame */
+.bp3ea-s-rpg { border-radius: 0.25em; background: linear-gradient(180deg, #1e3a8a, #172554); border: 0.07em solid #f8fafc;
+  box-shadow: inset 0 0 0 0.06em #172554, inset 0 0 0 0.09em rgba(248,250,252,.55), 0 0.12em 0.45em rgba(0,0,0,.55); }
+.bp3ea-s-rpg .bp3ea-media { border-radius: 0.15em; overflow: hidden; background: rgba(255,255,255,.08); box-shadow: 0 0 0 0.05em #f8fafc; }
+/* scifi: dark teal panel, glowing top line */
+.bp3ea-s-scifi { border-radius: 0.2em 0.9em 0.2em 0.9em; background: linear-gradient(180deg, rgba(94,234,212,.9) 0 0.06em, rgba(0,0,0,0) 0.06em), linear-gradient(160deg, #042f2e, #0f172a 70%);
+  border: 0.03em solid rgba(94,234,212,.45); box-shadow: 0 0 0.4em rgba(45,212,191,.35); }
+.bp3ea-s-scifi .bp3ea-media { border-radius: 0.2em 0.6em 0.2em 0.6em; overflow: hidden; background: rgba(94,234,212,.1); }
+/* circuit: green board with copper traces */
+.bp3ea-s-circuit { border-radius: 0.2em; border: 0.04em solid #14532d;
+  background: radial-gradient(circle at 0.4em 0.4em, #fbbf24 0.06em, rgba(0,0,0,0) 0.07em) 0 0 / 1.6em 1.2em,
+    linear-gradient(90deg, rgba(251,191,36,.25) 0.03em, rgba(0,0,0,0) 0.03em) 0.4em 0 / 1.6em 100%,
+    linear-gradient(0deg, rgba(251,191,36,.2) 0.03em, rgba(0,0,0,0) 0.03em) 0 0.4em / 100% 1.2em, #0f3d24;
+  box-shadow: 0 0.12em 0.45em rgba(0,0,0,.55); }
+.bp3ea-s-circuit .bp3ea-media { border-radius: 0.1em; overflow: hidden; background: #0a2918; }
+/* blueprint: blue paper with a white grid */
+.bp3ea-s-blueprint { border-radius: 0.1em; border: 0.04em solid rgba(255,255,255,.7);
+  background: linear-gradient(rgba(255,255,255,.12) 0.02em, rgba(0,0,0,0) 0.02em) 0 0 / 100% 0.5em,
+    linear-gradient(90deg, rgba(255,255,255,.12) 0.02em, rgba(0,0,0,0) 0.02em) 0 0 / 0.5em 100%, #1e40af;
+  box-shadow: 0 0.12em 0.45em rgba(30,64,175,.5); }
+.bp3ea-s-blueprint .bp3ea-media { border-radius: 0.1em; overflow: hidden; box-shadow: 0 0 0 0.04em rgba(255,255,255,.7); }
+/* lcd: old handheld screen, green with dark text */
+.bp3ea-s-lcd { border-radius: 0.25em; background: repeating-linear-gradient(0deg, rgba(15,56,15,.06) 0 0.04em, rgba(0,0,0,0) 0.04em 0.12em), #a7c26b;
+  border: 0.12em solid #4b5563; box-shadow: inset 0 0 0.35em rgba(15,56,15,.35), 0 0.12em 0.4em rgba(0,0,0,.45); }
+.bp3ea-s-lcd .bp3ea-media { border-radius: 0.1em; overflow: hidden; background: rgba(15,56,15,.12); }
+/* lava: black rock with glowing cracks */
+.bp3ea-s-lava { border-radius: 0.35em;
+  background: radial-gradient(60% 90% at 15% 110%, rgba(249,115,22,.85), rgba(0,0,0,0) 60%), radial-gradient(50% 80% at 85% -10%, rgba(220,38,38,.75), rgba(0,0,0,0) 60%),
+    linear-gradient(135deg, #1c1917, #292524); border: 0.04em solid #ea580c; box-shadow: 0 0 0.5em rgba(234,88,12,.5); }
+.bp3ea-s-lava .bp3ea-media { border-radius: 0.3em; overflow: hidden; background: rgba(0,0,0,.3); }
+/* rain: slate blue with slanted streaks */
+.bp3ea-s-rain { border-radius: 0.4em; background: repeating-linear-gradient(105deg, rgba(191,219,254,.12) 0 0.03em, rgba(0,0,0,0) 0.03em 0.45em), linear-gradient(180deg, #334155, #1e293b);
+  border: 0.03em solid rgba(147,197,253,.4); box-shadow: 0 0.12em 0.45em rgba(0,0,0,.5); }
+.bp3ea-s-rain .bp3ea-media { border-radius: 0.35em; overflow: hidden; background: rgba(255,255,255,.06); }
+/* thunder: storm indigo with a bolt */
+.bp3ea-s-thunder { border-radius: 0.35em; background: radial-gradient(90% 120% at 90% 0%, #4338ca, #1e1b4b 60%, #0f0d2e); border: 0.04em solid #facc15;
+  box-shadow: 0 0 0.45em rgba(250,204,21,.4); }
+.bp3ea-s-thunder::before { content: '⚡'; position: absolute; right: 0.35em; top: 0.12em; font-size: 0.7em; z-index: 1; }
+.bp3ea-s-thunder .bp3ea-media { border-radius: 50%; overflow: hidden; background: rgba(250,204,21,.1); box-shadow: 0 0 0 0.05em #facc15; }
+/* snow: pale sky with flakes */
+.bp3ea-s-snow { border-radius: 0.6em; border: 0.05em solid #fff;
+  background: radial-gradient(circle, #fff 0.04em, rgba(255,255,255,0) 0.05em) 0 0 / 0.7em 0.7em, radial-gradient(circle, #fff 0.03em, rgba(255,255,255,0) 0.04em) 0.35em 0.35em / 0.7em 0.7em,
+    linear-gradient(180deg, #dbeafe, #f8fafc); box-shadow: 0 0.1em 0.4em rgba(59,130,246,.3); }
+.bp3ea-s-snow .bp3ea-media { border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 0 0 0.05em #bfdbfe; }
+/* desert: warm sand dunes */
+.bp3ea-s-desert { border-radius: 0.35em; background: radial-gradient(120% 60% at 30% 120%, #d97706, rgba(0,0,0,0) 60%), radial-gradient(100% 50% at 90% 115%, #b45309, rgba(0,0,0,0) 60%),
+  linear-gradient(180deg, #fde68a, #fbbf24); box-shadow: 0 0.1em 0.4em rgba(180,83,9,.35); }
+.bp3ea-s-desert .bp3ea-media { border-radius: 0.3em; overflow: hidden; background: rgba(255,255,255,.35); }
+/* moon: night blue with a pale moon glow */
+.bp3ea-s-moon { border-radius: 0.45em; background: radial-gradient(circle at 100% 0%, rgba(254,243,199,.22) 0 0.9em, rgba(254,243,199,.07) 1em 1.8em, rgba(0,0,0,0) 1.9em),
+  linear-gradient(180deg, #1e293b, #0b1120); border: 0.03em solid rgba(254,243,199,.35); box-shadow: 0 0.12em 0.5em rgba(0,0,0,.55); }
+.bp3ea-s-moon::before { content: '🌙'; position: absolute; right: 0.35em; top: 0.12em; font-size: 0.7em; z-index: 1; }
+.bp3ea-s-moon .bp3ea-media { border-radius: 50%; overflow: hidden; background: rgba(254,243,199,.1); }
+/* cookie: biscuit with chocolate chips */
+.bp3ea-s-cookie { border-radius: 0.8em; border: 0.05em solid #b07a43;
+  background: radial-gradient(circle, rgba(91,52,22,.35) 0.06em, rgba(0,0,0,0) 0.07em) 0.2em 0.3em / 2.2em 1.6em, radial-gradient(circle, rgba(91,52,22,.3) 0.05em, rgba(0,0,0,0) 0.06em) 1.3em 1.1em / 2.2em 1.6em, #f0cf9a;
+  box-shadow: 0 0.1em 0.4em rgba(120,72,30,.35); }
+.bp3ea-s-cookie .bp3ea-media { border-radius: 50%; overflow: hidden; background: #fff7ed; }
+/* mint, lemon, peach: soft fruit colours */
+.bp3ea-s-mint { border-radius: 0.8em; background: linear-gradient(135deg, #ecfdf5, #a7f3d0); border: 0.05em solid #34d399; box-shadow: 0 0.1em 0.4em rgba(16,185,129,.3); }
+.bp3ea-s-mint .bp3ea-media { border-radius: 50%; overflow: hidden; background: #fff; }
+.bp3ea-s-lemon { border-radius: 0.8em; background: linear-gradient(135deg, #fefce8, #fde047); border: 0.05em solid #eab308; box-shadow: 0 0.1em 0.4em rgba(202,138,4,.3); }
+.bp3ea-s-lemon .bp3ea-media { border-radius: 50%; overflow: hidden; background: #fff; }
+.bp3ea-s-peach { border-radius: 0.8em; background: linear-gradient(135deg, #fff1e6, #fdba74); border: 0.05em solid #fb923c; box-shadow: 0 0.1em 0.4em rgba(234,88,12,.3); }
+.bp3ea-s-peach .bp3ea-media { border-radius: 50%; overflow: hidden; background: #fff; }
+/* grape: deep purple with round highlights */
+.bp3ea-s-grape { border-radius: 0.7em; background: radial-gradient(circle at 20% 25%, rgba(255,255,255,.18) 0 0.25em, rgba(0,0,0,0) 0.3em), linear-gradient(135deg, #7c3aed, #4c1d95);
+  border: 0.04em solid #c4b5fd; box-shadow: 0 0.12em 0.45em rgba(76,29,149,.5); }
+.bp3ea-s-grape .bp3ea-media { border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.1); }
+/* cloud: sky blue with a white puffy edge */
+.bp3ea-s-cloud { border-radius: 1.2em; background: linear-gradient(180deg, #e0f2fe, #bae6fd); border: 0.08em solid #fff; box-shadow: 0 0.12em 0.45em rgba(14,165,233,.3); }
+.bp3ea-s-cloud::before { content: '☁️'; position: absolute; right: 0.45em; top: 0.12em; font-size: 0.7em; z-index: 1; }
+.bp3ea-s-cloud .bp3ea-media { border-radius: 50%; overflow: hidden; background: #fff; }
+/* marble: white stone with grey veins and a gold edge */
+.bp3ea-s-marble { border-radius: 0.25em; border: 0.05em solid #ca8a04;
+  background: linear-gradient(115deg, rgba(0,0,0,0) 30%, rgba(107,114,128,.18) 31%, rgba(0,0,0,0) 33%), linear-gradient(160deg, rgba(0,0,0,0) 55%, rgba(107,114,128,.14) 56%, rgba(0,0,0,0) 58%),
+    linear-gradient(35deg, rgba(0,0,0,0) 70%, rgba(107,114,128,.12) 71%, rgba(0,0,0,0) 73%), linear-gradient(135deg, #ffffff, #e5e7eb);
+  box-shadow: 0 0.1em 0.4em rgba(0,0,0,.3); }
+.bp3ea-s-marble .bp3ea-media { border-radius: 0.2em; overflow: hidden; box-shadow: 0 0 0 0.04em #ca8a04; }
+/* platinum: bright silver with a double grey edge */
+.bp3ea-s-platinum { border-radius: 0.35em; background: linear-gradient(120deg, #f4f4f5, #e4e4e7 40%, #fafafa 55%, #d4d4d8); border: 0.04em solid #a1a1aa;
+  box-shadow: inset 0 0 0 0.07em #fafafa, inset 0 0 0 0.1em #a1a1aa, 0 0.1em 0.4em rgba(0,0,0,.3); }
+.bp3ea-s-platinum .bp3ea-media { border-radius: 0.25em; overflow: hidden; background: #fff; }
+/* ruby, emerald, sapphire: cut gem faces */
+.bp3ea-s-ruby { border-radius: 0.3em; background: conic-gradient(from 45deg at 30% 50%, #9f1239, #e11d48, #881337, #be123c, #9f1239); border: 0.04em solid #fecdd3; box-shadow: 0 0 0.45em rgba(225,29,72,.45); }
+.bp3ea-s-emerald { border-radius: 0.3em; background: conic-gradient(from 45deg at 30% 50%, #065f46, #10b981, #064e3b, #059669, #065f46); border: 0.04em solid #bbf7d0; box-shadow: 0 0 0.45em rgba(16,185,129,.45); }
+.bp3ea-s-sapphire { border-radius: 0.3em; background: conic-gradient(from 45deg at 30% 50%, #1e3a8a, #3b82f6, #172554, #2563eb, #1e3a8a); border: 0.04em solid #bfdbfe; box-shadow: 0 0 0.45em rgba(59,130,246,.45); }
+.bp3ea-s-ruby .bp3ea-media, .bp3ea-s-emerald .bp3ea-media, .bp3ea-s-sapphire .bp3ea-media { border-radius: 0.25em; overflow: hidden; background: rgba(255,255,255,.12); }
+/* rosegold: pink metal */
+.bp3ea-s-rosegold { border-radius: 0.4em; background: linear-gradient(120deg, #fbe4dd, #f2b8a8 45%, #fbd5c9 60%, #d99a8a); border: 0.04em solid #b76e79;
+  box-shadow: 0 0.1em 0.4em rgba(183,110,121,.4); }
+.bp3ea-s-rosegold .bp3ea-media { border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 0 0 0.05em #b76e79; }
+/* newspaper: newsprint with column rules and a black top bar */
+.bp3ea-s-newspaper { border-radius: 0.05em; border-top: 0.14em solid #111;
+  background: linear-gradient(90deg, rgba(0,0,0,0) calc(50% - 0.015em), rgba(0,0,0,.12) calc(50% - 0.015em), rgba(0,0,0,.12) calc(50% + 0.015em), rgba(0,0,0,0) calc(50% + 0.015em)), #f5f5f0;
+  box-shadow: 0 0.1em 0.35em rgba(0,0,0,.35); }
+.bp3ea-s-newspaper .bp3ea-media { border-radius: 0; overflow: hidden; filter: grayscale(1); }
+/* photo: white print, deeper bottom edge */
+.bp3ea-s-photo { border-radius: 0.06em; background: #fdfdfb; box-shadow: 0 0.12em 0.45em rgba(0,0,0,.35); }
+.bp3ea-styled.bp3ea-s-photo { padding-bottom: 0.55em; }
+.bp3ea-s-photo .bp3ea-media { border-radius: 0; overflow: hidden; background: #e5e7eb; }
+/* sticker: thick white outline, little star */
+.bp3ea-s-sticker { border-radius: 0.8em; background: #fff; border: 0.12em solid #fff; box-shadow: 0 0 0 0.04em #d4d4d8, 0.1em 0.14em 0 rgba(0,0,0,.25); }
+.bp3ea-s-sticker::before { content: '⭐'; position: absolute; right: 0.4em; top: 0.1em; font-size: 0.7em; z-index: 1; }
+.bp3ea-s-sticker .bp3ea-media { border-radius: 0.5em; overflow: hidden; background: #f5f3ff; }
+/* denim: blue cloth with gold stitching */
+.bp3ea-s-denim { border-radius: 0.3em; outline: 0.05em dashed #f59e0b; outline-offset: -0.22em;
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.06) 0 0.04em, rgba(0,0,0,0) 0.04em 0.12em), repeating-linear-gradient(-45deg, rgba(0,0,0,.12) 0 0.04em, rgba(0,0,0,0) 0.04em 0.12em),
+    linear-gradient(180deg, #2c4a7a, #1e3357); box-shadow: 0 0.12em 0.45em rgba(0,0,0,.5); }
+.bp3ea-s-denim .bp3ea-media { border-radius: 0.2em; overflow: hidden; }
+/* graffiti: brick wall with spray colours */
+.bp3ea-s-graffiti { border-radius: 0.2em;
+  background: radial-gradient(40% 70% at 10% 20%, rgba(236,72,153,.55), rgba(0,0,0,0) 70%), radial-gradient(40% 70% at 90% 85%, rgba(132,204,22,.5), rgba(0,0,0,0) 70%),
+    linear-gradient(rgba(0,0,0,.35) 0.04em, rgba(0,0,0,0) 0.04em) 0 0 / 100% 0.45em, #3f3f46;
+  box-shadow: 0 0.12em 0.45em rgba(0,0,0,.55); }
+.bp3ea-s-graffiti .bp3ea-media { border-radius: 0.2em; overflow: hidden; }
+/* ticket: cream stub with round notches and a dashed tear line */
+.bp3ea-s-ticket { border-radius: 0.2em;
+  background: radial-gradient(circle at 0 50%, rgba(0,0,0,0) 0.3em, #fef3c7 0.31em) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, rgba(0,0,0,0) 0.3em, #fef3c7 0.31em) right / 51% 100% no-repeat;
+  filter: drop-shadow(0 0.08em 0.15em rgba(0,0,0,.35)); }
+.bp3ea-styled.bp3ea-s-ticket { padding-right: 1.6em; }
+.bp3ea-s-ticket::before { content: ''; position: absolute; right: 1.1em; top: 0.25em; bottom: 0.25em; border-left: 0.05em dashed #b45309; z-index: 1; }
+.bp3ea-s-ticket .bp3ea-media { border-radius: 0.15em; overflow: hidden; }
 .bp3ea-card.bp3ea-l-top { flex-direction: column; justify-content: center; text-align: center; }
 .bp3ea-card.bp3ea-l-over { position: relative; justify-content: center; text-align: center; }
 .bp3ea-media { flex: 0 0 auto; height: 100%; display: flex; align-items: center; justify-content: center; }

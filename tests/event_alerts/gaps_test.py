@@ -104,7 +104,9 @@ with sync_playwright() as p:
     st.wait_for_function("!document.querySelector('#astTest').disabled", timeout=30000); st.locator('#astTest').click(); st.wait_for_timeout(10800)
     rec('toast closes by itself after 10 s', not shown())
     # card styles: picking one saves it and the preview card wears it; the server rejects unknown names
-    rec('theme grid shows 6 tiles on page 1 of 6, no-frame selected by default', st.locator('.ast-theme').count() == 6 and st.locator('.ast-theme-pager [data-theme-page]').count() == 8
+    pager_btns = lambda: st.evaluate("[...document.querySelectorAll('.ast-theme-pager > *')].map(b => b.dataset.themePage || b.textContent).join(' ')")
+    rec('theme grid shows 6 tiles on page 1 of 11, pager shows 1 2 … 11 (%s), no-frame selected by default' % pager_btns(), st.locator('.ast-theme').count() == 6 and pager_btns() == 'prev 0 1 … 10 next'
+        and st.evaluate("(() => { const p = document.querySelector('.ast-theme-pager'); return p.scrollWidth <= p.clientWidth + 1 && p.getBoundingClientRect().height < 32; })()")
         and st.locator('.ast-theme.on').get_attribute('data-theme') == 'none' and st.locator('[data-theme-page="prev"]').is_disabled())
     # paging keeps the settings column where it is
     box_top = lambda: st.evaluate("document.querySelector('#astSettings').scrollTop")
@@ -114,11 +116,20 @@ with sync_playwright() as p:
     st.locator('[data-theme-page="2"]').click(); st.wait_for_timeout(300)
     names = st.evaluate("[...document.querySelectorAll('.ast-theme')].map(t => t.dataset.theme).join(',')")
     rec('page 3 shows themes 13-18 (%s)' % names, names == 'minimal,pastel,sakura,candy,bubble,comic' and not st.locator('[data-theme-page="next"]').is_disabled())
-    st.locator('[data-theme-page="5"]').click(); st.wait_for_timeout(300)
+    rec('page 3: pager shows 1 2 3 4 … 11 (%s)' % pager_btns(), pager_btns() == 'prev 0 1 2 3 … 10 next')
+    st.locator('[data-theme-page="10"]').click(); st.wait_for_timeout(300)
     names = st.evaluate("[...document.querySelectorAll('.ast-theme')].map(t => t.dataset.theme).join(',')")
-    rec('page 6 shows the last 6 new themes, next is disabled (%s)' % names, names == 'chalk,wood,halloween,christmas,thai,love' and st.locator('[data-theme-page="next"]').is_disabled())
+    rec('page 11 shows the last 6 themes, next is disabled, pager 1 … 10 11 (%s; %s)' % (names, pager_btns()), names == 'newspaper,photo,sticker,denim,graffiti,ticket' and st.locator('[data-theme-page="next"]').is_disabled() and pager_btns() == 'prev 0 … 9 10 next')
     rec('changing pages does not scroll the settings (%s -> %s)' % (t0, box_top()), t0 > 0 and box_top() == t0
         and abs(st.evaluate("document.querySelector('.ast-themes').getBoundingClientRect().top") - h0) < 1)
+    st.locator('[data-theme-page="0"]').click(); st.wait_for_timeout(300)
+    seen = []
+    for _ in range(11):
+        seen += st.evaluate("[...document.querySelectorAll('.ast-theme')].map(t => t.dataset.theme)")
+        if st.locator('[data-theme-page="next"]').is_disabled(): break
+        st.locator('[data-theme-page="next"]').click(); st.wait_for_timeout(150)
+    rec('next walks all 11 pages: 66 themes, none twice (%d)' % len(seen), len(seen) == 66 and len(set(seen)) == 66 and seen == st.evaluate("BP3EventAlert.CARD_STYLES"))
+    rec('the settings column still has not moved after walking every page', box_top() == t0)
     st.locator('[data-theme-page="0"]').click(); st.wait_for_timeout(300)
     rec('theme tiles are still previews without GIFs', st.locator('.ast-theme img').count() == 0)
     st.locator('.ast-theme[data-theme="trophy"]').click(); st.wait_for_timeout(2500)
@@ -129,6 +140,7 @@ with sync_playwright() as p:
     rec('unknown card style is stored as none', api('/api/event-alerts/config')['alerts'][ck].get('cardStyle') == 'none')
     # font and per-line colours: light theme gives dark text; own colour wins and survives a theme change; theme tick returns to the theme
     st.reload(); st.wait_for_timeout(3500)
+    st.locator('[data-theme-page="1"]').click(); st.wait_for_timeout(300)   # page 3 is shown once a neighbour page is open
     st.locator('[data-theme-page="2"]').click(); st.wait_for_timeout(300)
     st.locator('.ast-theme[data-theme="pastel"]').click(); st.wait_for_timeout(1500)
     rec('after picking, the grid stays on the page of the picked theme', st.locator('.ast-theme.on').get_attribute('data-theme') == 'pastel')

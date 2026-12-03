@@ -4396,3 +4396,25 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - No failure file; owner data folders untouched (0 changed). ALL PASS.
 - The restored data\hiwdo_alerts.dat is still in place. The owner's next BP3 start loads it.
 - Test folders for the owner to delete: C:\bp3u22 and C:\bp3u23.
+
+## 2026-12-04 — 30 more alert themes (66 on 11 pages); compact theme pager (version 3.122 built, not released)
+- Owner asked for 4-5 more pages of alert styles.
+- 30 new themes (src/event_alert.js CARD_STYLES, THEME_COLORS, CSS; src/alert_studio.js labels; event_alert_store.py allow-list; English in src/i18n_en.js):
+  - arcade, rpg, scifi, circuit, blueprint, lcd;
+  - lava, rain, thunder, snow, desert, moon;
+  - cookie, mint, lemon, peach, grape, cloud;
+  - marble, platinum, ruby, emerald, sapphire, rosegold;
+  - newspaper, photo, sticker, denim, graffiti, ticket.
+- 15 of them are light panels (dark text). Decorations use ::before only, nothing loops, and there is no backdrop-filter.
+- After the first picture, the cookie chips were made fewer and fainter, and the moon glow was moved to the corner, so neither sits on the text.
+- Theme pager (src/alert_studio.js): 11 number buttons would not fit the narrow settings column. It now shows the first page, the last page and the pages next to the current one, with "…" for the gaps, e.g. ‹ 1 … 6 7 8 … 11 ›. Paging still redraws only the tiles; the column does not move.
+- gaps_test:
+  - New checks: pager "1 2 … 11" on page 1, fitting in one row; "1 2 3 4 … 11" on page 3; page 11 shows the last 6 themes, next is disabled, pager "1 … 10 11".
+  - Next walks all 11 pages: 66 themes, none twice, same order as CARD_STYLES. The settings column did not move.
+  - The later step opens page 2 before page 3 (page 3 shows only beside page 2).
+- Verification:
+  - Version 3.122 bumped and built (rebuilt after the CSS tweak); safety gate and smoke test passed; owner layout unchanged (cmp).
+  - All 12 alert suites ALL PASS (253 checks); i18n coverage ALL PASS.
+  - fit_check2: 2112 cases (66 themes × 4 layouts × 4 sizes × short/long message), text outside 0, no message cut without a slide.
+  - Pictures of the 30 themes and the pager sent to the owner.
+- Not released. To release: publish_release_v3122.py from v3121 (event_alert_store.py changed). For the update check, port 8801 must be free first: the owner closes BP3.
