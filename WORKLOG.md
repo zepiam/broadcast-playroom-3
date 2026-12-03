@@ -4275,3 +4275,14 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Picture of the new picker sent to the owner.
 - Not released yet; release scripts are ready (publish_release_v3118.py, scratchpad update_check_v3118.py). Asking the owner first, because the earlier go-ahead was for v3.117.
 - Not checked: the owner's own window, where the fault showed up.
+
+## 2026-12-03 — Release v3.118 (owner said "Release it")
+- Contents: the alert preview refits itself after layout, fonts or images settle, and the "ใช้ตำแหน่งเดียวกับ" picker (see the entry above).
+- Test level: version 3.118 was bumped and built before the test run. All 12 alert suites (247 checks) and the fit checks passed on 3.118; there was no code change after that.
+- Publish (publish_release_v3118.py):
+  - Gates and private-data guard passed; composer_layout.json was left out.
+  - Commit 4169b8e with tag v3.118 pushed; GitHub release created; HF uploaded; jsDelivr purged.
+- All 4 zips downloaded back: SHA-256 56be80e2bf3f00c8… equals version.json.
+- Real update (scratchpad update_check_v3118.py, test install C:\bp3u19): v3.108 Lite → v3.118, restarted by itself; it serves the self-refit and the picker; owner data unchanged; ALL PASS.
+- Not checked: the owner's own settings window, where the tiny or spilling text showed up.
+- Test folder for the owner to delete: C:\bp3u19 (C:\bp3u11 to C:\bp3u18 are already deleted).
