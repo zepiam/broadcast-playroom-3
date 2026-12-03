@@ -4150,3 +4150,17 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Screenshot of the real window checked and sent.
   - Only the settings page changed, so only the affected suite was run. The full 12-suite run passed just before this change.
 - Not committed or released.
+
+## 2026-12-03 — Release v3.115 (owner said "Release it")
+- Contents: 17 alert card themes plus ไม่มีกรอบ as the default, chosen per alert; theme tiles in pages of 6; font choice; own colour per line with a "สีธีม" tick.
+- Version bumped to 3.115 and built first; safety gate and smoke test passed; owner layout unchanged (cmp before and after the publish).
+- Test level: all 12 alert suites ALL PASS on 3.115 (238 checks; gaps_test now has 30).
+- Publish (publish_release_v3115.py):
+  - Changed-files gate, SHA gate and private-data guard passed; composer_layout.json was left out of the commit.
+  - Commit 547ddd5 with tag v3.115 pushed; GitHub release created; HF uploaded; jsDelivr purged.
+- All 4 zips (lite and full, GitHub and HF) downloaded back: SHA-256 9ed08a018d8b2a49… equals version.json.
+- Real update (scratchpad update_check_v3115.py, test install C:\bp3u16):
+  - v3.108 Lite → v3.115: found, downloaded and checked, restarted by itself as 3.115.
+  - Alert settings carry cardStyle (all none by default). Hiwdo is on the live relay; the EasyDonate test endpoint answers; no update failure file; owner data unchanged (0 files).
+  - One check failed because the check itself was wrong: it looked for the text "data-theme-tick", but the code sets dataset.themeTick, so that text is not in the file. The installed alert_studio.js and event_alert.js are byte-identical to src (cmp). The check now looks for themeTick.
+- Test folders for the owner to delete: C:\bp3u11 … C:\bp3u16.
