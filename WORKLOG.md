@@ -4316,3 +4316,28 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Downloaded check: lite and full patch zips from GitHub and the HF mirror all match version.json (SHA-256 cea0e3747b87…, 45,309,323 bytes).
 - Real update test (scratchpad update_check_v3119.py in C:\bp3u20): installed v3.108 found v3.119, downloaded and checked the patch, restarted as v3.119. Pages carry every change through v3.119 (big-text mode skips the alert preview; copy-style pickers). Hiwdo relay, EasyDonate test endpoint and the sturdier updater are present. No failure file; owner data untouched. ALL PASS.
 - Test folders for the owner to delete: C:\bp3u19 and C:\bp3u20.
+
+## 2026-12-04 — 18 more alert themes (6 pages); announcement bar background opacity; no text animation on the marquee (version 3.120 built, not released)
+- Owner asked for 2-3 more pages of alert designs, a see-through slider for the announcement bar background, and no text animation or rhythm while the bar is a marquee (it glitched); animation only for still text.
+- Alert themes (src/event_alert.js, src/alert_studio.js, event_alert_store.py, src/i18n_en.js):
+  - 18 new themes, 36 in all, 6 pages of 6: royal, ocean, forest, sunset, ice, glass, chrome, esports, hud, terminal, vaporwave, paper, chalk, wood, halloween, christmas, thai, love.
+  - ice, chrome, paper and love are light panels (dark text). Decorations use ::before only, because ::after is the one-time shine.
+  - Nothing loops, and there is no backdrop-filter: glass is a plain see-through gradient.
+  - The backend allow-list has the new names (event_alert_store.py changed: the release must ship it).
+  - The terminal theme first used Consolas, which spaced Thai too wide; it now keeps the normal font. The vaporwave grid was made lower and lighter so it sits under the text less.
+- Announcement bar (text widget, src/composer_studio.js):
+  - A "ความทึบพื้นหลัง" slider from 0 to 100 %, shown only while the background is on. It is stored as textBgOpacity, default 1 (solid).
+  - Its own key, because the shared widget helper already gives every widget bgOpacity 0.85. Reusing that key would have made every existing bar 85 % see-through.
+  - textBgCss() turns the colour plus the amount into rgba. OBS uses the same renderWidgetInnerHtml, so it matches.
+  - Marquee mode: the "อนิเมชันตัวหนังสือ" and "จังหวะ" rows are hidden, and the renderer draws no letter animation on a scrolling bar. The saved choice stays and comes back when the bar is switched to still text.
+  - src/legacy_text.js: old-format scrolling text also gets no letter animation.
+- Tests:
+  - gaps_test: page 1 of 6 has 8 pager buttons; page 3 still holds themes 13-18; page 6 shows chalk to love and next is disabled.
+  - verify_text_widget_font_shake: the marquee check now expects no letter animation, with the rows hidden (also after reopening) and shown again for still text. New checks: slider 100 % by default and solid; 40 % gives rgba(30,31,34,0.4) with a 40 % label; 0 % is clear; background off hides the slider; textBgOpacity 0.4 is saved; OBS shows the same 0.4 background.
+- Verification:
+  - Version bumped to 3.120 and built; safety gate and smoke test passed; owner layout unchanged (cmp).
+  - All 12 alert suites ALL PASS (250 checks); gaps_test ALL PASS again after the last CSS tweak and rebuild.
+  - verify_text_widget_font_shake ALL PASS; verify_text_marquee all True; i18n coverage ALL PASS.
+  - fit_check2: 1152 cases (36 themes × 4 layouts × 4 sizes × short/long message), text outside the card 0, no message cut without a slide.
+  - Pictures of the new themes, the pager and the bar settings sent to the owner.
+- Not released. To release: write publish_release_v3120.py from v3119 (it must ship event_alert_store.py), plus an update check at the next C:\bp3uN.

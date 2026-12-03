@@ -236,7 +236,7 @@ window.BP3LegacyText={
    const inner=el.querySelector('.composer-widget-inner');if(!inner)return;
    const cfg={...w,text_mode:w.text_mode || (w.textMode==='ticker'?'scroll':w.textMode) || 'static',text_content:w.text_content ?? w.textContent ?? w.text ?? '',text_interval:w.text_interval ?? w.textInterval ?? 10};
    config.font_family=w.fontFamily || w.font_family || 'Kanit';try{window.BP3EnsureWebFont?.(config.font_family);}catch(_){}
-   el.classList.add('text-'+cfg.text_mode);setupTextWidget(inner,cfg);mounted.add(inner);applyShake(inner,w);
+   el.classList.add('text-'+cfg.text_mode);setupTextWidget(inner,cfg);mounted.add(inner);applyShake(inner,cfg.text_mode==='scroll'?{...w,textAnim:'none',text_anim:'none'}:w);   // scrolling text: no letter animation on top
   });
  }
 };

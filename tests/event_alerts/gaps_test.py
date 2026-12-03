@@ -104,7 +104,7 @@ with sync_playwright() as p:
     st.wait_for_function("!document.querySelector('#astTest').disabled", timeout=30000); st.locator('#astTest').click(); st.wait_for_timeout(10800)
     rec('toast closes by itself after 10 s', not shown())
     # card styles: picking one saves it and the preview card wears it; the server rejects unknown names
-    rec('theme grid shows 6 tiles on page 1 of 3, no-frame selected by default', st.locator('.ast-theme').count() == 6 and st.locator('.ast-theme-pager [data-theme-page]').count() == 5
+    rec('theme grid shows 6 tiles on page 1 of 6, no-frame selected by default', st.locator('.ast-theme').count() == 6 and st.locator('.ast-theme-pager [data-theme-page]').count() == 8
         and st.locator('.ast-theme.on').get_attribute('data-theme') == 'none' and st.locator('[data-theme-page="prev"]').is_disabled())
     # paging keeps the settings column where it is
     box_top = lambda: st.evaluate("document.querySelector('#astSettings').scrollTop")
@@ -113,7 +113,10 @@ with sync_playwright() as p:
     st.locator('[data-theme-page="next"]').click(); st.wait_for_timeout(300)
     st.locator('[data-theme-page="2"]').click(); st.wait_for_timeout(300)
     names = st.evaluate("[...document.querySelectorAll('.ast-theme')].map(t => t.dataset.theme).join(',')")
-    rec('page 3 shows the last 6 themes, next is disabled (%s)' % names, names == 'minimal,pastel,sakura,candy,bubble,comic' and st.locator('[data-theme-page="next"]').is_disabled())
+    rec('page 3 shows themes 13-18 (%s)' % names, names == 'minimal,pastel,sakura,candy,bubble,comic' and not st.locator('[data-theme-page="next"]').is_disabled())
+    st.locator('[data-theme-page="5"]').click(); st.wait_for_timeout(300)
+    names = st.evaluate("[...document.querySelectorAll('.ast-theme')].map(t => t.dataset.theme).join(',')")
+    rec('page 6 shows the last 6 new themes, next is disabled (%s)' % names, names == 'chalk,wood,halloween,christmas,thai,love' and st.locator('[data-theme-page="next"]').is_disabled())
     rec('changing pages does not scroll the settings (%s -> %s)' % (t0, box_top()), t0 > 0 and box_top() == t0
         and abs(st.evaluate("document.querySelector('.ast-themes').getBoundingClientRect().top") - h0) < 1)
     st.locator('[data-theme-page="0"]').click(); st.wait_for_timeout(300)

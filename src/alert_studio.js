@@ -135,7 +135,8 @@
 .ast-box:not(.sel):hover { outline-color: rgba(148,163,184,.85); }
 `;
   const CARD_STYLES = [['none', 'ไม่มีกรอบ'], ['trophy', 'ถ้วยรางวัล'], ['unlock', 'ปลดล็อกความสำเร็จ'], ['gold', 'กรอบทอง'], ['neon', 'นีออน'], ['ribbon', 'ริบบิ้น'],
-    ['cyber', 'ไซเบอร์'], ['pixel', 'พิกเซล'], ['carbon', 'คาร์บอน'], ['fire', 'เพลิง'], ['galaxy', 'กาแล็กซี่'], ['aurora', 'ออโรรา'], ['minimal', 'มินิมอล'], ['pastel', 'พาสเทล'], ['sakura', 'ซากุระ'], ['candy', 'ลูกกวาด'], ['bubble', 'ฟองคำพูด'], ['comic', 'การ์ตูน']];
+    ['cyber', 'ไซเบอร์'], ['pixel', 'พิกเซล'], ['carbon', 'คาร์บอน'], ['fire', 'เพลิง'], ['galaxy', 'กาแล็กซี่'], ['aurora', 'ออโรรา'], ['minimal', 'มินิมอล'], ['pastel', 'พาสเทล'], ['sakura', 'ซากุระ'], ['candy', 'ลูกกวาด'], ['bubble', 'ฟองคำพูด'], ['comic', 'การ์ตูน'],
+    ['royal', 'รอยัล'], ['ocean', 'มหาสมุทร'], ['forest', 'ป่าเขียว'], ['sunset', 'อาทิตย์อัสดง'], ['ice', 'น้ำแข็ง'], ['glass', 'กระจกใส'], ['chrome', 'โครเมียม'], ['esports', 'อีสปอร์ต'], ['hud', 'HUD'], ['terminal', 'เทอร์มินัล'], ['vaporwave', 'เวเปอร์เวฟ'], ['paper', 'กระดาษโน้ต'], ['chalk', 'กระดานชอล์ก'], ['wood', 'ลายไม้'], ['halloween', 'ฮาโลวีน'], ['christmas', 'คริสต์มาส'], ['thai', 'ไทยแดงทอง'], ['love', 'หัวใจ']];
   const FONTS = [['', 'Noto Sans Thai'], ['leelawadee', 'Leelawadee UI'], ['tahoma', 'Tahoma'], ['angsana', 'Angsana New'], ['cordia', 'Cordia New'], ['browallia', 'Browallia New']];
   const LAYOUTS = [['left', 'ภาพซ้าย ข้อความขวา'], ['right', 'ภาพขวา ข้อความซ้าย'], ['top', 'ภาพบน ข้อความล่าง'], ['over', 'ข้อความทับภาพ']];
   const ENTERS = [['pop', 'เด้งขึ้น'], ['fade', 'ค่อยๆ ปรากฏ'], ['slide-up', 'เลื่อนขึ้น'], ['slide-down', 'เลื่อนลง'], ['slide-left', 'เลื่อนจากขวา'], ['slide-right', 'เลื่อนจากซ้าย']];

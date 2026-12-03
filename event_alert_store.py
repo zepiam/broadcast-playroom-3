@@ -18,7 +18,8 @@ EVENTS = {
     'easydonate': ('donation',),   # all donation services (EasyDonate, Hiwdo) share this one alert
 }
 LAYOUTS = ('left', 'right', 'top', 'over')
-CARD_STYLES = ('none', 'trophy', 'unlock', 'gold', 'neon', 'ribbon', 'cyber', 'pixel', 'carbon', 'fire', 'galaxy', 'aurora', 'minimal', 'pastel', 'sakura', 'candy', 'bubble', 'comic')
+CARD_STYLES = ('none', 'trophy', 'unlock', 'gold', 'neon', 'ribbon', 'cyber', 'pixel', 'carbon', 'fire', 'galaxy', 'aurora', 'minimal', 'pastel', 'sakura', 'candy', 'bubble', 'comic',
+               'royal', 'ocean', 'forest', 'sunset', 'ice', 'glass', 'chrome', 'esports', 'hud', 'terminal', 'vaporwave', 'paper', 'chalk', 'wood', 'halloween', 'christmas', 'thai', 'love')
 TEXT_ANIMS = ('none', 'wave', 'bounce', 'shake', 'float', 'pulse', 'wiggle')
 KEY_MODES = ('none', 'green', 'blue', 'black', 'custom')
 EXIT_ANIMS = ('fade', 'shrink', 'slide-up', 'slide-down', 'slide-left', 'slide-right')

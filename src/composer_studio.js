@@ -1767,6 +1767,14 @@
     };
   }
   window.BP3TextAnimStyle = textAnimStyle;
+  // the announcement bar's background: its colour with the chosen see-through amount (textBgOpacity 0..1, default solid)
+  function textBgCss(color, opacity) {
+    const a = Math.max(0, Math.min(1, Number(opacity ?? 1)));
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color || '').trim());
+    if (a >= 0.999 || !m) return color;
+    const h = m[1].length === 3 ? m[1].replace(/./g, (c) => c + c) : m[1];
+    return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${+a.toFixed(2)})`;
+  }
   // grapheme-safe split for the per-letter wave (Thai vowels and tone marks stay with their letter)
   function textGraphemes(str) {
     try { if (window.Intl && Intl.Segmenter) return Array.from(new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(str), (x) => x.segment); } catch (_) {}
@@ -1896,7 +1904,7 @@
       const fsz = w.fontSize || 18;
       const clr = w.fontColor || '#ffffff';
       const bgEnabled = w.bgEnabled !== false;
-      const bg = bgEnabled ? (w.bgColor || '#141923') : 'transparent';
+      const bg = bgEnabled ? textBgCss(w.bgColor || '#141923', w.textBgOpacity) : 'transparent';
       const text = w.text || 'ข้อความประกาศบนหน้าจอไลฟ์สตรีม ยินดีต้อนรับทุกคนครับ!';
       
       const strokeW = w.textStrokeWidth ?? (w.textStroke ? 2 : 0);
@@ -1907,7 +1915,7 @@
       
       const fFam = w.fontFamily || 'Kanit';
       ensureWebFont(fFam);
-      const anim = textAnimStyle(w);
+      const anim = isTicker ? null : textAnimStyle(w);   // the marquee already moves: no letter animation on top of it
       const escTx = (v) => String(v).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
       const shown = !anim ? text : anim.perChar
         ? `<style>${anim.css}</style>` + textGraphemes(String(text)).map((g, i) => /^\s+$/.test(g) ? g : `<span class="bp3-tx-ch ${anim.name}" style="animation-delay:${(i * 0.05).toFixed(2)}s">${escTx(g)}</span>`).join('')
@@ -4459,11 +4467,11 @@
               <span class="comp-field-label">ฟอนต์</span>
               <select class="cwc-select" id="compTextFontFamily">${BP3_WEB_FONTS.map(f => `<option value="${f}" ${(w.fontFamily || 'Kanit') === f ? 'selected' : ''}>${f}</option>`).join('')}</select>
             </div>
-            <div class="comp-field-row">
+            <div class="comp-field-row" id="compTextAnimRow" style="display:${isTicker ? 'none' : 'flex'};">
               <span class="comp-field-label">อนิเมชันตัวหนังสือ</span>
               <select class="cwc-select" id="compTextAnim">${[['wave', 'คลื่น'], ['bounce', 'เด้ง'], ['shake', 'สั่น'], ['float', 'ค่อยๆ ลอยขึ้นลง'], ['pulse', 'ขยายเบาๆ'], ['wiggle', 'ส่าย'], ['none', 'นิ่ง']].map(([v, l]) => `<option value="${v}" ${(w.textAnim || 'none') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
             </div>
-            <div class="comp-field-row" id="compTextAnimEveryRow" style="display:${(w.textAnim || 'none') !== 'none' ? 'flex' : 'none'};">
+            <div class="comp-field-row" id="compTextAnimEveryRow" style="display:${!isTicker && (w.textAnim || 'none') !== 'none' ? 'flex' : 'none'};">
               <span class="comp-field-label">จังหวะ</span>
               <select class="cwc-select" id="compTextAnimEvery">${[[0, 'ต่อเนื่อง'], [3, 'ทุก 3 วินาที'], [5, 'ทุก 5 วินาที'], [10, 'ทุก 10 วินาที'], [30, 'ทุก 30 วินาที']].map(([v, l]) => `<option value="${v}" ${Number(w.textAnimEvery || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
             </div>
@@ -4486,6 +4494,13 @@
                 <button type="button" class="composer-btn-sub ${w.bgEnabled === false ? 'active' : ''}" id="btnTextToggleBg">
                   ${w.bgEnabled === false ? '🚫 ไม่ใช้พื้นหลัง (ใส)' : '🎨 เปิดใช้พื้นหลัง'}
                 </button>
+              </div>
+            </div>
+            <div class="comp-field-row" id="compTextBgOpacityRow" style="display:${w.bgEnabled === false ? 'none' : 'flex'};">
+              <span class="comp-field-label">ความทึบพื้นหลัง</span>
+              <div class="cwc-slider-wrap">
+                <input type="range" class="cwc-slider" id="compTextBgOpacity" min="0" max="100" value="${Math.round(Math.max(0, Math.min(1, Number(w.textBgOpacity ?? 1))) * 100)}">
+                <span class="cwc-slider-val" id="compTextBgOpacityVal">${Math.round(Math.max(0, Math.min(1, Number(w.textBgOpacity ?? 1))) * 100)}%</span>
               </div>
             </div>
             <div class="comp-field-row">
@@ -5191,7 +5206,12 @@
       if (textModeEl) {
         textModeEl.addEventListener('change', () => {
           w.textMode = textModeEl.value;
-          if (speedRow) speedRow.style.display = w.textMode === 'ticker' ? 'flex' : 'none';
+          const ticker = w.textMode === 'ticker';
+          if (speedRow) speedRow.style.display = ticker ? 'flex' : 'none';
+          // text animation and its timing are for the still text only (on the marquee they showed glitches)
+          const animRow = document.getElementById('compTextAnimRow'), everyRow = document.getElementById('compTextAnimEveryRow');
+          if (animRow) animRow.style.display = ticker ? 'none' : 'flex';
+          if (everyRow) everyRow.style.display = !ticker && (w.textAnim || 'none') !== 'none' ? 'flex' : 'none';
           renderCanvasWidgets();
           saveState();
         });
@@ -5209,6 +5229,7 @@
       document.getElementById('compTextAnimEvery')?.addEventListener('change', (e) => { w.text_anim_every = Number(e.target.value); });
       bindField('compTextFontColor', 'fontColor');
       bindField('compTextBgColor', 'bgColor');
+      bindField('compTextBgOpacity', 'textBgOpacity', 'opacity');   // own key: the shared bgOpacity defaults to 0.85 for every widget
 
       // Vertical alignment buttons
       const btnVTop = document.getElementById('btnTextVAlignTop');
@@ -5240,6 +5261,8 @@
             inpBgColor.disabled = !w.bgEnabled;
             inpBgColor.style.opacity = w.bgEnabled ? '1' : '0.4';
           }
+          const opRow = document.getElementById('compTextBgOpacityRow');
+          if (opRow) opRow.style.display = w.bgEnabled ? 'flex' : 'none';
           renderCanvasWidgets();
           saveState();
         });

@@ -1,39 +1,39 @@
 {
-  "version": "3.119",
-  "latest_version": "3.119",
+  "version": "3.120",
+  "latest_version": "3.120",
   "release_date": "2026-11-30",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.119\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.119:\n- แก้จอพรีวิวในหน้าตั้งค่าแจ้งเตือนที่ตัวหนังสือใหญ่เกินหรือล้นกรอบ เมื่อเปิดโหมดอ่านง่าย ใหญ่ 120% หรือใหญ่พิเศษ 140% ตอนนี้พรีวิวแสดงขนาดเดียวกับบน OBS\n- การ์ดอนิเมชั่นและการ์ดข้อความมีตัวเลือก ใช้แบบเดียวกับ เลือกแจ้งเตือนอื่นแล้วลอกอนิเมชั่น หรือขนาด ฟอนต์ ความหนา และสีตัวอักษรมาทันที ข้อความที่พิมพ์ไว้ไม่เปลี่ยน\n",
+  "changelog": "# Broadcast Playroom v3.120\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.120:\n- ธีมแจ้งเตือนเพิ่มอีก 18 แบบ รวมเป็น 36 แบบใน 6 หน้า: รอยัล มหาสมุทร ป่าเขียว อาทิตย์อัสดง น้ำแข็ง กระจกใส โครเมียม อีสปอร์ต HUD เทอร์มินัล เวเปอร์เวฟ กระดาษโน้ต กระดานชอล์ก ลายไม้ ฮาโลวีน คริสต์มาส ไทยแดงทอง หัวใจ\n- แถบข้อความประกาศ: ปรับความทึบพื้นหลังได้ 0-100% ตอนเปิดใช้พื้นหลัง แถบเดิมยังทึบเหมือนเดิม\n- แถบข้อความประกาศ: โหมดตัววิ่ง Marquee ไม่มีอนิเมชันตัวหนังสือและจังหวะแล้ว ปรับได้เฉพาะโหมดข้อความนิ่ง\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.119-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.119/patch-v3.119-lite.zip",
-      "sha256": "cea0e3747b87bea1d614a3a7f103e103e3ad7d6b147fe0d7e8cd9d1d88d2533c",
-      "size": 45309323,
+      "file": "patch-v3.120-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.120/patch-v3.120-lite.zip",
+      "sha256": "e724176d47eb30edbefcb54ed7121e53b46e5a570f17079bf022a0fba3d162cc",
+      "size": 45312543,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.119-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.120-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.119-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.119/patch-v3.119-full.zip",
-      "sha256": "cea0e3747b87bea1d614a3a7f103e103e3ad7d6b147fe0d7e8cd9d1d88d2533c",
-      "size": 45309323,
+      "file": "patch-v3.120-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.120/patch-v3.120-full.zip",
+      "sha256": "e724176d47eb30edbefcb54ed7121e53b46e5a570f17079bf022a0fba3d162cc",
+      "size": 45312543,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.119-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.120-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.119-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.119/patch-v3.119-lite.zip",
-    "sha256": "cea0e3747b87bea1d614a3a7f103e103e3ad7d6b147fe0d7e8cd9d1d88d2533c",
-    "size": 45309323
+    "file": "patch-v3.120-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.120/patch-v3.120-lite.zip",
+    "sha256": "e724176d47eb30edbefcb54ed7121e53b46e5a570f17079bf022a0fba3d162cc",
+    "size": 45312543
   },
   "full": {
-    "file": "patch-v3.119-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.119/patch-v3.119-full.zip",
-    "sha256": "cea0e3747b87bea1d614a3a7f103e103e3ad7d6b147fe0d7e8cd9d1d88d2533c",
-    "size": 45309323
+    "file": "patch-v3.120-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.120/patch-v3.120-full.zip",
+    "sha256": "e724176d47eb30edbefcb54ed7121e53b46e5a570f17079bf022a0fba3d162cc",
+    "size": 45312543
   }
 }
