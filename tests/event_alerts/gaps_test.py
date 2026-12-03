@@ -170,6 +170,22 @@ with sync_playwright() as p:
     fit4 = ov.evaluate(INSIDE, '#widget-event-alert-ea1 .bp3ea-card')
     rec('long message in a small box: one line sliding once, name readable, inside (%s, %s)' % (roll, fit4),
         roll['roll'] and roll['anims'] == 1 and roll['iters'] == [1] and roll['lines'] == 1 and roll['title'] >= 40 * 0.55 - 0.5 and fit4['inside'])
+    # with a bouncing name the size stays steady, the framed card fills its box, and settings preview = OBS
+    ov.wait_for_timeout(9000)
+    same = api('/api/event-alerts/config'); same['alerts']['twitch:sub'].update(cardStyle='bubble', layout='left', w=620, h=160, x=1300, y=0, textAnim='bounce', animTarget='highlight', showMessage=True)
+    api('/api/event-alerts/config', same)
+    st.reload(); st.wait_for_timeout(3500); st.locator('.ast-item[data-key="twitch:sub"]').click(); st.wait_for_timeout(1000)
+    CARD = "(sel) => { const c = document.querySelector(sel), b = c.parentElement; return [parseFloat(c.style.fontSize), c.offsetWidth, b.clientWidth, c.offsetLeft + c.offsetWidth - b.clientWidth]; }"
+    seen = []
+    for _ in range(6):
+        st.evaluate("window.BP3EventAlert.fitCard(document.querySelector('.ast-stage .ast-box.sel .bp3ea-card'))"); seen.append(st.evaluate(CARD, '.ast-stage .ast-box.sel .bp3ea-card')); st.wait_for_timeout(170)
+    rec('bouncing name: settings size stays steady and the card fills its box (%s)' % seen[:2], len(set(round(x[0], 2) for x in seen)) == 1 and all(abs(x[1] - x[2]) <= 1 for x in seen))
+    ov.reload(); ov.wait_for_timeout(4000)   # settings were changed straight through the API, so the overlay loads them fresh
+    st.wait_for_function("!document.querySelector('#astTest').disabled", timeout=30000); st.locator('#astTest').click()
+    ov.wait_for_selector('#widget-event-alert-ea1 .bp3ea-card', timeout=15000); ov.wait_for_timeout(2500)
+    obs = ov.evaluate(CARD, '#widget-event-alert-ea1 .bp3ea-card')
+    rec('OBS matches the settings preview: same text size, card flush with the box edge (%s vs %s)' % (obs, seen[0]), abs(obs[0] - seen[0][0]) < 0.6 and abs(obs[1] - obs[2]) <= 1 and abs(obs[3]) <= 1 and abs(obs[1] - seen[0][1]) <= 1)
+    ov.wait_for_timeout(9000)
     big = api('/api/event-alerts/config'); big['alerts']['twitch:sub'].update(w=1400, h=400); api('/api/event-alerts/config', big)
     st.reload(); st.wait_for_timeout(3500); st.locator('.ast-item[data-key="twitch:sub"]').click(); st.wait_for_timeout(1500)
     fit3 = st.evaluate(INSIDE, '.ast-stage .ast-box.sel .bp3ea-card')

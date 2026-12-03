@@ -143,7 +143,6 @@
    Only finite one-time animations (shine, unfold); nothing loops. No backdrop-filter. */
 .bp3ea-styled { position: relative; overflow: hidden; padding: 0.3em 0.9em 0.3em 0.35em; gap: 0.55em; text-shadow: 0 0.04em 0.12em rgba(0,0,0,.65); }
 .bp3ea-styled.bp3ea-l-right { padding: 0.3em 0.35em 0.3em 0.9em; }
-.bp3ea-styled.bp3ea-l-left, .bp3ea-styled.bp3ea-l-right { width: auto; max-width: 100%; min-width: 55%; }   /* compact like a pop-up, centred in its box */
 .bp3ea-styled.bp3ea-l-top, .bp3ea-styled.bp3ea-l-over { padding: 0.35em 0.6em; }
 .bp3ea-styled.bp3ea-l-left .bp3ea-media, .bp3ea-styled.bp3ea-l-right .bp3ea-media { width: auto; max-width: 42%; aspect-ratio: 1 / 1; }
 .bp3ea-styled .bp3ea-text { z-index: 1; }
@@ -257,6 +256,8 @@
 .bp3ea-msg { font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; opacity: .95; }
 .bp3ea-hl { display: inline-block; white-space: pre; }
 /* a long viewer message in a small box: one line that slides once (fitCard / startRoll) */
+/* while fitCard measures: text animations off, so moving letters never count as overflow */
+.bp3ea-fitting .bp3ea-text, .bp3ea-fitting .bp3ea-text * { animation: none !important; transform: none !important; }
 .bp3ea-msg.bp3ea-msg-roll { white-space: nowrap; overflow: hidden; overflow-wrap: normal; text-align: left; width: 0; min-width: 100%; align-self: stretch; }   /* width 0: the long line never widens the card */
 .bp3ea-msg-roll .bp3ea-roll { display: inline-block; white-space: nowrap; }
 .bp3ea-ch { display: inline-block; white-space: pre; }
@@ -429,23 +430,36 @@
     // also where the text sits (the image above it in the top layout can push it down); offsets ignore animation transforms
     const top = () => text.offsetTop - (text.offsetParent === card ? 0 : card.offsetTop);
     const over = () => text.offsetHeight > room() + 1 || text.scrollWidth > text.clientWidth + 1 || top() < 0 || top() + text.offsetHeight > card.clientHeight + 0.5;
-    const shrink = (f, floor) => {
-      set(f);
-      for (let i = 0; i < 14 && f > floor && over(); i++) {
+    // largest size that fits: step down to the first size that fits, then narrow it down between that and the last one that did not,
+    // so the text follows the box smoothly while it is resized (no 7 % jumps)
+    const shrink = (start, floor) => {
+      set(start); if (!over()) return start;
+      let hi = start, lo = start, fits = false;
+      for (let i = 0; i < 14; i++) {
         // first steps jump close (text area grows with the square of the size), then small steps
         const jump = i < 2 ? Math.max(0.5, Math.min(0.95, Math.sqrt(Math.max(1, room()) / Math.max(1, text.offsetHeight)))) : 0.93;
-        f = Math.max(floor, f * jump); set(f);
+        lo = Math.max(floor, lo * jump); set(lo);
+        if (!over()) { fits = true; break; }
+        hi = lo;
+        if (lo <= floor) return lo;
       }
-      return f;
+      if (!fits) return lo;
+      for (let k = 0; k < 6; k++) { const mid = (lo + hi) / 2; set(mid); if (over()) hi = mid; else lo = mid; }
+      set(lo); return lo;
     };
     // 1) everything shrinks together, but only down to a size that is still easy to read
     // 2) still too long: the viewer's message becomes one line that slides once so it can be read in full
     // 3) a really tiny box: everything shrinks further (the name and amount always stay in view)
     const msg = card.querySelector('.bp3ea-msg');
     if (msg) unrollMsg(msg);
-    let f = shrink(1, FIT_READABLE);
-    if (over() && msg) { rollMsgLine(msg); f = shrink(1, FIT_READABLE); }
-    if (over()) f = shrink(f, FIT_MIN);
+    card.classList.add('bp3ea-fitting');   // measure the text at rest: animated letters (wave, bounce, pulse) are not overflow
+    let f;
+    try {
+      f = shrink(1, FIT_READABLE);
+      // one sliding line: keeps the size it had at the floor, so the text never jumps bigger when the slide starts
+      if (over() && msg) { rollMsgLine(msg); f = shrink(FIT_READABLE, FIT_MIN); }
+      else if (over()) f = shrink(f, FIT_MIN);
+    } finally { card.classList.remove('bp3ea-fitting'); }
     if (msg && msg.classList.contains('bp3ea-msg-roll')) startRoll(card, msg);
     return f;
   }

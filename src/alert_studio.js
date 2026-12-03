@@ -104,10 +104,10 @@
   background-size: 24px 24px; background-position: 0 0,0 12px,12px -12px,-12px 0; }
 .ast-guide { position: absolute; background: rgba(88,101,242,.8); pointer-events: none; display: none; }
 .ast-guide.v { width: 2px; top: 0; bottom: 0; left: 959px; z-index: 6; } .ast-guide.h { height: 2px; left: 0; right: 0; top: 539px; z-index: 6; }
-.ast-box { position: absolute; border: 2px dashed rgba(148,163,184,.45); border-radius: 4px; cursor: move; box-sizing: border-box; }
+.ast-box { position: absolute; outline: 2px dashed rgba(148,163,184,.45); border-radius: 4px; cursor: move; box-sizing: border-box; }   /* outline, not border: the card gets the full box, same as on OBS */
 .ast-box .ast-box-label { position: absolute; left: 0; top: -34px; font-size: 22px; font-weight: 700; color: #b5bac1; white-space: nowrap; background: rgba(16,17,20,.85); padding: 2px 10px; border-radius: 4px; }
 .ast-box.off { opacity: .35; }
-.ast-box.sel { border: 3px solid var(--dc-blurple, #5865f2); z-index: 5; }
+.ast-box.sel { outline: 3px solid var(--dc-blurple, #5865f2); z-index: 5; }
 .ast-box.sel .ast-box-label { color: #fff; background: var(--dc-blurple, #5865f2); }
 .ast-handle { position: absolute; right: -10px; bottom: -10px; width: 22px; height: 22px; background: var(--dc-blurple, #5865f2); border: 3px solid #fff; border-radius: 4px; cursor: nwse-resize; display: none; }
 .ast-box.sel .ast-handle { display: block; }
@@ -132,7 +132,7 @@
 .ast-check { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11.5px; color: #b5bac1; white-space: nowrap; }
 .ast-grid { width: 100%; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
 .ast-grid .ast-row .ast-hint { flex: 0 0 34px; }
-.ast-box:not(.sel):hover { border-color: rgba(148,163,184,.85); }
+.ast-box:not(.sel):hover { outline-color: rgba(148,163,184,.85); }
 `;
   const CARD_STYLES = [['none', 'ไม่มีกรอบ'], ['trophy', 'ถ้วยรางวัล'], ['unlock', 'ปลดล็อกความสำเร็จ'], ['gold', 'กรอบทอง'], ['neon', 'นีออน'], ['ribbon', 'ริบบิ้น'],
     ['cyber', 'ไซเบอร์'], ['pixel', 'พิกเซล'], ['carbon', 'คาร์บอน'], ['fire', 'เพลิง'], ['galaxy', 'กาแล็กซี่'], ['aurora', 'ออโรรา'], ['minimal', 'มินิมอล'], ['pastel', 'พาสเทล'], ['sakura', 'ซากุระ'], ['candy', 'ลูกกวาด'], ['bubble', 'ฟองคำพูด'], ['comic', 'การ์ตูน']];
