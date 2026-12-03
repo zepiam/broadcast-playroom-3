@@ -223,15 +223,15 @@ try:
         rec('home activity list: "โดเนทผ่าน Hiwdo" ฿30 and "โดเนทผ่าน EasyDonate" ฿70',
             any(f['p'] == 'hiwdo' and f['a'] == 'โดเนทผ่าน Hiwdo' and f['n'] == 'จากฮิวโด' and f['amt'] == '฿30' for f in feed)
             and any(f['p'] == 'easydonate' and f['a'] == 'โดเนทผ่าน EasyDonate' and f['n'] == 'จากอีซี่' and f['amt'] == '฿70' for f in feed))
-        rec('test donation in the activity list only with the "ทดสอบ" tag; real ones untagged',
-            any(f['n'] == 'ทดสอบจาก BP3' and f['test'] for f in feed) and not any(f['test'] for f in feed if f['n'] in ('จากฮิวโด', 'จากอีซี่', 'ต้นกล้า')))
+        rec('test donations (BP3 and Hiwdo test buttons) not in the activity list; real ones untagged',
+            not any(f['n'] in ('ทดสอบจาก BP3', 'ทดสอบจาก Hiwdo') for f in feed) and not any(f['test'] for f in feed))
         chat = m.evaluate("""() => [...document.querySelectorAll('#chatList .chat-donation-item')].map(r => ({ n: r.querySelector('.chat-event-username').textContent,
             a: r.querySelector('.chat-event-action').textContent, msg: (r.querySelector('.chat-event-msg') || {}).textContent || '', test: r.dataset.test === '1' }))""")
         print('   chat', chat[-6:])
         rec('live chat: "โดเนท ฿30 ผ่าน Hiwdo" and "โดเนท ฿70 ผ่าน EasyDonate" with the message',
             any(c['n'] == 'จากฮิวโด' and c['a'] == 'โดเนท ฿30 ผ่าน Hiwdo' and c['msg'] == 'เป็นกำลังใจให้นะ' and not c['test'] for c in chat)
             and any(c['n'] == 'จากอีซี่' and c['a'] == 'โดเนท ฿70 ผ่าน EasyDonate' and c['msg'] == 'ขอบคุณที่ไลฟ์ครับ' for c in chat))
-        rec('live chat: each donation once, test donation tagged', [c['n'] for c in chat].count('จากฮิวโด') == 1 and any(c['n'] == 'ทดสอบจาก BP3' and c['test'] for c in chat))
+        rec('live chat: each donation once, test donations not in chat', [c['n'] for c in chat].count('จากฮิวโด') == 1 and not any(c['n'] in ('ทดสอบจาก BP3', 'ทดสอบจาก Hiwdo') for c in chat))
         try:
             m.evaluate("(() => { const l = document.getElementById('chatList'); l.scrollTop = l.scrollHeight; })()"); m.wait_for_timeout(300)
             m.locator('#chatList').screenshot(path=os.path.join(OUT, 'donation_live_chat.png'))

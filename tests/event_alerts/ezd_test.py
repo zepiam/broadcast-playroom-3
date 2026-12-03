@@ -118,7 +118,9 @@ with sync_playwright() as p:
     ov.wait_for_timeout(1500); al = ov.evaluate('window.__alerts')
     rec('test button: sample alert on OBS', len(al) == 2 and al[1]['title'] == 'ทดสอบจาก BP3 โดเนท ฿100')
     chat = m.evaluate("[...document.querySelectorAll('#chatList .chat-donation-item')].map(r => [r.querySelector('.chat-event-username').textContent, r.dataset.test === '1'])")
-    rec('live chat: real donation untagged, test alert tagged %s' % chat, ['คนใจดี', False] in chat and ['ทดสอบจาก BP3', True] in chat)
+    rec('live chat: real donation shown, test alert not in chat (OBS only) %s' % chat, ['คนใจดี', False] in chat and not any(c[0] == 'ทดสอบจาก BP3' for c in chat))
+    feed = m.evaluate("[...document.querySelectorAll('#eventsList .event-author-name')].map(e => e.textContent)")
+    rec('activity list: real donation shown, test alert not listed %s' % feed[:4], 'คนใจดี' in feed and 'ทดสอบจาก BP3' not in feed)
     Fake.mode = 'empty'; ov.wait_for_timeout(2500)
     st.locator('[data-conn-test=easydonate]').click(); st.wait_for_timeout(1500); ov.wait_for_timeout(1500); al = ov.evaluate('window.__alerts')
     rec('account with no donations: same toast and sample alert (%s)' % toast.text_content(),
@@ -135,6 +137,15 @@ with sync_playwright() as p:
     st.locator('[data-conn-off=easydonate]').click(); st.wait_for_timeout(1200)
     rec('disconnect -> locked again, key file removed', cb.is_disabled() and not api('/api/easydonate/status')['connected'] and not (Path(tmp) / 'easydonate_alerts.dat').exists())
     st.screenshot(path=os.path.join(OUT, 'ezd_studio.png'))
+    # a test donation that v3.111/v3.112 saved in the activity list is dropped when the app opens
+    c2 = b.new_context(viewport={'width': 1500, 'height': 900})
+    c2.add_init_script("""try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('bp3_live_activity_events', JSON.stringify([
+        { event: 'donation', platform: 'EasyDonate', platform_key: 'easydonate', username: 'ทดสอบจาก BP3', amount: '฿100', text: 'ทดสอบการเชื่อมต่อ', timestamp: Date.now(), time: '07:37', test: true },
+        { event: 'donation', platform: 'EasyDonate', platform_key: 'easydonate', username: 'คนจริง', amount: '฿50', text: '', timestamp: Date.now() - 1000, time: '07:36' }])); } } catch (e) {}""")
+    m2 = c2.new_page(); m2.on('pageerror', lambda e: errs.append('main2: ' + str(e)[:150])); m2.goto(BASE + '/index.html'); m2.wait_for_timeout(5000)
+    feed2 = m2.evaluate("[...document.querySelectorAll('#eventsList .event-author-name')].map(e => e.textContent)")
+    rec('old saved test donation removed from the activity list, real one kept (%s)' % feed2[:3], 'คนจริง' in feed2 and 'ทดสอบจาก BP3' not in feed2)
+    c2.close()
     rec('no page errors %s' % errs[:3], not errs)
     b.close()
 rec('real data untouched (no real EasyDonate key file created, real roster still empty)', REAL_DAT.exists() == real_dat_before and not _leaked())

@@ -4046,3 +4046,13 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Real update (scratchpad update_check_v3112.py, test install C:\bp3u13): v3.108 Lite → v3.112, restarted by itself. It serves the toast code; Hiwdo is on the live relay; the EasyDonate test endpoint answers; owner data unchanged (0 files); ALL PASS.
   - First try in C:\bp3u12 died at once: the runner's cleanup kills every process whose command line holds the test path, and that included the bash shell that launched it. Rerun with the path split in the shell command.
 - Test folders for the owner to delete: C:\bp3u11, C:\bp3u12, C:\bp3u13.
+
+## 2026-12-03 — Test donations show only on OBS (not released)
+- Owner saw "ทดสอบจาก BP3" donations from the v3.111 Alert Setting test in the home live-activity list. The test is only for checking OBS, so it should not appear there.
+- src/user_controls.js: an EVENT_ALERT donation with `test` (BP3's send-test, or the service's own test button) now returns before the activity list, the live chat and the viewer list. Only the OBS alert plays.
+- src/index.html: test entries that v3.111/v3.112 saved in bp3_live_activity_events are filtered out when the list loads; real donations are kept.
+- Tests:
+  - ezd_test: test alert not in chat; not in the activity list; an old saved test entry is dropped on load while the real one stays (23 checks).
+  - hiwdo_test: BP3 and Hiwdo test donations are in neither the activity list nor chat (34 checks).
+- Verification: build passed (safety gate and smoke test); owner layout unchanged; all 12 alert suites ALL PASS (224 checks).
+- Not committed or released; waiting for the owner's word.

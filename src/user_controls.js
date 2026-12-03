@@ -1131,9 +1131,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (p.demo || !p.username || seen.has(p.id)) return;
     if (p.platform === 'easydonate') {   // donation alerts: EasyDonate, or Hiwdo (source: 'hiwdo')
       seen.add(p.id);
-      const svc = p.source === 'hiwdo' ? 'Hiwdo' : 'EasyDonate', test = !!p.test;
-      // test donations (the services' test buttons) show in the activity list and chat tagged "ทดสอบ", but are never saved as viewers
-      if (!test) window.BP3RegisterUserToRoster?.({ username: String(p.username), platform: svc, event: 'donation', amount: p.amount, text: String(p.text || ''),
+      // test donations (the test buttons in BP3 or on the service) only show on OBS: not in the activity list, chat or viewers
+      if (p.test) return;
+      const svc = p.source === 'hiwdo' ? 'Hiwdo' : 'EasyDonate', test = false;
+      window.BP3RegisterUserToRoster?.({ username: String(p.username), platform: svc, event: 'donation', amount: p.amount, text: String(p.text || ''),
         extra: { detail: { amount_display: p.amountText || '', currency: 'THB' } } });
       // the home page's activity list and the live chat, labelled with the service it came through (only the streamer sees these)
       try { window.appendActivityEvent?.({ event: 'donation', platform: svc, platform_key: svc.toLowerCase(), username: String(p.username), amount: p.amountText || p.amount, text: String(p.text || ''), timestamp: Date.now(), test }); } catch (_) {}
