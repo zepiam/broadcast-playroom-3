@@ -62,6 +62,19 @@
 .ast-val { flex: 0 0 46px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #b5bac1; }
 .ast-color { width: 34px; height: 26px; padding: 0; border: 1px solid rgba(255,255,255,.15); border-radius: 4px; background: none; }
 .ast-hint { font-size: 11px; color: #949ba4; line-height: 1.45; }
+.ast-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0 10px; }
+.ast-theme { display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 6px; background: #1e1f22; border: 2px solid transparent; color: #b5bac1; font: inherit; font-size: 10.5px; cursor: pointer; min-width: 0; }
+.ast-theme:hover { border-color: #4e5058; }
+.ast-theme.on { border-color: #5865f2; color: #fff; }
+.ast-theme > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.ast-theme-prev { position: relative; height: 40px; overflow: hidden; border-radius: 4px; background: #3a4250; pointer-events: none; }
+.ast-theme-pager { display: flex; align-items: center; justify-content: center; gap: 4px; margin: -4px 0 10px; }
+.ast-theme-pager button { min-width: 26px; height: 24px; padding: 0 6px; border-radius: 5px; border: 1px solid #3a3d44; background: #1e1f22; color: #b5bac1; font: inherit; font-size: 11px; cursor: pointer; }
+.ast-theme-pager button:hover:not(:disabled) { border-color: #4e5058; color: #fff; }
+.ast-theme-pager button.on { background: #5865f2; border-color: #5865f2; color: #fff; }
+.ast-theme-pager button:disabled { opacity: .35; cursor: default; }
+.ast-theme-inner { position: absolute; left: 50%; top: 50%; width: 300px; height: 96px; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%) scale(.34); }
+.ast-colorrow { display: flex; align-items: center; gap: 8px; flex: 1; }
 .ast-hint.ast-warn-text { color: #fbbf24; }
 .ast-toast { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 2147483000; max-width: min(560px, calc(100vw - 32px)); padding: 8px 14px; border-radius: 8px; background: #111214; color: #e3e5e8; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 6px 18px rgba(0,0,0,.45); font-size: 12px; line-height: 1.45; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s; overflow: hidden; cursor: pointer; }
 .ast-toast.show { opacity: 1; pointer-events: auto; }
@@ -121,13 +134,16 @@
 .ast-grid .ast-row .ast-hint { flex: 0 0 34px; }
 .ast-box:not(.sel):hover { border-color: rgba(148,163,184,.85); }
 `;
+  const CARD_STYLES = [['none', 'ไม่มีกรอบ'], ['trophy', 'ถ้วยรางวัล'], ['unlock', 'ปลดล็อกความสำเร็จ'], ['gold', 'กรอบทอง'], ['neon', 'นีออน'], ['ribbon', 'ริบบิ้น'],
+    ['cyber', 'ไซเบอร์'], ['pixel', 'พิกเซล'], ['carbon', 'คาร์บอน'], ['fire', 'เพลิง'], ['galaxy', 'กาแล็กซี่'], ['aurora', 'ออโรรา'], ['minimal', 'มินิมอล'], ['pastel', 'พาสเทล'], ['sakura', 'ซากุระ'], ['candy', 'ลูกกวาด'], ['bubble', 'ฟองคำพูด'], ['comic', 'การ์ตูน']];
+  const FONTS = [['', 'Noto Sans Thai'], ['leelawadee', 'Leelawadee UI'], ['tahoma', 'Tahoma'], ['angsana', 'Angsana New'], ['cordia', 'Cordia New'], ['browallia', 'Browallia New']];
   const LAYOUTS = [['left', 'ภาพซ้าย ข้อความขวา'], ['right', 'ภาพขวา ข้อความซ้าย'], ['top', 'ภาพบน ข้อความล่าง'], ['over', 'ข้อความทับภาพ']];
   const ENTERS = [['pop', 'เด้งขึ้น'], ['fade', 'ค่อยๆ ปรากฏ'], ['slide-up', 'เลื่อนขึ้น'], ['slide-down', 'เลื่อนลง'], ['slide-left', 'เลื่อนจากขวา'], ['slide-right', 'เลื่อนจากซ้าย']];
   const TEXT_ANIMS = [['wave', 'คลื่น'], ['bounce', 'เด้ง'], ['shake', 'สั่น'], ['float', 'ค่อยๆ ลอยขึ้นลง'], ['pulse', 'ขยายเบาๆ'], ['wiggle', 'ส่าย'], ['none', 'นิ่ง']];
   const ANIM_TARGETS = [['highlight', 'ชื่อและยอด'], ['title', 'ข้อความหลักทั้งบรรทัด'], ['text', 'ตัวหนังสือทุกบรรทัด']];
   const EXITS = [['fade', 'ค่อยๆ จางหาย'], ['shrink', 'หดหาย'], ['slide-up', 'เลื่อนขึ้น'], ['slide-down', 'เลื่อนลง'], ['slide-left', 'เลื่อนไปซ้าย'], ['slide-right', 'เลื่อนไปขวา']];
   const WEIGHTS = [[400, 'ปกติ'], [500, 'กลาง'], [600, 'หนา'], [700, 'หนามาก'], [800, 'หนาพิเศษ']];
-  const STYLE_KEYS = ['layout', 'enterAnim', 'exitAnim', 'duration', 'fontSize', 'subtitleSize', 'messageSize', 'fontWeight', 'textColor', 'highlightColor', 'textAnim', 'animTarget', 'showMessage', 'mediaSize'];
+  const STYLE_KEYS = ['cardStyle', 'fontFamily', 'titleColor', 'nameColor', 'subtitleColor', 'messageColor', 'layout', 'enterAnim', 'exitAnim', 'duration', 'fontSize', 'subtitleSize', 'messageSize', 'fontWeight', 'textColor', 'highlightColor', 'textAnim', 'animTarget', 'showMessage', 'mediaSize'];
 
   const el = (doc, tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const cur = () => cfg.alerts[selected];
@@ -555,6 +571,8 @@
     };
     picker.click();
   }
+  const THEMES_PER_PAGE = 6;   // 2 rows of 3: the theme picker stays small
+  let themePage = 0, themePageFor = null;   // page shown; reset to the selected theme's page when another event is opened
   const changed = (redrawSettings) => { renderStage(); if (redrawSettings) renderSettings(); scheduleSave(); };
 
   function renderSettings() {
@@ -613,6 +631,41 @@
 
     // layout
     const [lc, lb] = card(doc, '🧩 รูปแบบ');
+    // themes: small still previews (the event's icon instead of its GIF, so 18 tiles cost nothing)
+    const grid = el(doc, 'div', 'ast-themes'), pager = el(doc, 'div', 'ast-theme-pager');
+    const tileSample = { platform: platOf(selected), event: selected.split(':')[1], ...(window.BP3EventAlert && window.BP3EventAlert.Lsample ? window.BP3EventAlert.Lsample(meta.sample) : meta.sample) };
+    const pages = Math.ceil(CARD_STYLES.length / THEMES_PER_PAGE);
+    if (themePageFor !== selected) {   // open on the page that holds this event's theme
+      themePageFor = selected;
+      themePage = Math.floor(Math.max(0, CARD_STYLES.findIndex(([v]) => v === (a.cardStyle || 'none'))) / THEMES_PER_PAGE);
+    }
+    // paging redraws only the tiles (same height), so the settings column does not move
+    const drawThemes = () => {
+      themePage = Math.min(Math.max(0, themePage), pages - 1);
+      grid.replaceChildren();
+      for (const [v, name] of CARD_STYLES.slice(themePage * THEMES_PER_PAGE, (themePage + 1) * THEMES_PER_PAGE)) {
+        const t = el(doc, 'button', 'ast-theme' + ((a.cardStyle || 'none') === v ? ' on' : '')); t.type = 'button'; t.dataset.theme = v; t.title = name;
+        const prev = el(doc, 'div', 'ast-theme-prev'), inner = el(doc, 'div', 'ast-theme-inner');
+        try { inner.append(EA().renderCard(doc, selected, { ...a, cardStyle: v, mediaUrl: '', textAnim: 'none', showMessage: false }, tileSample, { scale: 0.42, still: true })); } catch (_) {}
+        prev.append(inner); t.append(prev, el(doc, 'span', null, name));
+        t.addEventListener('click', () => { a.cardStyle = v; changed(true); });
+        grid.append(t);
+      }
+      pager.replaceChildren();
+      const go = (n) => { themePage = n; drawThemes(); };
+      const back = el(doc, 'button', null, '‹'); back.type = 'button'; back.title = 'หน้าก่อน'; back.disabled = themePage === 0; back.dataset.themePage = 'prev';
+      back.addEventListener('click', () => go(themePage - 1));
+      pager.append(back);
+      for (let n = 0; n < pages; n++) {
+        const b = el(doc, 'button', n === themePage ? 'on' : null, String(n + 1)); b.type = 'button'; b.dataset.themePage = String(n);
+        b.addEventListener('click', () => go(n)); pager.append(b);
+      }
+      const next = el(doc, 'button', null, '›'); next.type = 'button'; next.title = 'หน้าถัดไป'; next.disabled = themePage >= pages - 1; next.dataset.themePage = 'next';
+      next.addEventListener('click', () => go(themePage + 1));
+      pager.append(next);
+    };
+    drawThemes();
+    lb.append(el(doc, 'div', 'ast-sub', 'ธีม'), grid, pager);
     lb.append(field(doc, 'การจัดวาง', select_(doc, LAYOUTS, a.layout, v => { a.layout = v; changed(true); })));
     box.append(lc);
 
@@ -636,21 +689,26 @@
     tb.append(field(doc, 'ขนาดบรรทัดรอง', range(doc, 10, 120, 1, a.subtitleSize ?? 26, 'px', (v, fin) => { a.subtitleSize = v; renderStage(); if (fin) scheduleSave(); })));
     tb.append(field(doc, 'ขนาดข้อความผู้ชม', range(doc, 10, 120, 1, a.messageSize ?? 24, 'px', (v, fin) => { a.messageSize = v; renderStage(); if (fin) scheduleSave(); })));
     tb.append(field(doc, 'ความหนา', select_(doc, WEIGHTS, a.fontWeight, v => { a.fontWeight = Number(v); changed(false); })));
-    const tRow = el(doc, 'div', 'ast-row ast-grow');
-    const tcol = el(doc, 'input', 'ast-color'); tcol.type = 'color'; tcol.value = a.textColor || '#ffffff'; tcol.title = 'สีตัวอักษร';
-    const tHex = el(doc, 'span', 'ast-hint', (a.textColor || '#ffffff').toUpperCase());
-    tcol.addEventListener('input', () => { a.textColor = tcol.value; tHex.textContent = tcol.value.toUpperCase(); renderStage(); scheduleSave(); });
-    tRow.append(tcol, tHex);
-    tb.append(field(doc, 'สีตัวอักษร', tRow));
-    const hRow = el(doc, 'div', 'ast-row ast-grow');
-    const hcol = el(doc, 'input', 'ast-color'); hcol.type = 'color'; hcol.value = a.highlightColor || plat.color; hcol.title = 'สีเน้นชื่อและยอด';
-    const useP = el(doc, 'input'); useP.type = 'checkbox'; useP.checked = !a.highlightColor;
-    hcol.disabled = useP.checked; hcol.style.opacity = useP.checked ? '.5' : '';
-    hcol.addEventListener('input', () => { a.highlightColor = hcol.value; renderStage(); scheduleSave(); });
-    useP.addEventListener('change', () => { a.highlightColor = useP.checked ? '' : hcol.value; changed(true); });
-    const pl = el(doc, 'label', 'ast-check'); pl.append(useP, el(doc, 'span', null, 'ใช้สีของแพลตฟอร์ม'));
-    hRow.append(hcol, pl);
-    tb.append(field(doc, 'สีเน้นชื่อและยอด', hRow));
+    tb.append(field(doc, 'ฟอนต์', select_(doc, FONTS, a.fontFamily || '', v => { a.fontFamily = v; changed(false); })));
+    // colours per line: ticked = the theme's colour (follows a theme change); unticked = the colour picked here
+    const used = EA().colorsFor(a, platOf(selected));
+    const colorRow = (label, k, now) => {
+      const r = el(doc, 'div', 'ast-colorrow');
+      const c = el(doc, 'input', 'ast-color'); c.type = 'color'; c.value = a[k] || now; c.dataset.colorKey = k;
+      const hex = el(doc, 'span', 'ast-hint', (a[k] || now).toUpperCase());
+      const tick = el(doc, 'input'); tick.type = 'checkbox'; tick.checked = !a[k]; tick.dataset.themeTick = k;
+      const sync = () => { c.disabled = tick.checked; c.style.opacity = tick.checked ? '.5' : ''; };
+      c.addEventListener('input', () => { a[k] = c.value; hex.textContent = c.value.toUpperCase(); renderStage(); scheduleSave(); });
+      tick.addEventListener('change', () => { a[k] = tick.checked ? '' : c.value; changed(true); });
+      sync();
+      const tl = el(doc, 'label', 'ast-check'); tl.append(tick, el(doc, 'span', null, 'สีธีม'));
+      r.append(c, hex, tl); tb.append(field(doc, label, r));
+    };
+    colorRow('สีข้อความหลัก', 'titleColor', used.title);
+    colorRow('สีชื่อและยอด', 'nameColor', used.name);
+    colorRow('สีบรรทัดรอง', 'subtitleColor', used.sub);
+    colorRow('สีข้อความผู้ชม', 'messageColor', used.msg);
+    tb.append(el(doc, 'div', 'ast-hint', 'ติ๊ก สีธีม เพื่อใช้สีของธีมที่เลือก เอาติ๊กออกเพื่อเลือกสีเอง'));
     box.append(tc);
 
     // sound

@@ -18,12 +18,14 @@ EVENTS = {
     'easydonate': ('donation',),   # all donation services (EasyDonate, Hiwdo) share this one alert
 }
 LAYOUTS = ('left', 'right', 'top', 'over')
+CARD_STYLES = ('none', 'trophy', 'unlock', 'gold', 'neon', 'ribbon', 'cyber', 'pixel', 'carbon', 'fire', 'galaxy', 'aurora', 'minimal', 'pastel', 'sakura', 'candy', 'bubble', 'comic')
 TEXT_ANIMS = ('none', 'wave', 'bounce', 'shake', 'float', 'pulse', 'wiggle')
 KEY_MODES = ('none', 'green', 'blue', 'black', 'custom')
 EXIT_ANIMS = ('fade', 'shrink', 'slide-up', 'slide-down', 'slide-left', 'slide-right')
 ANIM_TARGETS = ('highlight', 'title', 'text')
 ENTER_ANIMS = ('fade', 'pop', 'slide-up', 'slide-down', 'slide-left', 'slide-right')
 FONT_WEIGHTS = (400, 500, 600, 700, 800)
+FONT_FAMILIES = ('', 'leelawadee', 'tahoma', 'angsana', 'cordia', 'browallia')   # '' = the bundled Noto Sans Thai
 _COLOR = re.compile(r'^#[0-9a-fA-F]{6}$')
 _lock = threading.Lock()
 
@@ -36,11 +38,14 @@ ALERT_FIELDS = {
     'mediaSize': ('int', 100, (20, 100)), 'videoVolume': ('int', 0, (0, 100)),
     'keyMode': ('choice', 'none', KEY_MODES), 'keyColor': ('color', '#00ff00', None),
     'keySimilarity': ('int', 40, (0, 100)), 'keySmoothness': ('int', 10, (0, 100)), 'keySpill': ('int', 50, (0, 100)),
-    'layout': ('choice', 'left', LAYOUTS),
+    'layout': ('choice', 'left', LAYOUTS), 'cardStyle': ('choice', 'none', CARD_STYLES),
     'title': ('text', '', 160), 'subtitle': ('text', '', 160),
     'showMessage': ('bool', True, None),
     'fontSize': ('int', 40, (14, 120)), 'fontWeight': ('choice', 700, FONT_WEIGHTS),
     'textColor': ('color', '#ffffff', None), 'highlightColor': ('color', '', None),
+    # per-line colours; '' = the theme's colour (for the no-frame theme: textColor / highlightColor above)
+    'titleColor': ('color', '', None), 'nameColor': ('color', '', None), 'subtitleColor': ('color', '', None), 'messageColor': ('color', '', None),
+    'fontFamily': ('choice', '', FONT_FAMILIES),
     'textAnim': ('choice', 'wave', TEXT_ANIMS), 'enterAnim': ('choice', 'pop', ENTER_ANIMS),
     'animTarget': ('choice', 'highlight', ANIM_TARGETS), 'exitAnim': ('choice', 'fade', EXIT_ANIMS),
     'subtitleSize': ('int', 26, (10, 120)), 'messageSize': ('int', 24, (10, 120)),

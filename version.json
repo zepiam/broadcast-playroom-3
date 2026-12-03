@@ -1,39 +1,39 @@
 {
-  "version": "3.114",
-  "latest_version": "3.114",
+  "version": "3.115",
+  "latest_version": "3.115",
   "release_date": "2026-11-30",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.114\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.114:\n- เสียงอ่านแจ้งเตือนกรองคำต้องห้ามแบบเดียวกับแชท ข้อความแนบที่มีคำต้องห้ามจะข้ามหรือตัดคำออกตามที่ตั้งไว้ ชื่อที่มีคำต้องห้ามอ่านเป็น ผู้ชม\n- หน้าตั้งค่าแจ้งเตือนเตือนเมื่อพิมพ์ข้อความที่อ่านโดยไม่มี {name} ซึ่งจะไม่อ่านชื่อผู้ชมจริง\n",
+  "changelog": "# Broadcast Playroom v3.115\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.115:\n- ธีมการ์ดแจ้งเตือนใหม่ 17 แบบ สไตล์ถ้วยรางวัลและปลดล็อกความสำเร็จ เช่น กรอบทอง นีออน ไซเบอร์ พิกเซล กาแล็กซี่ พาสเทล ซากุระ การ์ตูน ภาพด้านซ้ายยังเป็น GIF ที่อัปโหลดหรือค่าเริ่มต้น\n- ค่าเริ่มต้นคือ ไม่มีกรอบ หน้าตาเหมือนเดิม แต่ละแจ้งเตือนเลือกธีมของตัวเองแยกกันได้\n- หน้าตั้งค่าแจ้งเตือนเลือกธีมจากตารางภาพตัวอย่าง หน้าละ 6 แบบ มีปุ่มเปลี่ยนหน้า\n- เลือกฟอนต์ได้ และตั้งสีแยกได้ทุกบรรทัด ทั้งข้อความหลัก ชื่อและยอด บรรทัดรอง ข้อความผู้ชม ติ๊ก สีธีม เพื่อใช้สีของธีม\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.114-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.114/patch-v3.114-lite.zip",
-      "sha256": "cf575a6d1bda6d8ebb93fa72748550d548cb0d362aa57773c64e547e515b47fb",
-      "size": 45299498,
+      "file": "patch-v3.115-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.115/patch-v3.115-lite.zip",
+      "sha256": "9ed08a018d8b2a49de4e46dbac762b0174910c58e4c90e05c4cacf310b41f455",
+      "size": 45306188,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.114-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.115-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.114-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.114/patch-v3.114-full.zip",
-      "sha256": "cf575a6d1bda6d8ebb93fa72748550d548cb0d362aa57773c64e547e515b47fb",
-      "size": 45299498,
+      "file": "patch-v3.115-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.115/patch-v3.115-full.zip",
+      "sha256": "9ed08a018d8b2a49de4e46dbac762b0174910c58e4c90e05c4cacf310b41f455",
+      "size": 45306188,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.114-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.115-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.114-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.114/patch-v3.114-lite.zip",
-    "sha256": "cf575a6d1bda6d8ebb93fa72748550d548cb0d362aa57773c64e547e515b47fb",
-    "size": 45299498
+    "file": "patch-v3.115-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.115/patch-v3.115-lite.zip",
+    "sha256": "9ed08a018d8b2a49de4e46dbac762b0174910c58e4c90e05c4cacf310b41f455",
+    "size": 45306188
   },
   "full": {
-    "file": "patch-v3.114-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.114/patch-v3.114-full.zip",
-    "sha256": "cf575a6d1bda6d8ebb93fa72748550d548cb0d362aa57773c64e547e515b47fb",
-    "size": 45299498
+    "file": "patch-v3.115-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.115/patch-v3.115-full.zip",
+    "sha256": "9ed08a018d8b2a49de4e46dbac762b0174910c58e4c90e05c4cacf310b41f455",
+    "size": 45306188
   }
 }

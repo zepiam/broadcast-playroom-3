@@ -103,6 +103,45 @@ with sync_playwright() as p:
         return [...document.querySelectorAll('button')].filter(b => b.offsetParent).every(b => { const r = b.getBoundingClientRect(); return r.bottom <= t.top || r.top >= t.bottom || r.right <= t.left || r.left >= t.right; }); })()"""))
     st.wait_for_function("!document.querySelector('#astTest').disabled", timeout=30000); st.locator('#astTest').click(); st.wait_for_timeout(10800)
     rec('toast closes by itself after 10 s', not shown())
+    # card styles: picking one saves it and the preview card wears it; the server rejects unknown names
+    rec('theme grid shows 6 tiles on page 1 of 3, no-frame selected by default', st.locator('.ast-theme').count() == 6 and st.locator('.ast-theme-pager [data-theme-page]').count() == 5
+        and st.locator('.ast-theme.on').get_attribute('data-theme') == 'none' and st.locator('[data-theme-page="prev"]').is_disabled())
+    # paging keeps the settings column where it is
+    box_top = lambda: st.evaluate("document.querySelector('#astSettings').scrollTop")
+    st.evaluate("(() => { const b = document.querySelector('#astSettings'), g = document.querySelector('.ast-themes'); b.scrollTop = g.offsetTop - 60; })()"); st.wait_for_timeout(200)
+    t0 = box_top(); h0 = st.evaluate("document.querySelector('.ast-themes').getBoundingClientRect().top")
+    st.locator('[data-theme-page="next"]').click(); st.wait_for_timeout(300)
+    st.locator('[data-theme-page="2"]').click(); st.wait_for_timeout(300)
+    names = st.evaluate("[...document.querySelectorAll('.ast-theme')].map(t => t.dataset.theme).join(',')")
+    rec('page 3 shows the last 6 themes, next is disabled (%s)' % names, names == 'minimal,pastel,sakura,candy,bubble,comic' and st.locator('[data-theme-page="next"]').is_disabled())
+    rec('changing pages does not scroll the settings (%s -> %s)' % (t0, box_top()), t0 > 0 and box_top() == t0
+        and abs(st.evaluate("document.querySelector('.ast-themes').getBoundingClientRect().top") - h0) < 1)
+    st.locator('[data-theme-page="0"]').click(); st.wait_for_timeout(300)
+    rec('theme tiles are still previews without GIFs', st.locator('.ast-theme img').count() == 0)
+    st.locator('.ast-theme[data-theme="trophy"]').click(); st.wait_for_timeout(2500)
+    saved = [k for k, v in api('/api/event-alerts/config')['alerts'].items() if v.get('cardStyle') == 'trophy']
+    rec('card style saved (%s) and the preview card uses it' % saved, len(saved) == 1 and st.locator('.bp3ea-s-trophy').count() >= 1)
+    ck = saved[0] if saved else 'twitch:sub'
+    bad = api('/api/event-alerts/config'); bad['alerts'][ck]['cardStyle'] = 'evil<script>'; api('/api/event-alerts/config', bad)
+    rec('unknown card style is stored as none', api('/api/event-alerts/config')['alerts'][ck].get('cardStyle') == 'none')
+    # font and per-line colours: light theme gives dark text; own colour wins and survives a theme change; theme tick returns to the theme
+    st.reload(); st.wait_for_timeout(3500)
+    st.locator('[data-theme-page="2"]').click(); st.wait_for_timeout(300)
+    st.locator('.ast-theme[data-theme="pastel"]').click(); st.wait_for_timeout(1500)
+    rec('after picking, the grid stays on the page of the picked theme', st.locator('.ast-theme.on').get_attribute('data-theme') == 'pastel')
+    stage = lambda sel: st.evaluate("(s) => { const e = document.querySelector('.ast-stage .ast-box ' + s); return e ? getComputedStyle(e).color : ''; }", sel)
+    rec('pastel: dark main text and pink name by theme (%s, %s)' % (stage('.bp3ea-title'), stage('.bp3ea-title .bp3ea-hl')), stage('.bp3ea-title') == 'rgb(74, 43, 92)' and stage('.bp3ea-title .bp3ea-hl') == 'rgb(194, 37, 92)')
+    st.locator('input[data-theme-tick="subtitleColor"]').uncheck(); st.wait_for_timeout(300)
+    st.locator('input[data-color-key="subtitleColor"]').evaluate("(e) => { e.value = '#00aa11'; e.dispatchEvent(new Event('input', { bubbles: true })); }"); st.wait_for_timeout(1500)
+    st.locator('[data-theme-page="1"]').click(); st.wait_for_timeout(300)
+    st.locator('.ast-theme[data-theme="galaxy"]').click(); st.wait_for_timeout(1500)
+    rec('own sub-line colour kept after changing theme, main line follows the theme (%s, %s)' % (stage('.bp3ea-subtitle'), stage('.bp3ea-title')), stage('.bp3ea-subtitle') == 'rgb(0, 170, 17)' and stage('.bp3ea-title') == 'rgb(255, 255, 255)')
+    st.locator('.ast-row', has_text='ฟอนต์').locator('select').first.select_option('tahoma'); st.wait_for_timeout(2500)
+    fam = st.evaluate("getComputedStyle(document.querySelector('.ast-stage .ast-box .bp3ea-card')).fontFamily")
+    got2 = [v for v in api('/api/event-alerts/config')['alerts'].values() if v.get('cardStyle') == 'galaxy']
+    rec('font Tahoma used and everything saved (%s)' % fam, 'Tahoma' in fam and len(got2) == 1 and got2[0].get('fontFamily') == 'tahoma' and got2[0].get('subtitleColor') == '#00aa11')
+    st.locator('input[data-theme-tick="subtitleColor"]').check(); st.wait_for_timeout(1500)
+    rec('theme tick returns the sub line to the theme colour', stage('.bp3ea-subtitle') == 'rgb(255, 255, 255)')
     comp = ctx.new_page(); comp.on('pageerror', lambda e: errs.append('composer: ' + str(e)[:150]))
     comp.goto(BASE + '/index.html?popout=composer'); comp.wait_for_timeout(5000)
     exported = comp.evaluate("""(async () => { let text = null; const o = URL.createObjectURL; URL.createObjectURL = (blob) => { blob.text().then(t => text = t); return 'blob:x'; };

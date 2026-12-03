@@ -39,9 +39,30 @@
   };
   const PENDING = new Set([]);   // filled after live verification
   const KEYS = Object.fromEntries(Object.entries(KEYS_ALL).filter(([k, v]) => !v.pending && !PENDING.has(k)));
+  const CARD_STYLES = ['none', 'trophy', 'unlock', 'gold', 'neon', 'ribbon', 'cyber', 'pixel', 'carbon', 'fire', 'galaxy', 'aurora', 'minimal', 'pastel', 'sakura', 'candy', 'bubble', 'comic'];
+  const LIGHT_STYLES = ['minimal', 'pastel', 'sakura', 'candy', 'bubble', 'comic'];   // light panels: dark text
+  // each theme's colours: t = main line, n = name and amount (null = the platform colour), s = sub line (null = like the main line)
+  const THEME_COLORS = {
+    trophy: { t: '#ffffff', n: null, s: '#c9d6ee' }, unlock: { t: '#ffffff', n: null }, gold: { t: '#ffffff', n: '#f5c542', s: '#f1d27a' },
+    neon: { t: '#ffffff', n: null }, ribbon: { t: '#ffffff', n: '#ffffff' }, cyber: { t: '#e6fbff', n: '#67e8f9' }, pixel: { t: '#ffffff', n: '#fde047' },
+    carbon: { t: '#ffffff', n: null }, fire: { t: '#ffffff', n: '#fff3b0' }, galaxy: { t: '#ffffff', n: '#f0abfc' }, aurora: { t: '#ffffff', n: '#a7f3d0' },
+    minimal: { t: '#1f2937', n: '#4338ca' }, pastel: { t: '#4a2b5c', n: '#c2255c' }, sakura: { t: '#6b2142', n: '#db2777' },
+    candy: { t: '#3b2d4f', n: '#e63971' }, bubble: { t: '#2b2238', n: '#7c3aed' }, comic: { t: '#111111', n: '#dc2626' },
+  };
+  // fonts: the bundled Noto Sans Thai, or a Thai font that ships with Windows (OBS runs on the same PC); Noto stays as fallback
+  const FONT_STACKS = { leelawadee: "'Leelawadee UI', 'Leelawadee'", tahoma: 'Tahoma', angsana: "'Angsana New', 'AngsanaUPC'", cordia: "'Cordia New', 'CordiaUPC'", browallia: "'Browallia New', 'BrowalliaUPC'" };
+  /** The colours an alert really uses: the user's own per-line colour, else the theme's (no-frame theme: textColor / highlightColor). */
+  function colorsFor(a, platformKey) {
+    const cs = CARD_STYLES.includes(a.cardStyle) ? a.cardStyle : 'none';
+    const th = THEME_COLORS[cs] || null, platC = (PLATFORM[platformKey] || PLATFORM.twitch).color;
+    const title = a.titleColor || (th ? th.t : (a.textColor || '#ffffff'));
+    const name = a.nameColor || (th && th.n) || a.highlightColor || platC;
+    return { title, name, sub: a.subtitleColor || (th && th.s) || title, msg: a.messageColor || title, accent: a.nameColor || a.highlightColor || platC };
+  }
+  const OPEN_STYLES = ['ribbon', 'bubble'];   // parts reach outside the card: not clipped, so no shine
   const DEFAULT_ALERT = {
     enabled: true, x: 480, y: 60, w: 960, h: 220, mediaUrl: '', mediaType: 'image', mediaSize: 100, videoVolume: 0,
-    layout: 'left', title: '', subtitle: '', showMessage: true, fontSize: 40, fontWeight: 700, textColor: '#ffffff',
+    layout: 'left', cardStyle: 'none', fontFamily: '', titleColor: '', nameColor: '', subtitleColor: '', messageColor: '', title: '', subtitle: '', showMessage: true, fontSize: 40, fontWeight: 700, textColor: '#ffffff',
     highlightColor: '', textAnim: 'wave', animTarget: 'highlight', enterAnim: 'pop', exitAnim: 'fade', subtitleSize: 26, messageSize: 24, keyMode: 'none', keyColor: '#00ff00', keySimilarity: 40, keySmoothness: 10, keySpill: 50, ttsOn: false, ttsText: '', ttsMin: 0, ttsVolume: 100, soundName: '', soundUrl: '', volume: 70, duration: 6, minAmount: 0,
   };
   // Default media shipped with the program (src/assets/alerts); users can replace or clear them per alert.
@@ -118,6 +139,106 @@
 .bp3ea-card { display: flex; align-items: center; gap: 0.5em; width: 100%; height: 100%; box-sizing: border-box; color: #fff;
   font-family: 'BP3 Alert Thai', 'Segoe UI', sans-serif; text-shadow: 0 0.06em 0.18em rgba(0,0,0,.85), 0 0 0.04em rgba(0,0,0,.9); }
 .bp3ea-card.bp3ea-l-right { flex-direction: row-reverse; }
+/* card styles: a framed panel behind the image and text (achievement / trophy look). --ea-accent = highlight colour.
+   Only finite one-time animations (shine, unfold); nothing loops. No backdrop-filter. */
+.bp3ea-styled { position: relative; overflow: hidden; padding: 0.3em 0.9em 0.3em 0.35em; gap: 0.55em; text-shadow: 0 0.04em 0.12em rgba(0,0,0,.65); }
+.bp3ea-styled.bp3ea-l-right { padding: 0.3em 0.35em 0.3em 0.9em; }
+.bp3ea-styled.bp3ea-l-left, .bp3ea-styled.bp3ea-l-right { width: auto; max-width: 100%; min-width: 55%; }   /* compact like a pop-up, centred in its box */
+.bp3ea-styled.bp3ea-l-top, .bp3ea-styled.bp3ea-l-over { padding: 0.35em 0.6em; }
+.bp3ea-styled.bp3ea-l-left .bp3ea-media, .bp3ea-styled.bp3ea-l-right .bp3ea-media { width: auto; max-width: 42%; aspect-ratio: 1 / 1; }
+.bp3ea-styled .bp3ea-text { z-index: 1; }
+.bp3ea-shine::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 22%; pointer-events: none;
+  background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.26) 50%, rgba(255,255,255,0) 100%);
+  transform: translateX(-110%) skewX(-18deg); animation: bp3ea-shine 1.1s ease-out .6s 1 both; }
+@keyframes bp3ea-shine { from { transform: translateX(-110%) skewX(-18deg); } to { transform: translateX(560%) skewX(-18deg); } }
+/* trophy: dark blue panel, image in a rounded tile */
+.bp3ea-s-trophy { border-radius: 0.3em; background: linear-gradient(180deg, rgba(28,44,78,.96), rgba(10,18,36,.96));
+  border: 0.03em solid rgba(255,255,255,.22); box-shadow: 0 0.12em 0.5em rgba(0,0,0,.55), inset 0 0.03em 0 rgba(255,255,255,.12); }
+.bp3ea-s-trophy .bp3ea-media { border-radius: 0.22em; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 0.03em rgba(255,255,255,.16); overflow: hidden; }
+/* unlock: charcoal pill that unfolds from the round image */
+.bp3ea-s-unlock { border-radius: 999px; background: linear-gradient(90deg, rgba(24,24,24,.97), rgba(40,40,40,.95));
+  box-shadow: 0 0.12em 0.45em rgba(0,0,0,.6); padding-right: 1.2em; }
+.bp3ea-s-unlock.bp3ea-l-right { padding-left: 1.2em; }
+.bp3ea-s-unlock .bp3ea-media { border-radius: 50%; overflow: hidden; background: #111; box-shadow: 0 0 0 0.08em var(--ea-accent, #9147ff); }
+.bp3ea-s-unlock.bp3ea-unfold { animation: bp3ea-unfold .7s cubic-bezier(.2,.8,.3,1) .1s 1 both; }
+.bp3ea-s-unlock.bp3ea-unfold .bp3ea-text { animation: bp3ea-fade .4s ease-out .55s 1 both; }
+@keyframes bp3ea-unfold { from { clip-path: inset(0 82% 0 0 round 999px); } to { clip-path: inset(0 0 0 0 round 999px); } }
+/* gold: black panel, gold frame, gold subtitle */
+.bp3ea-s-gold { border-radius: 0.35em; background: radial-gradient(120% 140% at 0% 0%, rgba(70,52,16,.97), rgba(14,11,6,.97) 60%);
+  border: 0.05em solid #d4af37; box-shadow: 0 0.12em 0.5em rgba(0,0,0,.6), inset 0 0 0.35em rgba(212,175,55,.35); }
+.bp3ea-s-gold .bp3ea-media { border-radius: 50%; overflow: hidden; background: rgba(212,175,55,.12); box-shadow: 0 0 0 0.05em #d4af37; }
+/* neon: dark panel with a glowing border in the accent colour (still glow, no pulsing) */
+.bp3ea-s-neon { border-radius: 0.4em; background: rgba(8,8,18,.92); border: 0.05em solid var(--ea-accent, #9147ff);
+  box-shadow: 0 0 0.45em var(--ea-accent, #9147ff), inset 0 0 0.35em var(--ea-accent, #9147ff); }
+.bp3ea-s-neon .bp3ea-media { border-radius: 0.25em; overflow: hidden; }
+/* ribbon: slanted banner in the accent colour */
+.bp3ea-s-ribbon { overflow: visible; padding-left: 0.6em; }
+.bp3ea-s-ribbon::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0.25em; right: 0.25em; z-index: 0; border-radius: 0.12em;
+  transform: skewX(-10deg); background: linear-gradient(90deg, rgba(0,0,0,.05), rgba(0,0,0,.45)), var(--ea-accent, #9147ff); box-shadow: 0 0.12em 0.45em rgba(0,0,0,.5); }
+.bp3ea-s-ribbon .bp3ea-media { z-index: 1; }
+.bp3ea-s-ribbon .bp3ea-media { border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.92); }
+.bp3ea-s-ribbon .bp3ea-hl { text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.12em; }
+/* light panels: no dark text shadow (their dark text colours come from THEME_COLORS) */
+.bp3ea-light { text-shadow: none !important; }
+.bp3ea-light .bp3ea-subtitle, .bp3ea-light .bp3ea-msg { opacity: .85; }
+/* cyber: cut corners, scan lines, cyan edge */
+.bp3ea-s-cyber { border-radius: 0; clip-path: polygon(0.6em 0, 100% 0, 100% calc(100% - 0.6em), calc(100% - 0.6em) 100%, 0 100%, 0 0.6em);
+  background: repeating-linear-gradient(0deg, rgba(34,211,238,.08) 0 0.04em, rgba(0,0,0,0) 0.04em 0.28em), linear-gradient(135deg, rgba(6,24,36,.97), rgba(12,10,30,.97));
+  box-shadow: inset 0 0 0 0.05em #22d3ee, inset 0 0 0.5em rgba(34,211,238,.35); }
+.bp3ea-s-cyber .bp3ea-media { clip-path: polygon(0.3em 0, 100% 0, 100% calc(100% - 0.3em), calc(100% - 0.3em) 100%, 0 100%, 0 0.3em); background: rgba(34,211,238,.12); }
+/* pixel: retro game box with a stepped white border */
+.bp3ea-s-pixel { border-radius: 0; background: #1c1c3a;
+  box-shadow: 0.12em 0 0 0 #fff, -0.12em 0 0 0 #fff, 0 0.12em 0 0 #fff, 0 -0.12em 0 0 #fff, 0.24em 0.24em 0 0 rgba(0,0,0,.55); }
+.bp3ea-s-pixel .bp3ea-media img { image-rendering: pixelated; }
+/* carbon: carbon-fibre weave with a stripe in the accent colour */
+.bp3ea-s-carbon { border-radius: 0.2em; border-left: 0.2em solid var(--ea-accent, #9147ff);
+  background: linear-gradient(27deg, #151515 0.12em, rgba(0,0,0,0) 0.12em) 0 0.12em, linear-gradient(207deg, #151515 0.12em, rgba(0,0,0,0) 0.12em) 0.25em 0,
+    linear-gradient(27deg, #262626 0.12em, rgba(0,0,0,0) 0.12em) 0 0.25em, linear-gradient(207deg, #262626 0.12em, rgba(0,0,0,0) 0.12em) 0.25em 0.12em,
+    linear-gradient(90deg, #1b1b1b 0.25em, rgba(0,0,0,0) 0.25em), linear-gradient(#1d1d1d 25%, #1a1a1a 25%, #1a1a1a 50%, rgba(0,0,0,0) 50%, rgba(0,0,0,0) 75%, #242424 75%, #242424);
+  background-color: #131313; background-size: 0.5em 0.5em; box-shadow: 0 0.12em 0.45em rgba(0,0,0,.6); }
+.bp3ea-s-carbon .bp3ea-media { border-radius: 0.15em; overflow: hidden; }
+/* fire: red to gold */
+.bp3ea-s-fire { border-radius: 0.3em; background: linear-gradient(90deg, #7f1d1d, #dc2626 35%, #f97316 75%, #facc15);
+  box-shadow: 0 0.12em 0.5em rgba(220,38,38,.55); text-shadow: 0 0.05em 0.14em rgba(60,0,0,.8); }
+.bp3ea-s-fire .bp3ea-media { border-radius: 50%; overflow: hidden; background: rgba(0,0,0,.25); }
+/* galaxy: deep purple with still stars */
+.bp3ea-s-galaxy { border-radius: 0.45em; border: 0.03em solid rgba(196,181,253,.45);
+  background: radial-gradient(0.05em 0.05em at 18% 30%, #fff, rgba(255,255,255,0)), radial-gradient(0.04em 0.04em at 62% 22%, #fff, rgba(255,255,255,0)),
+    radial-gradient(0.06em 0.06em at 78% 70%, #fff, rgba(255,255,255,0)), radial-gradient(0.04em 0.04em at 40% 82%, #e9d5ff, rgba(255,255,255,0)),
+    radial-gradient(0.05em 0.05em at 90% 35%, #fff, rgba(255,255,255,0)), radial-gradient(130% 140% at 0% 0%, #6d28d9, #1e1b4b 55%, #0b0820);
+  box-shadow: 0 0.12em 0.5em rgba(76,29,149,.6); }
+.bp3ea-s-galaxy .bp3ea-media { border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.08); box-shadow: 0 0 0 0.04em rgba(233,213,255,.7); }
+/* aurora: teal, blue, violet */
+.bp3ea-s-aurora { border-radius: 0.5em; background: linear-gradient(120deg, rgba(15,118,110,.97), rgba(30,58,138,.97) 50%, rgba(109,40,217,.97));
+  box-shadow: 0 0.12em 0.5em rgba(15,118,110,.45); }
+.bp3ea-s-aurora .bp3ea-media { border-radius: 0.35em; overflow: hidden; background: rgba(255,255,255,.1); }
+/* minimal: plain white card, thin bar in the accent colour */
+.bp3ea-s-minimal { border-radius: 0.3em; background: rgba(255,255,255,.98); border-left: 0.16em solid var(--ea-accent, #9147ff);
+  box-shadow: 0 0.1em 0.4em rgba(0,0,0,.25); }
+.bp3ea-s-minimal .bp3ea-media { border-radius: 0.2em; overflow: hidden; }
+/* pastel: pink, lilac and sky */
+.bp3ea-s-pastel { border-radius: 1em; background: linear-gradient(135deg, #ffd6ec, #e5d9ff 55%, #cdeffd);
+  border: 0.05em solid #fff; box-shadow: 0 0.1em 0.45em rgba(214,51,132,.28); }
+.bp3ea-s-pastel .bp3ea-media { border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 0 0 0.06em #fbcfe8; }
+/* sakura: soft pink with a flower in the corner */
+.bp3ea-s-sakura { border-radius: 0.7em; background: linear-gradient(135deg, #fff5f8, #ffd9e6); border: 0.04em solid #f9a8c4;
+  box-shadow: 0 0.1em 0.45em rgba(236,72,153,.25); }
+.bp3ea-s-sakura::before { content: '🌸'; position: absolute; right: 0.35em; top: 0.15em; font-size: 0.75em; opacity: .9; z-index: 1; }
+.bp3ea-s-sakura .bp3ea-media { border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 0 0 0.05em #f9a8c4; }
+/* candy: rainbow pastel frame around a cream card */
+.bp3ea-s-candy { border-radius: 0.8em; border: 0.09em solid rgba(0,0,0,0);
+  background: linear-gradient(#fffdf7, #fffdf7) padding-box, linear-gradient(90deg, #ff8fab, #ffd166, #06d6a0, #4cc9f0, #b388eb) border-box;
+  box-shadow: 0 0.1em 0.45em rgba(0,0,0,.2); }
+.bp3ea-s-candy .bp3ea-media { border-radius: 0.5em; overflow: hidden; }
+/* bubble: white speech bubble */
+.bp3ea-s-bubble { overflow: visible; border-radius: 1.1em; background: #fff; box-shadow: 0 0.1em 0.4em rgba(0,0,0,.25); }
+.bp3ea-s-bubble::before { content: ''; position: absolute; left: 1.4em; bottom: -0.38em; border-style: solid; border-width: 0.4em 0.35em 0 0.35em;
+  border-color: #fff rgba(0,0,0,0) rgba(0,0,0,0) rgba(0,0,0,0); }
+.bp3ea-s-bubble .bp3ea-media { border-radius: 50%; overflow: hidden; background: #f3e8ff; }
+/* comic: yellow panel, thick outline, halftone dots */
+.bp3ea-s-comic { border-radius: 0.15em; border: 0.08em solid #111; box-shadow: 0.14em 0.14em 0 #111;
+  background: radial-gradient(rgba(0,0,0,.13) 18%, rgba(0,0,0,0) 20%) 0 0 / 0.32em 0.32em, #ffd43b; }
+.bp3ea-s-comic .bp3ea-media { border-radius: 0.1em; overflow: hidden; background: #fff; box-shadow: 0 0 0 0.05em #111; }
 .bp3ea-card.bp3ea-l-top { flex-direction: column; justify-content: center; text-align: center; }
 .bp3ea-card.bp3ea-l-over { position: relative; justify-content: center; text-align: center; }
 .bp3ea-media { flex: 0 0 auto; height: 100%; display: flex; align-items: center; justify-content: center; }
@@ -224,10 +345,20 @@
     const vals = values(p);
     const card = doc.createElement('div');
     card.className = `bp3ea-card bp3ea-l-${a.layout || 'left'}`;
+    const col = colorsFor(a, p.platform);
+    const cs = CARD_STYLES.includes(a.cardStyle) ? a.cardStyle : 'none';
+    if (cs !== 'none') {
+      card.classList.add('bp3ea-styled', 'bp3ea-s-' + cs);
+      card.style.setProperty('--ea-accent', col.accent);
+      // one-time entrance touch: the pill unfolds, framed panels get a single shine (the ribbon is not clipped, so none)
+      if (LIGHT_STYLES.includes(cs)) card.classList.add('bp3ea-light');
+      if (!opts.still && !OPEN_STYLES.includes(cs)) card.classList.add(cs === 'unlock' ? 'bp3ea-unfold' : 'bp3ea-shine');
+    }
     const k = num(opts.scale, 1);
     card.style.fontSize = num(a.fontSize, 40) * k + 'px';
     card.style.fontWeight = String(a.fontWeight || 700);
-    card.style.color = a.textColor || '#ffffff';
+    card.style.color = col.title;
+    if (FONT_STACKS[a.fontFamily]) card.style.fontFamily = FONT_STACKS[a.fontFamily] + ", 'BP3 Alert Thai', 'Segoe UI', sans-serif";
     const media = doc.createElement('div'); media.className = 'bp3ea-media';
     if (a.layout !== 'over') media.style.height = num(a.mediaSize, 100) + '%';
     const url = String(a.mediaUrl || '').trim();
@@ -243,16 +374,16 @@
       const ic = doc.createElement('span'); ic.className = 'bp3ea-icon'; ic.textContent = meta.icon; media.append(ic);
     }
     const text = doc.createElement('div'); text.className = 'bp3ea-text';
-    const hl = a.highlightColor || plat.color;
+    const hl = col.name;
     const anim = (!opts.still && a.textAnim && a.textAnim !== 'none') ? a.textAnim : '';
     const target = a.animTarget || 'highlight';
     const perChar = anim === 'wave' && target === 'highlight';
     const title = buildLine(doc, String(a.title || '').trim() || L(meta.title), vals, hl, perChar, true);
     title.className = 'bp3ea-title'; text.append(title);
     const subTpl = String(a.subtitle || '').trim() || L(meta.subtitle) || '';
-    if (subTpl) { const s = buildLine(doc, subTpl, vals, hl, false, false); if (s) { s.className = 'bp3ea-subtitle'; s.style.fontSize = num(a.subtitleSize, 26) * k + 'px'; text.append(s); } }
+    if (subTpl) { const s = buildLine(doc, subTpl, vals, hl, false, false); if (s) { s.className = 'bp3ea-subtitle'; s.style.fontSize = num(a.subtitleSize, 26) * k + 'px'; s.style.color = col.sub; text.append(s); } }
     const message = String(p.text || '').trim();
-    if (a.showMessage !== false && message) { const m = doc.createElement('div'); m.className = 'bp3ea-msg'; m.style.fontSize = num(a.messageSize, 24) * k + 'px'; m.textContent = message.slice(0, 220); text.append(m); }
+    if (a.showMessage !== false && message) { const m = doc.createElement('div'); m.className = 'bp3ea-msg'; m.style.fontSize = num(a.messageSize, 24) * k + 'px'; m.style.color = col.msg; m.textContent = message.slice(0, 220); text.append(m); }
     if (anim) {
       // hold animation: runs while the alert stays, then stops (finite iterations from the duration)
       const period = { wave: 1.2, bounce: 1.2, shake: 1.5, float: 2.4, pulse: 1.2, wiggle: 1.2 }[anim] || 1.2;
@@ -464,5 +595,5 @@
   window.addEventListener('load', hook, { once: true });
   reloadConfig();
 
-  window.BP3EventAlert = { L, Lsample, show, test, speechFor, ttsDefault, spokenAmount, passesMin, KEYS, PLATFORM, CANVAS_W, CANVAS_H, defaultsFor, alertCfg, renderCard, reloadConfig, setConfig, getConfig: () => config };
+  window.BP3EventAlert = { L, Lsample, show, test, speechFor, colorsFor, CARD_STYLES, ttsDefault, spokenAmount, passesMin, KEYS, PLATFORM, CANVAS_W, CANVAS_H, defaultsFor, alertCfg, renderCard, reloadConfig, setConfig, getConfig: () => config };
 })();

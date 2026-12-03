@@ -4086,3 +4086,67 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - All 4 zips downloaded back: SHA-256 cf575a6d1bda6d8e… equals version.json.
   - Real update (scratchpad update_check_v3114.py, test install C:\bp3u15): v3.108 Lite → v3.114, restarted by itself. It serves the banned-word speech filter and the no-{name} warning; Hiwdo is on the live relay; the EasyDonate test endpoint answers; owner data unchanged (0 files); ALL PASS.
 - Test folders for the owner to delete: C:\bp3u11 … C:\bp3u15.
+
+## 2026-12-03 — Alert card styles: 17 achievement / trophy-like looks (in progress, not released)
+- Owner asked for alert designs beyond the plain default, in the style of console trophy and achievement pop-ups, in many looks for different tastes. The left image stays the uploaded or default GIF.
+- event_alert_store.py: new per-alert field cardStyle. Choices: none (default, the current look), trophy, unlock, gold, neon, ribbon, cyber, pixel, carbon, fire, galaxy, aurora, minimal, pastel, sakura, candy, bubble, comic. Unknown names are stored as none.
+- src/event_alert.js:
+  - Framed cards size to their content, centred in the alert box.
+  - --ea-accent is the highlight colour, or the platform colour when none is set.
+  - Light styles (minimal, pastel, sakura, candy, bubble, comic) use dark text and their own name colour.
+  - Animations run once only: a single shine, or the pill unfolding. Nothing loops and there is no backdrop-filter.
+  - The ribbon slant is on a ::before layer, so the enter animation's transform cannot undo it.
+- src/alert_studio.js: "สไตล์การ์ด" picker in the รูปแบบ card, per event; also copied by "use this look on every event". English added; i18n ALL PASS.
+- gaps_test has 3 new checks: the picker lists 18 styles; the chosen style is saved and the preview card uses it; an unknown style is stored as none.
+- Verification: build passed (safety gate and smoke test); owner layout unchanged; all 12 alert suites ALL PASS (230 checks). Screenshots of every style were sent to the owner.
+- Proposed next, waiting for the owner's OK (mock-up sent):
+  - Show the styles as a theme tile grid instead of a dropdown.
+  - Add a font choice ("ตามธีม" plus bundled and Windows Thai fonts).
+  - Per-line colours (main line, name and amount, sub line, viewer message), each with a "สีธีม" tick; sizes per line stay as they are.
+- Not committed or released.
+
+## 2026-12-03 — Alert themes step 2: theme tiles, font, per-line colours (not released)
+- Owner said "Build it" to the mock-up. Each alert keeps its own theme; nothing follows another alert.
+- src/alert_studio.js:
+  - The style dropdown is replaced by a theme tile grid (18 tiles, 3 per row) in the รูปแบบ card.
+  - Each tile is a still preview of that theme, with no GIF and no animation. Clicking a tile saves cardStyle for this event only.
+  - The ข้อความ card has a new ฟอนต์ select: Noto Sans Thai (default), Leelawadee UI, Tahoma, Angsana New, Cordia New, Browallia New. The Windows fonts fall back to Noto on PCs that lack them. The pixel font was left out because it has no Thai letters.
+  - 4 colour rows replace the old text and highlight colour rows: สีข้อความหลัก, สีชื่อและยอด, สีบรรทัดรอง, สีข้อความผู้ชม.
+    - Each row has a "สีธีม" tick. Ticked means the theme's colour is used; picking a colour unticks it.
+    - The sizes per line stay as before.
+  - "use this look on every event" copies the theme, the font and the 4 colours too. English added; i18n ALL PASS.
+- src/event_alert.js:
+  - New fields fontFamily, titleColor, nameColor, subtitleColor and messageColor; '' means the theme colour.
+  - THEME_COLORS holds each theme's colours. colorsFor() picks own colour → theme colour → old textColor/highlightColor → platform colour. It replaces the old !important colour overrides.
+- event_alert_store.py: the 5 new fields are validated. Colours must be '' or #rrggbb; an unknown font is stored as ''.
+- gaps_test has new checks:
+  - 18 tiles, with ไม่มีกรอบ selected by default.
+  - Tiles have no GIF.
+  - Clicking trophy saves it.
+  - Pastel uses dark main text and a pink name.
+  - Your own sub-line colour is kept after switching to galaxy.
+  - The Tahoma font is used and saved.
+  - The theme tick returns the sub line to the theme colour.
+- Verification:
+  - Build passed (safety gate and smoke test); owner layout unchanged.
+  - All 12 alert suites ALL PASS (230 checks).
+  - Screenshots of the real alert window (Pastel selected; the text card) were checked and sent to the owner.
+- Not committed or released; waiting for the owner's word.
+
+## 2026-12-03 — Theme picker in pages (not released)
+- The owner said the theme grid took too much room. They asked for pagination, and for page changes to keep the window where it is.
+- src/alert_studio.js:
+  - The grid shows 6 tiles per page (2 rows of 3), with a pager below it: ‹ 1 2 3 ›. ‹ is greyed out on the first page and › on the last.
+  - A page button redraws only the tiles and the pager. The tiles have the same height on every page, so the settings column does not scroll or move.
+  - Opening an event starts on the page that holds its theme. After a tile is picked, the grid stays on that page.
+- src/i18n_en.js: "หน้าก่อน" added; "หน้าถัดไป" was already there. i18n ALL PASS.
+- gaps_test:
+  - It now checks for 6 tiles on page 1 of 3, plus the pager.
+  - New checks: page 3 lists the last 6 themes and › is disabled; the scroll position stays at 391 px before and after paging, and the grid top does not move; after picking, the grid stays on the picked theme's page.
+  - The pastel and galaxy steps now page first.
+- Verification:
+  - Build passed (safety gate and smoke test); owner layout unchanged (cmp).
+  - gaps_test ALL PASS.
+  - Screenshot of the real window checked and sent.
+  - Only the settings page changed, so only the affected suite was run. The full 12-suite run passed just before this change.
+- Not committed or released.
