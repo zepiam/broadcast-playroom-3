@@ -4038,3 +4038,11 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Follow-up check (same day): all 12 alert-window suites (tests/verify_event_alerts.py) ALL PASS.
   - alert_studio 29, roster_events 18, ezd 21, sl 15, defaults 22, gaps 19, zoom 12, chroma 13, soop 10, tts 15, popout_tts 14, hiwdo 34; 222 checks in all.
   - No NOTE about the owner's layout changing.
+- Release v3.112 (owner said "Release it"):
+  - Test level: alert-window feature, not the full 1 h suite. The change is the alert settings page plus the EasyDonate test function, which only the test button calls.
+  - Version bumped and built first; safety gate and smoke test (10 tool windows) passed; i18n ALL PASS; all 12 alert suites ALL PASS on 3.112 (222 checks). The owner's composer_layout.json was unchanged throughout.
+  - publish_release_v3112.py: changed-files gate, SHA gate and private-data guard passed. Commit bd5ec60 with tag v3.112 pushed; GitHub release created; HF uploaded; jsDelivr purged.
+  - All 4 zips downloaded back (GitHub plus HF, lite and full): SHA-256 70fa97f2f6cae916… equals version.json. Guard path hits inside the patch are only library files (TikTokLiveProto …/data/, certifi cacert.pem), the same as every release; no owner data.
+  - Real update (scratchpad update_check_v3112.py, test install C:\bp3u13): v3.108 Lite → v3.112, restarted by itself. It serves the toast code; Hiwdo is on the live relay; the EasyDonate test endpoint answers; owner data unchanged (0 files); ALL PASS.
+  - First try in C:\bp3u12 died at once: the runner's cleanup kills every process whose command line holds the test path, and that included the bash shell that launched it. Rerun with the path split in the shell command.
+- Test folders for the owner to delete: C:\bp3u11, C:\bp3u12, C:\bp3u13.
