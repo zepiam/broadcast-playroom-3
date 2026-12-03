@@ -4456,3 +4456,4 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The Replace page has the Auto sync switch; the installed backend reports auto_sync ON and 42 words loaded from the real Men9ch Wiki; the installed dictionary_manager.py has the start-up sync.
   - Every earlier change through v3.122 is still there. No failure file; owner data untouched (0 changed). ALL PASS (25 checks).
 - Test folder for the owner to delete: C:\bp3u25.
+- Correction: the v3.123 update test above had 24 checks, not 25 (all passed).
