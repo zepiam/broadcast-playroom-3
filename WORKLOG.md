@@ -4387,3 +4387,12 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Restart BP3 so Hiwdo loads the restored key, and check that Hiwdo shows connected.
   - Delete C:\bp3u22.
   - Close BP3 when the clean update test should be rerun.
+
+## 2026-12-04 — v3.121 clean update test done after the owner closed BP3
+- The owner closed their BP3, and port 8801 was checked free.
+- update_check_v3121.py (with the port guard) in C:\bp3u23: installed v3.108 found v3.121, downloaded and checked the patch, and restarted as v3.121.
+  - The pages carry every change through v3.121, including the Chatbot hint.
+  - The installed backend saves the "love" theme. Hiwdo relay, EasyDonate test endpoint and the sturdier updater are present.
+  - No failure file; owner data folders untouched (0 changed). ALL PASS.
+- The restored data\hiwdo_alerts.dat is still in place. The owner's next BP3 start loads it.
+- Test folders for the owner to delete: C:\bp3u22 and C:\bp3u23.
