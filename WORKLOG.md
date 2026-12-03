@@ -4164,3 +4164,28 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Alert settings carry cardStyle (all none by default). Hiwdo is on the live relay; the EasyDonate test endpoint answers; no update failure file; owner data unchanged (0 files).
   - One check failed because the check itself was wrong: it looked for the text "data-theme-tick", but the code sets dataset.themeTick, so that text is not in the file. The installed alert_studio.js and event_alert.js are byte-identical to src (cmp). The check now looks for themeTick.
 - Test folders for the owner to delete: C:\bp3u11 … C:\bp3u16.
+
+## 2026-12-03 — Alert text shrinks to fit a small box (not released)
+- Owner's report: an alert box made smaller (bubble theme) let the text spill out of the card. Font sizes were fixed px and ignored the box size.
+- src/event_alert.js: new fitCard(card).
+  - When the text is taller or wider than the card, or sits past its edge, all text lines shrink together. The image in the top layout can push the text down, so the text's position is checked too.
+  - It uses a jump first, then 0.93 steps, down to a minimum of 0.3.
+  - Each run starts from the saved sizes, so a bigger box gets the full size back. Offsets are used for measuring, so enter and text animations do not skew it.
+  - It runs once per draw, and again when the web fonts finish loading. Nothing keeps running.
+  - OBS path (playNow) calls fitCardSoon after the card is placed. fitCard and fitCardSoon are exported on BP3EventAlert.
+- src/alert_studio.js: the stage preview fits after each draw, and refits live while the box is resized by its handle.
+- Checks:
+  - Scratchpad fit_check.py: 18 themes × 4 layouts (left, right, top, over) × 4 box sizes. All 288 cases keep the text inside the card and inside the box. 1200×300 boxes keep the full size (factor 1).
+  - Two tolerance bugs were found and fixed along the way:
+    - a 1 px rounding overflow in the top layout of a 300×60 box;
+    - flush-bottom text in the top layout counted as overflow, which shrank big boxes.
+  - gaps_test has 3 new checks:
+    - small bubble box 420×110: the settings preview shrinks the text (40 → 22.4 px) and it stays inside;
+    - the OBS overlay test alert is inside at 23.5 px;
+    - a box made big again returns to 40 px.
+- Verification:
+  - Build passed (safety gate and smoke test); owner layout unchanged (cmp).
+  - All 12 alert suites ALL PASS (241 checks).
+  - Before/after picture sent to the owner.
+- Proposed, waiting for the owner's OK: in a very small box, shrink only to a readable floor. A long viewer message then becomes one line that scrolls left once over the alert's time and stops at its end, with no looping. The name and amount stay still.
+- Not committed or released.

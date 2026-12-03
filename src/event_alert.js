@@ -256,6 +256,9 @@
 .bp3ea-subtitle { font-weight: 500; opacity: .92; line-height: 1.3; }
 .bp3ea-msg { font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; opacity: .95; }
 .bp3ea-hl { display: inline-block; white-space: pre; }
+/* a long viewer message in a small box: one line that slides once (fitCard / startRoll) */
+.bp3ea-msg.bp3ea-msg-roll { white-space: nowrap; overflow: hidden; overflow-wrap: normal; text-align: left; width: 0; min-width: 100%; align-self: stretch; }   /* width 0: the long line never widens the card */
+.bp3ea-msg-roll .bp3ea-roll { display: inline-block; white-space: nowrap; }
 .bp3ea-ch { display: inline-block; white-space: pre; }
 .bp3ea-in-fade { animation: bp3ea-fade .45s ease-out both; }
 .bp3ea-in-pop { animation: bp3ea-pop .5s cubic-bezier(.18,.9,.32,1.2) both; }
@@ -357,6 +360,8 @@
     const k = num(opts.scale, 1);
     card.style.fontSize = num(a.fontSize, 40) * k + 'px';
     card.style.fontWeight = String(a.fontWeight || 700);
+    card.dataset.dur = String(num(a.duration, 6));   // the message slide (fitCard) is timed to the alert
+    if (opts.still) card.dataset.still = '1';
     card.style.color = col.title;
     if (FONT_STACKS[a.fontFamily]) card.style.fontFamily = FONT_STACKS[a.fontFamily] + ", 'BP3 Alert Thai', 'Segoe UI', sans-serif";
     const media = doc.createElement('div'); media.className = 'bp3ea-media';
@@ -407,6 +412,71 @@
     }
     card.append(media, text);
     return card;
+  }
+
+  /** A box made smaller than its text: shrink every text line together until the text fits inside the card.
+   *  Sizes come back from the saved ones each time, so a box made bigger again gets the full size back.
+   *  Runs once per draw (a few layout reads); nothing keeps running. Returns the factor used (1 = full size). */
+  const FIT_MIN = 0.3, FIT_READABLE = 0.55;
+  function fitCard(card) {
+    if (!card || !card.isConnected) return 1;
+    const text = card.querySelector('.bp3ea-text'); if (!text) return 1;
+    const lines = [card, ...card.querySelectorAll('.bp3ea-subtitle, .bp3ea-msg')];
+    for (const e of lines) if (!e.dataset.fs) e.dataset.fs = String(parseFloat(e.style.fontSize) || 0);
+    const set = (f) => { for (const e of lines) if (+e.dataset.fs) e.style.fontSize = (+e.dataset.fs * f) + 'px'; };
+    const view = card.ownerDocument.defaultView || window;
+    const room = () => { const cs = view.getComputedStyle(card); return card.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0); };
+    // also where the text sits (the image above it in the top layout can push it down); offsets ignore animation transforms
+    const top = () => text.offsetTop - (text.offsetParent === card ? 0 : card.offsetTop);
+    const over = () => text.offsetHeight > room() + 1 || text.scrollWidth > text.clientWidth + 1 || top() < 0 || top() + text.offsetHeight > card.clientHeight + 0.5;
+    const shrink = (f, floor) => {
+      set(f);
+      for (let i = 0; i < 14 && f > floor && over(); i++) {
+        // first steps jump close (text area grows with the square of the size), then small steps
+        const jump = i < 2 ? Math.max(0.5, Math.min(0.95, Math.sqrt(Math.max(1, room()) / Math.max(1, text.offsetHeight)))) : 0.93;
+        f = Math.max(floor, f * jump); set(f);
+      }
+      return f;
+    };
+    // 1) everything shrinks together, but only down to a size that is still easy to read
+    // 2) still too long: the viewer's message becomes one line that slides once so it can be read in full
+    // 3) a really tiny box: everything shrinks further (the name and amount always stay in view)
+    const msg = card.querySelector('.bp3ea-msg');
+    if (msg) unrollMsg(msg);
+    let f = shrink(1, FIT_READABLE);
+    if (over() && msg) { rollMsgLine(msg); f = shrink(1, FIT_READABLE); }
+    if (over()) f = shrink(f, FIT_MIN);
+    if (msg && msg.classList.contains('bp3ea-msg-roll')) startRoll(card, msg);
+    return f;
+  }
+  function rollInner(msg) {
+    let inner = msg.querySelector(':scope > .bp3ea-roll');
+    if (!inner) { inner = msg.ownerDocument.createElement('span'); inner.className = 'bp3ea-roll'; inner.append(...Array.from(msg.childNodes)); msg.append(inner); }
+    return inner;
+  }
+  function unrollMsg(msg) {
+    const inner = msg.querySelector(':scope > .bp3ea-roll');
+    if (inner && inner.__roll) { try { inner.__roll.cancel(); } catch (_) {} inner.__roll = null; }
+    msg.classList.remove('bp3ea-msg-roll');
+  }
+  function rollMsgLine(msg) { rollInner(msg); msg.classList.add('bp3ea-msg-roll'); }
+  /** one slide from the start of the message to its end, timed to the alert, then it stays at the end (no loop) */
+  function startRoll(card, msg) {
+    const inner = rollInner(msg);
+    const dist = inner.offsetWidth - msg.clientWidth;
+    if (dist <= 2 || card.dataset.still === '1' || typeof inner.animate !== 'function') return;
+    const fs = parseFloat(msg.style.fontSize) || 20;
+    const dur = Math.max(2, num(card.dataset.dur, 6)) * 1000;
+    const delay = Math.min(1200, dur * 0.2);
+    const natural = dist / (fs * 3.2) * 1000;                 // about 3 letters' height per second: comfortable to read
+    const time = Math.max(800, Math.min(natural, dur - delay - 700));
+    inner.__roll = inner.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-dist) + 'px)' }],
+      { duration: time, delay, easing: 'linear', fill: 'both', iterations: 1 });
+  }
+  /** fit now, and again once the web fonts are in (they change the text size) */
+  function fitCardSoon(card) {
+    fitCard(card);
+    try { const fs = card.ownerDocument.fonts; if (fs && fs.status !== 'loaded') fs.ready.then(() => fitCard(card)); } catch (_) {}
   }
 
   // ---- background removal (chroma / luma key) on the GPU -------------------------------------
@@ -535,6 +605,7 @@
     card.classList.add('bp3ea-in-' + (a.enterAnim || 'pop'));
     box.append(card); layer.append(box);
     el.replaceChildren(layer);
+    fitCardSoon(card);
     const sound = String(a.soundUrl || '').trim();
     // read-aloud comes after the alert's own sound, so the two never overlap
     let spoke = false;
@@ -595,5 +666,5 @@
   window.addEventListener('load', hook, { once: true });
   reloadConfig();
 
-  window.BP3EventAlert = { L, Lsample, show, test, speechFor, colorsFor, CARD_STYLES, ttsDefault, spokenAmount, passesMin, KEYS, PLATFORM, CANVAS_W, CANVAS_H, defaultsFor, alertCfg, renderCard, reloadConfig, setConfig, getConfig: () => config };
+  window.BP3EventAlert = { L, Lsample, show, test, speechFor, colorsFor, fitCard, fitCardSoon, CARD_STYLES, ttsDefault, spokenAmount, passesMin, KEYS, PLATFORM, CANVAS_W, CANVAS_H, defaultsFor, alertCfg, renderCard, reloadConfig, setConfig, getConfig: () => config };
 })();

@@ -271,6 +271,7 @@
       const label = el(doc, 'div', 'ast-box-label', `${plat.name} · ${meta.label}`); box.append(label);
       box.append(el(doc, 'div', 'ast-handle'));
       stage.append(box);
+      const c = box.querySelector('.bp3ea-card'); if (c && EA().fitCardSoon) EA().fitCardSoon(c);   // a small box shrinks the text to fit
     }
   }
   function bindDrag() {
@@ -318,6 +319,7 @@
         gv.style.display = gx !== null ? 'block' : 'none'; if (gx !== null) gv.style.left = Math.min(W - 2, Math.max(0, gx - 1)) + 'px';
         gh.style.display = gy !== null ? 'block' : 'none'; if (gy !== null) gh.style.top = Math.min(H - 2, Math.max(0, gy - 1)) + 'px';
         Object.assign(box.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px' });
+        if (resize) { const c = box.querySelector('.bp3ea-card'); if (c && EA().fitCard) EA().fitCard(c); }   // text follows the box while resizing
       };
       const up = () => {
         box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', up);

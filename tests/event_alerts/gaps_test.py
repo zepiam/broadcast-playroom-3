@@ -142,6 +142,39 @@ with sync_playwright() as p:
     rec('font Tahoma used and everything saved (%s)' % fam, 'Tahoma' in fam and len(got2) == 1 and got2[0].get('fontFamily') == 'tahoma' and got2[0].get('subtitleColor') == '#00aa11')
     st.locator('input[data-theme-tick="subtitleColor"]').check(); st.wait_for_timeout(1500)
     rec('theme tick returns the sub line to the theme colour', stage('.bp3ea-subtitle') == 'rgb(255, 255, 255)')
+    # a box made smaller than its text: the text shrinks to stay inside the card (settings preview and OBS); a big box gets full size back
+    INSIDE = """(sel) => { const c = document.querySelector(sel); if (!c) return null; const t = c.querySelector('.bp3ea-text');
+        const k = c.offsetHeight / (c.getBoundingClientRect().height || 1), cr = c.getBoundingClientRect(), tr = t.getBoundingClientRect();
+        return { inside: (tr.top - cr.top) * k >= -1 && (tr.bottom - cr.top) * k <= c.offsetHeight + 1 && (tr.right - cr.left) * k <= c.offsetWidth + 1 && (tr.left - cr.left) * k >= -1,
+                 fs: parseFloat(c.style.fontSize) }; }"""
+    small = api('/api/event-alerts/config'); sa = small['alerts']['twitch:sub']
+    sa.update(cardStyle='bubble', layout='left', w=420, h=110, x=100, y=100, showMessage=True, fontSize=40); api('/api/event-alerts/config', small)
+    st.reload(); st.wait_for_timeout(3500); st.locator('.ast-item[data-key="twitch:sub"]').click(); st.wait_for_timeout(1500)
+    fit1 = st.evaluate(INSIDE, '.ast-stage .ast-box.sel .bp3ea-card')
+    rec('small box: text shrinks and stays inside the card in the settings preview (%s)' % fit1, fit1 and fit1['inside'] and fit1['fs'] < 40)
+    ov = ctx.new_page(); ov.on('pageerror', lambda e: errs.append('overlay: ' + str(e)[:150]))
+    ov.goto(BASE + '/?p=1'); ov.wait_for_timeout(4000)
+    st.wait_for_function("!document.querySelector('#astTest').disabled", timeout=30000); st.locator('#astTest').click()
+    ov.wait_for_selector('#widget-event-alert-ea1 .bp3ea-card', timeout=15000); ov.wait_for_timeout(1500)
+    fit2 = ov.evaluate(INSIDE, '#widget-event-alert-ea1 .bp3ea-card')
+    rec('small box: text stays inside the card on the OBS overlay (%s)' % fit2, fit2 and fit2['inside'] and fit2['fs'] < 40)
+    # a long viewer message in a small box: name stays readable, the message slides once on one line (no loop) and stays inside
+    ov.wait_for_timeout(9000)   # the test alert above has gone
+    ov.evaluate("""window.BP3EventAlert.show({ id: 'long-1', platform: 'twitch', event: 'sub', username: 'คนใจดี', months: 3, demo: true,
+        text: 'ขอบคุณที่ไลฟ์ทุกวันเลยนะครับ ดูมาตั้งแต่ช่องยังเล็กๆ ตอนนี้โตขึ้นเยอะมาก ขอให้สุขภาพแข็งแรง มีความสุขกับการไลฟ์ไปนานๆ เป็นกำลังใจให้เสมอครับ สู้ๆ' })""")
+    ov.wait_for_selector('#widget-event-alert-ea1 .bp3ea-msg', timeout=15000); ov.wait_for_timeout(1500)
+    roll = ov.evaluate("""(() => { const c = document.querySelector('#widget-event-alert-ea1 .bp3ea-card'), m = c.querySelector('.bp3ea-msg'), r = m.querySelector('.bp3ea-roll');
+        const an = r && r.getAnimations ? r.getAnimations() : [];
+        return { roll: m.classList.contains('bp3ea-msg-roll'), anims: an.length, iters: an.map(x => x.effect.getTiming().iterations), lines: Math.round(m.offsetHeight / parseFloat(getComputedStyle(m).lineHeight)),
+                 title: parseFloat(getComputedStyle(c.querySelector('.bp3ea-title')).fontSize) }; })()""")
+    fit4 = ov.evaluate(INSIDE, '#widget-event-alert-ea1 .bp3ea-card')
+    rec('long message in a small box: one line sliding once, name readable, inside (%s, %s)' % (roll, fit4),
+        roll['roll'] and roll['anims'] == 1 and roll['iters'] == [1] and roll['lines'] == 1 and roll['title'] >= 40 * 0.55 - 0.5 and fit4['inside'])
+    big = api('/api/event-alerts/config'); big['alerts']['twitch:sub'].update(w=1400, h=400); api('/api/event-alerts/config', big)
+    st.reload(); st.wait_for_timeout(3500); st.locator('.ast-item[data-key="twitch:sub"]').click(); st.wait_for_timeout(1500)
+    fit3 = st.evaluate(INSIDE, '.ast-stage .ast-box.sel .bp3ea-card')
+    rec('big box again: text back to full size (%s)' % fit3, fit3 and fit3['inside'] and fit3['fs'] == 40)
+    ov.close()
     comp = ctx.new_page(); comp.on('pageerror', lambda e: errs.append('composer: ' + str(e)[:150]))
     comp.goto(BASE + '/index.html?popout=composer'); comp.wait_for_timeout(5000)
     exported = comp.evaluate("""(async () => { let text = null; const o = URL.createObjectURL; URL.createObjectURL = (blob) => { blob.text().then(t => text = t); return 'blob:x'; };
