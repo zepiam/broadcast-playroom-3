@@ -4056,3 +4056,11 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - hiwdo_test: BP3 and Hiwdo test donations are in neither the activity list nor chat (34 checks).
 - Verification: build passed (safety gate and smoke test); owner layout unchanged; all 12 alert suites ALL PASS (224 checks).
 - Not committed or released; waiting for the owner's word.
+- Release v3.113 (owner said "Release it"):
+  - Version bumped and built first. The version replace also changed a new code comment ("v3.111, v3.112") to 3.113; fixed back and rebuilt.
+  - Safety gate and smoke test passed; owner layout unchanged.
+  - Test level: the 3 donation suites rerun on 3.113 (ezd, hiwdo, roster_events), all ALL PASS. The other 9 alert suites had just passed on the same code.
+  - publish_release_v3113.py: changed-files gate, SHA gate and private-data guard passed. Commit 548e760 with tag v3.113 pushed; GitHub release created; HF uploaded; jsDelivr purged.
+  - All 4 zips downloaded back: SHA-256 97b3745cc19f4a00… equals version.json.
+  - Real update (scratchpad update_check_v3113.py, test install C:\bp3u14): v3.108 Lite → v3.113, restarted by itself. It serves the test-donation filter in index.html and user_controls.js; Hiwdo is on the live relay; the EasyDonate test endpoint answers; owner data unchanged (0 files); ALL PASS.
+- Test folders for the owner to delete: C:\bp3u11, C:\bp3u12, C:\bp3u13, C:\bp3u14.
