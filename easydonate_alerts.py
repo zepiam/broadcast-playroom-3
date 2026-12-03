@@ -140,34 +140,30 @@ class EasyDonateAlerts:
         return self.public()
 
     def test(self):
-        """'Test connection' button. EasyDonate cannot send a test donation, so this asks it right now with the saved key
-        and replays the newest real donation (or a sample when there is none) as a one-off test alert on OBS.
+        """'ส่งทดสอบ' button: fires a sample donation alert on OBS so the streamer can check where and how it shows.
+        It still asks EasyDonate once with the saved key, so a broken key shows an error instead of a fake success.
         Test alerts are never saved to the User Manager and never change what counts as already alerted."""
         with self.lock:
-            key, account = self.api_key, self.account
+            key = self.api_key
         if not key:
             raise ValueError('เชื่อมต่อ EasyDonate ก่อน')
         try:
-            raw = _items(self.client_factory(key).donations())
+            self.client_factory(key).donations()
         except PermissionError as e:
             raise ValueError(str(e))
         except Exception as e:
             raise ValueError(str(e)[:200] or 'เชื่อมต่อ EasyDonate ไม่ได้')
-        items = [x for x in (normalize(i) for i in raw) if x]
-        latest = items[0] if items else None          # the API lists newest first
         with self.lock:
             if self.api_key == key:
                 self.state = 'connected'; self.error = ''; self.last_poll = time.time()
-        d = latest or {'name': 'ทดสอบจาก BP3', 'amount': 100.0, 'amountText': '฿100', 'message': 'ทดสอบการเชื่อมต่อ', 'channel': ''}
         pid = 'easydonate:test:' + secrets.token_hex(8)
-        payload = {'id': pid, 'event': 'donation', 'platform': 'easydonate', 'username': d['name'], 'amount': d['amount'],
-                   'amountText': d['amountText'], 'text': d['message'], 'channel': d['channel'], 'test': True}
+        payload = {'id': pid, 'event': 'donation', 'platform': 'easydonate', 'username': 'ทดสอบจาก BP3', 'amount': 100.0,
+                   'amountText': '฿100', 'text': 'ทดสอบแจ้งเตือน', 'channel': '', 'test': True}
         try:
             self.publish({'event': 'EVENT_ALERT', 'id': pid, 'client': 'easydonate', 'payload': payload})
         except Exception:
             pass
-        return {'ok': True, 'account': account, 'count': len(items),
-                'latest': {'name': latest['name'], 'amountText': latest['amountText'], 'created': latest['created']} if latest else None}
+        return {'ok': True}
 
     def disconnect(self):
         with self.lock:

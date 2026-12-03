@@ -62,6 +62,11 @@
 .ast-val { flex: 0 0 46px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #b5bac1; }
 .ast-color { width: 34px; height: 26px; padding: 0; border: 1px solid rgba(255,255,255,.15); border-radius: 4px; background: none; }
 .ast-hint { font-size: 11px; color: #949ba4; line-height: 1.45; }
+.ast-toast { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 2147483000; max-width: min(560px, calc(100vw - 32px)); padding: 8px 14px; border-radius: 8px; background: #111214; color: #e3e5e8; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 6px 18px rgba(0,0,0,.45); font-size: 12px; line-height: 1.45; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s; overflow: hidden; cursor: pointer; }
+.ast-toast.show { opacity: 1; pointer-events: auto; }
+.ast-toast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #4ade80; transform-origin: left; }
+.ast-toast.warn .ast-toast-bar { background: #fbbf24; }
+.ast-toast.warn { background: #2a2210; border-color: rgba(251,191,36,.55); color: #fde68a; }
 .ast-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 10px; font: inherit; font-size: 11.5px; font-weight: 600; color: #dbdee1; background: #2b2d31; border: 1px solid rgba(255,255,255,.08); border-radius: 5px; cursor: pointer; white-space: nowrap; }
 .ast-btn:hover { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.2); }
 .ast-btn.primary { background: var(--dc-blurple, #5865f2); border-color: var(--dc-blurple, #5865f2); color: #fff; }
@@ -185,6 +190,7 @@
     await busy(btn, '⏳ กำลังเล่น...', async () => {
       if (saveTimer) await flush(); else await saving;
       hookSpoken();
+      afterTest();
       const id = runTest(key), ms = showMs(key);
       await Promise.all([sleep(ms), cfg.alerts[key]?.ttsOn ? waitSpokenOf(id, ms + 25000) : null]);
     });
@@ -197,6 +203,7 @@
       if (!keys.length) return;
       const gap = Math.max(0, Number(cfg.global?.gap ?? 1)) * 1000;
       const total = keys.reduce((s, k) => s + showMs(k) + gap, 0);
+      afterTest();
       let lastId = ''; for (const k of keys) lastId = runTest(k);
       await Promise.all([sleep(total), waitSpokenOf(lastId, total + 30000)]);
     });
@@ -356,20 +363,17 @@
       const off = el(doc, 'button', 'ast-btn danger', 'ตัดการเชื่อมต่อ'); off.type = 'button'; off.dataset.connOff = kind;
       off.addEventListener('click', async () => { await fetch(C.api + '/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(r=>r.text()).catch(() => {}); await refreshConns(); renderAll(); });
       if (!C.test) { box.append(off); return box; }
-      // EasyDonate cannot send a test donation: ask its API now and replay the newest real donation as a test alert
+      // test button: a sample donation alert on OBS to check its place and look (the key is still checked once)
       const msg = el(doc, 'div', 'ast-hint'); msg.dataset.connMsg = kind;
-      const test = el(doc, 'button', 'ast-btn', 'ทดสอบการเชื่อมต่อ'); test.type = 'button'; test.dataset.connTest = kind;
-      test.title = `อ่านโดเนทล่าสุดจาก ${C.name} ตอนนี้ แล้วเล่นเป็นแจ้งเตือนทดสอบบน OBS`;
+      const test = el(doc, 'button', 'ast-btn', 'ส่งทดสอบ'); test.type = 'button'; test.dataset.connTest = kind;
+      test.title = 'ส่งแจ้งเตือนโดเนทตัวอย่างไปที่ OBS เพื่อดูตำแหน่งและหน้าตา';
       test.addEventListener('click', async () => {
         if (connBusy) return; connBusy = true; msg.style.color = ''; msg.textContent = 'กำลังตรวจสอบ...';
         try {
           const r = await fetch(C.api + '/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
           const out = await r.json().catch(() => ({}));
-          if (!r.ok) throw Error(out.error || 'ทดสอบการเชื่อมต่อไม่สำเร็จ');
-          const L = out.latest;
-          msg.textContent = L ? `เชื่อมต่อถูกต้อง อ่านโดเนทล่าสุดได้: ${L.name} ${L.amountText} · เล่นเป็นแจ้งเตือนทดสอบแล้ว`
-                              : 'เชื่อมต่อถูกต้อง ยังไม่มีโดเนทในบัญชีนี้ · เล่นแจ้งเตือนตัวอย่างแล้ว';
-          msg.style.color = '#4ade80';
+          if (!r.ok) throw Error(out.error || 'ส่งทดสอบไม่สำเร็จ');
+          msg.textContent = ''; afterTest();
         } catch (e) { msg.textContent = e.message; msg.style.color = '#f87171'; }
         finally { connBusy = false; }
       });
@@ -473,7 +477,7 @@
       test.title = 'ส่งโดเนทตัวอย่างผ่านเซิร์ฟเวอร์รับโดเนทกลับมาที่โปรแกรม เพื่อเช็คว่าเชื่อมต่อครบ';
       test.addEventListener('click', () => run(async () => {
         await hiwdoPost('test');
-        msg.textContent = 'ส่งแล้ว แจ้งเตือนทดสอบจะขึ้นในไม่กี่วินาที';
+        msg.textContent = ''; afterTest();
         setTimeout(async () => { await refreshConns(); renderList(); }, 3000);
       }));
       const off = el(doc, 'button', 'ast-btn danger', 'ตัดการเชื่อมต่อ'); off.type = 'button'; off.dataset.connOff = 'hiwdo';
@@ -749,14 +753,42 @@
     box.scrollTop = keepScroll;
   }
 
+  /** Is there a visible alert widget in the Composer layout? true / false, or null when it could not be checked. */
   async function checkWidget() {
-    const warn = root && root.querySelector('#astNoWidget'); if (!warn) return;
+    const warn = root && root.querySelector('#astNoWidget');
     try {
-      const r = await fetch('/api/composer/layout', { cache: 'no-store' }); if (!r.ok) return;
+      const r = await fetch('/api/composer/layout', { cache: 'no-store' }); if (!r.ok) return null;
       const layout = await r.json();
       const has = (layout.pages || []).some(pg => (pg.widgets || []).some(w => w && w.type === 'event_alert' && !w.hidden));
-      warn.hidden = has;
-    } catch (_) {}
+      if (warn) warn.hidden = has;
+      return has;
+    } catch (_) { return null; }
+  }
+  /** Small note at the bottom of this window for 10 s with a shrinking countdown line (one transition, no looping
+   *  animation). A click closes it at once. */
+  const TOAST_MS = 10000;
+  let toastTimer = null;
+  function toast(text, warn) {
+    const doc = root && root.ownerDocument; if (!doc) return;
+    let t = doc.getElementById('astToast');
+    if (!t) {
+      t = el(doc, 'div', 'ast-toast'); t.id = 'astToast'; t.setAttribute('role', 'status'); t.title = 'คลิกเพื่อปิด';
+      t.append(el(doc, 'span', 'ast-toast-text'), el(doc, 'i', 'ast-toast-bar'));
+      t.addEventListener('click', () => { clearTimeout(toastTimer); t.classList.remove('show'); });
+      doc.body.append(t);
+    }
+    t.querySelector('.ast-toast-text').textContent = text; t.classList.toggle('warn', !!warn);
+    const bar = t.querySelector('.ast-toast-bar');
+    bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; void bar.offsetWidth;   // restart the countdown
+    t.classList.add('show');
+    bar.style.transition = `transform ${TOAST_MS}ms linear`; bar.style.transform = 'scaleX(0)';
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), TOAST_MS);
+  }
+  /** After any test button: tell where to look, or that the overlay has no alert widget yet. */
+  async function afterTest() {
+    const has = await checkWidget();
+    if (has === false) toast('ยังไม่มีวิดเจ็ตแจ้งเตือนใน Overlay แจ้งเตือนจะไม่ขึ้นบน OBS ให้เพิ่มวิดเจ็ต 🔔 แจ้งเตือน ใน Overlay Composer ก่อน', true);
+    else toast('ส่งแจ้งเตือนทดสอบแล้ว ตรวจผลที่ OBS Overlay');
   }
   function select(key) { selected = key; renderAll(); }
   function renderAll() { renderList(); renderStage(); renderSettings(); }

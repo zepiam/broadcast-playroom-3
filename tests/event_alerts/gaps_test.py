@@ -86,9 +86,23 @@ with sync_playwright() as p:
     launch_dev.save_layout({'activePageId': 'page-1', 'pages': [{'id': 'page-1', 'name': 'หน้า 1', 'widgets': []}]})
     st.reload(); st.wait_for_timeout(3500)
     rec('warning shown when no page has the alert widget', st.locator('#astNoWidget').is_visible())
+    st.locator('#astTest').click(); st.wait_for_timeout(900); tt = st.locator('#astToast'); shown = lambda: 'show' in (tt.get_attribute('class') or '').split()
+    rec('test press with no alert widget: toast says add the alert widget first (%s)' % tt.text_content()[:50],
+        shown() and 'Overlay Composer ก่อน' in tt.text_content() and 'warn' in (tt.get_attribute('class') or ''))
     launch_dev.save_layout({'activePageId': 'page-1', 'pages': [{'id': 'page-1', 'name': 'หน้า 1', 'widgets': [{'id': 'ea1', 'type': 'event_alert', 'title': 'x', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080}]}]})
     st.evaluate("window.dispatchEvent(new Event('focus'))"); st.wait_for_timeout(1200)
     rec('warning goes away by itself after the widget is saved (no reopen)', st.locator('#astNoWidget').is_hidden())
+    st.wait_for_timeout(4000); st.locator('#astTestAll').click(); st.wait_for_timeout(900)
+    rec('test press with the widget: toast says check OBS (%s)' % tt.text_content(),
+        shown() and tt.text_content() == 'ส่งแจ้งเตือนทดสอบแล้ว ตรวจผลที่ OBS Overlay' and 'warn' not in (tt.get_attribute('class') or ''))
+    st.wait_for_timeout(3000)
+    rec('toast still up after 3 s, countdown line shrinking', shown() and 0 < st.evaluate("document.querySelector('.ast-toast-bar').getBoundingClientRect().width") < st.evaluate("document.getElementById('astToast').getBoundingClientRect().width"))
+    tt.click(); st.wait_for_timeout(400)
+    rec('click closes the toast at once', not shown())
+    rec('toast sits above the bottom buttons, covers none of them', st.evaluate("""(() => { const t = document.getElementById('astToast').getBoundingClientRect();
+        return [...document.querySelectorAll('button')].filter(b => b.offsetParent).every(b => { const r = b.getBoundingClientRect(); return r.bottom <= t.top || r.top >= t.bottom || r.right <= t.left || r.left >= t.right; }); })()"""))
+    st.wait_for_function("!document.querySelector('#astTest').disabled", timeout=30000); st.locator('#astTest').click(); st.wait_for_timeout(10800)
+    rec('toast closes by itself after 10 s', not shown())
     comp = ctx.new_page(); comp.on('pageerror', lambda e: errs.append('composer: ' + str(e)[:150]))
     comp.goto(BASE + '/index.html?popout=composer'); comp.wait_for_timeout(5000)
     exported = comp.evaluate("""(async () => { let text = null; const o = URL.createObjectURL; URL.createObjectURL = (blob) => { blob.text().then(t => text = t); return 'blob:x'; };

@@ -182,6 +182,7 @@ try:
         ov.wait_for_function('window.__alerts.length >= 3', timeout=8000)
         al = ov.evaluate('window.__alerts')
         rec('send test -> alert "ทดสอบจาก BP3 โดเนท ฿100"', al[2]['title'] == 'ทดสอบจาก BP3 โดเนท ฿100')
+        rec('send test -> toast says check OBS', st.locator('#astToast').text_content() == 'ส่งแจ้งเตือนทดสอบแล้ว ตรวจผลที่ OBS Overlay')
         # Hiwdo's own test button
         hiwdo_send(url, 'ทดสอบจาก Hiwdo', 100, 'ทดสอบ webhook')
         ov.wait_for_function('window.__alerts.length >= 4', timeout=8000)

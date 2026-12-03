@@ -4014,3 +4014,27 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - All 4 zips downloaded back: SHA-256 f4b734154d1ef9f6… equals version.json. The patch holds dist/user_controls.js and the two svgs; nothing private.
   - Real update (scratchpad update_check_v3111.py, test install C:\bp3u11): v3.108 Lite → v3.111, restarted by itself. Serves the donation chat rows, test tags and icons; Hiwdo on the live relay; EasyDonate test endpoint answers; owner data unchanged (0 files); ALL PASS.
 - Test folders for the owner to delete: C:\bp3u10, C:\bp3u11.
+
+## 2026-12-03 — Alert settings: test buttons show a toast, warn when the overlay has no alert widget (not released)
+- Owner asked: every test button in the alert settings window shows a small toast at the bottom saying to check OBS; if there is no alert widget in the overlay, tell the user to add it first. Then: toast stays 10 s, click closes it, with a small countdown line.
+- src/alert_studio.js:
+  - checkWidget() now returns true / false / null (could not check); it still drives the toolbar hint.
+  - New toast(): bottom centre, 72 px up so it sits above the zoom and snap buttons. Stays 10 s. A one-time shrinking countdown line runs (green; yellow for warnings), with no looping animation. A click closes it.
+  - New afterTest() runs on all four test buttons: ▶ ทดสอบอีเวนต์นี้, ทดสอบทุกอีเวนต์, EasyDonate ส่งทดสอบ, Hiwdo ส่งทดสอบ.
+    - With a widget: "ส่งแจ้งเตือนทดสอบแล้ว ตรวจผลที่ OBS Overlay".
+    - Without one: a warning to add the 🔔 แจ้งเตือน widget in Overlay Composer first.
+    - The toast shows before the alert fires, so an error while firing cannot hide it (gaps_test found that).
+  - The EasyDonate and Hiwdo inline success texts were replaced by the toast; their errors still show inline.
+- src/i18n_en.js: English for the 2 messages and "คลิกเพื่อปิด"; coverage ALL PASS.
+- Tests updated:
+  - gaps_test has 6 new checks: no-widget warning, normal message, still up after 3 s with the line shrinking, click closes it, covers no button, closes itself after 10 s.
+  - ezd_test and hiwdo_test now read the toast text.
+- Verification:
+  - npm run build passed (safety gate and smoke test); the owner's composer_layout.json was unchanged.
+  - Owner asked not to run the whole suite (page-only change), so only the 4 suites for this window ran: gaps_test, alert_studio_test, ezd_test, hiwdo_test, all ALL PASS.
+  - Screenshots sent to the owner: normal and warning toasts.
+- Also in this batch, not committed: the EasyDonate test button is now "ส่งทดสอบ" and fires a sample alert (wording no longer talks about the account's donations).
+- Not committed or released; waiting for the owner's word.
+- Follow-up check (same day): all 12 alert-window suites (tests/verify_event_alerts.py) ALL PASS.
+  - alert_studio 29, roster_events 18, ezd 21, sl 15, defaults 22, gaps 19, zoom 12, chroma 13, soop 10, tts 15, popout_tts 14, hiwdo 34; 222 checks in all.
+  - No NOTE about the owner's layout changing.

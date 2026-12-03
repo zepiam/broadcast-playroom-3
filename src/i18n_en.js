@@ -3767,5 +3767,12 @@ window.BP3_I18N_EN = {
 "เชื่อมต่อถูกต้อง อ่านโดเนทล่าสุดได้: {0} {1} · เล่นเป็นแจ้งเตือนทดสอบแล้ว": "Connection OK. Latest donation read: {0} {1} · played as a test alert",
 "เชื่อมต่อถูกต้อง ยังไม่มีโดเนทในบัญชีนี้ · เล่นแจ้งเตือนตัวอย่างแล้ว": "Connection OK. No donations on this account yet · played a sample alert",
 "โดเนทผ่าน {0}": "Donated via {0}",
-"โดเนท {0} ผ่าน {1}": "donated {0} via {1}"
+"โดเนท {0} ผ่าน {1}": "donated {0} via {1}",
+"ส่งแจ้งเตือนโดเนทตัวอย่างไปที่ OBS เพื่อดูตำแหน่งและหน้าตา": "Send a sample donation alert to OBS to check where and how it shows",
+"ส่งแจ้งเตือนทดสอบแล้ว ดูตำแหน่งที่ OBS ได้เลย": "Test alert sent. Check where it shows in OBS.",
+"ส่งแจ้งเตือนทดสอบแล้ว จะขึ้นที่ OBS ในไม่กี่วินาที": "Test alert sent. It will show in OBS in a few seconds.",
+"ส่งทดสอบไม่สำเร็จ": "Test failed",
+"ยังไม่มีวิดเจ็ตแจ้งเตือนใน Overlay แจ้งเตือนจะไม่ขึ้นบน OBS ให้เพิ่มวิดเจ็ต 🔔 แจ้งเตือน ใน Overlay Composer ก่อน": "There is no alert widget in the overlay yet, so alerts won't show in OBS. Add the 🔔 alert widget in Overlay Composer first.",
+"ส่งแจ้งเตือนทดสอบแล้ว ตรวจผลที่ OBS Overlay": "Test alert sent. Check the result in the OBS overlay.",
+"คลิกเพื่อปิด": "Click to close"
 };
