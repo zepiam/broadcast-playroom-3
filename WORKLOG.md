@@ -4341,3 +4341,16 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - fit_check2: 1152 cases (36 themes × 4 layouts × 4 sizes × short/long message), text outside the card 0, no message cut without a slide.
   - Pictures of the new themes, the pager and the bar settings sent to the owner.
 - Not released. To release: write publish_release_v3120.py from v3119 (it must ship event_alert_store.py), plus an update check at the next C:\bp3uN.
+
+## 2026-12-04 — v3.120 released and verified
+- Owner said "Release it". publish_release_v3120.py ran (copied from v3119: VERSION 3.120, PREV_TAG v3.119, changelog, commit message).
+  - Safety gate and smoke test passed.
+  - The changed-files gate saw 2 runtime .py files and both are in the patch (event_alert_store.py included).
+  - Commit df0ac03, tag v3.120 pushed, GitHub release created, HF mirror uploaded, jsDelivr purged.
+  - composer_layout.json was left out; the private-data guard was clean; owner layout unchanged (cmp).
+- Downloaded check: lite and full patch zips from GitHub and the HF mirror all match version.json (SHA-256 e724176d47eb…, 45,312,543 bytes).
+- Real update test (scratchpad update_check_v3120.py in C:\bp3u21): installed v3.108 found v3.120, downloaded and checked the patch, and restarted as v3.120.
+  - The installed pages have the 36 themes, the bar background opacity and no letter animation on the marquee.
+  - The installed backend saves the new theme name "love" (the settings were put back afterwards).
+  - Hiwdo relay, EasyDonate test endpoint and the sturdier updater are present. No failure file; owner data untouched. ALL PASS.
+- Test folder for the owner to delete: C:\bp3u21.
