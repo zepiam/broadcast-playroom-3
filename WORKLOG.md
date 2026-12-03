@@ -4189,3 +4189,27 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Before/after picture sent to the owner.
 - Proposed, waiting for the owner's OK: in a very small box, shrink only to a readable floor. A long viewer message then becomes one line that scrolls left once over the alert's time and stops at its end, with no looping. The name and amount stay still.
 - Not committed or released.
+
+## 2026-12-03 — Long viewer message slides once in a small box; release v3.116 (owner: "เมื่อไรที่เสร็จแล้ว ก็ release ได้เลย")
+- Owner asked: in a very small box with long text, should it slide so it can be read in full? They said "ทำเลย", then to release once done.
+- src/event_alert.js fitCard now works in 3 steps:
+  1. All lines shrink together, but only down to a readable floor (FIT_READABLE 0.55).
+  2. Still too long: the viewer message becomes one line (class bp3ea-msg-roll, width 0 / min-width 100% so the long line never widens the card), and the fit runs again.
+  3. A really tiny box: everything shrinks further, down to 0.3.
+- The message slide uses the Web Animations API with iterations 1 and fill both. It starts after about 1.2 s and moves at about 3.2 × font size per second. It is capped so it ends about 0.7 s before the alert leaves, then it stays at the end. Nothing loops.
+- Every refit (resize, fonts loaded) cancels the old slide and decides again. Still previews (theme tiles) never slide. renderCard stores the alert duration and still flag on the card.
+- Checks:
+  - Scratchpad fit_check2.py: 18 themes × 4 layouts × 4 sizes × short and long messages = 576 cases.
+    - 0 outside the card or box; no message cut without a slide; every slide has 1 iteration.
+    - Short messages never slide; big boxes keep the full size.
+    - An earlier version failed 35 top-layout cases: the one-line message widened the text block, so it never slid. Fixed with the width 0 / min-width 100% rule.
+  - gaps_test has a new OBS check: a long message in a 420×110 bubble box is one line, slides with 1 iteration, the title stays at 28 px (at least 55% of 40), and the text is inside.
+  - Pictures sent to the owner: before/after of the shrink fit, and the slide at 3 moments.
+- Verification before release: all 12 alert suites ALL PASS (242 checks) on the change. Version then bumped to 3.116 and built (safety gate and smoke test passed, owner layout unchanged), and all 12 suites rerun on 3.116: ALL PASS.
+- Publish (publish_release_v3116.py):
+  - Changed-files gate, SHA gate and private-data guard passed; composer_layout.json was left out.
+  - Commit 4cca9d6 with tag v3.116 pushed; GitHub release created; HF uploaded; jsDelivr purged.
+- All 4 zips downloaded back: SHA-256 adbd4308d1d92869… equals version.json.
+- Real update (scratchpad update_check_v3116.py, test install C:\bp3u17): v3.108 Lite → v3.116, restarted by itself. It serves the themes, the fit and the one-time slide; Hiwdo is on the live relay; the EasyDonate test endpoint answers; owner data unchanged (0 files); ALL PASS.
+- The v3.115 entry above already covers the shrink-to-fit work, which shipped in v3.116 too.
+- Test folders for the owner to delete: C:\bp3u11 … C:\bp3u17.
