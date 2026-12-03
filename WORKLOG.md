@@ -4213,3 +4213,39 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Real update (scratchpad update_check_v3116.py, test install C:\bp3u17): v3.108 Lite → v3.116, restarted by itself. It serves the themes, the fit and the one-time slide; Hiwdo is on the live relay; the EasyDonate test endpoint answers; owner data unchanged (0 files); ALL PASS.
 - The v3.115 entry above already covers the shrink-to-fit work, which shipped in v3.116 too.
 - Test folders for the owner to delete: C:\bp3u11 … C:\bp3u17.
+
+## 2026-12-03 — Release v3.117: OBS matches the settings, smooth resizing (owner: release when everything passes, then shut down the PC)
+- Owner's report (screenshots):
+  - The settings box sat flush top-right, but on OBS the themed card did not reach the right edge.
+  - While resizing in the settings, the font jumped small and big.
+- Causes:
+  1. fitCard measured text.scrollWidth while the hold animations (bounce, wave, pulse…) moved letters. Transformed letters count as overflow, so the size depended on the animation phase. In the settings the fit runs at every drag step; on OBS it runs again when the fonts finish loading, mid-animation, so the text there shrank too.
+  2. Framed cards were compact (width auto, min-width 55%) and centred in their box. Smaller text made a narrower card, leaving a gap at the box edge.
+- src/event_alert.js:
+  - fitCard adds the class bp3ea-fitting while measuring. It turns off animation and transform on the text and everything in it, so the text is measured at rest.
+  - The compact width rule was removed, so framed cards fill the box exactly like in the settings.
+  - shrink() steps down to the first size that fits, then narrows it down between that and the last size that did not (6 steps). The size now follows the box continuously.
+  - When the message switches to one sliding line, the fit starts from the readable floor instead of 1, so the text never jumps bigger at the switch.
+- src/alert_studio.js: the stage box frame is an outline instead of a border, so the card gets the full box (it was 6 px narrower than on OBS).
+- Checks (scratchpad):
+  - fit_stable.py: 4 themes × 7 animations × 3 targets = 76 cases, each fitted 8 times over 1.1 s. Every case gives the same size each time and the card fills its box.
+  - drag_sweep.py: the real settings window, dragging the resize handle 45 steps (886×215 → 292×60) with none, bounce, wave and pulse, with short and long messages. The font only shrinks, never grows back; the biggest step is 1.63 px.
+  - fit_check2.py: 576 cases, 0 outside, no cut message without a slide, 1 iteration.
+- gaps_test has 2 new checks:
+  - with a bouncing name the settings size is steady over time and the card fills its box;
+  - OBS matches the settings: same text size (35.92 px both), same card width (620), flush with the box edge.
+  - Two mistakes in my first version of these checks were fixed:
+    - it compared against the box's border width; it now uses clientWidth;
+    - the overlay had to be reloaded after settings were changed straight through the API.
+- Verification:
+  - Version bumped to 3.117 and built first; safety gate and smoke test passed; owner layout unchanged.
+  - All fit checks were rerun on 3.117.
+  - All 12 alert suites ALL PASS (244 checks).
+- Publish (publish_release_v3117.py):
+  - Gates and private-data guard passed; composer_layout.json was left out.
+  - Commit 4429abd with tag v3.117 pushed; GitHub release created; HF uploaded; jsDelivr purged.
+- All 4 zips downloaded back: SHA-256 bab0e06abd9f0b52… equals version.json.
+- Real update (scratchpad update_check_v3117.py, test install C:\bp3u18): v3.108 Lite → v3.117, restarted by itself; the new fit code is served; owner data unchanged; ALL PASS.
+- Not checked: the owner's own install with real OBS.
+- Test folders for the owner to delete: C:\bp3u11 … C:\bp3u18.
+- The owner asked for the PC to be shut down after everything passed. A Windows shutdown with a 2-minute delay was started at the end of the session; it can be cancelled with `shutdown /a`.
