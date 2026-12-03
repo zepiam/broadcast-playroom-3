@@ -4078,3 +4078,11 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - tts_test has 3 new checks: banned word in the message (alert read without it); banned word in the name (read as ผู้ชม); no-{name} warning shown.
 - Verification: build passed (safety gate and smoke test); owner layout unchanged; all 12 alert suites ALL PASS (227 checks).
 - Not committed or released; waiting for the owner's word.
+- Release v3.114 (owner said "Release it"):
+  - Version bumped and built first; safety gate and smoke test passed; owner layout unchanged.
+  - publish_release_v3114.py: the commit message's {name} had to be escaped as {{name}}, because it is an f-string.
+  - Test level: speech and donation suites rerun on 3.114 (tts, popout_tts, ezd, hiwdo), all ALL PASS. The other 8 alert suites had just passed on the same code.
+  - Publish: changed-files gate, SHA gate and private-data guard passed. Commit b02503d with tag v3.114 pushed; GitHub release created; HF uploaded; jsDelivr purged.
+  - All 4 zips downloaded back: SHA-256 cf575a6d1bda6d8e… equals version.json.
+  - Real update (scratchpad update_check_v3114.py, test install C:\bp3u15): v3.108 Lite → v3.114, restarted by itself. It serves the banned-word speech filter and the no-{name} warning; Hiwdo is on the live relay; the EasyDonate test endpoint answers; owner data unchanged (0 files); ALL PASS.
+- Test folders for the owner to delete: C:\bp3u11 … C:\bp3u15.
