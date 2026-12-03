@@ -4064,3 +4064,17 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - All 4 zips downloaded back: SHA-256 97b3745cc19f4a00… equals version.json.
   - Real update (scratchpad update_check_v3113.py, test install C:\bp3u14): v3.108 Lite → v3.113, restarted by itself. It serves the test-donation filter in index.html and user_controls.js; Hiwdo is on the live relay; the EasyDonate test endpoint answers; owner data unchanged (0 files); ALL PASS.
 - Test folders for the owner to delete: C:\bp3u11, C:\bp3u12, C:\bp3u13, C:\bp3u14.
+
+## 2026-12-03 — Alert speech: banned words filtered, warning for a sentence without {name} (not released)
+- Owner heard "เม้ง โดเนท 100 บาท" on every EasyDonate and Hiwdo test alert.
+  - Cause: their installed app's "ข้อความที่อ่าน" for easydonate:donation held a typed fixed sentence, "เม้ง โดเนท 100 บาท สู้ๆนะครับ", with no {name}. Real donations would have been read the same way.
+  - Not caused by nicknames: alert speech uses the payload username and never the roster nickname.
+- Owner settings fixed with the owner's OK and the app closed. ttsText cleared, so the default sentence is used, in E:\DOCS\Documents\BroadcastPlayroom3\data\event_alerts.json and %LOCALAPPDATA%\BroadcastPlayroom3\settings_backup\event_alerts.json. Originals copied to scratchpad owner_backup; no other alert has a typed sentence.
+- Owner asked whether alert messages use the replace words and skip banned words:
+  - Replace words: yes. /api/tts runs dict_manager.apply_replace on the whole sentence.
+  - Banned words: no, a gap.
+- src/index.html BP3SpeakAlert: the viewer's message now goes through BP3BannedWords. In "skip" mode the message is not read; in "remove" mode the words are cut. The alert itself is still read. A name with a banned word is read as "ผู้ชม". Blacklisted or muted viewers are still not read at all, as before.
+- src/alert_studio.js: yellow warning under "ข้อความที่อ่าน" when a typed sentence has no {name}. English added; i18n ALL PASS.
+- tts_test has 3 new checks: banned word in the message (alert read without it); banned word in the name (read as ผู้ชม); no-{name} warning shown.
+- Verification: build passed (safety gate and smoke test); owner layout unchanged; all 12 alert suites ALL PASS (227 checks).
+- Not committed or released; waiting for the owner's word.

@@ -3774,5 +3774,6 @@ window.BP3_I18N_EN = {
 "ส่งทดสอบไม่สำเร็จ": "Test failed",
 "ยังไม่มีวิดเจ็ตแจ้งเตือนใน Overlay แจ้งเตือนจะไม่ขึ้นบน OBS ให้เพิ่มวิดเจ็ต 🔔 แจ้งเตือน ใน Overlay Composer ก่อน": "There is no alert widget in the overlay yet, so alerts won't show in OBS. Add the 🔔 alert widget in Overlay Composer first.",
 "ส่งแจ้งเตือนทดสอบแล้ว ตรวจผลที่ OBS Overlay": "Test alert sent. Check the result in the OBS overlay.",
-"คลิกเพื่อปิด": "Click to close"
+"คลิกเพื่อปิด": "Click to close",
+"ข้อความนี้ไม่มี {name} จึงจะอ่านตามที่พิมพ์ทุกครั้ง ไม่อ่านชื่อผู้ชมที่ส่งมาจริง": "This text has no {name}, so it is read exactly as typed every time, without the real viewer's name."
 };

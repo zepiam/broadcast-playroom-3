@@ -62,6 +62,7 @@
 .ast-val { flex: 0 0 46px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #b5bac1; }
 .ast-color { width: 34px; height: 26px; padding: 0; border: 1px solid rgba(255,255,255,.15); border-radius: 4px; background: none; }
 .ast-hint { font-size: 11px; color: #949ba4; line-height: 1.45; }
+.ast-hint.ast-warn-text { color: #fbbf24; }
 .ast-toast { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 2147483000; max-width: min(560px, calc(100vw - 32px)); padding: 8px 14px; border-radius: 8px; background: #111214; color: #e3e5e8; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 6px 18px rgba(0,0,0,.45); font-size: 12px; line-height: 1.45; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s; overflow: hidden; cursor: pointer; }
 .ast-toast.show { opacity: 1; pointer-events: auto; }
 .ast-toast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #4ade80; transform-origin: left; }
@@ -694,8 +695,16 @@
     if (a.ttsOn) {
       const sample = { platform: platOf(selected), event: selected.split(':')[1], ...(window.BP3EventAlert && window.BP3EventAlert.Lsample ? window.BP3EventAlert.Lsample(meta.sample) : meta.sample) };
       const said = el(doc, 'div', 'ast-hint');
-      const paintSaid = () => { said.textContent = 'ตัวอย่างที่จะอ่าน: ' + (EA().speechFor(selected, sample, { ...a, ttsOn: true, ttsMin: 0 }) || '-'); };
+      const noName = el(doc, 'div', 'ast-hint ast-warn-text');
+      const paintSaid = () => {
+        said.textContent = 'ตัวอย่างที่จะอ่าน: ' + (EA().speechFor(selected, sample, { ...a, ttsOn: true, ttsMin: 0 }) || '-');
+        // a typed sentence without {name} is read word for word for every viewer
+        const t = String(a.ttsText || '').trim();
+        noName.hidden = !t || t.includes('{name}');
+        noName.textContent = '⚠️ ข้อความนี้ไม่มี {name} จึงจะอ่านตามที่พิมพ์ทุกครั้ง ไม่อ่านชื่อผู้ชมที่ส่งมาจริง';
+      };
       rb.append(field(doc, 'ข้อความที่อ่าน', text(doc, a.ttsText, EA().ttsDefault(selected), v => { a.ttsText = v; paintSaid(); scheduleSave(); })));
+      rb.append(noName);
       rb.append(el(doc, 'div', 'ast-hint', 'ใส่ได้: {name} ชื่อ · {amount} ยอดพร้อมหน่วย เช่น 100 บาท · {message} ข้อความที่ผู้ชมแนบมา · {count} · {months} · {viewers} — เว้นว่างเพื่อใช้ข้อความเริ่มต้น'));
       if (meta.min) {
         const mi = el(doc, 'input', 'ast-in ast-num'); mi.type = 'number'; mi.min = 0; mi.value = a.ttsMin || 0;
