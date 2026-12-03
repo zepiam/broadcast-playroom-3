@@ -6659,6 +6659,21 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 
+        if path=='/api/dictionary/auto-sync':
+            # Replace page switch: fetch new words from the Men9ch Wiki by itself each time the program opens
+            origin=self.headers.get('Origin')
+            if origin:
+                parsed_origin=urllib.parse.urlparse(origin)
+                if parsed_origin.scheme!='http' or parsed_origin.hostname not in ('localhost','127.0.0.1') or parsed_origin.port!=self.server.server_port:
+                    self.send_json({'error':'Invalid origin'},403);return
+            try:
+                size=int(self.headers.get('Content-Length',0))
+                if not 0<size<=1024:raise ValueError('Invalid request size')
+                data=json.loads(self.rfile.read(size))
+                self.send_json(dict_manager.set_auto_sync(bool(data.get('on'))))
+            except Exception as e:
+                self.send_json({'success':False,'error':str(e)},400)
+            return
         if path=='/api/game-chat-settings':
 
 
@@ -13381,6 +13396,8 @@ def main():
 
 
     server_thread.start()
+    try: dict_manager.start_auto_sync()   # new Men9ch Wiki words in the background (Replace page switch, default on)
+    except Exception: logging.getLogger(__name__).exception('Dictionary auto-sync could not start')
 
 
 

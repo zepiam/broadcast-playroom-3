@@ -12,6 +12,7 @@ class DictionaryManager:
     def __init__(self):
         self._words = {}
         self._last_sync_time = "ยังไม่ได้ซิงค์"
+        self._auto_sync = True   # Replace page switch: fetch new wiki words each time the program opens
         self.load_local()
         # Initial sync if empty
         if not self._words:
@@ -26,6 +27,7 @@ class DictionaryManager:
                     if '{URL}' not in self._words:
                         self._words['{URL}'] = 'แนบลิงก์'
                     self._last_sync_time = data.get('last_sync', 'บันทึกในเครื่อง')
+                    self._auto_sync = data.get('auto_sync', True) is not False
                     print(f"[DICT] Loaded {len(self._words)} words from local {DICT_FILE}")
             except Exception as e:
                 print(f"[DICT] Error loading local dictionary: {e}")
@@ -36,6 +38,7 @@ class DictionaryManager:
                 json.dump({
                     'type': 'replace_words',
                     'last_sync': self._last_sync_time,
+                    'auto_sync': self._auto_sync,
                     'total': len(self._words),
                     'replace_words': self._words
                 }, f, ensure_ascii=False, indent=2)
@@ -45,7 +48,9 @@ class DictionaryManager:
             print(f"[DICT] Error saving dictionary: {e}")
             return False
 
-    def sync_remote(self):
+    def sync_remote(self, add_only=False):
+        """Fetch the Men9ch Wiki list. The button also updates words that are already here; the automatic sync at
+        start-up (add_only) only adds new words, so the user's own edits are never changed behind their back."""
         print(f"[DICT] Syncing official dictionary from {OFFICIAL_DICT_URL}...")
         try:
             ctx = ssl.create_default_context()
@@ -71,12 +76,13 @@ class DictionaryManager:
                     if k not in self._words:
                         added_count += 1
                         self._words[k] = read_word
-                    elif self._words[k] != read_word:
+                    elif self._words[k] != read_word and not add_only:
                         self._words[k] = read_word
 
                 import time
-                self._last_sync_time = time.strftime('%d/%m/%Y %H:%M:%S', time.localtime())
-                self.save_local()
+                if added_count or not add_only:
+                    self._last_sync_time = time.strftime('%d/%m/%Y %H:%M:%S', time.localtime())
+                    self.save_local()
                 print(f"[DICT] Successfully synced {len(incoming)} words from men9ch.com! Added: {added_count}, Total: {len(self._words)}")
                 return {'success': True, 'added': added_count, 'total': len(self._words), 'count': len(self._words), 'last_sync': self._last_sync_time}
             return {'success': True, 'added': 0, 'total': len(self._words), 'count': len(self._words), 'last_sync': self._last_sync_time}
@@ -122,8 +128,25 @@ class DictionaryManager:
             'replace_words': self._words,
             'words': self._words,
             'total': len(self._words),
-            'last_sync': self._last_sync_time
+            'last_sync': self._last_sync_time,
+            'auto_sync': self._auto_sync
         }
+
+    def set_auto_sync(self, on):
+        self._auto_sync = bool(on)
+        ok = self.save_local()
+        return {'success': bool(ok), 'auto_sync': self._auto_sync}
+
+    def start_auto_sync(self):
+        """At program start: when the switch is on, look for new wiki words in the background (never slows start-up;
+        no internet = keep the local list)."""
+        if not self._auto_sync:
+            print("[DICT] Auto-sync is off")
+            return None
+        import threading
+        t = threading.Thread(target=lambda: self.sync_remote(add_only=True), name='dict-auto-sync', daemon=True)
+        t.start()
+        return t
 
     def add_word(self, find_word: str, replace_word: str):
         find_word = find_word.strip()

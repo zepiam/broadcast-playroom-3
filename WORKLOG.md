@@ -4431,3 +4431,16 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The installed backend saves the new theme "ticket". Hiwdo relay, EasyDonate test endpoint and the sturdier updater are present.
   - No failure file; owner data untouched (0 changed). ALL PASS.
 - Test folder for the owner to delete: C:\bp3u24.
+
+## 2026-12-04 — Men9ch Wiki words sync by themselves at start-up (switch on the Replace page)
+- Owner asked: check the Men9ch Wiki for new words every time the program opens and load them without pressing sync; an ON/OFF switch on the Replace page, placed neatly, default ON.
+- dictionary_manager.py:
+  - New saved setting auto_sync (default True; old files without it count as ON), returned by get_all, set_auto_sync(on) saves it.
+  - start_auto_sync(): when ON, runs sync_remote(add_only=True) in a background thread, so start-up never waits on the internet; when OFF it does nothing.
+  - add_only: only words the user does not have yet are added; a word the user already has keeps the user's own reading. The file is rewritten only when new words came in. The sync button still updates words as before.
+- launch_dev.py: POST /api/dictionary/auto-sync {on} (localhost pages only, 403 otherwise); main() calls dict_manager.start_auto_sync() after the server starts, inside try/except.
+- src/index.html: "ซิงค์อัตโนมัติ" switch (same height pill as the buttons) right after "🔄 ซิงค์คลังศัพท์ Men9ch Wiki"; loads its state with the word list; on save failure the switch flips back. English added in src/i18n_en.js.
+- New test tests/verify_dictionary_auto_sync.py (fake local wiki, temp word file; the project's replace_words.json fingerprint checked): 18 checks ALL PASS — default ON, new words loaded in the background, own reading kept, no rewrite when nothing new, sync button still updates, OFF saved and no fetch after restart, no internet is fine, switch visible next to the sync button in the same row, OFF kept after reopening, other-site POST 403, no page errors.
+- Version 3.123 bumped and built; safety gate and smoke test passed; owner layout unchanged (cmp). i18n coverage ALL PASS.
+- Not tested: a real start-up against men9ch.com (the test uses a fake wiki).
+- Not released. To release: publish_release_v3123.py from v3122 (dictionary_manager.py and launch_dev.py changed, both must be in the patch); port 8801 must be free before the update check.
