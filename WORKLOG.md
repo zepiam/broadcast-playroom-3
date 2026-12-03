@@ -4354,3 +4354,36 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The installed backend saves the new theme name "love" (the settings were put back afterwards).
   - Hiwdo relay, EasyDonate test endpoint and the sturdier updater are present. No failure file; owner data untouched. ALL PASS.
 - Test folder for the owner to delete: C:\bp3u21.
+
+## 2026-12-04 — v3.121: the Twitch Chatbot hint hides once live chat has messages (released); update test hit the owner's real app
+- Owner asked: the home page line "เชื่อมต่อ Twitch Chatbot ในตั้งค่า > ช่องทางสตรีม เพื่อส่งข้อความ" should go away once messages arrive in live chat. Fix only that, then release.
+- Change in src/bot_settings.js:
+  - The status code now stores whether the hint is wanted (window._chatbotNoticeWanted: Twitch chat connected, no Chatbot ready).
+  - refreshChatbotNotice() shows the hint only while #chatList has no real chat row (`.chat-row` that is not `.system-msg`).
+  - A MutationObserver on #chatList (childList only) re-checks when rows are added or removed.
+  - The hint text and every other rule are unchanged.
+- New test tests/verify_chatbot_notice.py, ALL PASS (8 checks):
+  - The hint shows when wanted with no chat; a system line alone keeps it.
+  - A real message sent through chat_bridge hides it, and a later status refresh keeps it hidden.
+  - The element is kept; Chatbot ready hides it; no page errors.
+  - The test forces _platformStates.twitch.connected, because the app's own status refresh resets the wanted flag.
+- verify_readability all True (21). Version 3.121 bumped and built; safety gate and smoke test passed; owner layout unchanged (cmp).
+- Released: publish_release_v3121.py, commit 838dc20, tag v3.121, GitHub release, HF mirror, jsDelivr purged. The private-data guard was clean.
+- Downloaded check: lite and full zips from GitHub and HF all match version.json (SHA-256 cd5cc00e3753…, 45,312,616 bytes).
+- INCIDENT, real update test (update_check_v3121.py, C:\bp3u22):
+  - The owner's own installed app (E:\DOCS\Documents\BroadcastPlayroom3\full\BroadcastPlayroom3-Full.exe, data in E:\DOCS\Documents\BroadcastPlayroom3\data) was running on port 8801. The test copy could not take the port, so every request went to the owner's real app.
+  - On the owner's app it did the following:
+    - started the update download and applied it: the app restarted as v3.121 at about 03:47;
+    - read the alert settings, saved one alert with the "love" theme, then saved the original settings back;
+    - called Hiwdo prepare (same key and same webhook link, nothing rotated), then Hiwdo DISCONNECT, which deleted data\hiwdo_alerts.dat;
+    - called the EasyDonate test, which answered 200: a test alert was sent to the owner's OBS overlay.
+  - Repair:
+    - data\hiwdo_alerts.dat restored from the owner's own backup full\settings_backup\hiwdo_alerts.dat (Dec 3 09:56, same as AppData settings_backup). The same key and webhook come back, so nothing needs to change at Hiwdo.
+    - The running app still holds "disconnected" in memory until it is restarted. Status after the repair: connected False, state disabled.
+    - A copy of the backup is kept in the scratchpad (owner_hiwdo_rescue).
+  - The update itself worked on the owner's real app (now v3.121), but the clean v3.108 to v3.121 test install did not run.
+  - Prevention: update_check_v3120/v3121.py now stop before doing anything if something already answers on 8801 (checked: ABORT, no folder made). Future update checks must start from that guarded script.
+- To do for the owner:
+  - Restart BP3 so Hiwdo loads the restored key, and check that Hiwdo shows connected.
+  - Delete C:\bp3u22.
+  - Close BP3 when the clean update test should be rerun.
