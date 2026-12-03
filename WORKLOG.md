@@ -4418,3 +4418,16 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - fit_check2: 2112 cases (66 themes × 4 layouts × 4 sizes × short/long message), text outside 0, no message cut without a slide.
   - Pictures of the 30 themes and the pager sent to the owner.
 - Not released. To release: publish_release_v3122.py from v3121 (event_alert_store.py changed). For the update check, port 8801 must be free first: the owner closes BP3.
+
+## 2026-12-04 — v3.122 released and verified
+- Owner said "Release it". Port 8801 was checked free first (BP3 closed).
+- publish_release_v3122.py (copied from v3121: VERSION 3.122, PREV_TAG v3.121, changelog, commit message).
+  - Safety gate and smoke test passed. The changed-files gate saw 2 runtime .py files and both are in the patch (event_alert_store.py included).
+  - Commit 29adc10, tag v3.122 pushed, GitHub release created, HF mirror uploaded, jsDelivr purged.
+  - composer_layout.json was left out; the private-data guard was clean; owner layout unchanged (cmp).
+- Downloaded check: lite and full zips from GitHub and HF all match version.json (SHA-256 62b10b316ec4…, 45,317,599 bytes).
+- Real update test (update_check_v3122.py with the port-8801 guard, C:\bp3u24): installed v3.108 found v3.122, downloaded and checked the patch, and restarted as v3.122.
+  - The pages carry every change through v3.122: 66 themes, the compact pager, the v3.121 Chatbot hint and the v3.120 bar options.
+  - The installed backend saves the new theme "ticket". Hiwdo relay, EasyDonate test endpoint and the sturdier updater are present.
+  - No failure file; owner data untouched (0 changed). ALL PASS.
+- Test folder for the owner to delete: C:\bp3u24.
