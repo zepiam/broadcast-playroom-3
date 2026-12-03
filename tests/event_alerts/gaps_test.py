@@ -196,6 +196,15 @@ with sync_playwright() as p:
     st.evaluate("document.querySelector('.ast-stage').style.display = ''"); st.wait_for_timeout(1600)
     again = st.evaluate(INSIDE, '.ast-stage .ast-box.sel .bp3ea-card')
     rec('preview drawn before layout fits itself once shown (%s, normal %s)' % (again, good), again['inside'] and abs(again['fs'] - good['fs']) < 0.3 and good['fs'] < 40)
+    # big-text mode of the app (โหมดอ่านง่าย) must not enlarge the alert preview: the owner's preview spilled at 120 %
+    st.evaluate("localStorage.setItem('bp3_ui_text_size', 'large')"); st.reload(); st.wait_for_timeout(3500)
+    st.locator('.ast-item[data-key="twitch:sub"]').click(); st.wait_for_timeout(1500)
+    big_ui = st.evaluate(INSIDE, '.ast-stage .ast-box.sel .bp3ea-card')
+    shown = st.evaluate("(() => { const c = document.querySelector('.ast-stage .ast-box.sel .bp3ea-card'); return [getComputedStyle(c).fontSize, document.documentElement.dataset.uiTextSize, getComputedStyle(document.querySelector('.ast-item')).fontSize]; })()")
+    rec('big-text mode: alert preview keeps OBS sizes and fits (%s, %s, normal %s)' % (big_ui, shown, good),
+        shown[1] == 'large' and big_ui['inside'] and abs(big_ui['fs'] - good['fs']) < 0.3 and abs(float(shown[0][:-2]) - good['fs']) < 0.3)
+    st.evaluate("localStorage.setItem('bp3_ui_text_size', 'normal')"); st.reload(); st.wait_for_timeout(3500)
+    st.locator('.ast-item[data-key="twitch:sub"]').click(); st.wait_for_timeout(1200)
     # same-place dropdown: copies place and size of another alert at once, and saves
     sel = st.locator('select[data-same-pos]')
     rec('same-place dropdown lists the other alerts, not this one', sel.locator('option[value="kick:sub"]').count() == 1 and sel.locator('option[value="twitch:sub"]').count() == 0)
@@ -204,10 +213,23 @@ with sync_playwright() as p:
     bx = st.evaluate("(() => { const b = document.querySelector('.ast-stage .ast-box.sel'); return [b.style.left, b.style.top, b.style.width, b.style.height]; })()")
     rec('picking an alert copies its place and size, saved and shown (%s, %s)' % ([got5['x'], got5['y'], got5['w'], got5['h']], bx),
         [got5['x'], got5['y'], got5['w'], got5['h']] == [100, 700, 640, 150] and bx == ['100px', '700px', '640px', '150px'] and st.locator('select[data-same-pos]').input_value() == '')
+    # "ใช้แบบเดียวกับ" in the animation and text cards: copies that group only, typed text stays
+    src_ = api('/api/event-alerts/config'); ks = src_['alerts']['kick:sub']
+    ks.update(enterAnim='fade', textAnim='wave', animTarget='title', duration=9, fontSize=55, subtitleSize=30, messageSize=21, fontFamily='tahoma', nameColor='#ff0000', titleColor='#00ff00', title='{name} คิกซับ')
+    api('/api/event-alerts/config', src_)
+    st.reload(); st.wait_for_timeout(3500); st.locator('.ast-item[data-key="twitch:sub"]').click(); st.wait_for_timeout(1200)
+    before_title = api('/api/event-alerts/config')['alerts']['twitch:sub'].get('title')
+    st.locator('select[data-copy-from="anim"]').select_option('kick:sub'); st.wait_for_timeout(1800)
+    st.locator('select[data-copy-from="text"]').select_option('kick:sub'); st.wait_for_timeout(1800)
+    t6 = api('/api/event-alerts/config')['alerts']['twitch:sub']
+    want = {'enterAnim': 'fade', 'textAnim': 'wave', 'animTarget': 'title', 'duration': 9, 'fontSize': 55, 'subtitleSize': 30, 'messageSize': 21, 'fontFamily': 'tahoma', 'nameColor': '#ff0000', 'titleColor': '#00ff00'}
+    rec('copy animation and text style from another alert: saved, typed text unchanged (%s)' % {k: t6.get(k) for k in want},
+        all(t6.get(k) == v for k, v in want.items()) and t6.get('title') == before_title and t6.get('w') == 640
+        and st.locator('select[data-copy-from="anim"]').input_value() == '' and st.locator('select[data-copy-from="text"]').count() == 1)
     big = api('/api/event-alerts/config'); big['alerts']['twitch:sub'].update(w=1400, h=400); api('/api/event-alerts/config', big)
     st.reload(); st.wait_for_timeout(3500); st.locator('.ast-item[data-key="twitch:sub"]').click(); st.wait_for_timeout(1500)
     fit3 = st.evaluate(INSIDE, '.ast-stage .ast-box.sel .bp3ea-card')
-    rec('big box again: text back to full size (%s)' % fit3, fit3 and fit3['inside'] and fit3['fs'] == 40)
+    rec('big box again: text back to its full set size (%s)' % fit3, fit3 and fit3['inside'] and fit3['fs'] == api('/api/event-alerts/config')['alerts']['twitch:sub']['fontSize'])
     ov.close()
     comp = ctx.new_page(); comp.on('pageerror', lambda e: errs.append('composer: ' + str(e)[:150]))
     comp.goto(BASE + '/index.html?popout=composer'); comp.wait_for_timeout(5000)

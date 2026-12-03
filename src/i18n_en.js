@@ -3800,5 +3800,7 @@ window.BP3_I18N_EN = {
 "ติ๊ก สีธีม เพื่อใช้สีของธีมที่เลือก เอาติ๊กออกเพื่อเลือกสีเอง": "Tick Theme colour to use the theme's colour; untick to pick your own.",
 "หน้าก่อน": "Previous page",
 "ใช้ตำแหน่งเดียวกับ": "Same place as",
-"เลือกแจ้งเตือน": "Choose an alert"
+"เลือกแจ้งเตือน": "Choose an alert",
+"ใช้แบบเดียวกับ": "Same style as",
+"ลอกขนาด ฟอนต์ ความหนา และสีตัวอักษรจากแจ้งเตือนที่เลือก ข้อความที่พิมพ์ไว้ไม่เปลี่ยน": "Copies the sizes, font, weight and text colours of the chosen alert. Your typed text stays."
 };

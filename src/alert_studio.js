@@ -575,6 +575,26 @@
   }
   const THEMES_PER_PAGE = 6;   // 2 rows of 3: the theme picker stays small
   let themePage = 0, themePageFor = null;   // page shown; reset to the selected theme's page when another event is opened
+  // "ใช้แบบเดียวกับ": copy one group of settings from another alert in one pick
+  const ANIM_COPY = ['enterAnim', 'textAnim', 'animTarget', 'exitAnim', 'duration'];
+  const TEXT_COPY = ['fontSize', 'subtitleSize', 'messageSize', 'fontWeight', 'fontFamily', 'titleColor', 'nameColor', 'subtitleColor', 'messageColor', 'textColor', 'highlightColor'];
+  function copyPicker(doc, kind, keys, describe) {
+    const a = cur();
+    const s = el(doc, 'select', 'ast-sel ast-grow'); s.dataset.copyFrom = kind;
+    const ph = el(doc, 'option', null, 'เลือกแจ้งเตือน'); ph.value = ''; s.append(ph);
+    for (const k of Object.keys(EA().KEYS)) {
+      if (k === selected || lockedKey(k)) continue;
+      const o = cfg.alerts[k]; if (!o) continue;
+      const op = el(doc, 'option', null, `${EA().PLATFORM[platOf(k)].name} · ${EA().KEYS[k].label}` + (describe ? ' · ' + describe(o) : '')); op.value = k; s.append(op);
+    }
+    s.value = '';
+    s.addEventListener('change', () => {
+      const o = cfg.alerts[s.value]; if (!o) return;
+      for (const k of keys) if (o[k] !== undefined) a[k] = o[k];
+      changed(true);
+    });
+    return s;
+  }
   const changed = (redrawSettings) => { renderStage(); if (redrawSettings) renderSettings(); scheduleSave(); };
 
   function renderSettings() {
@@ -677,6 +697,7 @@
     if (a.textAnim !== 'none') nb.append(field(doc, 'ใช้กับ', select_(doc, ANIM_TARGETS, a.animTarget || 'highlight', v => { a.animTarget = v; changed(false); })));
     nb.append(field(doc, 'ตอนออก', select_(doc, EXITS, a.exitAnim || 'fade', v => { a.exitAnim = v; scheduleSave(); })));
     nb.append(field(doc, 'แสดงนาน', range(doc, 2, 30, 1, a.duration, ' วิ', (v, fin) => { a.duration = v; if (fin) scheduleSave(); })));
+    nb.append(field(doc, 'ใช้แบบเดียวกับ', copyPicker(doc, 'anim', ANIM_COPY, (o) => (TEXT_ANIMS.find(([v]) => v === (o.textAnim || 'none')) || [, ''])[1])));
     nb.append(el(doc, 'div', 'ast-hint', 'อนิเมชั่นระหว่างแสดงจะเล่นจนแจ้งเตือนหมดเวลาแล้วหยุด กด ▶ ทดสอบอีเวนต์นี้ เพื่อดูทั้งตอนเข้า ระหว่างแสดง และตอนออก'));
     box.append(nc);
 
@@ -711,6 +732,8 @@
     colorRow('สีบรรทัดรอง', 'subtitleColor', used.sub);
     colorRow('สีข้อความผู้ชม', 'messageColor', used.msg);
     tb.append(el(doc, 'div', 'ast-hint', 'ติ๊ก สีธีม เพื่อใช้สีของธีมที่เลือก เอาติ๊กออกเพื่อเลือกสีเอง'));
+    tb.append(field(doc, 'ใช้แบบเดียวกับ', copyPicker(doc, 'text', TEXT_COPY, (o) => (o.fontSize || 40) + 'px')));
+    tb.append(el(doc, 'div', 'ast-hint', 'ลอกขนาด ฟอนต์ ความหนา และสีตัวอักษรจากแจ้งเตือนที่เลือก ข้อความที่พิมพ์ไว้ไม่เปลี่ยน'));
     box.append(tc);
 
     // sound

@@ -4286,3 +4286,27 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Real update (scratchpad update_check_v3118.py, test install C:\bp3u19): v3.108 Lite → v3.118, restarted by itself; it serves the self-refit and the picker; owner data unchanged; ALL PASS.
 - Not checked: the owner's own settings window, where the tiny or spilling text showed up.
 - Test folder for the owner to delete: C:\bp3u19 (C:\bp3u11 to C:\bp3u18 are already deleted).
+
+## 2026-12-03 — Real cause of the wrong alert preview size: big-text mode; "ใช้แบบเดียวกับ" for animation and text (version 3.119 built, not released)
+- Owner's report after v3.118: the settings preview still showed the text too big and spilling (gold theme, gift subs) while OBS was right. Owner asked whether to just tell users to check on OBS.
+- Real cause, found and reproduced:
+  - The app's big-text mode (โหมดอ่านง่าย, bp3_ui_text_size large 120 % / xlarge 140 %, src/ui_readability.js) scales every inline px font-size in app windows with !important, 30 ms after any style change. That included the alert preview stage.
+  - The fit set its sizes, then the big-text mode overrode them. The preview showed 48 px (40 × 1.2) and spilled out. OBS pages never get that mode, so OBS was right.
+  - Reproduced in the harness with localStorage bp3_ui_text_size=large: 48 px, not fitting. The earlier "tiny" preview came from the same mix.
+  - The v3.118 self-refit was harmless but did not touch this cause.
+- Fix in src/ui_readability.js: .ast-stage, .ast-theme-prev and .bp3ea-layer (and everything inside them) are added to the excluded list, like the composer canvas already was. The alert preview, theme tiles and alert cards now always show OBS sizes. With large mode on, the preview is 34.31 px, the same as normal mode and as OBS, and inside the card.
+- src/alert_studio.js: a "ใช้แบบเดียวกับ" select (copyPicker, shown as "platform · event · detail") in two more cards:
+  - Animation card: copies enterAnim, textAnim, animTarget, exitAnim and duration; the detail is the hold animation name.
+  - Text card: copies fontSize, subtitleSize, messageSize, fontWeight, fontFamily, titleColor, nameColor, subtitleColor, messageColor, and the old textColor and highlightColor. The detail is the main size. The typed title and subtitle stay; a hint says so.
+  - English added; i18n ALL PASS.
+- gaps_test has 2 new checks:
+  - big-text mode: the preview keeps OBS sizes and fits;
+  - copy animation and text style from kick:sub: all 10 values saved, title unchanged, position unchanged, select reset.
+  - The later "big box again" check now expects the saved size (55 after the copy) instead of a fixed 40.
+- Verification:
+  - Version bumped to 3.119 and built; safety gate and smoke test passed; owner layout unchanged (cmp).
+  - All 12 alert suites ALL PASS (249 checks).
+  - verify_readability.py all True (it covers big-text mode across the app; the OBS source never inherits it; the production profile is unchanged).
+  - fit_check2, fit_stable and drag_sweep pass.
+  - Picture of the new pickers sent to the owner.
+- Not released; release scripts are ready (publish_release_v3119.py, scratchpad update_check_v3119.py).
