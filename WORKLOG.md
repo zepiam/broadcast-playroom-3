@@ -4310,3 +4310,9 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - fit_check2, fit_stable and drag_sweep pass.
   - Picture of the new pickers sent to the owner.
 - Not released; release scripts are ready (publish_release_v3119.py, scratchpad update_check_v3119.py).
+
+## 2026-12-03 — v3.119 released and verified
+- Owner said "Release it". publish_release_v3119.py ran: commit b1ca248, tag v3.119 pushed, GitHub release created, HF mirror uploaded, jsDelivr purged. Owner layout unchanged (cmp).
+- Downloaded check: lite and full patch zips from GitHub and the HF mirror all match version.json (SHA-256 cea0e3747b87…, 45,309,323 bytes).
+- Real update test (scratchpad update_check_v3119.py in C:\bp3u20): installed v3.108 found v3.119, downloaded and checked the patch, restarted as v3.119. Pages carry every change through v3.119 (big-text mode skips the alert preview; copy-style pickers). Hiwdo relay, EasyDonate test endpoint and the sturdier updater are present. No failure file; owner data untouched. ALL PASS.
+- Test folders for the owner to delete: C:\bp3u19 and C:\bp3u20.
