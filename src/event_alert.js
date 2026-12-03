@@ -419,9 +419,16 @@
    *  Sizes come back from the saved ones each time, so a box made bigger again gets the full size back.
    *  Runs once per draw (a few layout reads); nothing keeps running. Returns the factor used (1 = full size). */
   const FIT_MIN = 0.3, FIT_READABLE = 0.55;
+  // what the fit depends on: card size, loaded fonts, image box size (a refit with the same inputs is skipped)
+  function fitInputs(card) {
+    let fonts = 0; try { card.ownerDocument.fonts.forEach((f) => { if (f.status === 'loaded') fonts++; }); } catch (_) {}
+    const md = card.querySelector('.bp3ea-media');   // the image box's own size: a GIF that loads without changing it needs no refit
+    return card.clientWidth + 'x' + card.clientHeight + '|' + fonts + '|' + (md ? md.offsetWidth + 'x' + md.offsetHeight : '');
+  }
   function fitCard(card) {
     if (!card || !card.isConnected) return 1;
     const text = card.querySelector('.bp3ea-text'); if (!text) return 1;
+    if (!card.clientHeight || !card.clientWidth) return 1;   // not laid out yet: fitCardSoon tries again
     const lines = [card, ...card.querySelectorAll('.bp3ea-subtitle, .bp3ea-msg')];
     for (const e of lines) if (!e.dataset.fs) e.dataset.fs = String(parseFloat(e.style.fontSize) || 0);
     const set = (f) => { for (const e of lines) if (+e.dataset.fs) e.style.fontSize = (+e.dataset.fs * f) + 'px'; };
@@ -461,6 +468,7 @@
       else if (over()) f = shrink(f, FIT_MIN);
     } finally { card.classList.remove('bp3ea-fitting'); }
     if (msg && msg.classList.contains('bp3ea-msg-roll')) startRoll(card, msg);
+    card.__fitInputs = fitInputs(card);
     return f;
   }
   function rollInner(msg) {
@@ -488,9 +496,15 @@
       { duration: time, delay, easing: 'linear', fill: 'both', iterations: 1 });
   }
   /** fit now, and again once the web fonts are in (they change the text size) */
+  // fit now and check again while the page around it settles (layout, fonts, the GIF); only refits when something it depends on changed
   function fitCardSoon(card) {
     fitCard(card);
-    try { const fs = card.ownerDocument.fonts; if (fs && fs.status !== 'loaded') fs.ready.then(() => fitCard(card)); } catch (_) {}
+    const view = card.ownerDocument.defaultView || window;
+    const again = () => { if (card.isConnected && card.__fitInputs !== fitInputs(card)) fitCard(card); };
+    try { view.requestAnimationFrame(() => view.requestAnimationFrame(again)); } catch (_) {}
+    setTimeout(again, 300); setTimeout(again, 1200);
+    try { const fs = card.ownerDocument.fonts; if (fs) { fs.ready.then(again); if (fs.addEventListener) fs.addEventListener('loadingdone', again, { once: true }); } } catch (_) {}
+    for (const m of card.querySelectorAll('.bp3ea-media img, .bp3ea-media video')) { m.addEventListener('load', again, { once: true }); m.addEventListener('loadedmetadata', again, { once: true }); }
   }
 
   // ---- background removal (chroma / luma key) on the GPU -------------------------------------

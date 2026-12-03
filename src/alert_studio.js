@@ -807,6 +807,22 @@
       pos.append(cell);
     }
     pb.append(pos);
+    // copy the place and size of another alert in one pick
+    const same = el(doc, 'select', 'ast-sel ast-grow'); same.dataset.samePos = '1';
+    const ph = el(doc, 'option', null, 'เลือกแจ้งเตือน'); ph.value = ''; same.append(ph);
+    for (const k of Object.keys(EA().KEYS)) {
+      if (k === selected || lockedKey(k)) continue;
+      const o = cfg.alerts[k]; if (!o) continue;
+      const op = el(doc, 'option', null, `${EA().PLATFORM[platOf(k)].name} · ${EA().KEYS[k].label} · ${o.w}×${o.h}`); op.value = k; same.append(op);
+    }
+    same.value = '';
+    same.addEventListener('change', () => {
+      const o = cfg.alerts[same.value]; if (!o) return;
+      a.w = Math.max(120, Math.min(W, Math.round(o.w))); a.h = Math.max(60, Math.min(H, Math.round(o.h)));
+      a.x = Math.max(0, Math.min(W - a.w, Math.round(o.x))); a.y = Math.max(0, Math.min(H - a.h, Math.round(o.y)));
+      changed(true);
+    });
+    pb.append(field(doc, 'ใช้ตำแหน่งเดียวกับ', same));
     pb.append(el(doc, 'div', 'ast-hint', 'ลากกรอบบนจอเพื่อย้าย ลากมุมขวาล่างเพื่อปรับขนาด ค้าง Ctrl ระหว่างลากเพื่อไม่ให้ดูดเข้าเส้น'));
     box.append(pc);
 

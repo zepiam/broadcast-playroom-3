@@ -3798,5 +3798,7 @@ window.BP3_I18N_EN = {
 "สีข้อความผู้ชม": "Viewer message colour",
 "สีธีม": "Theme colour",
 "ติ๊ก สีธีม เพื่อใช้สีของธีมที่เลือก เอาติ๊กออกเพื่อเลือกสีเอง": "Tick Theme colour to use the theme's colour; untick to pick your own.",
-"หน้าก่อน": "Previous page"
+"หน้าก่อน": "Previous page",
+"ใช้ตำแหน่งเดียวกับ": "Same place as",
+"เลือกแจ้งเตือน": "Choose an alert"
 };

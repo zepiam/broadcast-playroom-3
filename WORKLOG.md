@@ -4249,3 +4249,29 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Not checked: the owner's own install with real OBS.
 - Test folders for the owner to delete: C:\bp3u11 … C:\bp3u18.
 - The owner asked for the PC to be shut down after everything passed. A Windows shutdown with a 2-minute delay was started at the end of the session; it can be cancelled with `shutdown /a`.
+
+## 2026-12-03 — Alert preview refits itself; "ใช้ตำแหน่งเดียวกับ" picker (version 3.118 built, not released)
+- Owner's report (screenshots): in the settings preview, the unlock card's text was tiny, and after switching to another event and back it spilled out of the card. The OBS overlay was correct both times.
+- Could not reproduce in the test harness: with 417×121 unlock and every animation and enter style, the settings fit equals OBS (24.44 px). Switching events back and forth 7 times, it always fit.
+- Likely cause: in the real window the fit sometimes ran before the page around the card had settled.
+  - If the card had no size yet, every check passed, so the text stayed full size and spilled out.
+  - If fonts or layout changed afterwards, the old fit stayed.
+- src/event_alert.js:
+  - fitCard skips a card that is not laid out yet (0 width or height).
+  - It stores what it was fitted against: card size, number of loaded fonts, and the image box size.
+  - fitCardSoon checks again after 2 frames, at 300 ms and 1200 ms, on fonts.ready and fonts loadingdone, and on image or video load. It refits only when those stored inputs changed, so OBS animations do not restart for nothing.
+- src/alert_studio.js: the position card has a new "ใช้ตำแหน่งเดียวกับ" select.
+  - It lists every other alert that is not locked, as "platform · event · w×h"; the placeholder is "เลือกแจ้งเตือน".
+  - Picking one copies its x, y, w and h (clamped to the canvas) at once and saves; the select goes back to the placeholder.
+  - English added ("Same place as", "Choose an alert"); i18n ALL PASS.
+- gaps_test has 3 new checks:
+  - a preview drawn while the stage is hidden (display none) fits itself once shown, the same 24.44 px as normal;
+  - the picker lists the other alerts but not the current one;
+  - picking kick:sub copies 100, 700, 640×150, saved and shown, and the select resets.
+- Verification:
+  - Version bumped to 3.118 and built; safety gate and smoke test passed; owner layout unchanged.
+  - fit_check2 (576 cases), fit_stable (76) and drag_sweep all pass on 3.118.
+  - All 12 alert suites ALL PASS (247 checks).
+  - Picture of the new picker sent to the owner.
+- Not released yet; release scripts are ready (publish_release_v3118.py, scratchpad update_check_v3118.py). Asking the owner first, because the earlier go-ahead was for v3.117.
+- Not checked: the owner's own window, where the fault showed up.
