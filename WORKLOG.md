@@ -5115,3 +5115,19 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
     - Widget 'a' in the test moved to x 300, y 700 so the size check has room.
   - Results: verify_popup_info ALL PASS (3 runs: 2 before the slider, 1 after); verify_i18n_coverage, verify_composer_toolbar, verify_mask, verify_goal and verify_composer_layers_lock ALL PASS; verify_composer_demos PASS.
 - Not done: release v3.129 (only on the owner's word).
+
+## 2026-12-06 — v3.129 released and verified
+- Owner said: release v3.129 (Popup Info: no double bar in the Composer; whole-size slider).
+- publish_release_v3129.py (copied from v3128: VERSION 3.129, PREV_TAG v3.128, new Thai changelog):
+  - build safety gate and smoke gate passed;
+  - changed-files gate OK (1 runtime .py: updater.py);
+  - lite and full patches 45,451,600 bytes, SHA-256 gate passed;
+  - uploaded to HF; private-data guard clean (composer_layout.json left out);
+  - commit e0cc9af, tag v3.129 pushed, GitHub release created, jsDelivr purged.
+- Download check: version.json on GitHub and HF both say 3.129 with the same SHA-256. The lite and full zips from both hosts match in size and SHA-256.
+- Real update test (scratchpad update_check_v3129.py, System32-first PATH, port 8801 free before and after, test install C:\p3u31), 34 checks, ALL PASS:
+  - installed v3.108 found v3.129, downloaded and checked the patch, restarted as v3.129;
+  - the pages have the piPlaying keep in widget_patch, the :has CSS guard and the piScale slider;
+  - every earlier change (v3.128 Popup Info, POPUP_INFO in overlay_events.py) is still there;
+  - no failure file; owner data untouched (0 changed).
+- Test folder for the owner to delete: C:\p3u31.
