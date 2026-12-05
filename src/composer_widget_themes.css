@@ -1445,7 +1445,29 @@
   .mk-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-left: 3px; border: 1px solid rgba(255,255,255,.3); vertical-align: middle; }
   .mk-space code { color: #7dd3fc; font-size: 11.5px; white-space: nowrap; }
   /* text look: font, colour, stroke, shadow */
-  .mk-txt { border-top: 1px dashed rgba(148,163,184,.2); margin-top: 6px; padding-top: 2px; }
+  /* MASK label: a long label slides slowly through its fixed frame (transform only) */
+.mk-marq { animation: mk-marq linear infinite; will-change: transform; }
+@keyframes mk-marq { from { transform: translateX(var(--mf)); } to { transform: translateX(var(--mt)); } }
+@media (prefers-reduced-motion: reduce) { .mk-marq { animation: none; } }
+/* MASK moving patterns: each in its own small box with no hole in it; they only slide, turn or fade, slowly */
+.mk-top { position: absolute; left: 0; top: 0; } #mkPager { flex-wrap: wrap; }
+.mk-tile-stage { position: relative; }
+.mk-anim { position: absolute; overflow: hidden; pointer-events: none; contain: strict; }
+.mk-a { position: absolute; left: 0; top: 0; display: block; will-change: transform; animation-timing-function: linear; animation-iteration-count: infinite; }
+.mk-a-down { animation-name: mk-a-down; } @keyframes mk-a-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+.mk-a-up { animation-name: mk-a-up; } @keyframes mk-a-up { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+.mk-a-left { animation-name: mk-a-left; } @keyframes mk-a-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.mk-a-right { animation-name: mk-a-right; } @keyframes mk-a-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.mk-a-spin, .mk-a-spinr, .mk-a-sway { transform-origin: 50% 50%; }
+.mk-a-spin { animation-name: mk-a-spin; } @keyframes mk-a-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.mk-a-spinr { animation-name: mk-a-spinr; } @keyframes mk-a-spinr { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+.mk-a-sway { animation-name: mk-a-sway; animation-direction: alternate; animation-timing-function: ease-in-out; } @keyframes mk-a-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.mk-a-breathe { will-change: opacity; animation-name: mk-a-breathe; animation-direction: alternate; animation-timing-function: ease-in-out; } @keyframes mk-a-breathe { from { opacity: .2; } to { opacity: 1; } }
+.mk-a.mk-a-still { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .mk-a { animation: none !important; } }
+.mk-words { border-top: 1px dashed rgba(148,163,184,.2); margin-top: 8px; padding-top: 4px; }
+.mk-word-lab { min-width: 72px; }
+.mk-txt { border-top: 1px dashed rgba(148,163,184,.2); margin-top: 6px; padding-top: 2px; }
   .mk-font { flex: 1; min-width: 0; }
   .mk-small-btn:disabled { opacity: .35; cursor: default; border-color: rgba(255,255,255,.15); }
   .mk-chk { display: flex; align-items: center; gap: 4px; min-width: 52px; font-size: 11.5px; color: #cbd5e1; cursor: pointer; }

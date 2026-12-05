@@ -4891,3 +4891,55 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - every earlier change still there; no failure file; owner data untouched (0 changed).
   - The wrapper shell exited 255 because the test's clean-up stops every process whose command line holds the test folder name, which included the shell. The test itself printed ALL PASS and port 8801 free.
 - Test folder for the owner to delete: C:p3u26.
+
+## 2026-12-05 12:20 — MASK labels never spill into the game screen (v3.125 work, unreleased)
+- Owner report: the Carbon label ran into the game screen; Sumi, Esports and Vaporwave too. Owner asked for Carbon to be words only (no stripes), and for every style added later to be safe too.
+- src/composer_studio.js:
+  - mkStyleParts: the label's room (maxT) is now set per style with roomFor(): Carbon words only (stripes removed), Vaporwave sun + words, Sumi brush + words + seal, Esports plate + stripes. Each label is centred as one piece; the Sumi brush ends are kept inside the panel.
+  - mkFitLabels(): runs once after each draw (40 ms timer) and again when a font finishes loading. It measures the real text width (getComputedTextLength):
+    - shrunk words that would poke out get textLength to fit exactly;
+    - sliding words slide their real length;
+    - words that actually fit stand still.
+    Nothing repeats.
+- tests/verify_mask.py, new checks:
+  - all 24 styles, panel on both sides, 4 labels (short, Thai, 80 letters sliding, 80 letters shrunk): the label and every piece beside it stay inside the side panel. Future styles are covered automatically.
+  - Carbon: no stripes, and "MEN9CH STREAM" stands still and whole.
+  - the 4 styles: a shrunk long label shows every letter.
+- Verified: npm run build passed (gate + smoke); owner layout unchanged (cmp). verify_mask: 178 checks before the Carbon room change (1 failure: real text was 359 px, room 352). After that change it re-ran ALL PASS. Picture checked: scratchpad mkfit.png.
+- Still to do in this batch: about 60 new MASK styles; WORKLOG summary for v3.125; release only on the owner's word.
+
+## 2026-12-05 12:55 — 60 new MASK styles with slow moving patterns (v3.125 work, unreleased)
+- Owner asked for about 10 more pages of new, unusual MASK styles that do not repeat. Moving inner patterns were allowed, but they must stay slow so they never draw the eye from the game.
+- src/composer_studio.js: 60 new styles, now 84 in all (14 pages of 6):
+  - batch 1: Aurora, Deep Sea, Lava, Circuit Board, Terminal, Green Handheld, Arcade Cabinet, Chalkboard, Notebook, Corkboard, Denim, Stitched Leather, Gold Marble, Tropical, Halloween, Christmas, Fireworks, Songkran, Thai Gold, Lunar New Year;
+  - batch 2: Ancient Egypt, Steampunk, Space Station, Caution Zone, Tactical Camo, Street Graffiti, Watercolor, Origami, Low Poly, Memphis 80s, Bauhaus, Art Deco, Stained Glass, Honeycomb, Digital Rain, Glitch, Hologram, Amethyst Crystal, Fluffy Clouds, Night City;
+  - batch 3: Moonlight, Rainy Day, Autumn Leaves, Cozy Knit, Picnic Gingham, Retro 70s, Y2K Chrome (id millennium, since test ids are letters only), Retro Desktop, Manga, Music Studio, Shadow Ninja, Magic Circle, Bio Lab, Paper Cut, Scrapbook, Botanical, Mecha Armor, Gothic, Zen Garden, Radar.
+  - Each style keeps its label inside the side panel (lab() / roomFor()).
+- Moving patterns (36 styles):
+  - Each moving pattern is its own layer (.mk-anim) placed only over the chat area or the strip under the game, never over a hole. The label and icons are drawn above it in a second svg (.mk-top).
+  - The layers move with transform or opacity only, so nothing repaints. They take 5–90 s per loop. Sliding patterns are drawn 4 times end to end so the loop has no seam, and the edges can fade out.
+  - Style tiles stay still. A new switch "ลวดลายขยับช้าๆ" (w.maskAnim), shown only for styles that move, stops them. English names were added to i18n_en.js.
+  - CSS for this is in composer_widget_themes.css; motion is off under reduced motion.
+- Fixes from the pictures:
+  - a pattern id clashed with the frame clip id, so pattern ids now use an x prefix;
+  - Aurora, Terminal and Hologram edges fade out;
+  - removed the Lava and Hologram strip boxes and the extra Caution Zone tapes;
+  - the Caution Zone sliding tape had a seam;
+  - redrew the Deep Sea icon;
+  - Watercolor is now soft blobs;
+  - Amethyst crystals sit at the ends of the strip, clear of the camera;
+  - the Retro 70s second rainbow now sits in the chat area instead of across the game.
+- tests/verify_mask.py:
+  - counts now follow the style list: 84 styles look different, 84 tiles in 14 pages, and the last page shows the last styles;
+  - new checks:
+    - 36 or more moving styles found, on both panel sides;
+    - every moving layer uses transform or opacity only, takes 5 s or longer, never covers the game or camera hole, and the label stays on top;
+    - with the switch off, the patterns stand still;
+    - tiles stand still;
+    - the switch shows only for moving styles, is on by default, and saves maskAnim false.
+- Verified (BP3_TEST_ISOLATE=1):
+  - npm run build passed (gate + smoke) and the owner's layout is unchanged (cmp);
+  - verify_mask ALL PASS (366 checks): all 84 styles have see-through holes, and their labels stay inside the panel on both sides;
+  - verify_composer_toolbar ALL PASS; verify_i18n_coverage ALL PASS.
+  - Showcase pictures: scratchpad show_0..6.png.
+- Not done: release v3.125 (only on the owner's word).

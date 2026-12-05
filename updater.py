@@ -50,7 +50,7 @@ logger = logging.getLogger("updater")
 
 
 
-CURRENT_VERSION = "3.124"
+CURRENT_VERSION = "3.125"
 
 REPO_OWNER = "zepiam"
 

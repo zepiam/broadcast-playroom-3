@@ -896,6 +896,26 @@
 
   // Save button: visible "saving → saved" feedback on the button itself plus the toast.
   let saveBtnTimer = 0;
+  // Composer's own small notice at the bottom of the window (the app-wide toast is switched off). It slides in once,
+  // stays about 2.4 s, then fades out and is removed: nothing keeps moving.
+  function compToast(msg, sub = '', kind = 'ok') {
+    document.querySelectorAll('.comp-toast').forEach(t => t.remove());
+    const t = document.createElement('div');
+    t.className = `comp-toast comp-toast-${kind}`;
+    t.setAttribute('role', 'status');
+    t.innerHTML = `<div class="comp-toast-main"></div>${sub ? '<div class="comp-toast-sub" data-i18n-skip></div>' : ''}`;
+    t.querySelector('.comp-toast-main').textContent = msg;
+    if (sub) t.querySelector('.comp-toast-sub').textContent = sub;
+    document.body.appendChild(t);
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 2400);
+  }
+  // a button that was pressed gives one short bounce and shows its result for a moment
+  function compBtnDone(btn, html, ms = 1600) {
+    if (!btn) return;
+    if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+    btn.classList.remove('comp-btn-pop'); void btn.offsetWidth; btn.classList.add('comp-btn-pop');
+    if (html) { btn.innerHTML = html; clearTimeout(btn._doneT); btn._doneT = setTimeout(() => { btn.innerHTML = btn.dataset.origHtml; }, ms); }
+  }
   async function saveFromButton() {
     const btn = document.getElementById('btnCompSave');
     if (!btn) return saveState(false);
@@ -909,6 +929,7 @@
     btn.dataset.saving = '';
     btn.disabled = false;
     btn.innerHTML = ok ? '✅ บันทึกแล้ว' : '⚠️ บันทึกไม่สำเร็จ';
+    btn.classList.remove('comp-btn-pop'); void btn.offsetWidth; btn.classList.add('comp-btn-pop');
     saveBtnTimer = setTimeout(() => { btn.innerHTML = btn.dataset.origHtml; }, ok ? 2000 : 3000);
     return ok;
   }
@@ -2467,7 +2488,10 @@
     ['pixel', 'เรโทรพิกเซล'], ['minimal', 'มินิมอลเส้นบาง'], ['washi', 'กระดาษญี่ปุ่น'], ['comic', 'การ์ตูนป๊อป'], ['royal', 'รอยัลทอง'],
     ['techwear', 'เทคแวร์นีออน'], ['rpg', 'เกม RPG ย้อนยุค'], ['sakura', 'ซากุระ'], ['candy', 'ลูกกวาด'], ['cyberpunk', 'ไซเบอร์พังก์'],
     ['galaxy', 'กาแล็กซี่'], ['cafe', 'คาเฟ่ไม้'], ['carbon', 'คาร์บอนแข่งรถ'], ['vaporwave', 'เวเปอร์เวฟ'], ['idol', 'ไอดอลวิบวับ'],
-    ['sumi', 'หมึกพู่กัน'], ['esports', 'อีสปอร์ต'], ['frost', 'เกล็ดน้ำแข็ง'], ['blueprint', 'พิมพ์เขียว']
+    ['sumi', 'หมึกพู่กัน'], ['esports', 'อีสปอร์ต'], ['frost', 'เกล็ดน้ำแข็ง'], ['blueprint', 'พิมพ์เขียว'],
+    ['aurora', 'แสงเหนือ'], ['deepsea', 'ใต้ทะเลลึก'], ['lava', 'ลาวาภูเขาไฟ'], ['circuit', 'แผงวงจร'], ['terminal', 'จอเทอร์มินัล'], ['handheld', 'จอเกมพกพาสีเขียว'], ['arcade', 'ตู้เกมอาเขต'], ['chalk', 'กระดานดำ'], ['notebook', 'สมุดเส้นบรรทัด'], ['cork', 'บอร์ดไม้ก๊อก'], ['denim', 'ผ้ายีนส์'], ['leather', 'หนังเย็บมือ'], ['marble', 'หินอ่อนทอง'], ['tropical', 'ทรอปิคอลฤดูร้อน'], ['spooky', 'ฮาโลวีน'], ['xmas', 'คริสต์มาส'], ['fireworks', 'ดอกไม้ไฟ'], ['songkran', 'สงกรานต์'], ['thaigold', 'ลายไทยทอง'], ['lunar', 'ตรุษจีนมงคล'],
+    ['pharaoh', 'อียิปต์โบราณ'], ['steampunk', 'สตีมพังก์'], ['station', 'สถานีอวกาศ'], ['hazard', 'โซนอันตราย'], ['camo', 'ลายพรางแทคติคอล'], ['graffiti', 'สตรีทกราฟฟิตี้'], ['watercolor', 'สีน้ำ'], ['origami', 'โอริงามิ'], ['lowpoly', 'โลว์โพลี'], ['memphis', 'เมมฟิสยุค 80'], ['bauhaus', 'เบาเฮาส์'], ['artdeco', 'อาร์ตเดโค'], ['stained', 'กระจกสี'], ['honeycomb', 'รังผึ้ง'], ['digirain', 'ฝนดิจิทัล'], ['glitch', 'กลิตช์'], ['hologram', 'โฮโลแกรม'], ['amethyst', 'คริสตัลอเมทิสต์'], ['cloudy', 'ปุยเมฆ'], ['nightcity', 'เมืองยามค่ำ'],
+    ['moonlight', 'คืนพระจันทร์'], ['rainy', 'ฝนพรำ'], ['autumn', 'ใบไม้ร่วง'], ['knit', 'ไหมพรมถัก'], ['gingham', 'ผ้าปิกนิก'], ['seventies', 'เรโทรยุค 70'], ['millennium', 'Y2K โครเมียม'], ['retroos', 'หน้าต่างคอมยุคเก่า'], ['manga', 'มังงะขาวดำ'], ['studio', 'สตูดิโอดนตรี'], ['ninja', 'นินจาเงา'], ['arcane', 'วงเวทมนตร์'], ['biolab', 'ห้องแล็บชีวภาพ'], ['papercut', 'กระดาษตัดซ้อนชั้น'], ['scrapbook', 'สมุดสแครปบุ๊ก'], ['botanical', 'สวนพฤกษา'], ['mecha', 'หุ่นยนต์เมคา'], ['gothic', 'โกธิค'], ['zen', 'สวนเซน'], ['radar', 'จอเรดาร์']
   ];
   const MK_PER_PAGE = 6;
   // decoration icons the owner can tick on: drawn in-house on a 24×24 grid. [key, name, path, group, 1 = drawn as an outline]
@@ -2541,6 +2565,7 @@
       out[k] = { x: Math.max(0, Math.min(1000, Number(q.x) || 0)), y: Math.max(0, Math.min(1000, Number(q.y) || 0)) };
       if (q.text) out[k].text = String(q.text).slice(0, 40);
       if (MK_TEXT_POS.some(([v]) => v === q.pos)) out[k].pos = q.pos;
+      if (dgSafeColor(q.color, '')) out[k].color = dgSafeColor(q.color, '');   // this icon's own colour (else the shared icon colour)
     } });
     return out;
   }
@@ -2570,22 +2595,33 @@
   function mkIconsSvg(o, W, H, s, fx) {
     const z = o.iconSize * s, fs = o.its.size * s, gap = 8 * s;
     return MK_ICONS.filter(([k]) => o.icons[k]).map((ic) => {
-      const q = o.icons[ic[0]], t = String(q.text || '').trim();
+      const q = o.icons[ic[0]], t = String(q.text || '').trim(), col = q.color || o.iconColor;
       let cap = '';
       if (t) {   // the caption moves with its icon
         const pos = q.pos || 'right';
         const x = pos === 'left' ? -z / 2 - gap : pos === 'right' ? z / 2 + gap : 0;
         const y = pos === 'top' ? -z / 2 - gap - fs / 2 : pos === 'bottom' ? z / 2 + gap + fs / 2 : 0;
-        cap = `<text class="mk-icon-text" data-i18n-skip x="${mkR(x)}" y="${mkR(y)}" font-size="${mkR(fs)}" text-anchor="${pos === 'left' ? 'end' : pos === 'right' ? 'start' : 'middle'}" dominant-baseline="central"${fx.a}>${piEsc(t)}</text>`;
+        cap = `<text class="mk-icon-text" data-i18n-skip x="${mkR(x)}" y="${mkR(y)}" font-size="${mkR(fs)}" text-anchor="${pos === 'left' ? 'end' : pos === 'right' ? 'start' : 'middle'}" dominant-baseline="central"${q.color && !o.its.ownColor ? fx.a.replace(/ fill="[^"]*"/, ` fill="${q.color}"`) : fx.a}>${piEsc(t)}</text>`;
       }
-      return `<g class="mk-icon" data-mk-icon="${ic[0]}" transform="translate(${mkR(q.x / 1000 * W)} ${mkR(q.y / 1000 * H)})"><g transform="translate(${mkR(-z / 2)} ${mkR(-z / 2)}) scale(${mkR(z / 24 * 100) / 100})">${mkIconPath(ic, o.iconColor)}</g>${cap}</g>`;
+      return `<g class="mk-icon" data-mk-icon="${ic[0]}" transform="translate(${mkR(q.x / 1000 * W)} ${mkR(q.y / 1000 * H)})"><g transform="translate(${mkR(-z / 2)} ${mkR(-z / 2)}) scale(${mkR(z / 24 * 100) / 100})">${mkIconPath(ic, col)}</g>${cap}</g>`;
     }).join('');
   }
   // each style's own label, used when the owner leaves the label text empty
   const MK_BADGE_TEXT = {
     techwhite: 'LIVE', neon: 'ON AIR', pastel: 'ON AIR ♡', hud: 'SYS.ONLINE // REC', glass: 'LIVE', pixel: 'PLAYER 1', minimal: 'LIVE STREAM', washi: '配信',
     comic: 'LIVE!', royal: 'ROYAL STREAM', techwear: '▶ LIVE', rpg: '▶ 配信中', sakura: 'LIVE', candy: 'LIVE ♥', cyberpunk: 'ONLINE_', galaxy: 'LIVE',
-    cafe: 'NOW LIVE', carbon: 'LIVE', vaporwave: 'LIVE', idol: 'LIVE ♡', sumi: '配信中', esports: 'LIVE', frost: 'LIVE', blueprint: 'REC LIVE'
+    cafe: 'NOW LIVE', carbon: 'LIVE', vaporwave: 'LIVE', idol: 'LIVE ♡', sumi: '配信中', esports: 'LIVE', frost: 'LIVE', blueprint: 'REC LIVE',
+    aurora: 'LIVE', deepsea: 'LIVE', lava: 'LIVE', circuit: 'ONLINE', terminal: '> LIVE_', handheld: 'PRESS START', arcade: 'INSERT COIN', chalk: 'LIVE', notebook: 'LIVE', cork: 'LIVE', denim: 'LIVE', leather: 'LIVE', marble: 'LIVE', tropical: 'SUMMER LIVE', spooky: 'SPOOKY LIVE', xmas: 'MERRY LIVE', fireworks: 'LIVE', songkran: 'LIVE', thaigold: 'LIVE', lunar: '福 LIVE',
+    pharaoh: 'LIVE', steampunk: 'LIVE', station: 'LIVE', hazard: 'CAUTION LIVE', camo: 'ON MISSION', graffiti: 'LIVE', watercolor: 'LIVE', origami: 'LIVE', lowpoly: 'LIVE', memphis: 'LIVE', bauhaus: 'LIVE', artdeco: 'LIVE', stained: 'LIVE', honeycomb: 'LIVE', digirain: 'SYSTEM LIVE', glitch: 'LIVE', hologram: 'LIVE', amethyst: 'LIVE', cloudy: 'LIVE', nightcity: 'LIVE',
+    moonlight: 'NIGHT LIVE', rainy: 'LIVE', autumn: 'LIVE', knit: 'LIVE', gingham: 'LIVE', seventies: 'LIVE', millennium: 'LIVE', retroos: 'LIVE.EXE', manga: 'LIVE!!', studio: 'ON AIR', ninja: 'LIVE', arcane: 'LIVE', biolab: 'LIVE', papercut: 'LIVE', scrapbook: 'LIVE', botanical: 'LIVE', mecha: 'LIVE', gothic: 'LIVE', zen: 'LIVE', radar: 'SCANNING'
+  };
+  // other words some styles draw on the frame: [key, field name, the style's own word]. The owner can change each one; empty hides it.
+  const MK_WORDS = {
+    pixel: [['pixHearts', 'ใต้ป้าย', '♥♥♥']],
+    techwear: [['twTop', 'หัวแผง', 'CURRENT'], ['twNum', 'มุมขวาแผง', '// 0303'], ['twStrip', 'แถบล่าง', '#0303 // STREAM']],
+    rpg: [['rpgChat', 'หัวช่องแชท', 'コメント']],
+    sumi: [['sumiSeal', 'ตราประทับ', '生']],
+    blueprint: [['bpScreen', 'ป้ายจอเกม', 'SCREEN']]
   };
   // each style's own colours: a1 / a2 = accent colours, base = the frame
   const MK_DEFAULT_TONE = {
@@ -2596,7 +2632,10 @@
     candy: ['#fb7185', '#60a5fa', '#fefce8'], cyberpunk: ['#fde047', '#ec4899', '#0d0d12'], galaxy: ['#a78bfa', '#22d3ee', '#0b0820'],
     cafe: ['#f5deb3', '#c08457', '#4a2f1e'], carbon: ['#ef4444', '#f8fafc', '#18181b'], vaporwave: ['#f472b6', '#22d3ee', '#2e1065'],
     idol: ['#f472b6', '#60a5fa', '#ffffff'], sumi: ['#111111', '#dc2626', '#f5f0e6'], esports: ['#38bdf8', '#f43f5e', '#0f172a'],
-    frost: ['#38bdf8', '#ffffff', '#e0f2fe'], blueprint: ['#ffffff', '#93c5fd', '#1e3a8a']
+    frost: ['#38bdf8', '#ffffff', '#e0f2fe'], blueprint: ['#ffffff', '#93c5fd', '#1e3a8a'],
+    aurora: ['#34d399', '#a78bfa', '#06141f'], deepsea: ['#38bdf8', '#5eead4', '#062a4a'], lava: ['#f97316', '#facc15', '#1c0f0a'], circuit: ['#4ade80', '#facc15', '#052e16'], terminal: ['#22c55e', '#86efac', '#030712'], handheld: ['#0f380f', '#306230', '#9bbc0f'], arcade: ['#facc15', '#ef4444', '#0a0a0f'], chalk: ['#f8fafc', '#fde68a', '#1f3b2d'], notebook: ['#ef4444', '#60a5fa', '#fdfdf8'], cork: ['#ef4444', '#facc15', '#b98a5a'], denim: ['#f59e0b', '#fde68a', '#1e3a5f'], leather: ['#fbbf24', '#fde68a', '#5b3a29'], marble: ['#c9a227', '#9ca3af', '#f8f7f4'], tropical: ['#f97316', '#14b8a6', '#fff7ed'], spooky: ['#f97316', '#a855f7', '#1a0b2e'], xmas: ['#ef4444', '#22c55e', '#0f2a1d'], fireworks: ['#f472b6', '#facc15', '#0b1026'], songkran: ['#0ea5e9', '#f472b6', '#e0f7ff'], thaigold: ['#d4a017', '#f5d77a', '#5a0f12'], lunar: ['#facc15', '#fde68a', '#9f1d1d'],
+    pharaoh: ['#d4a017', '#0e7490', '#d6b98c'], steampunk: ['#d4a017', '#b45309', '#2b1d14'], station: ['#f97316', '#e5e7eb', '#2a2f38'], hazard: ['#facc15', '#111111', '#1a1a1a'], camo: ['#a3e635', '#d6d3d1', '#3f4a2f'], graffiti: ['#ec4899', '#22d3ee', '#3a2a2a'], watercolor: ['#f472b6', '#60a5fa', '#fbf8f3'], origami: ['#f43f5e', '#f59e0b', '#fdf6ec'], lowpoly: ['#6366f1', '#06b6d4', '#1e1b4b'], memphis: ['#f472b6', '#22d3ee', '#fffbeb'], bauhaus: ['#dc2626', '#2563eb', '#f5f0e1'], artdeco: ['#d4af37', '#f5e6b8', '#0d0d0d'], stained: ['#f59e0b', '#3b82f6', '#111111'], honeycomb: ['#facc15', '#f59e0b', '#1f1405'], digirain: ['#22c55e', '#bbf7d0', '#020a04'], glitch: ['#22d3ee', '#f43f5e', '#0a0a0a'], hologram: ['#67e8f9', '#c084fc', '#0c1222'], amethyst: ['#c084fc', '#f0abfc', '#1e0b33'], cloudy: ['#60a5fa', '#ffffff', '#dbeafe'], nightcity: ['#fbbf24', '#a78bfa', '#0b1020'],
+    moonlight: ['#fde68a', '#93c5fd', '#0f172a'], rainy: ['#93c5fd', '#cbd5e1', '#1e293b'], autumn: ['#ea580c', '#facc15', '#fff7ed'], knit: ['#fef3c7', '#fca5a5', '#9f1239'], gingham: ['#ef4444', '#ffffff', '#fff5f5'], seventies: ['#ea580c', '#facc15', '#3b2416'], millennium: ['#c0c0d0', '#f0abfc', '#e9e7f5'], retroos: ['#000080', '#1084d0', '#c0c0c0'], manga: ['#111111', '#111111', '#ffffff'], studio: ['#f472b6', '#22d3ee', '#111827'], ninja: ['#dc2626', '#f5f5f4', '#0c0a09'], arcane: ['#a78bfa', '#fde68a', '#120a24'], biolab: ['#84cc16', '#22d3ee', '#071a12'], papercut: ['#0ea5e9', '#14b8a6', '#ecfeff'], scrapbook: ['#f472b6', '#fbbf24', '#f7f1e3'], botanical: ['#166534', '#d97706', '#fbfaf5'], mecha: ['#f97316', '#e5e7eb', '#374151'], gothic: ['#a855f7', '#e5e7eb', '#140b1f'], zen: ['#78716c', '#65a30d', '#e7e2d6'], radar: ['#4ade80', '#bbf7d0', '#03140a']
   };
   const MK_TONES = [['#22d3ee', '#e040fb'], ['#3b82f6', '#06b6d4'], ['#22c55e', '#a3e635'], ['#fb923c', '#f43f5e'], ['#8b5cf6', '#ec4899'],
     ['#f5c542', '#d97706'], ['#ef4444', '#f97316'], ['#f9a8d4', '#a5b4fc'], ['#14b8a6', '#0ea5e9'], ['#e5e7eb', '#9ca3af']];
@@ -2606,7 +2645,8 @@
     return {
       style, side: w.maskSide === 'left' ? 'left' : 'right', game: w.maskGame === '4:3' ? '4:3' : '16:9',
       cam: ['1:1', '4:3', '16:9'].includes(w.maskCam) ? w.maskCam : '1:1', camOn: w.maskCamOn !== false,
-      badgeOn: w.maskBadgeOn !== false, btext: String(w.maskBadgeText || '').trim().slice(0, 24),
+      badgeOn: w.maskBadgeOn !== false, btext: String(w.maskBadgeText || '').trim().slice(0, 80), marquee: w.maskBadgeMarquee !== false,
+      words: w.maskWords && typeof w.maskWords === 'object' ? w.maskWords : {},
       bx: Number.isFinite(Number(w.maskBadgeX)) && w.maskBadgeX !== '' && w.maskBadgeX != null ? Math.max(0, Math.min(1000, Number(w.maskBadgeX))) : null,
       by: Number.isFinite(Number(w.maskBadgeY)) && w.maskBadgeY !== '' && w.maskBadgeY != null ? Math.max(0, Math.min(1000, Number(w.maskBadgeY))) : null,
       icons: mkIconList(w.maskIcons), iconSize: Math.max(16, Math.min(160, Number(w.maskIconSize) || 44)),
@@ -2663,19 +2703,58 @@
     const glow = (n) => `<filter id="${id}g" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${S(n)}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
     const dots = (gap, r, color) => `<pattern id="${id}d" width="${S(gap)}" height="${S(gap)}" patternUnits="userSpaceOnUse"><circle cx="${S(gap / 2)}" cy="${S(gap / 2)}" r="${S(r)}" fill="${color}"/></pattern>`;
     const star = (cx, cy, r, fill) => `<path d="M${mkR(cx)} ${mkR(cy - r)}Q${mkR(cx + r * .15)} ${mkR(cy - r * .15)} ${mkR(cx + r)} ${mkR(cy)}Q${mkR(cx + r * .15)} ${mkR(cy + r * .15)} ${mkR(cx)} ${mkR(cy + r)}Q${mkR(cx - r * .15)} ${mkR(cy + r * .15)} ${mkR(cx - r)} ${mkR(cy)}Q${mkR(cx - r * .15)} ${mkR(cy - r * .15)} ${mkR(cx)} ${mkR(cy - r)}Z" fill="${fill}"/>`;
-    const text = (x, y, t, size, fill, extra = '') => `<text x="${mkR(x)}" y="${mkR(y)}" font-size="${S(size)}" fill="${fill}" ${/font-family=/.test(extra) ? '' : `font-family="Kanit, 'Segoe UI', sans-serif"`} ${extra}>${piEsc(t)}</text>`;
+    const T = o.btext || MK_BADGE_TEXT[st] || 'LIVE';   // the label's words
+    const twRaw = (t, size, ls = 0) => { let n = 0, c = 0; for (const ch of String(t)) { c++; n += /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1 : /[A-Z0-9@#%&]/.test(ch) ? 0.72 : /[\u0E00-\u0E7F]/.test(ch) ? 0.5 : 0.58; } return (n * size + c * ls) * s; };
+    // the label's frame never grows wider than this; longer words slide or shrink inside it. Styles whose label has
+    // extra pieces beside the words (seal, stripes, sun) set a smaller room so the whole label stays inside the panel.
+    let maxT = Math.max(S(120), P.w - S(150));
+    const roomFor = (extra) => { maxT = Math.max(S(80), P.w - extra); };
+    const tw = (t, size, ls = 0) => t === T ? Math.min(twRaw(t, size, ls), maxT) : twRaw(t, size, ls);
+    const W_ = (k, def) => { const v = o.words[k]; return v == null ? def : String(v).slice(0, 30); };   // a style word, or the owner's own (empty = hidden)
+    // the owner's own words are never translated (data-i18n-skip)
+    const textEl = (x, y, t, size, fill, extra) => `<text${/data-mkw/.test(extra) ? ' data-i18n-skip' : ''} x="${mkR(x)}" y="${mkR(y)}" font-size="${mkR(size)}" fill="${fill}" ${/font-family=/.test(extra) ? '' : `font-family="Kanit, 'Segoe UI', sans-serif"`} ${extra}>${piEsc(t)}</text>`;
+    let clipN = 0;
+    const text = (x, y, t, size, fill, extra = '') => {
+      if (t !== T || /data-mkw/.test(extra)) return textEl(x, y, t, S(size), fill, extra);
+      const ls = Number((extra.match(/letter-spacing="([\d.]+)"/) || [])[1]) || 0;
+      const est = twRaw(T, size, ls);
+      extra += ` data-mkfit="${mkR(maxT)}"`;   // mkFitLabels checks the real width once it is on the page
+      if (est <= maxT + 0.5) return textEl(x, y, t, S(size), fill, extra);
+      const anc = (extra.match(/text-anchor="(\w+)"/) || [])[1] || 'start';
+      const left = anc === 'middle' ? x - maxT / 2 : anc === 'end' ? x - maxT : x;
+      const cid = `${id}bc${clipN++}`, hgt = S(size) * 1.7;
+      const clip = `<defs><clipPath id="${cid}"><rect x="${mkR(left - S(2))}" y="${mkR(y - hgt)}" width="${mkR(maxT + S(4))}" height="${mkR(hgt * 2)}"/></clipPath></defs>`;
+      if (!o.marquee) return clip + `<g clip-path="url(#${cid})">` + textEl(x, y, t, S(size) * maxT / est, fill, extra) + `</g>`;   // shrink to fit
+      // slide slowly from the right edge of the window until the last letter has gone past the left edge, then again
+      const ex = extra.replace(/\s*text-anchor="\w+"/, '') + ' text-anchor="start"', dist = maxT + est * 1.12 + S(24);
+      return clip + `<g clip-path="url(#${cid})"><g class="mk-marq" data-mkanc="${anc}" data-mkgap="${S(24)}" data-mkspd="${S(55)}" style="--mf:${mkR(maxT)}px;--mt:${mkR(-est * 1.12 - S(24))}px;animation-duration:${(dist / S(55)).toFixed(1)}s">`
+        + textEl(left, y, t, S(size), fill, ex) + `</g></g>`;
+    };
     const anchor = g.left ? 'start' : 'end';
     const hx = P.x + P.w / 2, hy = P.y + S(58);   // centre of the panel's top area, where the LIVE / ON AIR badge sits
     const mid = `text-anchor="middle" dominant-baseline="central"`;
     const rnd = (i) => { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };   // fixed scatter, same every time
     const mono = `font-family="Consolas, 'Courier New', monospace"`;
-    const T = o.btext || MK_BADGE_TEXT[st] || 'LIVE';   // the label's words
-    const tw = (t, size, ls = 0) => { let n = 0, c = 0; for (const ch of String(t)) { c++; n += /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1 : /[A-Z0-9@#%&]/.test(ch) ? 0.72 : /[\u0E00-\u0E7F]/.test(ch) ? 0.5 : 0.58; } return (n * size + c * ls) * s; };
     let badge = '';
     const rr = (x, y, w, h, extra) => `<rect x="${mkR(x)}" y="${mkR(y)}" width="${mkR(w)}" height="${mkR(h)}" ${extra}/>`;
     let shape = 'round', rad = 22, fill = B, defs = grad, deco = '', lines = '';
     const holeD = (r, k) => shape === 'chamfer' ? mkChamfer(r, S(k)) : shape === 'pixel' ? mkPixel(r, S(k)) : mkRound(r, S(k));
     const both = (fn) => fn(G, 'g') + (C ? fn(C, 'c') : '');
+    // ── helpers for the newer styles ──
+    // a slowly moving pattern: drawn in its own small layer over a box that holds no hole (the chat area or the strip
+    // under the game), so it only slides / turns / fades (transform or opacity) and nothing has to be redrawn
+    const anims = [];
+    const moving = (r, kind, dur, body, delay = 0, fade = '') => { if (r && r.w > S(40) && r.h > S(40)) anims.push({ r, kind, dur, body, delay, fade }); };   // fade 'x' / 'y': soft edges
+    const chatR = g.chat && g.chat.h > S(80) ? g.chat : null, stripR = g.strip;
+    const pat = (pid, w, h, body, extra = '') => `<pattern id="${id}x${pid}" width="${mkR(w)}" height="${mkR(h)}" patternUnits="userSpaceOnUse" ${extra}>${body}</pattern>`;
+    const full = (pid, op = 1) => `<rect width="${g.W}" height="${g.H}" fill="url(#${id}x${pid})" opacity="${op}"/>`;   // pattern ids carry an x so they never clash with the frame's own ids
+    const circ = (cx, cy, r, attrs = '') => `<circle cx="${mkR(cx)}" cy="${mkR(cy)}" r="${mkR(r)}" ${attrs}/>`;
+    const pill = (cx, cy, w, h, attrs = '') => rr(cx - w / 2, cy - h / 2, w, h, `rx="${mkR(h / 2)}" ${attrs}`);
+    const scatter = (n, seed, w, h, fn) => { let x = ''; for (let i = 0; i < n; i++) x += fn(rnd(seed + i) * w, rnd(seed + 500 + i) * h, rnd(seed + 1000 + i), i); return x; };
+    const ring = (r, d, k, attrs) => `<path d="${holeD(mkGrow(r, S(d)), rad + k)}" fill="none" ${attrs}/>`;
+    // the label plate's width: the words plus `pad`; the words get room for that plate with 24 px to spare each side of the panel
+    const lab = (size, ls, pad) => { roomFor(S(pad + 48)); return tw(T, size, S(ls)) + S(pad); };
+    const word = (size, fill, extra = '', ls = 0, dx = 0, dy = 0) => text(hx + dx, hy + dy, T, size, fill, `${mid} letter-spacing="${S(ls)}" ${extra}`);
     if (st === 'techwhite') {
       rad = 26;
       defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${B}"/><stop offset="1" stop-color="${dark ? B : '#e6e9f2'}"/></linearGradient>` + glow(6) + dots(26, 1.8, soft);
@@ -2724,7 +2803,7 @@
     } else if (st === 'pixel') {
       shape = 'pixel'; rad = 10;
       deco += `<pattern id="${id}s" width="4" height="${S(8)}" patternUnits="userSpaceOnUse"><rect width="4" height="${S(3)}" fill="#000" fill-opacity=".22"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}s)"/>`;
-      badge = text(hx, hy - S(14), T, 36, A1, `${mid} font-family="Consolas, monospace" font-weight="900"`) + text(hx, hy + S(24), '♥♥♥', 28, A2, mid);
+      badge = text(hx, hy - S(14), T, 36, A1, `${mid} font-family="Consolas, monospace" font-weight="900"`) + text(hx, hy + S(24), W_('pixHearts', '♥♥♥'), 28, A2, `${mid} data-mkw`);
       lines = both((r) => `<path d="${holeD(mkGrow(r, S(14)), rad)}" transform="translate(${S(8)} ${S(8)})" fill="none" stroke="${A2}" stroke-width="${S(10)}"/><path d="${holeD(mkGrow(r, S(8)), rad)}" fill="none" stroke="${A1}" stroke-width="${S(10)}"/>`);
     } else if (st === 'minimal') {
       rad = 10;
@@ -2758,8 +2837,8 @@
       rad = 6;
       defs += `<pattern id="${id}z" width="${S(16)}" height="${S(16)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${S(7)}" height="${S(16)}" fill="${A1}"/></pattern>`;
       deco += rr(P.x, P.y, P.w, S(34), `fill="${A1}"`)
-        + text(P.x + S(14), P.y + S(17), 'CURRENT', 18, B, `dominant-baseline="central" font-weight="800" ${mono} letter-spacing="${S(2)}"`)
-        + text(P.x + P.w - S(14), P.y + S(17), '// 0303', 18, B, `text-anchor="end" dominant-baseline="central" font-weight="800" ${mono}`)
+        + text(P.x + S(14), P.y + S(17), W_('twTop', 'CURRENT'), 18, B, `dominant-baseline="central" font-weight="800" ${mono} letter-spacing="${S(2)}" data-mkw`)
+        + text(P.x + P.w - S(14), P.y + S(17), W_('twNum', '// 0303'), 18, B, `text-anchor="end" dominant-baseline="central" font-weight="800" ${mono} data-mkw`)
         + rr(P.x + S(14), P.y + S(96), P.w - S(28), S(10), `fill="url(#${id}z)"`);
       const ew = Math.max(S(160), tw(T, 22, S(2)) + S(44));
       badge = rr(hx - ew / 2, hy - S(14), ew, S(40), `fill="${A1}" fill-opacity=".12" stroke="${A1}" stroke-width="${S(2)}"`) + text(hx, hy + S(6), T, 22, A1, `${mid} font-weight="800" ${mono} letter-spacing="${S(2)}"`);
@@ -2768,7 +2847,7 @@
       for (let i = 0; i < 18; i++) deco += rr(outer + (i % 5 ? S(4) : 0), G.y + S(30) + i * S(14), i % 5 ? S(8) : S(12), S(3), `fill="${A1}" fill-opacity=".75"`);
       if (g.strip) {
         const T = g.strip;
-        deco += barcode(T.x + S(10), T.y + S(14), S(28)) + text(T.x + S(10), T.y + S(62), '#0303 // STREAM', 18, A1, `dominant-baseline="central" ${mono} letter-spacing="${S(2)}"`)
+        deco += barcode(T.x + S(10), T.y + S(14), S(28)) + text(T.x + S(10), T.y + S(62), W_('twStrip', '#0303 // STREAM'), 18, A1, `dominant-baseline="central" ${mono} letter-spacing="${S(2)}" data-mkw`)
           + `<path d="M${mkR(T.x + T.w * 0.52)} ${mkR(T.y + S(14))}H${mkR(T.x + T.w)}V${mkR(T.y + S(42))}H${mkR(T.x + T.w * 0.52 - S(28))}Z" fill="url(#${id}z)"/>`
           + rr(T.x, T.y + T.h - S(10), T.w, S(3), `fill="${A1}" fill-opacity=".6"`);
       } else deco += barcode(G.x + S(10), g.H - S(22), S(14));
@@ -2779,12 +2858,12 @@
       const pf = `font-family="'MS Gothic', 'Yu Gothic', Consolas, monospace"`;
       const box = (r, label) => {
         let o2 = `<path d="${mkRound(r, S(10))}" fill="none" stroke="${A1}" stroke-width="${S(5)}"/><path d="${mkRound(mkGrow(r, -S(8)), S(6))}" fill="none" stroke="${A1}" stroke-width="${S(1.5)}" stroke-opacity=".7"/>`;
-        if (label) o2 += rr(r.x + S(22), r.y - S(6), S(label.length * 22 + 20), S(12), `fill="${B}"`) + text(r.x + S(32), r.y, label, 20, A1, `dominant-baseline="central" ${pf}`);
+        if (label) o2 += rr(r.x + S(22), r.y - S(6), twRaw(label, 20) * 1.1 + S(20), S(12), `fill="${B}"`) + text(r.x + S(32), r.y, label, 20, A1, `dominant-baseline="central" ${pf} data-mkw`);
         return o2;
       };
       const hw3 = Math.max(P.w - 2 * g.pad, tw(T, 28) + S(60)), head = { x: hx - hw3 / 2, y: P.y + S(12), w: hw3, h: S(84) };
       lines = both((r) => `<path d="${holeD(mkGrow(r, S(3)), rad)}" fill="none" stroke="${A1}" stroke-width="${S(1.5)}" stroke-opacity=".8"/><path d="${holeD(mkGrow(r, S(10)), rad + 6)}" fill="none" stroke="${A1}" stroke-width="${S(5)}"/>`)
-        + (g.chat.h > S(60) ? box(mkGrow(g.chat, S(4)), 'コメント') : '');
+        + (g.chat.h > S(60) ? box(mkGrow(g.chat, S(4)), W_('rpgChat', 'コメント')) : '');
       badge = box(head) + text(head.x + S(26), head.y + head.h / 2, T, 28, A1, `dominant-baseline="central" ${pf}`);
       if (g.strip) { const t = mkGrow(g.strip, -S(8)); lines += box(t) + text(t.x + t.w / 2, t.y + t.h - S(18), '▼', 18, A1, mid); }
     } else if (st === 'sakura') {
@@ -2829,11 +2908,8 @@
       rad = 12;
       deco += `<pattern id="${id}c2" width="${S(12)}" height="${S(12)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${S(6)}" height="${S(6)}" fill="#ffffff" fill-opacity=".05"/><rect x="${S(6)}" y="${S(6)}" width="${S(6)}" height="${S(6)}" fill="#ffffff" fill-opacity=".05"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}c2)"/>`;
       [[S(14), S(14)], [g.W - S(14), S(14)], [S(14), g.H - S(14)], [g.W - S(14), g.H - S(14)]].forEach(([x, y]) => { deco += `<circle cx="${mkR(x)}" cy="${mkR(y)}" r="${S(5)}" fill="#9ca3af" stroke="#3f3f46" stroke-width="${S(1.5)}"/>`; });
-      const bar = (x1, x2, y, h, f) => `<path d="M${mkR(x1 + S(10))} ${mkR(y)}H${mkR(x2 + S(10))}L${mkR(x2 - S(10))} ${mkR(y + h)}H${mkR(x1 - S(10))}Z" fill="${f}"/>`;
-      const kw = Math.max(S(70), tw(T, 40, S(3)) / 2 + S(14));
-      badge = bar(hx - kw - S(90), hx - kw, hy - S(12), S(12), A1) + bar(hx - kw - S(80), hx - kw - S(6), hy + S(4), S(6), A2)
-        + bar(hx + kw, hx + kw + S(90), hy - S(12), S(12), A1) + bar(hx + kw + S(6), hx + kw + S(80), hy + S(4), S(6), A2)
-        + text(hx, hy, T, 40, '#ffffff', `${mid} font-weight="900" font-style="italic" letter-spacing="${S(3)}"`);
+      roomFor(S(30));   // words only: nothing beside them, so they never reach the game screen
+      badge = text(hx, hy, T, 40, '#ffffff', `${mid} font-weight="900" font-style="italic" letter-spacing="${S(3)}"`);
       lines = both((r) => `<path d="${holeD(mkGrow(r, S(4)), rad + 4)}" fill="none" stroke="${A1}" stroke-width="${S(4)}"/><path d="${holeD(mkGrow(r, S(11)), rad + 11)}" fill="none" stroke="#52525b" stroke-width="${S(3)}"/>`);
     } else if (st === 'vaporwave') {
       rad = 4;
@@ -2842,6 +2918,7 @@
       const y0 = g.H * 0.7;
       for (let k = 1; k <= 8; k++) { const y = y0 + (g.H - y0) * (k / 8) ** 2; deco += rr(0, y, g.W, S(2), `fill="${A2}" fill-opacity=".45"`); }
       for (let i = -14; i <= 14; i++) deco += `<path d="M${mkR(g.W / 2 + i * S(40))} ${mkR(y0)}L${mkR(g.W / 2 + i * S(330))} ${g.H}" stroke="${A2}" stroke-opacity=".4" stroke-width="${S(2)}"/>`;
+      roomFor(S(170));
       const v0 = hx - (S(90) + tw(T, 36, S(8))) / 2, sx = v0 + S(38), sr = S(38);
       badge = `<circle cx="${mkR(sx)}" cy="${mkR(hy)}" r="${sr}" fill="url(#${id}u)"/>`;
       for (let k = 0; k < 4; k++) badge += rr(sx - sr, hy + S(4) + k * S(9), sr * 2, S(2 + k), `fill="url(#${id}b)"`);
@@ -2858,18 +2935,22 @@
       lines = both((r) => `<path d="${holeD(mkGrow(r, S(5)), rad + 5)}" fill="none" stroke="url(#${id}a)" stroke-width="${S(6)}"/><path d="${holeD(mkGrow(r, S(15)), rad + 15)}" fill="none" stroke="${A2}" stroke-width="${S(4)}" stroke-dasharray="0 ${S(11)}" stroke-linecap="round"/>`);
     } else if (st === 'sumi') {
       rad = 4;
-      const uw = tw(T, 30, S(6)), ut = hx - S(28), uk = ut + uw / 2 + S(40), u0 = Math.min(hx - S(150), ut - uw / 2 - S(46)), u1 = Math.max(hx + S(150), uk + S(36));
+      const sealT = W_('sumiSeal', '生'), sealW = Math.max(S(40), twRaw(sealT, 26) + S(14));
+      roomFor(sealW / 2 + S(190));
+      const uw = tw(T, 30, S(6)), gw_ = uw + sealW / 2 + S(102), ut = hx - gw_ / 2 + S(46) + uw / 2, uk = ut + uw / 2 + sealW / 2 + S(20);
+      const u0 = Math.max(P.x + S(26), Math.min(hx - S(150), ut - uw / 2 - S(46))), u1 = Math.min(P.x + P.w - S(26), Math.max(hx + S(150), uk + S(36)));
       badge = `<path d="M${mkR(u0)} ${mkR(hy + S(8))}Q${mkR((u0 + u1) / 2)} ${mkR(hy - S(22))} ${mkR(u1)} ${mkR(hy + S(2))}" fill="none" stroke="${A1}" stroke-width="${S(40)}" stroke-linecap="round" stroke-opacity=".92"/>`
         + `<path d="M${mkR(u0 + S(34))} ${mkR(hy + S(30))}Q${mkR((u0 + u1) / 2)} ${mkR(hy + S(18))} ${mkR(u1 - S(40))} ${mkR(hy + S(26))}" fill="none" stroke="${A1}" stroke-width="${S(5)}" stroke-linecap="round" stroke-opacity=".6"/>`
         + text(ut, hy - S(4), T, 30, B, `${mid} font-family="'Yu Mincho', 'MS Mincho', serif" font-weight="700" letter-spacing="${S(6)}"`)
-        + `<g transform="rotate(-6 ${mkR(uk)} ${mkR(hy - S(4))})">` + rr(uk - S(20), hy - S(24), S(40), S(40), `rx="${S(4)}" fill="${A2}"`) + text(uk, hy - S(4), '生', 26, '#ffffff', `${mid} font-family="'Yu Mincho', serif" font-weight="700"`) + `</g>`;
+        + (sealT ? `<g transform="rotate(-6 ${mkR(uk)} ${mkR(hy - S(4))})">` + rr(uk - sealW / 2, hy - S(24), sealW, S(40), `rx="${S(4)}" fill="${A2}"`) + text(uk, hy - S(4), sealT, 26, '#ffffff', `${mid} font-family="'Yu Mincho', serif" font-weight="700" data-mkw`) + `</g>` : '');
       if (g.strip) deco += `<path d="M${mkR(g.strip.x + S(30))} ${mkR(g.strip.y + g.strip.h - S(34))}Q${mkR(g.strip.x + g.strip.w * .3)} ${mkR(g.strip.y + g.strip.h - S(48))} ${mkR(g.strip.x + g.strip.w * .62)} ${mkR(g.strip.y + g.strip.h - S(30))}" fill="none" stroke="${A1}" stroke-width="${S(14)}" stroke-linecap="round" stroke-opacity=".7"/>`;
       lines = both((r) => `<path d="${holeD(mkGrow(r, S(5)), rad)}" fill="none" stroke="${A1}" stroke-width="${S(4)}"/><path d="${holeD(mkGrow(r, S(13)), rad)}" fill="none" stroke="${A1}" stroke-width="${S(1.5)}" stroke-opacity=".5"/>`);
     } else if (st === 'esports') {
       shape = 'chamfer'; rad = 28;
       deco += `<pattern id="${id}s" width="${S(26)}" height="${S(26)}" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><rect width="${S(3)}" height="${S(26)}" fill="${A1}" fill-opacity=".07"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}s)"/>`;
       const para = (x1, x2, y, h, f) => `<path d="M${mkR(x1 + h * .4)} ${mkR(y)}H${mkR(x2 + h * .4)}L${mkR(x2 - h * .4)} ${mkR(y + h)}H${mkR(x1 - h * .4)}Z" fill="${f}"/>`;
-      const ow = tw(T, 38, S(4)), ox = hx - S(10), oe = ox + ow / 2 + S(30);
+      roomFor(S(210));
+      const ow = tw(T, 38, S(4)), ox = hx - S(22), oe = ox + ow / 2 + S(30);
       badge = para(ox - ow / 2 - S(30), oe, hy - S(30), S(60), A1) + para(oe + S(12), oe + S(26), hy - S(30), S(60), A2) + para(oe + S(36), oe + S(44), hy - S(30), S(60), A2)
         + text(ox, hy, T, 38, B, `${mid} font-weight="900" font-style="italic" letter-spacing="${S(4)}"`);
       if (g.strip) { const T = g.strip; for (let k = 0; k < 4; k++) deco += para(T.x + T.w - S(60) - k * S(36), T.x + T.w - S(44) - k * S(36), T.y + S(16), T.h - S(32), k % 2 ? A2 : A1); }
@@ -2890,16 +2971,712 @@
       const bw2 = Math.max(S(220), tw(T, 26, S(3)) + S(86)), b0 = hx - bw2 / 2;
       badge = rr(b0, hy - S(32), bw2, S(64), `fill="none" stroke="${A1}" stroke-width="${S(2)}"`) + `<circle cx="${mkR(b0 + S(40))}" cy="${mkR(hy)}" r="${S(9)}" fill="#ef4444"/>`
         + text(b0 + S(62), hy, T, 26, A1, `dominant-baseline="central" ${mono} letter-spacing="${S(3)}"`);
-      const dy = G.y - S(14);
+      const dy = G.y - S(14), bpWord = W_('bpScreen', 'SCREEN'), bpT = bpWord ? bpWord + ' ' + o.game : '', bpW = Math.max(S(140), twRaw(bpT, 15) * 1.15 + S(24));
       deco += `<path d="M${mkR(G.x)} ${mkR(dy)}H${mkR(G.x + G.w)}M${mkR(G.x)} ${mkR(dy - S(7))}V${mkR(dy + S(7))}M${mkR(G.x + G.w)} ${mkR(dy - S(7))}V${mkR(dy + S(7))}" stroke="${A2}" stroke-width="${S(1.5)}"/>`
-        + rr(G.x + G.w / 2 - S(70), dy - S(10), S(140), S(20), `fill="${B}"`) + text(G.x + G.w / 2, dy, 'SCREEN ' + o.game, 15, A2, `${mid} ${mono}`);
+        + (bpT ? rr(G.x + G.w / 2 - bpW / 2, dy - S(10), bpW, S(20), `fill="${B}"`) + text(G.x + G.w / 2, dy, bpT, 15, A2, `${mid} ${mono} data-mkw`) : '');
       lines = both((r) => { const a = mkGrow(r, S(12)), L = S(18); let x = `<path d="${holeD(mkGrow(r, S(5)), rad)}" fill="none" stroke="${A1}" stroke-width="${S(2)}"/><path d="${holeD(a, rad)}" fill="none" stroke="${A2}" stroke-width="${S(1)}" stroke-dasharray="${S(8)} ${S(6)}" stroke-opacity=".8"/>`;
         [[a.x, a.y], [a.x + a.w, a.y], [a.x, a.y + a.h], [a.x + a.w, a.y + a.h]].forEach(([cx, cy]) => { x += `<path d="M${mkR(cx - L)} ${mkR(cy)}H${mkR(cx + L)}M${mkR(cx)} ${mkR(cy - L)}V${mkR(cy + L)}" stroke="${A1}" stroke-width="${S(1.5)}"/>`; });
         return x; });
+    } else if (st === 'aurora') {
+      rad = 24;
+      defs += glow(10) + `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${B}"/><stop offset="1" stop-color="#0b2a3a"/></linearGradient>`;
+      fill = `url(#${id}b)`;
+      // a wavy ribbon of light; both ends meet at the same height so it can slide round and round
+      const band = (w, h, c, op, y0) => `<path d="M0 ${mkR(y0)}C${mkR(w * .25)} ${mkR(y0 - h * .5)} ${mkR(w * .5)} ${mkR(y0 + h * .4)} ${mkR(w)} ${mkR(y0)}V${mkR(y0 + h)}C${mkR(w * .5)} ${mkR(y0 + h * 1.3)} ${mkR(w * .25)} ${mkR(y0 + h * .5)} 0 ${mkR(y0 + h)}Z" fill="${c}" fill-opacity="${op}"/>`;
+      deco += scatter(70, 700, g.W, g.H, (x, y, k) => circ(x, y, S(0.8 + k * 1.6), `fill="#ffffff" fill-opacity="${(0.2 + k * 0.5).toFixed(2)}"`))
+        + band(g.W, S(140), A1, .16, g.H * .12) + band(g.W, S(90), A2, .12, g.H * .22);
+      moving(chatR, 'left', 45, (w, h) => band(w, h * .22, A1, .3, h * .2) + band(w, h * .16, A2, .26, h * .46) + band(w, h * .2, A1, .18, h * .7), 0, 'x');
+      moving(stripR, 'left', 60, (w, h) => band(w, h * .45, A2, .26, h * .25), 0, 'x');
+      const aw = lab(30, 6, 90);
+      badge = pill(hx, hy, aw, S(60), `fill="${A1}" fill-opacity=".14" stroke="url(#${id}a)" stroke-width="${S(3)}" filter="url(#${id}g)"`) + word(30, '#ffffff', 'font-weight="700"', 6);
+      lines = both((r) => ring(r, 4, 4, `stroke="url(#${id}a)" stroke-width="${S(4)}" filter="url(#${id}g)"`) + ring(r, 12, 12, `stroke="${A2}" stroke-opacity=".35" stroke-width="${S(2)}"`));
+    } else if (st === 'deepsea') {
+      rad = 30;
+      defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c4a6e"/><stop offset="1" stop-color="${B}"/></linearGradient>`;
+      fill = `url(#${id}b)`;
+      for (let i = 0; i < 7; i++) { const x = g.W * (0.05 + i * 0.15); deco += `<path d="M${mkR(x)} 0H${mkR(x + S(60))}L${mkR(x + S(260))} ${g.H}H${mkR(x + S(120))}Z" fill="#ffffff" fill-opacity=".035"/>`; }   // light from above
+      deco += scatter(16, 760, g.W, 1, (x, _y, k) => `<path d="M${mkR(x)} ${g.H}q${S(-20)} ${S(-60)} 0 ${S(-120)}t0 ${S(-120)}" fill="none" stroke="${A2}" stroke-opacity=".22" stroke-width="${S(8 + k * 6)}" stroke-linecap="round"/>`);   // seaweed
+      const bub = (w, h) => scatter(18, 800, w, h, (x, y, k) => circ(x, y, S(3 + k * 9), `fill="none" stroke="#ffffff" stroke-opacity="${(0.25 + k * .35).toFixed(2)}" stroke-width="${S(1.5)}"`));
+      moving(chatR, 'up', 40, bub); moving(stripR, 'up', 30, bub);
+      const dw = lab(30, 4, 100);
+      badge = pill(hx, hy, dw, S(62), `fill="#ffffff" fill-opacity=".12" stroke="${A1}" stroke-width="${S(3)}"`)
+        + circ(hx - dw / 2 + S(28), hy + S(9), S(7), `fill="none" stroke="#ffffff" stroke-width="${S(2)}"`) + circ(hx - dw / 2 + S(40), hy - S(3), S(4.5), `fill="none" stroke="#ffffff" stroke-width="${S(1.5)}"`) + circ(hx - dw / 2 + S(31), hy - S(13), S(3), `fill="none" stroke="#ffffff" stroke-width="${S(1.5)}"`)
+        + word(30, '#ffffff', 'font-weight="700"', 4, S(14));
+      lines = both((r) => ring(r, 5, 5, `stroke="${A1}" stroke-width="${S(4)}"`) + ring(r, 13, 13, `stroke="${A2}" stroke-opacity=".45" stroke-width="${S(3)}" stroke-dasharray="0 ${S(12)}" stroke-linecap="round"`));
+    } else if (st === 'lava') {
+      rad = 10;
+      defs += glow(8);
+      let cr = '';   // cooled rock with glowing cracks
+      for (let i = 0; i < 26; i++) {
+        let x = rnd(i + 900) * g.W, y = rnd(i + 930) * g.H, d = `M${mkR(x)} ${mkR(y)}`;
+        for (let k = 0; k < 5; k++) { x += (rnd(i * 7 + k + 960) - .5) * S(160); y += (rnd(i * 5 + k + 990) - .3) * S(120); d += `L${mkR(x)} ${mkR(y)}`; }
+        cr += `<path d="${d}" fill="none" stroke="${A1}" stroke-width="${S(2 + rnd(i + 1020) * 3)}" stroke-linejoin="round" stroke-opacity=".7"/>`;
+      }
+      deco += `<g filter="url(#${id}g)">${cr}</g>`;
+      const emb = (w, h) => scatter(22, 1050, w, h, (x, y, k) => circ(x, y, S(2 + k * 4), `fill="${k > .5 ? A2 : A1}" fill-opacity=".8"`));
+      moving(chatR, 'up', 34, emb);
+      moving(stripR, 'breathe', 7, emb);
+      const lw = lab(34, 4, 70);
+      badge = `<path d="M${mkR(hx - lw / 2)} ${mkR(hy - S(30))}H${mkR(hx + lw / 2)}L${mkR(hx + lw / 2 - S(14))} ${mkR(hy + S(30))}H${mkR(hx - lw / 2 + S(14))}Z" fill="#000000" stroke="${A1}" stroke-width="${S(3)}" filter="url(#${id}g)"/>` + word(34, A2, 'font-weight="900"', 4);
+      lines = both((r) => ring(r, 4, 2, `stroke="${A1}" stroke-width="${S(5)}" filter="url(#${id}g)"`) + ring(r, 11, 8, `stroke="#000000" stroke-width="${S(4)}"`));
+    } else if (st === 'circuit') {
+      shape = 'chamfer'; rad = 16;
+      for (let i = 0; i < 40; i++) {
+        const x = rnd(i + 1100) * g.W, y = rnd(i + 1140) * g.H, l1 = S(60 + rnd(i + 1180) * 200), l2 = S(30 + rnd(i + 1220) * 120), up = rnd(i + 1260) > .5 ? 1 : -1;
+        deco += `<path d="M${mkR(x)} ${mkR(y)}h${mkR(l1)}l${mkR(l2 * .7)} ${mkR(up * l2 * .7)}h${mkR(l1 * .6)}" fill="none" stroke="${A1}" stroke-opacity=".35" stroke-width="${S(2.5)}"/>` + circ(x, y, S(5), `fill="${B}" stroke="${A1}" stroke-opacity=".6" stroke-width="${S(2)}"`);
+      }
+      deco += scatter(8, 1300, g.W, g.H, (x, y) => rr(x, y, S(46), S(30), `rx="${S(3)}" fill="#000000" fill-opacity=".45"`));
+      const nodes = (w, h) => scatter(16, 1320, w, h, (x, y, k) => circ(x, y, S(4 + k * 3), `fill="${A2}"`) + circ(x, y, S(10 + k * 6), `fill="${A2}" fill-opacity=".18"`));
+      moving(chatR, 'breathe', 6, nodes); moving(stripR, 'breathe', 8, nodes, 3);
+      const cw = lab(28, 4, 92);
+      badge = rr(hx - cw / 2, hy - S(28), cw, S(56), `rx="${S(4)}" fill="#0a0a0a" stroke="${A1}" stroke-width="${S(2)}"`);
+      for (let k = 0; k < 6; k++) { const px = hx - cw / 2 + S(16) + k * (cw - S(32)) / 5 - S(3); badge += rr(px, hy - S(36), S(6), S(8), `fill="${A2}"`) + rr(px, hy + S(28), S(6), S(8), `fill="${A2}"`); }
+      badge += word(28, A1, `${mono} font-weight="700"`, 4);
+      lines = both((r) => ring(r, 4, 2, `stroke="${A1}" stroke-width="${S(3)}"`) + ring(r, 10, 6, `stroke="${A2}" stroke-width="${S(1.5)}" stroke-dasharray="${S(14)} ${S(6)} ${S(3)} ${S(6)}"`));
+    } else if (st === 'terminal') {
+      rad = 6;
+      defs += glow(3);
+      for (let i = 0; S(30) + i * S(18) < g.H; i++) {   // faint rows of "code" made of dashes (no readable words)
+        let d = '', xx = S(20) + rnd(i + 1400) * S(60), j = 0; const y = S(30) + i * S(18);
+        while (xx < g.W) { const L = S(16 + rnd(i * 31 + j + 1440) * 80); if (rnd(i * 17 + j + 1500) > .35) d += `M${mkR(xx)} ${mkR(y)}h${mkR(L)}`; xx += L + S(10 + rnd(i * 13 + j + 1560) * 40); j++; }
+        if (d) deco += `<path d="${d}" stroke="${A1}" stroke-opacity=".12" stroke-width="${S(6)}"/>`;
+      }
+      deco += pat('l', S(4), S(4), `<rect width="${S(4)}" height="${S(1.4)}" fill="#000000" fill-opacity=".35"/>`) + full('l');
+      moving(chatR, 'down', 16, (w, h) => `<rect y="${mkR(h * .3)}" width="${mkR(w)}" height="${mkR(h * .12)}" fill="${A1}" fill-opacity=".07"/>`, 0, 'x');
+      const tw5 = lab(28, 2, 60);
+      badge = word(28, A1, `${mono} font-weight="700" filter="url(#${id}g)"`, 2) + rr(hx - tw5 / 2, hy + S(26), tw5, S(3), `fill="${A1}" fill-opacity=".5"`);
+      lines = both((r) => ring(r, 4, 2, `stroke="${A1}" stroke-width="${S(2)}"`) + ring(r, 10, 6, `stroke="${A1}" stroke-opacity=".35" stroke-width="${S(1)}"`));
+    } else if (st === 'handheld') {
+      shape = 'pixel'; rad = 16;
+      deco += pat('p', S(8), S(8), `<rect width="${S(4)}" height="${S(4)}" fill="${A2}" fill-opacity=".12"/>`) + full('p');
+      if (g.strip && g.strip.h > S(70)) {   // a cross pad and two round buttons in the strip under the game
+        const hb = g.strip, cy = hb.y + hb.h / 2, u = Math.min(S(22), hb.h / 5), cx = hb.x + S(80);
+        deco += rr(cx - u * 3, cy - u, u * 6, u * 2, `fill="${A1}"`) + rr(cx - u, cy - u * 3, u * 2, u * 6, `fill="${A1}"`)
+          + circ(hb.x + hb.w - S(70), cy - u * .6, u * 1.4, `fill="#8b1e3f"`) + circ(hb.x + hb.w - S(140), cy + u * .8, u * 1.4, `fill="#8b1e3f"`);
+      }
+      const pw = lab(26, 2, 60);
+      badge = rr(hx - pw / 2, hy - S(28), pw, S(56), `fill="${A2}"`) + rr(hx - pw / 2 + S(6), hy - S(22), pw - S(12), S(44), `fill="${B}"`) + word(26, A1, `font-family="Consolas, monospace" font-weight="900"`, 2);
+      lines = both((r) => ring(r, 6, 0, `stroke="${A1}" stroke-width="${S(8)}"`) + ring(r, 16, 6, `stroke="${A2}" stroke-width="${S(4)}"`));
+    } else if (st === 'arcade') {
+      rad = 18;
+      defs += glow(6);
+      deco += pat('s', S(40), S(40), star(S(20), S(20), S(4), '#ffffff')) + full('s', .16);
+      const bulbs = (r) => { const a = mkGrow(r, S(16)); let x = ''; const n = Math.max(4, Math.round(a.w / S(36))), m = Math.max(3, Math.round(a.h / S(36)));
+        for (let i = 0; i <= n; i++) x += circ(a.x + a.w * i / n, a.y, S(5), `fill="${i % 2 ? A1 : A2}"`) + circ(a.x + a.w * i / n, a.y + a.h, S(5), `fill="${i % 2 ? A1 : A2}"`);
+        for (let j = 1; j < m; j++) x += circ(a.x, a.y + a.h * j / m, S(5), `fill="${j % 2 ? A1 : A2}"`) + circ(a.x + a.w, a.y + a.h * j / m, S(5), `fill="${j % 2 ? A1 : A2}"`);
+        return x; };
+      const row = (w, h) => { let x = ''; const n = Math.max(6, Math.round(w / S(40))); for (let i = 0; i < n; i++) x += circ((i + .5) * w / n, h / 2, Math.min(S(7), h / 5), `fill="${i % 2 ? A1 : A2}"`); return x; };
+      if (stripR) moving({ x: stripR.x + S(20), y: stripR.y + stripR.h / 2 - S(23), w: stripR.w - S(40), h: S(46) }, 'left', 24, row);
+      const aw7 = lab(28, 3, 80);
+      badge = rr(hx - aw7 / 2, hy - S(32), aw7, S(64), `rx="${S(10)}" fill="#000000" stroke="${A1}" stroke-width="${S(4)}" filter="url(#${id}g)"`) + word(28, A1, `font-family="Consolas, monospace" font-weight="900" filter="url(#${id}g)"`, 3);
+      lines = both((r) => ring(r, 5, 3, `stroke="${A2}" stroke-width="${S(4)}" filter="url(#${id}g)"`) + bulbs(r));
+    } else if (st === 'chalk') {
+      rad = 6;
+      deco += `<rect x="${S(6)}" y="${S(6)}" width="${mkR(g.W - S(12))}" height="${mkR(g.H - S(12))}" fill="none" stroke="#8b5a2b" stroke-width="${S(12)}"/>`
+        + scatter(10, 1600, g.W, g.H, (x, y) => `<path d="M${mkR(x)} ${mkR(y)}c${S(30)} ${S(-20)} ${S(60)} ${S(20)} ${S(90)} 0s${S(60)} ${S(-20)} ${S(90)} 0" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="${S(3)}" stroke-linecap="round"/>`)
+        + scatter(8, 1660, g.W, g.H, (x, y) => star(x, y, S(14), 'rgba(255,255,255,.16)'))
+        + scatter(6, 1700, g.W, g.H, (x, y, k) => `<ellipse cx="${mkR(x)}" cy="${mkR(y)}" rx="${S(120)}" ry="${S(40)}" fill="#ffffff" fill-opacity=".04" transform="rotate(${mkR(k * 40 - 20)} ${mkR(x)} ${mkR(y)})"/>`);
+      const cw8 = lab(32, 4, 70);
+      badge = `<path d="M${mkR(hx - cw8 / 2)} ${mkR(hy + S(26))}q${mkR(cw8 / 2)} ${S(-8)} ${mkR(cw8)} 0" fill="none" stroke="${A2}" stroke-width="${S(4)}" stroke-linecap="round" stroke-dasharray="${S(18)} ${S(6)}"/>`
+        + word(32, A1, `font-family="'Segoe Print', 'Comic Sans MS', cursive" font-weight="700"`, 4);
+      lines = both((r) => ring(r, 5, 2, `stroke="#ffffff" stroke-opacity=".75" stroke-width="${S(3)}" stroke-dasharray="${S(26)} ${S(5)} ${S(8)} ${S(4)}"`) + ring(r, 12, 6, `stroke="#ffffff" stroke-opacity=".25" stroke-width="${S(2)}"`));
+    } else if (st === 'notebook') {
+      rad = 4;
+      deco += pat('n', S(40), S(34), `<path d="M0 ${S(33)}H${S(40)}" stroke="${A2}" stroke-opacity=".45" stroke-width="${S(1.5)}"/>`) + full('n')
+        + `<path d="M${mkR(P.x + S(56))} 0V${g.H}" stroke="${A1}" stroke-opacity=".6" stroke-width="${S(2)}"/>`;
+      const ex = g.left ? S(14) : g.W - S(14);
+      for (let y = S(80); y < g.H - S(40); y += S(90)) deco += circ(ex, y, S(8), `fill="#d4d4d4"`);   // punched holes on the outer edge
+      const nw9 = lab(30, 2, 50);
+      badge = `<path d="M${mkR(hx - nw9 / 2)} ${mkR(hy - S(16))}L${mkR(hx + nw9 / 2)} ${mkR(hy - S(20))}L${mkR(hx + nw9 / 2 - S(4))} ${mkR(hy + S(18))}L${mkR(hx - nw9 / 2 + S(3))} ${mkR(hy + S(20))}Z" fill="#fde047" fill-opacity=".75"/>`
+        + word(30, '#1e293b', `font-family="'Segoe Print', 'Comic Sans MS', cursive" font-weight="700"`, 2);
+      lines = both((r) => ring(r, 4, 0, `stroke="#1e293b" stroke-width="${S(2)}"`) + ring(r, 10, 4, `stroke="${A2}" stroke-width="${S(1.5)}" stroke-dasharray="${S(6)} ${S(6)}"`));
+    } else if (st === 'cork') {
+      rad = 6;
+      deco += pat('k', S(120), S(120), scatter(26, 1800, S(120), S(120), (x, y, k) => circ(x, y, S(1 + k * 2.2), `fill="${k > .5 ? '#6b4423' : '#e6c39a'}" fill-opacity=".6"`))) + full('k');
+      if (g.strip && g.strip.h > S(80)) {   // sticky notes pinned in the strip under the game
+        const T2 = g.strip, cw2 = (T2.w - S(80)) / 4;
+        for (let k = 0; k < 4; k++) {
+          const w2 = Math.min(S(150), cw2 - S(30)), h2 = Math.min(T2.h - S(40), S(150)), x = T2.x + S(40) + k * cw2 + (cw2 - w2) / 2, y = T2.y + (T2.h - h2) / 2;
+          deco += `<g transform="rotate(${((rnd(k + 1900) - .5) * 10).toFixed(1)} ${mkR(x + w2 / 2)} ${mkR(y + h2 / 2)})">` + rr(x, y, w2, h2, `fill="${['#fde68a', '#bbf7d0', '#fbcfe8', '#bfdbfe'][k]}"`) + circ(x + w2 / 2, y + S(10), S(7), `fill="${A1}"`) + `</g>`;
+        }
+      }
+      const kw = lab(30, 2, 70);
+      badge = `<g transform="rotate(-2 ${mkR(hx)} ${mkR(hy)})">` + rr(hx - kw / 2, hy - S(30), kw, S(60), `fill="#fffdf5"`) + circ(hx, hy - S(30), S(8), `fill="${A1}"`) + word(30, '#3f2a1a', 'font-weight="700"', 2) + `</g>`;
+      lines = both((r) => ring(r, 7, 3, `stroke="#8b5a2b" stroke-width="${S(12)}"`) + ring(r, 14, 8, `stroke="#5c3a1e" stroke-width="${S(2)}"`));
+    } else if (st === 'denim') {
+      rad = 14;
+      deco += pat('j', S(10), S(10), `<path d="M0 ${S(10)}L${S(10)} 0" stroke="#ffffff" stroke-opacity=".08" stroke-width="${S(2)}"/><path d="M${S(-5)} ${S(5)}L${S(5)} ${S(-5)}M${S(5)} ${S(15)}L${S(15)} ${S(5)}" stroke="#000000" stroke-opacity=".12" stroke-width="${S(1.5)}"/>`) + full('j');
+      [[S(16), S(16)], [g.W - S(16), S(16)], [S(16), g.H - S(16)], [g.W - S(16), g.H - S(16)]].forEach(([x, y]) => { deco += circ(x, y, S(7), `fill="#b87333" stroke="#7c4a24" stroke-width="${S(2)}"`); });   // rivets
+      const dw11 = lab(30, 4, 70);
+      badge = rr(hx - dw11 / 2, hy - S(32), dw11, S(64), `rx="${S(8)}" fill="#7c4a24"`) + rr(hx - dw11 / 2 + S(6), hy - S(26), dw11 - S(12), S(52), `rx="${S(5)}" fill="none" stroke="${A2}" stroke-width="${S(2)}" stroke-dasharray="${S(6)} ${S(4)}"`) + word(30, A2, 'font-weight="800"', 4);
+      lines = both((r) => ring(r, 2, 2, `stroke="#0b1d33" stroke-width="${S(4)}"`) + ring(r, 7, 7, `stroke="${A1}" stroke-width="${S(2.5)}" stroke-dasharray="${S(9)} ${S(6)}"`) + ring(r, 15, 15, `stroke="${A1}" stroke-width="${S(2.5)}" stroke-dasharray="${S(9)} ${S(6)}"`));
+    } else if (st === 'leather') {
+      rad = 18;
+      defs += `<radialGradient id="${id}b" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#7a5038"/><stop offset="1" stop-color="${B}"/></radialGradient>`;
+      fill = `url(#${id}b)`;
+      deco += pat('t', S(60), S(60), scatter(14, 2000, S(60), S(60), (x, y) => `<path d="M${mkR(x)} ${mkR(y)}q${S(6)} ${S(-3)} ${S(12)} 0" fill="none" stroke="#000000" stroke-opacity=".15" stroke-width="${S(1)}"/>`)) + full('t')
+        + `<rect x="${S(10)}" y="${S(10)}" width="${mkR(g.W - S(20))}" height="${mkR(g.H - S(20))}" rx="${S(14)}" fill="none" stroke="${A2}" stroke-opacity=".6" stroke-width="${S(2)}" stroke-dasharray="${S(10)} ${S(7)}"/>`;
+      const lw12 = lab(28, 6, 90);
+      badge = `<ellipse cx="${mkR(hx)}" cy="${mkR(hy)}" rx="${mkR(lw12 / 2)}" ry="${S(34)}" fill="#000000" fill-opacity=".22" stroke="${A1}" stroke-width="${S(2)}"/><ellipse cx="${mkR(hx)}" cy="${mkR(hy)}" rx="${mkR(lw12 / 2 - S(7))}" ry="${S(27)}" fill="none" stroke="${A1}" stroke-opacity=".6" stroke-width="${S(1)}"/>`
+        + word(28, A1, `font-family="Georgia, serif" font-weight="700"`, 6);
+      lines = both((r) => ring(r, 4, 2, `stroke="#1a0f08" stroke-width="${S(5)}"`) + ring(r, 12, 8, `stroke="${A2}" stroke-width="${S(2)}" stroke-dasharray="${S(10)} ${S(7)}"`));
+    } else if (st === 'marble') {
+      rad = 20;
+      const vein = (n, seed, col, w0, w1, o0, o1) => { let v = '';
+        for (let i = 0; i < n; i++) {
+          let x = rnd(seed + i) * g.W, y = rnd(seed + 40 + i) * g.H, d = `M${mkR(x)} ${mkR(y)}`;
+          for (let k = 0; k < 4; k++) { const nx = x + S(80 + rnd(seed + i * 4 + k + 80) * 160), ny = y + (rnd(seed + i * 4 + k + 160) - .5) * S(160); d += `Q${mkR((x + nx) / 2 + (rnd(seed + i + k + 240) - .5) * S(60))} ${mkR((y + ny) / 2 + (rnd(seed + i + k + 280) - .5) * S(60))} ${mkR(nx)} ${mkR(ny)}`; x = nx; y = ny; }
+          v += `<path d="${d}" fill="none" stroke="${col}" stroke-opacity="${(o0 + rnd(seed + i + 320) * (o1 - o0)).toFixed(2)}" stroke-width="${S(w0 + rnd(seed + i + 360) * (w1 - w0))}"/>`;
+        } return v; };
+      deco += vein(18, 2100, A2, 1, 4, .15, .4) + vein(8, 2500, A1, 1, 2, .5, .8);
+      const mw = lab(28, 8, 100);
+      badge = rr(hx - mw / 2, hy - S(30), mw, S(60), `fill="#ffffff" stroke="${A1}" stroke-width="${S(2)}"`) + rr(hx - mw / 2 + S(6), hy - S(24), mw - S(12), S(48), `fill="none" stroke="${A1}" stroke-width="${S(1)}"`)
+        + word(28, '#3f3f46', `font-family="Georgia, serif"`, 8);
+      lines = both((r) => ring(r, 4, 4, `stroke="${A1}" stroke-width="${S(3)}"`) + ring(r, 10, 10, `stroke="${A1}" stroke-opacity=".45" stroke-width="${S(1)}"`));
+    } else if (st === 'tropical') {
+      rad = 28;
+      defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${B}"/><stop offset="1" stop-color="#fed7aa"/></linearGradient>`;
+      fill = `url(#${id}b)`;
+      const leaf = (x, y, L, ang, col, op) => `<g transform="rotate(${mkR(ang)} ${mkR(x)} ${mkR(y)})"><path d="M${mkR(x)} ${mkR(y)}q${mkR(L * .5)} ${mkR(-L * .28)} ${mkR(L)} 0q${mkR(-L * .5)} ${mkR(L * .28)} ${mkR(-L)} 0z" fill="${col}" fill-opacity="${op}"/><path d="M${mkR(x)} ${mkR(y)}h${mkR(L)}" stroke="#ffffff" stroke-opacity=".35" stroke-width="${S(2)}"/></g>`;
+      [[0, 0, 20], [g.W, 0, 160], [0, g.H, -20], [g.W, g.H, 200]].forEach(([x, y, a]) => { for (let k = 0; k < 5; k++) deco += leaf(x, y, S(220 + k * 30), a + (k - 2) * 14, k % 2 ? A2 : '#15803d', .55); });   // palm leaves from the corners
+      deco += circ(P.x + P.w * .7, P.y + P.h * .45, S(90), `fill="${A1}" fill-opacity=".22"`);
+      moving(chatR, 'sway', 9, (w, h) => leaf(w * .05, h * .9, w * .5, -40, A2, .35) + leaf(w * .95, h * .15, w * .45, 200, '#15803d', .3));
+      const tw14 = lab(30, 3, 80);
+      badge = pill(hx, hy, tw14, S(60), `fill="${A1}"`) + pill(hx, hy + S(14), tw14 - S(24), S(10), `fill="#ffffff" fill-opacity=".22"`) + word(30, '#ffffff', 'font-weight="800"', 3);
+      lines = both((r) => ring(r, 5, 5, `stroke="#ffffff" stroke-width="${S(6)}"`) + ring(r, 13, 13, `stroke="${A2}" stroke-width="${S(3)}"`));
+    } else if (st === 'spooky') {
+      rad = 16;
+      defs += glow(8);
+      const bat = (x, y, sz, col, op = 1) => { const f = (dx, dy) => `${mkR(x + dx * sz)} ${mkR(y + dy * sz)}`;
+        return `<path d="M${f(0, 0)}Q${f(-.3, -.5)} ${f(-1, -.3)}Q${f(-.75, -.05)} ${f(-.8, .2)}Q${f(-.55, .05)} ${f(-.4, .2)}Q${f(-.25, .05)} ${f(0, .15)}Q${f(.25, .05)} ${f(.4, .2)}Q${f(.55, .05)} ${f(.8, .2)}Q${f(.75, -.05)} ${f(1, -.3)}Q${f(.3, -.5)} ${f(0, 0)}Z" fill="${col}" fill-opacity="${op}"/>` + circ(x, y - sz * .05, sz * .14, `fill="${col}" fill-opacity="${op}"`); };
+      deco += scatter(10, 2400, g.W, g.H, (x, y, k) => bat(x, y, S(18 + k * 20), A2, .35));
+      moving(chatR, 'right', 50, (w, h) => scatter(5, 2450, w, h, (x, y, k) => bat(x, y, S(14 + k * 16), A2, .55)));
+      if (g.strip) for (let k = 0; k < 5; k++) {   // pumpkins along the bottom of the strip
+        const x = g.strip.x + g.strip.w * (0.12 + k * .19), r0 = S(26 + rnd(k + 2500) * 12), y = g.strip.y + g.strip.h - r0 - S(8);
+        deco += `<ellipse cx="${mkR(x)}" cy="${mkR(y)}" rx="${mkR(r0 * 1.25)}" ry="${mkR(r0)}" fill="${A1}"/><ellipse cx="${mkR(x)}" cy="${mkR(y)}" rx="${mkR(r0 * .45)}" ry="${mkR(r0)}" fill="none" stroke="#7c2d12" stroke-opacity=".5" stroke-width="${S(2)}"/>` + rr(x - S(3), y - r0 - S(10), S(6), S(12), `fill="#3f6212"`);
+      }
+      const sw15 = lab(30, 4, 80);
+      badge = `<path d="M${mkR(hx - sw15 / 2)} ${mkR(hy - S(30))}H${mkR(hx + sw15 / 2)}l${S(-10)} ${S(30)}l${S(10)} ${S(30)}H${mkR(hx - sw15 / 2)}l${S(10)} ${S(-30)}Z" fill="#000000" stroke="${A1}" stroke-width="${S(3)}"/>` + word(30, A1, `font-weight="900" filter="url(#${id}g)"`, 4);
+      lines = both((r) => ring(r, 5, 3, `stroke="${A1}" stroke-width="${S(4)}" filter="url(#${id}g)"`) + ring(r, 13, 9, `stroke="${A2}" stroke-width="${S(2)}" stroke-dasharray="${S(16)} ${S(8)}"`));
+    } else if (st === 'xmas') {
+      rad = 20;
+      deco += pat('x', S(46), S(46), `<path d="M${S(23)} ${S(13)}V${S(33)}M${S(13)} ${S(23)}H${S(33)}M${S(16)} ${S(16)}L${S(30)} ${S(30)}M${S(30)} ${S(16)}L${S(16)} ${S(30)}" stroke="#ffffff" stroke-opacity=".07" stroke-width="${S(2)}"/>`) + full('x');
+      const lights = (x0, x1, y, sag) => { let b = ''; const n = Math.max(3, Math.round((x1 - x0) / S(60)));
+        for (let i = 1; i < n; i++) { const t = i / n, bx = x0 + (x1 - x0) * t, by = y + sag * 2 * t * (1 - t); b += `<ellipse cx="${mkR(bx)}" cy="${mkR(by + S(9))}" rx="${S(6)}" ry="${S(9)}" fill="${['#ef4444', '#facc15', '#22c55e', '#3b82f6'][i % 4]}"/>`; }
+        return `<path d="M${mkR(x0)} ${mkR(y)}Q${mkR((x0 + x1) / 2)} ${mkR(y + sag)} ${mkR(x1)} ${mkR(y)}" fill="none" stroke="#14532d" stroke-width="${S(2)}"/>` + b; };
+      deco += lights(P.x, P.x + P.w, P.y + S(110), S(30));
+      const snow = (w, h) => scatter(26, 2600, w, h, (x, y, k) => circ(x, y, S(1.5 + k * 3), `fill="#ffffff" fill-opacity="${(0.4 + k * .5).toFixed(2)}"`));
+      moving(chatR, 'down', 36, snow); moving(stripR, 'down', 28, snow);
+      const xw = lab(30, 3, 84);
+      badge = rr(hx - xw / 2, hy - S(30), xw, S(60), `rx="${S(12)}" fill="${A1}"`) + rr(hx - xw / 2, hy - S(30), xw, S(60), `rx="${S(12)}" fill="none" stroke="#ffffff" stroke-width="${S(4)}" stroke-dasharray="${S(10)} ${S(10)}"`) + word(30, '#ffffff', 'font-weight="800"', 3);
+      lines = both((r) => ring(r, 5, 5, `stroke="${A1}" stroke-width="${S(8)}"`) + ring(r, 5, 5, `stroke="#ffffff" stroke-width="${S(8)}" stroke-dasharray="${S(12)} ${S(12)}"`) + ring(r, 14, 14, `stroke="${A2}" stroke-width="${S(3)}"`));
+    } else if (st === 'fireworks') {
+      rad = 22;
+      defs += glow(5);
+      const burst = (cx, cy, R, col, n = 14) => { let d = '', e = '';
+        for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; d += `M${mkR(cx + Math.cos(a) * R * .3)} ${mkR(cy + Math.sin(a) * R * .3)}L${mkR(cx + Math.cos(a) * R)} ${mkR(cy + Math.sin(a) * R)}`; e += circ(cx + Math.cos(a) * R * 1.12, cy + Math.sin(a) * R * 1.12, S(2.5), `fill="${col}"`); }
+        return `<path d="${d}" stroke="${col}" stroke-width="${S(2.5)}" stroke-linecap="round"/>` + e; };
+      deco += scatter(60, 2700, g.W, g.H, (x, y, k) => circ(x, y, S(.8 + k * 1.4), `fill="#ffffff" fill-opacity="${(.2 + k * .5).toFixed(2)}"`))
+        + scatter(7, 2780, g.W, g.H, (x, y, k) => `<g opacity=".3">${burst(x, y, S(50 + k * 50), k > .5 ? A1 : A2)}</g>`);
+      const bA = (w, h) => scatter(3, 2800, w * .7, h * .7, (x, y, k) => burst(x + w * .15, y + h * .15, Math.min(w, h) * (.12 + k * .1), A1, 16));
+      const bB = (w, h) => scatter(3, 2830, w * .7, h * .7, (x, y, k) => burst(x + w * .15, y + h * .15, Math.min(w, h) * (.1 + k * .1), A2, 12));
+      moving(chatR, 'breathe', 7, bA); moving(chatR, 'breathe', 9, bB, 4); moving(stripR, 'breathe', 8, bA, 2);
+      const fw = lab(32, 6, 80);
+      badge = star(hx - fw / 2 + S(20), hy, S(12), A2) + star(hx + fw / 2 - S(20), hy, S(12), A2) + word(32, '#ffffff', `font-weight="800" filter="url(#${id}g)"`, 6);
+      lines = both((r) => ring(r, 5, 5, `stroke="url(#${id}a)" stroke-width="${S(4)}" filter="url(#${id}g)"`) + ring(r, 13, 13, `stroke="#ffffff" stroke-opacity=".5" stroke-width="${S(2)}" stroke-dasharray="0 ${S(14)}" stroke-linecap="round"`));
+    } else if (st === 'songkran') {
+      rad = 26;
+      const fl = (x, y, r, col) => [0, 1, 2, 3].map(k => { const px = x + Math.cos(k * Math.PI / 2) * r, py = y + Math.sin(k * Math.PI / 2) * r; return `<ellipse cx="${mkR(px)}" cy="${mkR(py)}" rx="${mkR(r * .9)}" ry="${mkR(r * .55)}" transform="rotate(${k * 90} ${mkR(px)} ${mkR(py)})" fill="${col}"/>`; }).join('') + circ(x, y, r * .45, `fill="#facc15"`);
+      deco += pat('f', S(110), S(110), `<g opacity=".22">${fl(S(28), S(28), S(9), A1)}${fl(S(83), S(83), S(9), A2)}</g>`) + full('f');
+      const drop = (x, y, sz, col, op) => `<path d="M${mkR(x)} ${mkR(y - sz)}C${mkR(x + sz * .6)} ${mkR(y - sz * .1)} ${mkR(x + sz * .6)} ${mkR(y + sz * .6)} ${mkR(x)} ${mkR(y + sz * .6)}C${mkR(x - sz * .6)} ${mkR(y + sz * .6)} ${mkR(x - sz * .6)} ${mkR(y - sz * .1)} ${mkR(x)} ${mkR(y - sz)}Z" fill="${col}" fill-opacity="${op}"/>`;
+      const drops = (w, h) => scatter(14, 2900, w, h, (x, y, k) => drop(x, y, S(8 + k * 10), A1, .35));
+      moving(chatR, 'down', 30, drops); moving(stripR, 'down', 24, drops);
+      const sw18 = lab(30, 3, 96);
+      badge = pill(hx, hy, sw18, S(60), `fill="${A1}"`) + drop(hx - sw18 / 2 + S(28), hy + S(2), S(14), '#ffffff', .9) + word(30, '#ffffff', 'font-weight="800"', 3, S(14));
+      lines = both((r) => ring(r, 5, 5, `stroke="${A1}" stroke-width="${S(5)}"`) + ring(r, 14, 14, `stroke="${A2}" stroke-width="${S(3)}" stroke-dasharray="${S(2)} ${S(9)}" stroke-linecap="round"`));
+    } else if (st === 'thaigold') {
+      rad = 14;
+      const kanok = (x, y, sz, col) => `<path d="M${mkR(x)} ${mkR(y + sz)}C${mkR(x - sz * .6)} ${mkR(y + sz * .2)} ${mkR(x + sz * .1)} ${mkR(y - sz * .3)} ${mkR(x + sz * .1)} ${mkR(y - sz)}C${mkR(x + sz * .35)} ${mkR(y - sz * .4)} ${mkR(x + sz * .7)} ${mkR(y + sz * .1)} ${mkR(x)} ${mkR(y + sz)}Z" fill="${col}"/>` + circ(x - sz * .05, y + sz * .35, sz * .18, `fill="${B}"`);
+      deco += pat('t', S(70), S(70), `<g opacity=".16">${kanok(S(20), S(30), S(18), A1)}${kanok(S(55), S(65), S(14), A2)}</g>`) + full('t');
+      let fr = '';   // a row of flame points along the top and bottom edges
+      for (let x = 0; x < g.W; x += S(36)) fr += `M${mkR(x)} 0L${mkR(x + S(18))} ${S(18)}L${mkR(x + S(36))} 0ZM${mkR(x)} ${g.H}L${mkR(x + S(18))} ${mkR(g.H - S(18))}L${mkR(x + S(36))} ${g.H}Z`;
+      deco += `<path d="${fr}" fill="${A1}"/>`;
+      const tg = lab(30, 4, 110);
+      badge = `<path d="M${mkR(hx - tg / 2)} ${mkR(hy)}L${mkR(hx - tg / 2 + S(26))} ${mkR(hy - S(30))}H${mkR(hx + tg / 2 - S(26))}L${mkR(hx + tg / 2)} ${mkR(hy)}L${mkR(hx + tg / 2 - S(26))} ${mkR(hy + S(30))}H${mkR(hx - tg / 2 + S(26))}Z" fill="${B}" stroke="${A1}" stroke-width="${S(3)}"/>`
+        + kanok(hx - tg / 2 + S(34), hy, S(12), A1) + kanok(hx + tg / 2 - S(34), hy, S(12), A1) + word(30, A2, `font-family="Georgia, serif" font-weight="700"`, 4);
+      lines = both((r) => ring(r, 4, 2, `stroke="${A1}" stroke-width="${S(5)}"`) + ring(r, 12, 8, `stroke="${A2}" stroke-width="${S(1.5)}"`) + ring(r, 18, 12, `stroke="${A1}" stroke-width="${S(1.5)}" stroke-dasharray="${S(4)} ${S(4)}"`));
+    } else if (st === 'lunar') {
+      rad = 18;
+      const cloud = (x, y, sz, col) => `<path d="M${mkR(x - sz)} ${mkR(y)}a${mkR(sz * .4)} ${mkR(sz * .4)} 0 0 1 ${mkR(sz * .6)} ${mkR(-sz * .3)}a${mkR(sz * .5)} ${mkR(sz * .5)} 0 0 1 ${mkR(sz * .9)} 0a${mkR(sz * .4)} ${mkR(sz * .4)} 0 0 1 ${mkR(sz * .5)} ${mkR(sz * .3)}Z" fill="none" stroke="${col}" stroke-width="${S(2)}"/><path d="M${mkR(x - sz * .4)} ${mkR(y)}a${mkR(sz * .25)} ${mkR(sz * .25)} 0 0 1 ${mkR(sz * .5)} 0" fill="none" stroke="${col}" stroke-width="${S(1.5)}"/>`;
+      deco += pat('c', S(150), S(110), `<g opacity=".22">${cloud(S(50), S(40), S(30), A1)}${cloud(S(120), S(95), S(22), A2)}</g>`) + full('c');
+      const lantern = (x, y, sz) => `<path d="M${mkR(x)} ${mkR(y - sz * 1.6)}V${mkR(y - sz)}" stroke="${A1}" stroke-width="${S(2)}"/>` + rr(x - sz * .5, y - sz * 1.05, sz, sz * .15, `fill="${A1}"`)
+        + `<ellipse cx="${mkR(x)}" cy="${mkR(y)}" rx="${mkR(sz * .85)}" ry="${mkR(sz)}" fill="#dc2626" stroke="${A1}" stroke-width="${S(2)}"/><ellipse cx="${mkR(x)}" cy="${mkR(y)}" rx="${mkR(sz * .35)}" ry="${mkR(sz)}" fill="none" stroke="${A1}" stroke-opacity=".7" stroke-width="${S(1.5)}"/>`
+        + rr(x - sz * .5, y + sz * .9, sz, sz * .15, `fill="${A1}"`) + `<path d="M${mkR(x)} ${mkR(y + sz * 1.05)}v${mkR(sz * .6)}" stroke="${A1}" stroke-width="${S(3)}"/>`;
+      moving(chatR, 'sway', 8, (w, h) => lantern(w * .25, S(70), S(30)) + lantern(w * .72, S(110), S(24)));
+      if (g.strip && g.strip.h > S(90)) for (let k = 0; k < 6; k++) deco += lantern(g.strip.x + g.strip.w * (k + .5) / 6, g.strip.y + g.strip.h * .5, Math.min(S(30), g.strip.h * .22));
+      const lw20 = lab(30, 4, 80);
+      badge = rr(hx - lw20 / 2, hy - S(32), lw20, S(64), `rx="${S(6)}" fill="#b91c1c" stroke="${A1}" stroke-width="${S(3)}"`) + rr(hx - lw20 / 2 + S(6), hy - S(26), lw20 - S(12), S(52), `rx="${S(4)}" fill="none" stroke="${A1}" stroke-width="${S(1)}"`)
+        + word(30, A1, `font-family="'Yu Mincho', 'MS Mincho', serif" font-weight="700"`, 4);
+      lines = both((r) => ring(r, 4, 2, `stroke="${A1}" stroke-width="${S(4)}"`) + ring(r, 11, 7, `stroke="${A2}" stroke-width="${S(1.5)}"`));
+    } else if (st === 'pharaoh') {
+      rad = 4;
+      deco += pat('s', S(120), S(60), `<path d="M0 ${S(60)}H${S(120)}M${S(60)} 0V${S(30)}M0 ${S(30)}H${S(120)}M0 ${S(30)}V${S(60)}" stroke="#7c5c34" stroke-opacity=".25" stroke-width="${S(2)}"/>`) + full('s');   // sandstone blocks
+      const GL = ['M0 0h20v20h-20z', 'M10 0a10 10 0 1 1 0 20a10 10 0 1 1 0-20', 'M0 20L10 0L20 20Z', 'M0 10h20M10 0v20', 'M0 0q10 20 20 0', 'M0 20V8a10 8 0 0 1 20 0v12'];
+      deco += scatter(40, 3100, g.W, g.H, (x, y, k) => `<path d="${GL[Math.floor(k * GL.length)]}" transform="translate(${mkR(x)} ${mkR(y)}) scale(${mkR(s * 1.1)})" fill="none" stroke="#5b4523" stroke-opacity=".25" stroke-width="2"/>`);   // carved shapes (no words)
+      deco += rr(0, 0, g.W, S(10), `fill="${A2}"`) + rr(0, S(10), g.W, S(6), `fill="${A1}"`) + rr(0, g.H - S(16), g.W, S(6), `fill="${A1}"`) + rr(0, g.H - S(10), g.W, S(10), `fill="${A2}"`);
+      const pw21 = lab(28, 6, 100);
+      badge = `<path d="M${mkR(hx - pw21 / 2)} ${mkR(hy + S(30))}L${mkR(hx - pw21 / 2 + S(20))} ${mkR(hy - S(30))}H${mkR(hx + pw21 / 2 - S(20))}L${mkR(hx + pw21 / 2)} ${mkR(hy + S(30))}Z" fill="${A2}" stroke="${A1}" stroke-width="${S(3)}"/>` + word(28, A1, `font-family="Georgia, serif" font-weight="700"`, 6);
+      lines = both((r) => ring(r, 4, 0, `stroke="${A1}" stroke-width="${S(5)}"`) + ring(r, 11, 0, `stroke="${A2}" stroke-width="${S(4)}"`) + ring(r, 16, 0, `stroke="${A1}" stroke-width="${S(1.5)}"`));
+    } else if (st === 'steampunk') {
+      rad = 14;
+      const gear = (cx, cy, R, teeth, col, op = 1) => { let d = '';
+        for (let i = 0; i < teeth * 2; i++) { const a0 = i / (teeth * 2) * Math.PI * 2, a1 = (i + 1) / (teeth * 2) * Math.PI * 2, q = i % 2 ? R : R * 1.18; d += `${i ? 'L' : 'M'}${mkR(cx + Math.cos(a0) * q)} ${mkR(cy + Math.sin(a0) * q)}L${mkR(cx + Math.cos(a1) * q)} ${mkR(cy + Math.sin(a1) * q)}`; }
+        return `<path d="${d}Z" fill="${col}" fill-opacity="${op}"/>` + circ(cx, cy, R * .45, `fill="${B}"`) + circ(cx, cy, R * .2, `fill="${col}" fill-opacity="${op}"`); };
+      deco += scatter(9, 3200, g.W, g.H, (x, y, k) => gear(x, y, S(30 + k * 60), 10 + Math.floor(k * 8), k > .5 ? A1 : A2, .18));
+      moving(chatR, 'spin', 60, (w, h) => gear(w / 2, h / 2, Math.min(w, h) * .3, 16, A1, .3));
+      moving(stripR, 'spinr', 45, (w, h) => gear(w / 2, h / 2, Math.min(w, h) * .3, 12, A2, .35));
+      const sw22 = lab(28, 4, 110);
+      badge = rr(hx - sw22 / 2, hy - S(30), sw22, S(60), `rx="${S(30)}" fill="#3b2a1c" stroke="${A1}" stroke-width="${S(4)}"`)
+        + [hx - sw22 / 2 + S(24), hx + sw22 / 2 - S(24)].map(x => circ(x, hy, S(8), `fill="${A1}"`) + circ(x, hy, S(3), `fill="#3b2a1c"`)).join('') + word(28, A1, `font-family="Georgia, serif" font-weight="700"`, 4);
+      lines = both((r) => ring(r, 5, 3, `stroke="${A1}" stroke-width="${S(6)}"`) + ring(r, 5, 3, `stroke="${A2}" stroke-width="${S(2)}"`) + ring(r, 14, 10, `stroke="${A2}" stroke-width="${S(3)}" stroke-dasharray="${S(3)} ${S(22)}" stroke-linecap="round"`));
+    } else if (st === 'station') {
+      shape = 'chamfer'; rad = 18;
+      deco += pat('m', S(160), S(120), `<rect x="${S(2)}" y="${S(2)}" width="${S(156)}" height="${S(116)}" fill="none" stroke="#000000" stroke-opacity=".25" stroke-width="${S(2)}"/>` + [[10, 10], [150, 10], [10, 110], [150, 110]].map(([x, y]) => circ(S(x), S(y), S(2.5), `fill="#ffffff" fill-opacity=".25"`)).join('')) + full('m')
+        + pat('h', S(28), S(28), `<path d="M0 ${S(28)}L${S(28)} 0H${S(14)}L0 ${S(14)}ZM${S(14)} ${S(28)}L${S(28)} ${S(14)}V${S(28)}Z" fill="${A1}"/>`)
+        + rr(0, g.H - S(14), g.W, S(14), `fill="url(#${id}xh)"`) + rr(0, 0, g.W, S(14), `fill="url(#${id}xh)"`);
+      if (stripR) moving({ x: stripR.x + S(30), y: stripR.y + S(20), w: S(210), h: S(46) }, 'breathe', 5, (w, h) => [0, 1, 2, 3, 4].map(i => circ(S(20) + i * S(40), h / 2, S(8), `fill="${i % 2 ? A1 : '#22c55e'}"`)).join(''));
+      const sw23 = lab(28, 4, 80);
+      badge = `<path d="${mkChamfer({ x: hx - sw23 / 2, y: hy - S(30), w: sw23, h: S(60) }, S(14))}" fill="#1f2937" stroke="${A2}" stroke-width="${S(2)}"/>` + rr(hx - sw23 / 2 + S(14), hy + S(21), sw23 - S(28), S(4), `fill="${A1}"`) + word(28, A2, `${mono} font-weight="700"`, 4, 0, S(-3));
+      lines = both((r) => ring(r, 4, 2, `stroke="#111827" stroke-width="${S(6)}"`) + ring(r, 10, 6, `stroke="${A1}" stroke-width="${S(3)}"`));
+    } else if (st === 'hazard') {
+      rad = 4;
+      deco += pat('h', S(40), S(40), `<path d="M0 ${S(40)}L${S(40)} 0H${S(20)}L0 ${S(20)}ZM${S(20)} ${S(40)}L${S(40)} ${S(20)}V${S(40)}Z" fill="${A1}"/>`)
+;
+      if (stripR) moving({ x: stripR.x, y: stripR.y + stripR.h / 2 - S(24), w: stripR.w, h: S(48) }, 'left', 30, (w, h) => { let x = ''; const n = Math.max(4, Math.round(w / S(40))), u = w / n;
+        for (let i = -2; i < n; i++) x += `<path d="M${mkR(i * u)} ${mkR(h)}L${mkR(i * u + h)} 0H${mkR(i * u + h + u / 2)}L${mkR(i * u + u / 2)} ${mkR(h)}Z" fill="${A1}"/>`;
+        return `<rect width="${mkR(w)}" height="${mkR(h)}" fill="${A2}"/>` + x; });
+      const hw24 = lab(30, 3, 60);
+      badge = rr(hx - hw24 / 2, hy - S(30), hw24, S(60), `fill="${A1}"`) + rr(hx - hw24 / 2 + S(5), hy - S(25), hw24 - S(10), S(50), `fill="none" stroke="${A2}" stroke-width="${S(3)}"`) + word(30, A2, 'font-weight="900"', 3);
+      lines = both((r) => ring(r, 6, 2, `stroke="url(#${id}xh)" stroke-width="${S(12)}"`) + ring(r, 14, 6, `stroke="${A1}" stroke-width="${S(2)}"`));
+    } else if (st === 'camo') {
+      rad = 8;
+      const blob = (x, y, r0, col, seed) => { let d = ''; for (let i = 0; i <= 7; i++) { const a = i / 7 * Math.PI * 2, q = r0 * (.7 + rnd(seed + i) * .5); d += `${i ? 'L' : 'M'}${mkR(x + Math.cos(a) * q)} ${mkR(y + Math.sin(a) * q)}`; } return `<path d="${d}Z" fill="${col}" stroke="${col}" stroke-width="${mkR(r0 * .3)}" stroke-linejoin="round"/>`; };
+      deco += pat('c', S(300), S(300), scatter(14, 3300, S(300), S(300), (x, y, k, i) => blob(x, y, S(28 + k * 36), ['#556b2f', '#2f3a1f', '#7a6a43', '#1f2614'][i % 4], 3350 + i * 9))) + full('c', .9);
+      lines = both((r) => { const a = mkGrow(r, S(10)), L = S(40); let x = ring(r, 4, 2, `stroke="#1a1f12" stroke-width="${S(5)}"`);
+        [[a.x, a.y, 1, 1], [a.x + a.w, a.y, -1, 1], [a.x, a.y + a.h, 1, -1], [a.x + a.w, a.y + a.h, -1, -1]].forEach(([cx, cy, dx, dy]) => { x += `<path d="M${mkR(cx)} ${mkR(cy + dy * L)}V${mkR(cy)}H${mkR(cx + dx * L)}" fill="none" stroke="${A1}" stroke-width="${S(4)}"/>`; });
+        return x; });
+      const cw25 = lab(28, 6, 70);
+      badge = rr(hx - cw25 / 2, hy - S(28), cw25, S(56), `fill="#1a1f12" stroke="${A1}" stroke-width="${S(2)}"`) + word(28, A1, `${mono} font-weight="900"`, 6);
+    } else if (st === 'graffiti') {
+      rad = 10;
+      deco += pat('b', S(96), S(48), `<path d="M0 ${S(24)}H${S(96)}M0 ${S(48)}H${S(96)}M${S(48)} 0V${S(24)}M0 ${S(24)}V${S(48)}M${S(96)} ${S(24)}V${S(48)}" stroke="#1f1414" stroke-opacity=".55" stroke-width="${S(3)}"/>`) + full('b')   // brick wall
+        + scatter(10, 3400, g.W, g.H, (x, y, k, i) => { const c = i % 2 ? A1 : A2; return circ(x, y, S(30 + k * 50), `fill="${c}" fill-opacity=".18"`) + rr(x - S(3), y, S(6), S(40 + k * 80), `rx="${S(3)}" fill="${c}" fill-opacity=".3"`); });   // spray splats with drips
+      const gw26 = lab(34, 2, 70);
+      badge = `<g transform="rotate(-4 ${mkR(hx)} ${mkR(hy)})"><path d="M${mkR(hx - gw26 / 2)} ${mkR(hy - S(26))}Q${mkR(hx)} ${mkR(hy - S(40))} ${mkR(hx + gw26 / 2)} ${mkR(hy - S(26))}L${mkR(hx + gw26 / 2 - S(8))} ${mkR(hy + S(28))}Q${mkR(hx)} ${mkR(hy + S(36))} ${mkR(hx - gw26 / 2 + S(6))} ${mkR(hy + S(28))}Z" fill="${A1}"/>`
+        + rr(hx + gw26 * .2, hy + S(28), S(6), S(22), `rx="${S(3)}" fill="${A1}"`) + word(34, '#ffffff', `font-weight="900" font-style="italic" stroke="#000000" stroke-width="${S(2)}" paint-order="stroke"`, 2) + `</g>`;
+      lines = both((r) => ring(r, 5, 3, `stroke="${A2}" stroke-width="${S(6)}" stroke-linecap="round"`) + ring(r, 13, 9, `stroke="#000000" stroke-opacity=".5" stroke-width="${S(3)}"`));
+    } else if (st === 'watercolor') {
+      rad = 28;
+      const blobD = (x, y, r0, seed) => { const p = []; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, q = r0 * (.75 + rnd(seed + i) * .45); p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); }
+        const m = (a, b) => `${mkR((a[0] + b[0]) / 2)} ${mkR((a[1] + b[1]) / 2)}`; let d = `M${m(p[8], p[0])}`; for (let i = 0; i < 9; i++) d += `Q${mkR(p[i][0])} ${mkR(p[i][1])} ${m(p[i], p[(i + 1) % 9])}`; return d + 'Z'; };
+      // a soft wash: three rounded layers, lighter towards the edge (no outline)
+      const wash = (x, y, r0, col, op, seed) => [1, .78, .55].map((k, j) => `<path d="${blobD(x, y, r0 * k, seed + j * 5)}" fill="${col}" fill-opacity="${(op * .55).toFixed(2)}"/>`).join('');
+      deco += scatter(14, 3500, g.W, g.H, (x, y, k, i) => wash(x, y, S(80 + k * 140), [A1, A2, '#fbbf24'][i % 3], (0.08 + k * .08).toFixed(2), 3550 + i * 11));
+      moving(chatR, 'breathe', 11, (w, h) => wash(w * .3, h * .35, Math.min(w, h) * .28, A1, .18, 3700) + wash(w * .7, h * .7, Math.min(w, h) * .24, A2, .18, 3720));
+      const ww = lab(30, 3, 90);
+      badge = `<g transform="translate(${mkR(hx)} ${mkR(hy)}) scale(1 ${(S(36) / (ww / 2)).toFixed(3)})">${wash(0, 0, ww / 2.8, A1, .35, 3740)}</g>` + word(30, '#3b3b48', `font-family="'Segoe Print', 'Comic Sans MS', cursive" font-weight="700"`, 3);
+      lines = both((r) => ring(r, 6, 6, `stroke="${A1}" stroke-opacity=".45" stroke-width="${S(8)}"`) + ring(r, 4, 4, `stroke="${A2}" stroke-opacity=".6" stroke-width="${S(3)}"`));
+    } else if (st === 'origami') {
+      shape = 'chamfer'; rad = 18;
+      deco += pat('o', S(120), S(104), `<path d="M0 0L${S(60)} ${S(104)}L${S(120)} 0Z" fill="#000000" fill-opacity=".04"/><path d="M${S(60)} ${S(104)}L${S(120)} 0L${S(120)} ${S(104)}Z" fill="#ffffff" fill-opacity=".35"/>`) + full('o')
+        + scatter(8, 3600, g.W, g.H, (x, y, k, i) => `<path d="M${mkR(x)} ${mkR(y)}l${S(60)} ${S(-30)}l${S(-20)} ${S(60)}Z" fill="${i % 2 ? A1 : A2}" fill-opacity=".7"/><path d="M${mkR(x)} ${mkR(y)}l${S(40)} ${S(30)}l${S(20)} ${S(-60)}Z" fill="${i % 2 ? A1 : A2}" fill-opacity=".45"/>`);
+      const ow28 = lab(30, 4, 80);
+      badge = rr(hx - ow28 / 2, hy - S(30), ow28, S(60), `fill="${A1}"`) + `<path d="M${mkR(hx + ow28 / 2 - S(24))} ${mkR(hy + S(30))}L${mkR(hx + ow28 / 2)} ${mkR(hy + S(6))}V${mkR(hy + S(30))}Z" fill="#000000" fill-opacity=".25"/><path d="M${mkR(hx - ow28 / 2)} ${mkR(hy - S(30))}H${mkR(hx - ow28 / 2 + S(24))}L${mkR(hx - ow28 / 2)} ${mkR(hy - S(6))}Z" fill="#ffffff" fill-opacity=".4"/>`
+        + word(30, '#ffffff', 'font-weight="800"', 4);
+      lines = both((r) => ring(r, 5, 5, `stroke="${A1}" stroke-width="${S(4)}"`) + ring(r, 12, 12, `stroke="${A2}" stroke-width="${S(2)}"`));
+    } else if (st === 'lowpoly') {
+      rad = 12;
+      const cs = S(130), rows = Math.ceil(g.H / cs) + 1, cols = Math.ceil(g.W / cs) + 1;
+      const pt = (i, j) => [i * cs + (rnd(i * 31 + j + 3700) - .5) * cs * .5, j * cs + (rnd(j * 29 + i + 3800) - .5) * cs * .5];
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const a = pt(i, j), b = pt(i + 1, j), c = pt(i, j + 1), d = pt(i + 1, j + 1), t1 = rnd(i * 7 + j * 13 + 3900), t2 = rnd(i * 11 + j * 5 + 4000);
+        deco += `<path d="M${mkR(a[0])} ${mkR(a[1])}L${mkR(b[0])} ${mkR(b[1])}L${mkR(c[0])} ${mkR(c[1])}Z" fill="${t1 > .5 ? A1 : A2}" fill-opacity="${(t1 * .32).toFixed(2)}"/><path d="M${mkR(b[0])} ${mkR(b[1])}L${mkR(d[0])} ${mkR(d[1])}L${mkR(c[0])} ${mkR(c[1])}Z" fill="${t2 > .5 ? A1 : A2}" fill-opacity="${(t2 * .32).toFixed(2)}"/>`;
+      }
+      const pw29 = lab(30, 4, 90);
+      badge = `<path d="M${mkR(hx - pw29 / 2)} ${mkR(hy)}L${mkR(hx - pw29 / 2 + S(22))} ${mkR(hy - S(30))}H${mkR(hx + pw29 / 2 - S(10))}L${mkR(hx + pw29 / 2)} ${mkR(hy + S(8))}L${mkR(hx + pw29 / 2 - S(26))} ${mkR(hy + S(30))}H${mkR(hx - pw29 / 2 + S(8))}Z" fill="url(#${id}a)"/>` + word(30, '#ffffff', 'font-weight="800"', 4);
+      lines = both((r) => ring(r, 4, 2, `stroke="#ffffff" stroke-opacity=".8" stroke-width="${S(3)}"`) + ring(r, 10, 6, `stroke="url(#${id}a)" stroke-width="${S(3)}"`));
+    } else if (st === 'memphis') {
+      rad = 24;
+      deco += pat('m', S(240), S(200), `<path d="M${S(20)} ${S(40)}q${S(12)} ${S(-14)} ${S(24)} 0t${S(24)} 0t${S(24)} 0" fill="none" stroke="#111111" stroke-width="${S(4)}" stroke-linecap="round"/><path d="M${S(150)} ${S(30)}l${S(26)} ${S(44)}h${S(-52)}z" fill="${A1}"/>`
+        + circ(S(60), S(140), S(14), `fill="${A2}"`) + rr(S(170), S(130), S(40), S(12), `fill="#facc15" transform="rotate(30 ${S(190)} ${S(136)})"`) + circ(S(120), S(100), S(5), `fill="#111111"`) + circ(S(210), S(180), S(5), `fill="#111111"`)) + full('m');
+      const mw30 = lab(30, 3, 70);
+      badge = rr(hx - mw30 / 2 + S(8), hy - S(22), mw30, S(56), `fill="#111111"`) + rr(hx - mw30 / 2, hy - S(30), mw30, S(56), `fill="${A2}" stroke="#111111" stroke-width="${S(3)}"`) + word(30, '#111111', 'font-weight="900"', 3, 0, S(-2));
+      lines = both((r) => ring(r, 5, 5, `stroke="#111111" stroke-width="${S(4)}"`) + ring(r, 14, 14, `stroke="${A1}" stroke-width="${S(6)}" stroke-dasharray="${S(18)} ${S(10)}"`));
+    } else if (st === 'bauhaus') {
+      rad = 2;
+      deco += pat('u', S(240), S(240), `<path d="M0 0H${S(120)}A${S(120)} ${S(120)} 0 0 1 0 ${S(120)}Z" fill="${A1}" fill-opacity=".14"/>` + circ(S(180), S(180), S(50), `fill="${A2}" fill-opacity=".14"`)
+        + `<path d="M${S(120)} ${S(240)}L${S(180)} ${S(130)}L${S(240)} ${S(240)}Z" fill="#facc15" fill-opacity=".2"/>` + rr(S(20), S(160), S(70), S(14), `fill="#111111" fill-opacity=".14"`)) + full('u');
+      const bw31 = lab(28, 4, 110);
+      badge = rr(hx - bw31 / 2, hy - S(30), bw31, S(60), `fill="#111111"`) + circ(hx - bw31 / 2 + S(30), hy, S(16), `fill="${A1}"`)
+        + `<path d="M${mkR(hx + bw31 / 2 - S(46))} ${mkR(hy + S(16))}L${mkR(hx + bw31 / 2 - S(30))} ${mkR(hy - S(16))}L${mkR(hx + bw31 / 2 - S(14))} ${mkR(hy + S(16))}Z" fill="#facc15"/>` + word(28, '#ffffff', `font-family="'Segoe UI', sans-serif" font-weight="700"`, 4);
+      lines = both((r) => ring(r, 4, 0, `stroke="#111111" stroke-width="${S(6)}"`) + `<path d="M${mkR(r.x - S(10))} ${mkR(r.y + r.h + S(12))}H${mkR(r.x + r.w * .4)}" stroke="${A1}" stroke-width="${S(8)}"/><path d="M${mkR(r.x + r.w + S(12))} ${mkR(r.y - S(10))}V${mkR(r.y + r.h * .35)}" stroke="${A2}" stroke-width="${S(8)}"/>`);
+    } else if (st === 'artdeco') {
+      rad = 2;
+      const fan = (cx, cy, R, col) => { let d = ''; for (let i = 0; i <= 8; i++) { const a = Math.PI + i / 8 * Math.PI; d += `M${mkR(cx)} ${mkR(cy)}L${mkR(cx + Math.cos(a) * R)} ${mkR(cy + Math.sin(a) * R)}`; }
+        return `<path d="${d}M${mkR(cx - R)} ${mkR(cy)}A${mkR(R)} ${mkR(R)} 0 0 1 ${mkR(cx + R)} ${mkR(cy)}M${mkR(cx - R * .6)} ${mkR(cy)}A${mkR(R * .6)} ${mkR(R * .6)} 0 0 1 ${mkR(cx + R * .6)} ${mkR(cy)}" fill="none" stroke="${col}" stroke-width="${S(1.5)}"/>`; };
+      deco += pat('f', S(120), S(60), `<g opacity=".22">${fan(S(60), S(60), S(56), A1)}</g>`) + full('f');
+      lines = both((r) => { const a = mkGrow(r, S(10)), k = S(14); let x = ring(r, 4, 0, `stroke="${A1}" stroke-width="${S(3)}"`) + ring(r, 8, 0, `stroke="${A1}" stroke-width="${S(1)}"`);
+        [[a.x, a.y, 1, 1], [a.x + a.w, a.y, -1, 1], [a.x, a.y + a.h, 1, -1], [a.x + a.w, a.y + a.h, -1, -1]].forEach(([cx, cy, dx, dy]) => { x += `<path d="M${mkR(cx)} ${mkR(cy + dy * k * 3)}V${mkR(cy + dy * k * 2)}H${mkR(cx + dx * k)}V${mkR(cy + dy * k)}H${mkR(cx + dx * k * 2)}V${mkR(cy)}H${mkR(cx + dx * k * 3)}" fill="none" stroke="${A1}" stroke-width="${S(3)}"/>`; });
+        return x; });
+      const dw32 = lab(26, 10, 90);
+      badge = fan(hx, hy - S(28), S(24), A1) + rr(hx - dw32 / 2, hy - S(26), dw32, S(52), `fill="#000000" stroke="${A1}" stroke-width="${S(2)}"`) + rr(hx - dw32 / 2 + S(5), hy - S(21), dw32 - S(10), S(42), `fill="none" stroke="${A1}" stroke-width="${S(1)}"`)
+        + word(26, A2, `font-family="Georgia, serif"`, 10);
+    } else if (st === 'stained') {
+      rad = 30;
+      defs += `<linearGradient id="${id}lg" x1="0" y1="0" x2="1" y2="1"><stop offset=".2" stop-color="#ffffff" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".8" stop-color="#ffffff" stop-opacity="0"/></linearGradient>`;
+      const cs = S(110), cols = Math.ceil(g.W / cs) + 1, rows = Math.ceil(g.H / cs) + 1, pal = [A1, A2, '#ef4444', '#22c55e', '#a855f7', '#facc15'];
+      const q = (i, j) => [i * cs + (rnd(i * 17 + j * 3 + 4100) - .5) * cs * .6, j * cs + (rnd(j * 19 + i * 7 + 4200) - .5) * cs * .6];
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {   // coloured glass cells with dark lead lines
+        const a = q(i, j), b = q(i + 1, j), c = q(i, j + 1), d = q(i + 1, j + 1);
+        deco += `<path d="M${mkR(a[0])} ${mkR(a[1])}L${mkR(b[0])} ${mkR(b[1])}L${mkR(d[0])} ${mkR(d[1])}L${mkR(c[0])} ${mkR(c[1])}Z" fill="${pal[Math.floor(rnd(i * 13 + j * 7 + 4300) * pal.length)]}" fill-opacity=".38" stroke="#0a0a0a" stroke-width="${S(5)}" stroke-linejoin="round"/>`;
+      }
+      moving(chatR, 'breathe', 10, (w, h) => `<rect width="${mkR(w)}" height="${mkR(h)}" fill="url(#${id}lg)"/>`);
+      const sw33 = lab(28, 4, 80);
+      badge = rr(hx - sw33 / 2, hy - S(32), sw33, S(64), `rx="${S(32)}" fill="#0a0a0a"`) + rr(hx - sw33 / 2 + S(6), hy - S(26), sw33 - S(12), S(52), `rx="${S(26)}" fill="url(#${id}a)" fill-opacity=".85"`)
+        + word(28, '#ffffff', `font-family="Georgia, serif" font-weight="700" stroke="#0a0a0a" stroke-width="${S(3)}" paint-order="stroke"`, 4);
+      lines = both((r) => ring(r, 5, 5, `stroke="#0a0a0a" stroke-width="${S(10)}"`) + ring(r, 5, 5, `stroke="${A1}" stroke-width="${S(2)}"`));
+    } else if (st === 'honeycomb') {
+      rad = 16;
+      const hex = (cx, cy, R) => { let d = ''; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; d += `${i ? 'L' : 'M'}${mkR(cx + Math.cos(a) * R)} ${mkR(cy + Math.sin(a) * R)}`; } return d + 'Z'; };
+      const R35 = S(34), hw = R35 * Math.sqrt(3);
+      deco += pat('h', hw, R35 * 3, `<path d="${hex(hw / 2, R35, R35 * .92)}${hex(0, R35 * 2.5, R35 * .92)}${hex(hw, R35 * 2.5, R35 * .92)}${hex(0, -R35 * .5, R35 * .92)}${hex(hw, -R35 * .5, R35 * .92)}" fill="${A1}" fill-opacity=".07" stroke="${A1}" stroke-opacity=".35" stroke-width="${S(2.5)}"/>`) + full('h');
+      moving(chatR, 'breathe', 8, (w, h, r) => scatter(8, 4400, w, h, (x, y) => {   // a few cells glow, lined up with the comb
+        const row = Math.round((y + r.y - R35) / (R35 * 1.5)), odd = ((row % 2) + 2) % 2, col = Math.round((x + r.x - (odd ? 0 : hw / 2)) / hw);
+        return `<path d="${hex(col * hw + (odd ? 0 : hw / 2) - r.x, R35 + row * R35 * 1.5 - r.y, R35 * .92)}" fill="${A1}" fill-opacity=".35"/>`; }));
+      const hw35 = lab(30, 4, 80);
+      badge = `<path d="M${mkR(hx - hw35 / 2)} ${mkR(hy)}L${mkR(hx - hw35 / 2 + S(18))} ${mkR(hy - S(30))}H${mkR(hx + hw35 / 2 - S(18))}L${mkR(hx + hw35 / 2)} ${mkR(hy)}L${mkR(hx + hw35 / 2 - S(18))} ${mkR(hy + S(30))}H${mkR(hx - hw35 / 2 + S(18))}Z" fill="${A1}"/>`
+        + rr(hx - S(30), hy + S(24), S(12), S(22), `rx="${S(6)}" fill="${A1}"`) + rr(hx + S(22), hy + S(24), S(10), S(14), `rx="${S(5)}" fill="${A1}"`) + word(30, B, 'font-weight="900"', 4);
+      lines = both((r) => ring(r, 5, 3, `stroke="${A1}" stroke-width="${S(5)}"`) + ring(r, 13, 9, `stroke="${A2}" stroke-width="${S(2)}"`));
+    } else if (st === 'digirain') {
+      rad = 6;
+      defs += glow(3);
+      const rain = (w, h, seed, op) => { let x = ''; const cols = Math.max(4, Math.round(w / S(26)));
+        for (let c = 0; c < cols; c++) { const cx = (c + .5) * w / cols, y0 = rnd(seed + c) * h, n = 4 + Math.floor(rnd(seed + c + 40) * 8);
+          for (let k = 0; k < n; k++) x += rr(cx - S(5), (y0 + k * S(22)) % h, S(10), S(4 + rnd(seed + c * 9 + k) * 12), `fill="${k === n - 1 ? A2 : A1}" fill-opacity="${((k + 1) / n * op).toFixed(2)}"`); }
+        return x; };
+      deco += rain(g.W, g.H, 4500, .22);
+      moving(chatR, 'down', 22, (w, h) => rain(w, h, 4600, .7)); moving(stripR, 'down', 18, (w, h) => rain(w, h, 4700, .6));
+      const rw36 = lab(28, 4, 70);
+      badge = `<path d="M${mkR(hx - rw36 / 2 + S(14))} ${mkR(hy - S(28))}H${mkR(hx - rw36 / 2)}V${mkR(hy + S(28))}H${mkR(hx - rw36 / 2 + S(14))}M${mkR(hx + rw36 / 2 - S(14))} ${mkR(hy - S(28))}H${mkR(hx + rw36 / 2)}V${mkR(hy + S(28))}H${mkR(hx + rw36 / 2 - S(14))}" fill="none" stroke="${A1}" stroke-width="${S(3)}"/>`
+        + word(28, A2, `${mono} font-weight="700" filter="url(#${id}g)"`, 4);
+      lines = both((r) => ring(r, 4, 2, `stroke="${A1}" stroke-width="${S(2)}" filter="url(#${id}g)"`) + ring(r, 9, 5, `stroke="${A1}" stroke-opacity=".3" stroke-width="${S(1)}"`));
+    } else if (st === 'glitch') {
+      rad = 4;
+      deco += scatter(30, 4800, g.W, g.H, (x, y, k, i) => rr(x, y, S(40 + k * 200), S(4 + k * 14), `fill="${i % 3 === 0 ? A1 : i % 3 === 1 ? A2 : '#ffffff'}" fill-opacity="${(0.08 + k * .2).toFixed(2)}"`))
+        + pat('s', S(4), S(4), `<rect width="${S(4)}" height="${S(1)}" fill="#ffffff" fill-opacity=".05"/>`) + full('s');
+      moving(chatR, 'breathe', 6, (w, h) => scatter(6, 4900, w, h, (x, y, k, i) => rr(x - w * .2, y, w * (.2 + k * .4), S(6 + k * 10), `fill="${i % 2 ? A1 : A2}" fill-opacity=".35"`)));
+      const gw37 = lab(32, 4, 60);
+      badge = rr(hx - gw37 / 2, hy - S(30), gw37, S(60), `fill="#000000" fill-opacity=".6"`) + word(32, A1, 'font-weight="900" fill-opacity=".85"', 4, S(-3)) + word(32, A2, 'font-weight="900" fill-opacity=".85"', 4, S(3)) + word(32, '#ffffff', 'font-weight="900"', 4);
+      lines = both((r) => `<g transform="translate(${S(-4)} 0)">${ring(r, 5, 3, `stroke="${A1}" stroke-width="${S(3)}" stroke-opacity=".9"`)}</g><g transform="translate(${S(4)} 0)">${ring(r, 5, 3, `stroke="${A2}" stroke-width="${S(3)}" stroke-opacity=".9"`)}</g>` + ring(r, 5, 3, `stroke="#ffffff" stroke-width="${S(2)}"`));
+    } else if (st === 'hologram') {
+      rad = 18;
+      defs += glow(6) + `<linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${A1}"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="${A2}"/></linearGradient>`
+        + `<linearGradient id="${id}h2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${A1}"/><stop offset=".5" stop-color="${A2}"/><stop offset="1" stop-color="${A1}"/></linearGradient>`;
+      deco += pat('n', S(60), S(60), `<path d="M${S(60)} 0H0V${S(60)}" fill="none" stroke="${A1}" stroke-opacity=".12" stroke-width="${S(1)}"/>`) + full('n');
+      moving(chatR, 'up', 14, (w, h) => `<rect y="${mkR(h * .2)}" width="${mkR(w)}" height="${S(3)}" fill="${A1}" fill-opacity=".35"/><rect y="${mkR(h * .62)}" width="${mkR(w)}" height="${S(2)}" fill="${A2}" fill-opacity=".3"/>`, 0, 'x');
+      const hw38 = lab(30, 6, 80);
+      badge = rr(hx - hw38 / 2, hy - S(30), hw38, S(60), `rx="${S(8)}" fill="${A1}" fill-opacity=".08" stroke="url(#${id}h)" stroke-width="${S(2)}"`)
+        + `<path d="M${mkR(hx - hw38 / 2 + S(10))} ${mkR(hy + S(38))}H${mkR(hx + hw38 / 2 - S(10))}" stroke="${A1}" stroke-opacity=".5" stroke-width="${S(2)}" stroke-dasharray="${S(2)} ${S(4)}"/>` + word(30, `url(#${id}h)`, `font-weight="700" filter="url(#${id}g)"`, 6);
+      lines = both((r) => ring(r, 4, 4, `stroke="url(#${id}h)" stroke-width="${S(3)}" filter="url(#${id}g)"`) + ring(r, 12, 12, `stroke="${A1}" stroke-opacity=".3" stroke-width="${S(1)}" stroke-dasharray="${S(20)} ${S(6)}"`));
+    } else if (st === 'amethyst') {
+      shape = 'chamfer'; rad = 22;
+      defs += glow(5);
+      const gem = (x, y, sz, col) => `<path d="M${mkR(x)} ${mkR(y - sz)}L${mkR(x + sz * .45)} ${mkR(y - sz * .2)}L${mkR(x + sz * .3)} ${mkR(y + sz * .6)}L${mkR(x - sz * .3)} ${mkR(y + sz * .6)}L${mkR(x - sz * .45)} ${mkR(y - sz * .2)}Z" fill="${col}" fill-opacity=".55"/><path d="M${mkR(x)} ${mkR(y - sz)}L${mkR(x + sz * .1)} ${mkR(y + sz * .6)}L${mkR(x - sz * .45)} ${mkR(y - sz * .2)}Z" fill="#ffffff" fill-opacity=".25"/>`;
+      if (stripR) [[stripR.x, stripR.y + stripR.h], [stripR.x + stripR.w, stripR.y + stripR.h]].forEach(([x, y], c) => { for (let k = 0; k < 6; k++) {   // crystal clusters at the ends of the strip under the game (clear of the label and the camera)
+        const sz = S(40 + rnd(c * 9 + k + 4700) * 70), ox = x + (c ? -1 : 1) * S(20 + k * 22), ang = (k - 2.5) * 16 * (c ? -1 : 1);
+        deco += `<g transform="rotate(${mkR(ang)} ${mkR(ox)} ${mkR(y)})">${gem(ox, y - sz * .4, sz, k % 2 ? A1 : A2)}</g>`; } });
+      moving(chatR, 'breathe', 7, (w, h) => scatter(10, 5000, w, h, (x, y, k) => star(x, y, S(6 + k * 10), '#ffffff')));
+      moving(chatR, 'breathe', 9, (w, h) => scatter(8, 5050, w, h, (x, y, k) => star(x, y, S(5 + k * 8), A2)), 4);
+      const aw39 = lab(30, 5, 110);
+      badge = `<path d="${mkChamfer({ x: hx - aw39 / 2, y: hy - S(30), w: aw39, h: S(60) }, S(16))}" fill="url(#${id}a)" fill-opacity=".9"/>` + gem(hx - aw39 / 2 + S(30), hy + S(6), S(20), '#ffffff') + gem(hx + aw39 / 2 - S(30), hy + S(6), S(20), '#ffffff')
+        + word(30, '#ffffff', `font-weight="800" filter="url(#${id}g)"`, 5);
+      lines = both((r) => ring(r, 5, 3, `stroke="url(#${id}a)" stroke-width="${S(5)}" filter="url(#${id}g)"`) + ring(r, 13, 9, `stroke="${A2}" stroke-opacity=".4" stroke-width="${S(2)}"`));
+    } else if (st === 'cloudy') {
+      rad = 34;
+      defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93c5fd"/><stop offset="1" stop-color="${B}"/></linearGradient>`;
+      fill = `url(#${id}b)`;
+      const puff = (x, y, sz, op) => `<g fill="#ffffff" opacity="${op}">` + circ(x - sz * .5, y, sz * .35) + circ(x, y - sz * .2, sz * .5) + circ(x + sz * .5, y, sz * .38) + rr(x - sz * .85, y, sz * 1.7, sz * .35, `rx="${mkR(sz * .17)}"`) + `</g>`;
+      deco += scatter(12, 5100, g.W, g.H, (x, y, k) => puff(x, y, S(60 + k * 80), (0.45 + k * .4).toFixed(2)));
+      const drift = (w, h) => scatter(4, 5150, w, h, (x, y, k) => puff(x, y, S(50 + k * 50), .8));
+      moving(chatR, 'right', 70, drift); moving(stripR, 'right', 90, drift);
+      const cw40 = lab(30, 3, 80);
+      badge = `<g fill="#ffffff">` + pill(hx, hy + S(4), cw40, S(52)) + circ(hx - cw40 * .22, hy - S(16), S(22)) + circ(hx + cw40 * .12, hy - S(20), S(26)) + `</g>` + word(30, A1, 'font-weight="800"', 3, 0, S(4));
+      lines = both((r) => ring(r, 6, 6, `stroke="#ffffff" stroke-width="${S(10)}"`) + ring(r, 15, 15, `stroke="${A1}" stroke-opacity=".5" stroke-width="${S(3)}" stroke-dasharray="${S(1)} ${S(12)}" stroke-linecap="round"`));
+    } else if (st === 'nightcity') {
+      rad = 12;
+      defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${B}"/><stop offset="1" stop-color="#2e1a47"/></linearGradient>`;
+      fill = `url(#${id}b)`;
+      const sky = (base, hmax, seed, col) => { let x = 0, i = 0, d = ''; const out = []; while (x < g.W) { const bw = S(40 + rnd(seed + i) * 70), bh = hmax * (.35 + rnd(seed + i + 70) * .65); d += rr(x, base - bh, bw, bh, `fill="${col}"`); out.push([x, base - bh, bw, bh]); x += bw + S(4); i++; } return [d, out]; };
+      const [back] = sky(g.H, S(260), 5200, '#0a0618'), [front, blocks] = sky(g.H, S(160), 5300, '#150c2b');
+      deco += scatter(50, 5250, g.W, g.H * .6, (x, y, k) => circ(x, y, S(.8 + k * 1.2), `fill="#ffffff" fill-opacity="${(0.2 + k * .5).toFixed(2)}"`)) + back + front;
+      moving(stripR, 'breathe', 9, (w, h, r) => { let wn = '';   // lit windows on the front buildings
+        blocks.forEach(([bx, by, bw, bh], i) => { for (let yy = by + S(12); yy < by + bh - S(10); yy += S(18)) for (let xx = bx + S(8); xx < bx + bw - S(10); xx += S(14))
+          if (rnd(i * 97 + Math.round(yy / S(18)) * 13 + Math.round(xx / S(14)) + 5400) > .55 && xx > r.x && xx < r.x + r.w && yy > r.y && yy < r.y + r.h) wn += rr(xx - r.x, yy - r.y, S(6), S(8), `fill="${A1}" fill-opacity=".85"`); });
+        return wn; });
+      const nw41 = lab(30, 4, 70);
+      badge = rr(hx - nw41 / 2 + S(16), hy + S(26), S(6), S(22), `fill="#1f1633"`) + rr(hx + nw41 / 2 - S(22), hy + S(26), S(6), S(22), `fill="#1f1633"`)
+        + rr(hx - nw41 / 2, hy - S(30), nw41, S(58), `rx="${S(4)}" fill="#0b0618" stroke="${A2}" stroke-width="${S(3)}"`) + word(30, A1, 'font-weight="800"', 4, 0, S(-1));
+      for (let k = 0; k < 7; k++) badge += circ(hx - nw41 / 2 + S(14) + k * (nw41 - S(28)) / 6, hy - S(30), S(3), `fill="${A1}"`);
+      lines = both((r) => ring(r, 4, 2, `stroke="${A2}" stroke-width="${S(3)}"`) + ring(r, 10, 6, `stroke="${A1}" stroke-opacity=".35" stroke-width="${S(2)}"`));
+    } else if (st === 'moonlight') {
+      rad = 26;
+      defs += glow(10) + `<radialGradient id="${id}b" cx=".7" cy=".2" r="1"><stop offset="0" stop-color="#1e3a5f"/><stop offset="1" stop-color="${B}"/></radialGradient>`;
+      fill = `url(#${id}b)`;
+      deco += scatter(80, 5500, g.W, g.H, (x, y, k) => circ(x, y, S(.7 + k * 1.3), `fill="#ffffff" fill-opacity="${(0.15 + k * .45).toFixed(2)}"`))
+        + scatter(6, 5600, g.W, g.H, (x, y, k) => `<ellipse cx="${mkR(x)}" cy="${mkR(y)}" rx="${mkR(S(160 + k * 160))}" ry="${mkR(S(18 + k * 14))}" fill="#ffffff" fill-opacity=".05"/>`);
+      const mb = g.strip && g.strip.h > S(90) ? { x: g.strip.x + g.strip.w * .82, y: g.strip.y + g.strip.h * .5, r: g.strip.h * .32 } : { x: P.x + P.w * .7, y: P.y + P.h * .3, r: S(50) };
+      deco += circ(mb.x, mb.y, mb.r, `fill="${A1}" filter="url(#${id}g)"`) + circ(mb.x + mb.r * .4, mb.y - mb.r * .25, mb.r * .85, `fill="${B}"`);   // crescent moon
+      const twinkle = (seed) => (w, h) => scatter(12, seed, w, h, (x, y, k) => star(x, y, S(4 + k * 7), '#ffffff'));
+      moving(chatR, 'breathe', 6, twinkle(5700)); moving(chatR, 'breathe', 8, twinkle(5750), 4); moving(stripR, 'breathe', 7, twinkle(5800), 2);
+      const mw42 = lab(28, 4, 90);
+      badge = circ(hx - mw42 / 2 + S(26), hy, S(15), `fill="${A1}"`) + circ(hx - mw42 / 2 + S(33), hy - S(5), S(13), `fill="${B}"`) + word(28, A1, `font-family="Georgia, serif" font-style="italic"`, 4, S(14));
+      lines = both((r) => ring(r, 5, 5, `stroke="${A2}" stroke-opacity=".7" stroke-width="${S(2)}"`) + ring(r, 12, 12, `stroke="${A1}" stroke-opacity=".35" stroke-width="${S(1)}"`));
+    } else if (st === 'rainy') {
+      rad = 16;
+      deco += scatter(40, 5900, g.W, g.H, (x, y, k) => circ(x, y, S(2 + k * 5), `fill="#ffffff" fill-opacity=".1" stroke="#ffffff" stroke-opacity=".25" stroke-width="${S(1)}"`));   // drops on the glass
+      const streaks = (w, h) => scatter(30, 5950, w, h, (x, y, k) => `<path d="M${mkR(x)} ${mkR(y)}l${S(-8)} ${S(40 + k * 60)}" stroke="${A1}" stroke-opacity="${(0.25 + k * .35).toFixed(2)}" stroke-width="${S(1.5)}" stroke-linecap="round"/>`);
+      moving(chatR, 'down', 14, streaks); moving(stripR, 'down', 12, streaks);
+      const um = (x, y, sz) => `<path d="M${mkR(x - sz)} ${mkR(y)}A${mkR(sz)} ${mkR(sz)} 0 0 1 ${mkR(x + sz)} ${mkR(y)}Z" fill="${A1}"/><path d="M${mkR(x)} ${mkR(y)}v${mkR(sz * .9)}a${mkR(sz * .2)} ${mkR(sz * .2)} 0 0 1 ${mkR(-sz * .4)} 0" fill="none" stroke="${A1}" stroke-width="${S(2.5)}" stroke-linecap="round"/>`;
+      const rw43 = lab(28, 4, 96);
+      badge = rr(hx - rw43 / 2, hy - S(30), rw43, S(60), `rx="${S(12)}" fill="#0f172a" fill-opacity=".6" stroke="${A2}" stroke-opacity=".6" stroke-width="${S(2)}"`) + um(hx - rw43 / 2 + S(32), hy - S(4), S(16)) + word(28, '#e2e8f0', 'font-weight="600"', 4, S(16));
+      lines = both((r) => ring(r, 5, 5, `stroke="${A2}" stroke-opacity=".7" stroke-width="${S(3)}"`) + ring(r, 13, 13, `stroke="#000000" stroke-opacity=".3" stroke-width="${S(5)}"`));
+    } else if (st === 'autumn') {
+      rad = 24;
+      const mleaf = (x, y, sz, ang, col, op) => { const f = (dx, dy) => `${mkR(x + dx * sz)} ${mkR(y + dy * sz)}`;
+        return `<g transform="rotate(${mkR(ang)} ${mkR(x)} ${mkR(y)})"><path d="M${f(0, -1)}L${f(.25, -.45)}L${f(.8, -.6)}L${f(.55, -.1)}L${f(.9, .15)}L${f(.3, .2)}L${f(.1, .6)}L${f(0, .35)}L${f(-.1, .6)}L${f(-.3, .2)}L${f(-.9, .15)}L${f(-.55, -.1)}L${f(-.8, -.6)}L${f(-.25, -.45)}Z" fill="${col}" fill-opacity="${op}"/><path d="M${f(0, .35)}L${f(0, .95)}" stroke="${col}" stroke-opacity="${op}" stroke-width="${S(2)}"/></g>`; };
+      const LC = [A1, A2, '#b91c1c'];
+      deco += scatter(16, 6000, g.W, g.H, (x, y, k, i) => mleaf(x, y, S(20 + k * 30), k * 360, LC[i % 3], .3));
+      moving(chatR, 'down', 40, (w, h) => scatter(7, 6050, w, h, (x, y, k, i) => mleaf(x, y, S(14 + k * 16), k * 360, LC[i % 3], .75)));
+      moving(stripR, 'right', 50, (w, h) => scatter(6, 6100, w, h, (x, y, k, i) => mleaf(x, y, S(14 + k * 14), k * 360, LC[i % 3], .7)));
+      const aw44 = lab(30, 3, 96);
+      badge = rr(hx - aw44 / 2, hy - S(30), aw44, S(60), `rx="${S(10)}" fill="#7c2d12"`) + mleaf(hx - aw44 / 2 + S(28), hy, S(16), -20, A2, 1) + word(30, '#fff7ed', 'font-weight="800"', 3, S(14));
+      lines = both((r) => ring(r, 5, 5, `stroke="${A1}" stroke-width="${S(5)}"`) + ring(r, 13, 13, `stroke="#7c2d12" stroke-opacity=".5" stroke-width="${S(2)}" stroke-dasharray="${S(12)} ${S(6)}"`));
+    } else if (st === 'knit') {
+      rad = 22;
+      deco += pat('k', S(24), S(20), `<path d="M${S(2)} ${S(2)}Q${S(4)} ${S(14)} ${S(12)} ${S(18)}Q${S(20)} ${S(14)} ${S(22)} ${S(2)}" fill="none" stroke="#000000" stroke-opacity=".22" stroke-width="${S(3)}"/><path d="M${S(4)} ${S(3)}Q${S(6)} ${S(12)} ${S(12)} ${S(15)}Q${S(18)} ${S(12)} ${S(20)} ${S(3)}" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="${S(2)}"/>`) + full('k')
+        + rr(0, S(4), g.W, S(16), `fill="${A2}" fill-opacity=".55"`) + rr(0, g.H - S(40), g.W, S(36), `fill="${A2}" fill-opacity=".55"`);
+      for (let x = S(20); x < g.W; x += S(44)) deco += circ(x, g.H - S(22), S(5), `fill="${A1}"`);
+      const kw45 = lab(30, 3, 70);
+      badge = rr(hx - kw45 / 2, hy - S(30), kw45, S(60), `rx="${S(16)}" fill="${A1}"`) + rr(hx - kw45 / 2 + S(5), hy - S(25), kw45 - S(10), S(50), `rx="${S(12)}" fill="none" stroke="${B}" stroke-width="${S(2)}" stroke-dasharray="${S(5)} ${S(5)}"`) + word(30, B, 'font-weight="800"', 3);
+      lines = both((r) => ring(r, 6, 6, `stroke="${A1}" stroke-width="${S(9)}" stroke-dasharray="${S(4)} ${S(3)}"`) + ring(r, 15, 15, `stroke="${A2}" stroke-width="${S(3)}"`));
+    } else if (st === 'gingham') {
+      rad = 20;
+      deco += pat('q', S(40), S(40), rr(0, 0, S(20), S(40), `fill="${A1}" fill-opacity=".28"`) + rr(0, 0, S(40), S(20), `fill="${A1}" fill-opacity=".28"`)) + full('q');
+      const cherry = (x, y, sz) => circ(x - sz * .5, y, sz * .5, `fill="${A1}"`) + circ(x + sz * .5, y + sz * .1, sz * .5, `fill="${A1}"`)
+        + `<path d="M${mkR(x - sz * .5)} ${mkR(y - sz * .4)}Q${mkR(x)} ${mkR(y - sz * 1.6)} ${mkR(x + sz * .6)} ${mkR(y - sz * 1.4)}M${mkR(x + sz * .5)} ${mkR(y - sz * .3)}Q${mkR(x + sz * .5)} ${mkR(y - sz)} ${mkR(x + sz * .6)} ${mkR(y - sz * 1.4)}" fill="none" stroke="#15803d" stroke-width="${S(2)}"/>`;
+      deco += scatter(10, 6200, g.W, g.H, (x, y, k) => cherry(x, y, S(14 + k * 10)));
+      const gw46 = lab(30, 3, 80);
+      badge = pill(hx, hy, gw46, S(60), `fill="#ffffff" stroke="${A1}" stroke-width="${S(3)}"`) + cherry(hx - gw46 / 2 + S(26), hy + S(6), S(10)) + word(30, A1, 'font-weight="800"', 3, S(12));
+      lines = both((r) => ring(r, 8, 8, `stroke="#ffffff" stroke-width="${S(12)}" stroke-dasharray="0 ${S(16)}" stroke-linecap="round"`) + ring(r, 4, 4, `stroke="#ffffff" stroke-width="${S(6)}"`) + ring(r, 15, 15, `stroke="${A1}" stroke-width="${S(2)}"`));
+    } else if (st === 'seventies') {
+      rad = 40;
+      const arcs = (cx, cy, R) => [A1, '#f59e0b', A2, '#a16207'].map((c, i) => `<path d="M${mkR(cx - R + i * S(28))} ${mkR(cy)}A${mkR(R - i * S(28))} ${mkR(R - i * S(28))} 0 0 1 ${mkR(cx + R - i * S(28))} ${mkR(cy)}" fill="none" stroke="${c}" stroke-width="${S(26)}"/>`).join('');
+      const daisy = (x, y, sz) => { let d = ''; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, px = x + Math.cos(a) * sz * .6, py = y + Math.sin(a) * sz * .6; d += `<ellipse cx="${mkR(px)}" cy="${mkR(py)}" rx="${mkR(sz * .4)}" ry="${mkR(sz * .2)}" transform="rotate(${mkR(a * 180 / Math.PI)} ${mkR(px)} ${mkR(py)})" fill="#fff7ed"/>`; } return d + circ(x, y, sz * .3, `fill="${A2}"`); };
+      deco += arcs(g.W * .12, g.H + S(20), S(300)) + (chatR && chatR.w > S(260) ? arcs(chatR.x + chatR.w / 2, chatR.y + chatR.h, Math.min(chatR.w / 2 - S(10), S(200))) : '') + scatter(8, 6300, g.W, g.H, (x, y, k) => daisy(x, y, S(20 + k * 24)));
+      const sw47 = lab(32, 2, 70);
+      badge = pill(hx, hy, sw47, S(62), `fill="#2a170d" stroke="${A1}" stroke-width="${S(4)}"`) + pill(hx, hy, sw47 - S(14), S(48), `fill="none" stroke="${A2}" stroke-width="${S(2)}"`) + word(32, A2, `font-family="Georgia, serif" font-weight="700" font-style="italic"`, 2);
+      lines = both((r) => ring(r, 5, 5, `stroke="${A1}" stroke-width="${S(8)}"`) + ring(r, 14, 14, `stroke="#f59e0b" stroke-width="${S(6)}"`) + ring(r, 22, 22, `stroke="${A2}" stroke-width="${S(4)}"`));
+    } else if (st === 'millennium') {
+      rad = 30;
+      defs += `<linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="${A1}"/><stop offset=".55" stop-color="#6b7280"/><stop offset="1" stop-color="#f8fafc"/></linearGradient>`;
+      deco += scatter(10, 6400, g.W, g.H, (x, y, k) => `<ellipse cx="${mkR(x)}" cy="${mkR(y)}" rx="${S(40 + k * 80)}" ry="${S(24 + k * 50)}" fill="url(#${id}h)" fill-opacity=".35"/>`) + scatter(24, 6450, g.W, g.H, (x, y, k) => star(x, y, S(6 + k * 14), A2));
+      const sparkle = (seed, col) => (w, h) => scatter(8, seed, w, h, (x, y, k) => star(x, y, S(8 + k * 14), col));
+      moving(chatR, 'breathe', 6, sparkle(6500, '#ffffff')); moving(chatR, 'breathe', 8, sparkle(6550, A2), 3);
+      const yw = lab(30, 4, 80);
+      badge = pill(hx, hy, yw, S(60), `fill="url(#${id}h)" stroke="#ffffff" stroke-width="${S(3)}"`) + word(30, '#ffffff', `font-weight="900" font-style="italic" stroke="${A2}" stroke-width="${S(3)}" paint-order="stroke"`, 4);
+      lines = both((r) => ring(r, 5, 5, `stroke="url(#${id}h)" stroke-width="${S(8)}"`) + ring(r, 14, 14, `stroke="${A2}" stroke-width="${S(2)}"`));
+    } else if (st === 'retroos') {
+      rad = 2;
+      deco += pat('d', S(4), S(4), rr(0, 0, S(2), S(2), `fill="#000000" fill-opacity=".05"`)) + full('d');
+      // sunken 3D bevels round each hole, like an old desktop window
+      lines = both((r) => { const a = mkGrow(r, S(4)), b2 = mkGrow(r, S(9)), L = (q, c1, c2) => `<path d="M${mkR(q.x)} ${mkR(q.y + q.h)}V${mkR(q.y)}H${mkR(q.x + q.w)}" fill="none" stroke="${c1}" stroke-width="${S(4)}"/><path d="M${mkR(q.x + q.w)} ${mkR(q.y)}V${mkR(q.y + q.h)}H${mkR(q.x)}" fill="none" stroke="${c2}" stroke-width="${S(4)}"/>`;
+        return L(a, '#808080', '#ffffff') + L(b2, '#ffffff', '#404040'); });
+      // the label is the panel's title bar: words on the left, three window buttons on the right
+      roomFor(S(28 + 28 + 116));
+      const bx0 = P.x + S(14), bw49 = P.w - S(28);
+      badge = rr(bx0, hy - S(22), bw49, S(44), `fill="url(#${id}a)"`);
+      [0, 1, 2].forEach(i => { const x = bx0 + bw49 - S(36) - i * S(34); badge += rr(x, hy - S(14), S(28), S(28), `fill="#c0c0c0" stroke="#404040" stroke-width="${S(1.5)}"`)
+        + `<path d="${['M' + mkR(x + S(8)) + ' ' + mkR(hy - S(6)) + 'L' + mkR(x + S(20)) + ' ' + mkR(hy + S(6)) + 'M' + mkR(x + S(20)) + ' ' + mkR(hy - S(6)) + 'L' + mkR(x + S(8)) + ' ' + mkR(hy + S(6)), 'M' + mkR(x + S(8)) + ' ' + mkR(hy - S(6)) + 'h' + S(12) + 'v' + S(12) + 'h' + S(-12) + 'Z', 'M' + mkR(x + S(8)) + ' ' + mkR(hy + S(6)) + 'h' + S(12)][i]}" fill="none" stroke="#000000" stroke-width="${S(2)}"/>`; });
+      badge += text(bx0 + S(14), hy, T, 24, '#ffffff', `dominant-baseline="central" font-family="'Segoe UI', Tahoma, sans-serif" font-weight="700" letter-spacing="${S(1)}"`);
+    } else if (st === 'manga') {
+      rad = 4;
+      deco += pat('t', S(10), S(10), circ(S(5), S(5), S(1.6), `fill="#000000" fill-opacity=".2"`)) + full('t');
+      let sp = '';   // speed lines bursting out from the label
+      for (let i = 0; i < 90; i++) { const a = rnd(i + 6600) * Math.PI * 2, r0 = S(160 + rnd(i + 6700) * 220), r1 = S(2400), wd = S(3 + rnd(i + 6800) * 6), n = [-Math.sin(a), Math.cos(a)];
+        sp += `M${mkR(hx + Math.cos(a) * r0)} ${mkR(hy + Math.sin(a) * r0)}L${mkR(hx + Math.cos(a) * r1 + n[0] * wd)} ${mkR(hy + Math.sin(a) * r1 + n[1] * wd)}L${mkR(hx + Math.cos(a) * r1 - n[0] * wd)} ${mkR(hy + Math.sin(a) * r1 - n[1] * wd)}Z`; }
+      deco += `<path d="${sp}" fill="#000000" fill-opacity=".55"/>`;
+      lines = both((r) => ring(r, 5, 0, `stroke="#000000" stroke-width="${S(7)}"`) + ring(r, 14, 0, `stroke="#000000" stroke-width="${S(2)}"`));
+      const mw50 = lab(32, 2, 80);
+      badge = `<path d="M${mkR(hx - S(10))} ${mkR(hy + S(26))}l${S(-24)} ${S(26)}l${S(40)} ${S(-30)}Z" fill="#ffffff" stroke="#000000" stroke-width="${S(3)}" stroke-linejoin="round"/>`
+        + `<ellipse cx="${mkR(hx)}" cy="${mkR(hy)}" rx="${mkR(mw50 / 2)}" ry="${S(36)}" fill="#ffffff" stroke="#000000" stroke-width="${S(4)}"/>` + word(32, '#000000', 'font-weight="900"', 2);
+    } else if (st === 'studio') {
+      rad = 18;
+      defs += glow(5);
+      deco += pat('f', S(60), S(60), `<path d="M0 0L${S(30)} ${S(30)}L0 ${S(60)}ZM${S(60)} 0L${S(30)} ${S(30)}L${S(60)} ${S(60)}Z" fill="#000000" fill-opacity=".25"/><path d="M0 0L${S(30)} ${S(30)}L${S(60)} 0Z" fill="#ffffff" fill-opacity=".04"/>`) + full('f');   // sound foam
+      if (g.strip && g.strip.h > S(70)) {   // piano keys in the strip under the game
+        const T2 = g.strip, kh = Math.min(T2.h - S(30), S(110)), ky = T2.y + T2.h - kh - S(10), n = Math.floor((T2.w - S(40)) / S(34)); let kx = '';
+        for (let i = 0; i < n; i++) kx += rr(T2.x + S(20) + i * S(34), ky, S(32), kh, `rx="${S(3)}" fill="#f8fafc"`);
+        for (let i = 0; i < n - 1; i++) if ([0, 1, 3, 4, 5].includes(i % 7)) kx += rr(T2.x + S(20) + i * S(34) + S(22), ky, S(22), kh * .6, `rx="${S(2)}" fill="#0f172a"`);
+        deco += kx;
+      }
+      moving(chatR, 'breathe', 5, (w, h) => { let x = ''; const n = Math.max(6, Math.round(w / S(26))); for (let i = 0; i < n; i++) { const bh = h * (.15 + rnd(i + 6900) * .35); x += rr(i * w / n + S(4), h - bh, w / n - S(8), bh, `rx="${S(3)}" fill="url(#${id}a)" fill-opacity=".35"`); } return x; });
+      const ow53 = lab(30, 6, 100);
+      badge = rr(hx - ow53 / 2, hy - S(30), ow53, S(60), `rx="${S(8)}" fill="#0b0f19" stroke="${A1}" stroke-width="${S(3)}"`) + circ(hx - ow53 / 2 + S(30), hy, S(10), `fill="#ef4444" filter="url(#${id}g)"`) + word(30, A1, `font-weight="800" filter="url(#${id}g)"`, 6, S(14));
+      lines = both((r) => ring(r, 4, 4, `stroke="url(#${id}a)" stroke-width="${S(4)}"`) + ring(r, 11, 11, `stroke="#000000" stroke-width="${S(4)}"`));
+    } else if (st === 'ninja') {
+      rad = 4;
+      const sun = g.strip && g.strip.h > S(90) ? { x: g.strip.x + g.strip.w * .8, y: g.strip.y + g.strip.h * .62, r: g.strip.h * .55 } : { x: P.x + P.w / 2, y: P.y + P.h * .45, r: P.w * .3 };
+      deco += circ(sun.x, sun.y, sun.r, `fill="${A1}" fill-opacity=".85"`)
+        + scatter(12, 7000, g.W, g.H, (x, y, k) => star(x, y, S(10 + k * 12), '#57534e') + circ(x, y, S(3 + k * 3), `fill="${B}"`));   // throwing stars
+      const ex = g.left ? S(40) : g.W - S(40);   // bamboo stalk on the outer edge
+      deco += rr(ex - S(9), 0, S(18), g.H, `fill="#14532d" fill-opacity=".6"`);
+      for (let y = S(90); y < g.H; y += S(120)) deco += rr(ex - S(11), y, S(22), S(5), `fill="#052e16" fill-opacity=".7"`);
+      moving(chatR, 'left', 60, (w, h) => [.3, .7].map(t => `<path d="M0 ${mkR(h * t)}Q${mkR(w * .25)} ${mkR(h * t - S(30))} ${mkR(w * .5)} ${mkR(h * t)}T${mkR(w)} ${mkR(h * t)}" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="${S(40)}" stroke-linecap="round"/>`).join(''), 0, 'x');
+      const nw54 = lab(32, 6, 70);
+      badge = rr(hx - nw54 / 2, hy - S(30), nw54, S(60), `fill="#000000" stroke="#292524" stroke-width="${S(2)}"`) + `<path d="M${mkR(hx - nw54 / 2 + S(10))} ${mkR(hy + S(22))}L${mkR(hx + nw54 / 2 - S(10))} ${mkR(hy - S(22))}" stroke="${A1}" stroke-width="${S(5)}" stroke-linecap="round" stroke-opacity=".9"/>`
+        + word(32, A2, `font-family="'Yu Mincho', 'MS Mincho', serif" font-weight="700"`, 6);
+      lines = both((r) => ring(r, 4, 0, `stroke="${A1}" stroke-width="${S(3)}"`) + ring(r, 10, 0, `stroke="#292524" stroke-width="${S(6)}"`));
+    } else if (st === 'arcane') {
+      rad = 26;
+      defs += glow(6);
+      const magic = (cx, cy, R, col) => { let x = circ(cx, cy, R, `fill="none" stroke="${col}" stroke-width="${S(2)}"`) + circ(cx, cy, R * .86, `fill="none" stroke="${col}" stroke-width="${S(1)}"`) + circ(cx, cy, R * .5, `fill="none" stroke="${col}" stroke-width="${S(1.5)}"`), d = '';
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 - Math.PI / 2, b = (i + 2) / 6 * Math.PI * 2 - Math.PI / 2; d += `M${mkR(cx + Math.cos(a) * R * .86)} ${mkR(cy + Math.sin(a) * R * .86)}L${mkR(cx + Math.cos(b) * R * .86)} ${mkR(cy + Math.sin(b) * R * .86)}`; }
+        for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; d += `M${mkR(cx + Math.cos(a) * R * .89)} ${mkR(cy + Math.sin(a) * R * .89)}L${mkR(cx + Math.cos(a) * R * .97)} ${mkR(cy + Math.sin(a) * R * .97)}`; }
+        return x + `<path d="${d}" stroke="${col}" stroke-width="${S(1.5)}" fill="none"/>`; };
+      deco += scatter(40, 7100, g.W, g.H, (x, y, k) => circ(x, y, S(1 + k * 2), `fill="${A2}" fill-opacity="${(0.15 + k * .4).toFixed(2)}"`)) + `<g opacity=".14">${magic(G.x + G.w, G.y + G.h, S(240), A1)}${magic(0, g.H, S(200), A2)}</g>`;
+      moving(chatR, 'spin', 80, (w, h) => `<g opacity=".4">${magic(w / 2, h / 2, Math.min(w, h) * .4, A1)}</g>`);
+      moving(stripR, 'spinr', 60, (w, h) => `<g opacity=".35">${magic(w / 2, h / 2, Math.min(w, h) * .42, A2)}</g>`);
+      const aw55 = lab(30, 5, 110);
+      badge = pill(hx, hy, aw55, S(60), `fill="#000000" fill-opacity=".45" stroke="${A1}" stroke-width="${S(2)}"`) + magic(hx - aw55 / 2 + S(30), hy, S(18), A2) + magic(hx + aw55 / 2 - S(30), hy, S(18), A2)
+        + word(30, A2, `font-family="Georgia, serif" font-weight="700" filter="url(#${id}g)"`, 5);
+      lines = both((r) => ring(r, 5, 5, `stroke="${A1}" stroke-width="${S(3)}" filter="url(#${id}g)"`) + ring(r, 13, 13, `stroke="${A2}" stroke-opacity=".5" stroke-width="${S(1.5)}" stroke-dasharray="${S(3)} ${S(9)}"`));
+    } else if (st === 'biolab') {
+      rad = 30;
+      const cell = (x, y, r0, col, op, seed) => { let d = ''; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2, q = r0 * (.85 + rnd(seed + i) * .3); d += `${i ? 'L' : 'M'}${mkR(x + Math.cos(a) * q)} ${mkR(y + Math.sin(a) * q)}`; }
+        return `<path d="${d}Z" fill="${col}" fill-opacity="${(op * .4).toFixed(2)}" stroke="${col}" stroke-opacity="${op}" stroke-width="${S(2)}" stroke-linejoin="round"/>` + circ(x + r0 * .2, y - r0 * .1, r0 * .28, `fill="${col}" fill-opacity="${op}"`); };
+      deco += scatter(30, 7200, g.W, g.H, (x, y, k, i) => cell(x, y, S(14 + k * 40), i % 2 ? A1 : A2, .3, 7250 + i * 13));
+      moving(chatR, 'up', 45, (w, h) => scatter(12, 7300, w, h, (x, y, k, i) => circ(x, y, S(4 + k * 10), `fill="none" stroke="${i % 2 ? A1 : A2}" stroke-opacity=".5" stroke-width="${S(2)}"`)));
+      moving(stripR, 'breathe', 9, (w, h) => scatter(6, 7350, w, h, (x, y, k, i) => cell(x, y, S(16 + k * 20), A1, .7, 7400 + i * 13)));
+      const bw56 = lab(30, 3, 100);
+      badge = rr(hx - bw56 / 2, hy - S(30), bw56, S(60), `rx="${S(30)}" fill="#03140c" stroke="${A1}" stroke-width="${S(3)}"`)
+        + `<path d="M${mkR(hx - bw56 / 2 + S(24))} ${mkR(hy - S(18))}v${S(26)}a${S(8)} ${S(8)} 0 0 0 ${S(16)} 0v${S(-26)}" fill="none" stroke="${A2}" stroke-width="${S(3)}"/>` + rr(hx - bw56 / 2 + S(26), hy, S(12), S(10), `fill="${A1}"`)
+        + word(30, A1, `${mono} font-weight="700"`, 3, S(16));
+      lines = both((r) => ring(r, 5, 5, `stroke="${A1}" stroke-width="${S(4)}"`) + ring(r, 13, 13, `stroke="${A2}" stroke-opacity=".4" stroke-width="${S(6)}" stroke-dasharray="${S(1)} ${S(14)}" stroke-linecap="round"`));
+    } else if (st === 'papercut') {
+      rad = 30;
+      defs += `<filter id="${id}p" x="-5%" y="-10%" width="110%" height="130%"><feDropShadow dx="0" dy="${S(4)}" stdDeviation="${S(5)}" flood-opacity=".22"/></filter>`;
+      for (let k = 0; k < 5; k++) {   // layered wavy paper sheets, each casting a soft shadow on the one behind
+        const y0 = g.H * (.12 + k * .2), amp = S(30 + k * 8); let d = `M0 ${mkR(y0)}`;
+        for (let x = 0; x <= g.W; x += S(240)) d += `Q${mkR(x + S(60))} ${mkR(y0 - amp)} ${mkR(x + S(120))} ${mkR(y0)}T${mkR(x + S(240))} ${mkR(y0)}`;
+        d += `V${g.H}H0Z`;
+        deco += `<path d="${d}" fill="${B}" filter="url(#${id}p)"/><path d="${d}" fill="${k % 2 ? A1 : A2}" fill-opacity="${(.1 + k * .09).toFixed(2)}"/>`;
+      }
+      const pw57 = lab(30, 3, 70);
+      badge = rr(hx - pw57 / 2, hy - S(30), pw57, S(60), `rx="${S(30)}" fill="#ffffff" filter="url(#${id}p)"`) + rr(hx - pw57 / 2 + S(8), hy - S(22), pw57 - S(16), S(44), `rx="${S(22)}" fill="${A1}"`) + word(30, '#ffffff', 'font-weight="800"', 3);
+      lines = both((r) => ring(r, 6, 6, `stroke="#ffffff" stroke-width="${S(10)}" filter="url(#${id}p)"`) + ring(r, 4, 4, `stroke="${A2}" stroke-width="${S(2)}"`));
+    } else if (st === 'scrapbook') {
+      rad = 6;
+      deco += pat('g', S(30), S(30), `<path d="M${S(30)} 0H0V${S(30)}" fill="none" stroke="${A2}" stroke-opacity=".18" stroke-width="${S(1)}"/>`) + full('g');
+      const heart = (x, y, sz, col) => `<path d="M${mkR(x)} ${mkR(y + sz * .3)}C${mkR(x - sz)} ${mkR(y - sz * .4)} ${mkR(x - sz * .3)} ${mkR(y - sz)} ${mkR(x)} ${mkR(y - sz * .35)}C${mkR(x + sz * .3)} ${mkR(y - sz)} ${mkR(x + sz)} ${mkR(y - sz * .4)} ${mkR(x)} ${mkR(y + sz * .3)}Z" fill="${col}"/>`;
+      deco += scatter(14, 7500, g.W, g.H, (x, y, k, i) => i % 2 ? star(x, y, S(10 + k * 10), A1) : heart(x, y, S(12 + k * 10), A2));
+      const tape = (x, y, ang, col) => `<g transform="rotate(${ang} ${mkR(x)} ${mkR(y)})"><path d="M${mkR(x - S(55))} ${mkR(y - S(16))}h${S(110)}l${S(-4)} ${S(8)}l${S(4)} ${S(8)}l${S(-4)} ${S(8)}l${S(4)} ${S(8)}h${S(-110)}l${S(4)} ${S(-8)}l${S(-4)} ${S(-8)}l${S(4)} ${S(-8)}Z" fill="${col}" fill-opacity=".8"/></g>`;
+      lines = both((r) => ring(r, 10, 4, `stroke="#ffffff" stroke-width="${S(18)}"`) + ring(r, 19, 8, `stroke="#000000" stroke-opacity=".12" stroke-width="${S(2)}"`) + tape(r.x - S(6), r.y - S(6), -40, A1) + tape(r.x + r.w + S(6), r.y + r.h + S(6), -40, A2));
+      const sw58 = lab(30, 2, 60);
+      badge = `<g transform="rotate(-3 ${mkR(hx)} ${mkR(hy)})">` + rr(hx - sw58 / 2, hy - S(28), sw58, S(56), `fill="#ffffff" stroke="#000000" stroke-opacity=".1" stroke-width="${S(1)}"`) + word(30, '#3f3f46', `font-family="'Segoe Print', 'Comic Sans MS', cursive" font-weight="700"`, 2) + `</g>` + tape(hx, hy - S(38), 4, A2);
+    } else if (st === 'botanical') {
+      rad = 22;
+      const twig = (x, y, L, ang, col) => { let lv = ''; for (let k = 1; k < 6; k++) { const t = k / 6 * L, sd = k % 2 ? -1 : 1; lv += `<path d="M${mkR(t)} 0q${mkR(L * .05)} ${mkR(sd * L * .12)} ${mkR(L * .14)} ${mkR(sd * L * .1)}q${mkR(-L * .1)} ${mkR(-sd * L * .02)} ${mkR(-L * .14)} ${mkR(-sd * L * .1)}Z" fill="none" stroke="${col}" stroke-width="${S(1.5)}"/>`; }
+        return `<g transform="translate(${mkR(x)} ${mkR(y)}) rotate(${mkR(ang)})"><path d="M0 0Q${mkR(L * .5)} ${mkR(-L * .08)} ${mkR(L)} 0" fill="none" stroke="${col}" stroke-width="${S(2)}"/>${lv}</g>`; };
+      deco += scatter(14, 7600, g.W, g.H, (x, y, k, i) => twig(x, y, S(120 + k * 160), k * 360, i % 3 ? A1 : A2));
+      moving(chatR, 'sway', 12, (w, h) => twig(0, h * .8, w * .7, -35, A1) + twig(w, h * .25, w * .6, 210, A2));
+      const bw59 = lab(28, 6, 120);
+      badge = twig(hx - bw59 / 2 + S(52), hy, S(48), 180, A1) + twig(hx + bw59 / 2 - S(52), hy, S(48), 0, A1) + `<path d="M${mkR(hx - bw59 / 2 + S(60))} ${mkR(hy + S(24))}H${mkR(hx + bw59 / 2 - S(60))}" stroke="${A2}" stroke-width="${S(1)}"/>`
+        + word(28, A1, `font-family="Georgia, serif" font-style="italic"`, 6);
+      lines = both((r) => ring(r, 5, 5, `stroke="${A1}" stroke-width="${S(2)}"`) + ring(r, 11, 11, `stroke="${A2}" stroke-width="${S(1)}"`));
+    } else if (st === 'mecha') {
+      shape = 'chamfer'; rad = 24;
+      deco += pat('p', S(220), S(140), `<path d="M0 ${S(70)}H${S(80)}L${S(100)} ${S(50)}H${S(220)}M${S(140)} 0V${S(50)}M${S(60)} ${S(70)}V${S(140)}" fill="none" stroke="#000000" stroke-opacity=".35" stroke-width="${S(3)}"/><path d="M0 ${S(72)}H${S(80)}L${S(100)} ${S(52)}H${S(220)}" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="${S(2)}"/>`
+        + circ(S(20), S(20), S(4), `fill="#9ca3af"`) + circ(S(200), S(120), S(4), `fill="#9ca3af"`)) + full('p')
+        + `<path d="M${mkR(P.x + S(10))} ${mkR(P.y + S(150))}l${S(30)} ${S(-30)}h${S(18)}l${S(-30)} ${S(30)}Zm${S(34)} 0l${S(30)} ${S(-30)}h${S(18)}l${S(-30)} ${S(30)}Z" fill="${A1}"/>`;
+      if (stripR) moving({ x: stripR.x + stripR.w - S(260), y: stripR.y + S(24), w: S(230), h: S(44) }, 'breathe', 6, (w, h) => [0, 1, 2, 3, 4, 5].map(i => rr(i * S(38), S(10), S(30), h - S(20), `fill="${i < 4 ? A1 : '#ef4444'}"`)).join(''));
+      const mw60 = lab(30, 4, 90);
+      badge = `<path d="${mkChamfer({ x: hx - mw60 / 2, y: hy - S(32), w: mw60, h: S(64) }, S(18))}" fill="#1f2937" stroke="${A2}" stroke-width="${S(2)}"/>` + rr(hx - mw60 / 2 + S(14), hy - S(24), S(8), S(48), `fill="${A1}"`) + rr(hx + mw60 / 2 - S(22), hy - S(24), S(8), S(48), `fill="${A1}"`)
+        + word(30, A2, `font-weight="900" font-style="italic"`, 4);
+      lines = both((r) => ring(r, 5, 3, `stroke="#111827" stroke-width="${S(8)}"`) + ring(r, 5, 3, `stroke="${A1}" stroke-width="${S(2)}"`) + ring(r, 14, 9, `stroke="${A2}" stroke-opacity=".35" stroke-width="${S(2)}"`));
+    } else if (st === 'gothic') {
+      rad = 8;
+      defs += `<radialGradient id="${id}r"><stop offset="0" stop-color="${A1}" stop-opacity=".35"/><stop offset="1" stop-color="${A1}" stop-opacity="0"/></radialGradient>`;
+      deco += pat('a', S(80), S(160), `<path d="M${S(10)} ${S(160)}V${S(70)}Q${S(10)} ${S(10)} ${S(40)} ${S(10)}Q${S(70)} ${S(10)} ${S(70)} ${S(70)}V${S(160)}" fill="none" stroke="#ffffff" stroke-opacity=".06" stroke-width="${S(2)}"/>`) + full('a');   // pointed arches
+      const vine = (y, col) => { let d = `M0 ${mkR(y)}`, th = ''; for (let x = 0; x < g.W; x += S(120)) { d += `q${S(30)} ${S(-24)} ${S(60)} 0t${S(60)} 0`; th += `M${mkR(x + S(30))} ${mkR(y - S(12))}l${S(-4)} ${S(-12)}l${S(10)} ${S(8)}ZM${mkR(x + S(90))} ${mkR(y + S(12))}l${S(4)} ${S(12)}l${S(-10)} ${S(-8)}Z`; }
+        return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${S(3)}"/><path d="${th}" fill="${col}"/>`; };
+      deco += vine(S(14), A1) + vine(g.H - S(14), A1);
+      moving(chatR, 'breathe', 9, (w, h) => `<ellipse cx="${mkR(w / 2)}" cy="${mkR(h / 2)}" rx="${mkR(w * .5)}" ry="${mkR(h * .4)}" fill="url(#${id}r)"/>`);
+      const gw61 = lab(28, 6, 80);
+      badge = `<path d="M${mkR(hx - gw61 / 2)} ${mkR(hy + S(30))}V${mkR(hy - S(10))}Q${mkR(hx - gw61 / 2)} ${mkR(hy - S(30))} ${mkR(hx - gw61 * .25)} ${mkR(hy - S(30))}L${mkR(hx)} ${mkR(hy - S(46))}L${mkR(hx + gw61 * .25)} ${mkR(hy - S(30))}Q${mkR(hx + gw61 / 2)} ${mkR(hy - S(30))} ${mkR(hx + gw61 / 2)} ${mkR(hy - S(10))}V${mkR(hy + S(30))}Z" fill="#0b0612" stroke="${A1}" stroke-width="${S(2.5)}"/>`
+        + word(28, A2, `font-family="'Old English Text MT', Georgia, serif"`, 6, 0, S(4));
+      lines = both((r) => ring(r, 4, 0, `stroke="${A1}" stroke-width="${S(3)}"`) + ring(r, 10, 4, `stroke="#000000" stroke-width="${S(5)}"`) + ring(r, 15, 8, `stroke="${A1}" stroke-opacity=".4" stroke-width="${S(1)}"`));
+    } else if (st === 'zen') {
+      rad = 40;
+      deco += pat('z', S(400), S(16), `<path d="M0 ${S(8)}H${S(400)}" stroke="#a8a29e" stroke-opacity=".45" stroke-width="${S(2)}"/>`) + full('z');   // raked sand
+      const stone = (x, y, r0) => { let rip = ''; for (let k = 4; k >= 1; k--) rip += `<ellipse cx="${mkR(x)}" cy="${mkR(y)}" rx="${mkR(r0 * 1.3 + k * S(14))}" ry="${mkR(r0 * .9 + k * S(12))}" fill="${B}" stroke="#a8a29e" stroke-opacity=".6" stroke-width="${S(2)}"/>`;
+        return rip + `<ellipse cx="${mkR(x)}" cy="${mkR(y)}" rx="${mkR(r0 * 1.3)}" ry="${mkR(r0 * .9)}" fill="${A1}"/><ellipse cx="${mkR(x - r0 * .3)}" cy="${mkR(y - r0 * .35)}" rx="${mkR(r0 * .5)}" ry="${mkR(r0 * .25)}" fill="#ffffff" fill-opacity=".15"/><ellipse cx="${mkR(x + r0 * .4)}" cy="${mkR(y - r0 * .5)}" rx="${mkR(r0 * .45)}" ry="${mkR(r0 * .2)}" fill="${A2}" fill-opacity=".8"/>`; };
+      if (g.strip && g.strip.h > S(80)) { deco += stone(g.strip.x + g.strip.w * .2, g.strip.y + g.strip.h / 2, S(30)) + stone(g.strip.x + g.strip.w * .7, g.strip.y + g.strip.h / 2, S(22)); }
+      deco += stone(g.left ? S(14) : g.W - S(14), g.H * .5, S(26));
+      const zw = lab(28, 8, 80);
+      badge = pill(hx, hy, zw, S(56), `fill="${A1}"`) + pill(hx - S(4), hy - S(5), zw - S(24), S(36), `fill="#ffffff" fill-opacity=".12"`) + word(28, '#fafaf9', `font-family="'Yu Mincho', Georgia, serif"`, 8);
+      lines = both((r) => ring(r, 6, 6, `stroke="#78716c" stroke-width="${S(4)}"`) + ring(r, 16, 16, `stroke="#a8a29e" stroke-width="${S(2)}"`) + ring(r, 26, 26, `stroke="#a8a29e" stroke-opacity=".6" stroke-width="${S(2)}"`));
+    } else if (st === 'radar') {
+      rad = 10;
+      defs += glow(4) + `<linearGradient id="${id}w" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${A1}" stop-opacity="0"/><stop offset="1" stop-color="${A1}" stop-opacity=".45"/></linearGradient>`;
+      deco += pat('g', S(50), S(50), `<path d="M${S(50)} 0H0V${S(50)}" fill="none" stroke="${A1}" stroke-opacity=".1" stroke-width="${S(1)}"/>`) + full('g');
+      if (chatR) {   // the scope's rings stay still; only the sweep turns, slowly
+        const R0 = Math.min(chatR.w, chatR.h) * .42, cx = chatR.x + chatR.w / 2, cy = chatR.y + chatR.h / 2;
+        for (let k = 1; k <= 4; k++) deco += circ(cx, cy, R0 * k / 4, `fill="none" stroke="${A1}" stroke-opacity=".25" stroke-width="${S(1.5)}"`);
+        deco += `<path d="M${mkR(cx - R0)} ${mkR(cy)}H${mkR(cx + R0)}M${mkR(cx)} ${mkR(cy - R0)}V${mkR(cy + R0)}" stroke="${A1}" stroke-opacity=".2" stroke-width="${S(1)}"/>`;
+      }
+      moving(chatR, 'spin', 16, (w, h) => { const R0 = Math.min(w, h) * .42, cx = w / 2, cy = h / 2; return `<path d="M${mkR(cx)} ${mkR(cy)}L${mkR(cx + R0)} ${mkR(cy)}A${mkR(R0)} ${mkR(R0)} 0 0 0 ${mkR(cx + R0 * Math.SQRT1_2)} ${mkR(cy - R0 * Math.SQRT1_2)}Z" fill="url(#${id}w)"/><path d="M${mkR(cx)} ${mkR(cy)}L${mkR(cx + R0)} ${mkR(cy)}" stroke="${A1}" stroke-width="${S(2)}"/>`; });
+      moving(chatR, 'breathe', 6, (w, h) => scatter(5, 7700, w * .6, h * .6, (x, y) => circ(x + w * .2, y + h * .2, S(5), `fill="${A2}"`)), 3);
+      const rw63 = lab(26, 4, 100);
+      badge = rr(hx - rw63 / 2, hy - S(28), rw63, S(56), `rx="${S(6)}" fill="#000000" fill-opacity=".5" stroke="${A1}" stroke-width="${S(2)}"`) + circ(hx - rw63 / 2 + S(30), hy, S(14), `fill="none" stroke="${A1}" stroke-width="${S(2)}"`)
+        + `<path d="M${mkR(hx - rw63 / 2 + S(30))} ${mkR(hy)}l${S(12)} ${S(-7)}" stroke="${A1}" stroke-width="${S(2)}"/>` + word(26, A2, `${mono} font-weight="700" filter="url(#${id}g)"`, 4, S(16));
+      lines = both((r) => ring(r, 4, 2, `stroke="${A1}" stroke-width="${S(2)}" filter="url(#${id}g)"`) + ring(r, 10, 6, `stroke="${A1}" stroke-opacity=".3" stroke-width="${S(1)}" stroke-dasharray="${S(4)} ${S(4)}"`));
     }
-    return { holeD, rad, fill, defs, deco, lines, ink, badge, hx, hy };
+    return { holeD, rad, fill, defs, deco, lines, ink, badge, hx, hy, anims };
   }
+  // The label's width is first guessed from its letters; fonts differ (bold, italic, the owner's own font), so once the
+  // frame is on the page this measures the real words, one time per draw (and again when a font finishes loading):
+  // words that would poke out of their frame are squeezed to fit exactly, and sliding words slide their real length.
+  let mkFitT = 0;
+  function mkFitLabels() {
+    mkFitT = 0;
+    document.querySelectorAll('.mk-svg text[data-mkfit]').forEach(t => {
+      const room = Number(t.dataset.mkfit) || 0; if (!room) return;
+      t.removeAttribute('textLength'); t.removeAttribute('lengthAdjust');
+      let len = 0; try { len = t.getComputedTextLength(); } catch (e) { return; }
+      if (!(len > 0)) return;
+      const mq = t.closest('.mk-marq, .mk-marq-still');
+      if (mq && mq.classList.contains('mk-marq-still')) return;
+      if (mq) {
+        if (len <= room - 1) { mq.style.animation = 'none'; const k = mq.dataset.mkanc === 'middle' ? 0.5 : mq.dataset.mkanc === 'end' ? 1 : 0; mq.style.transform = `translateX(${((room - len) * k).toFixed(1)}px)`; mq.classList.remove('mk-marq'); mq.classList.add('mk-marq-still'); return; }   // it fits after all: stand still, centred
+        const gap = Number(mq.dataset.mkgap) || 24, spd = Number(mq.dataset.mkspd) || 55, to = -(len + gap);
+        if (Math.abs(parseFloat(mq.style.getPropertyValue('--mt')) - to) > 1) { mq.style.setProperty('--mt', to.toFixed(1) + 'px'); mq.style.animationDuration = ((room + len + gap) / spd).toFixed(1) + 's'; }
+      } else if (len > room) { t.setAttribute('textLength', room.toFixed(1)); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+    });
+  }
+  function mkFitSoon() { if (!mkFitT) mkFitT = setTimeout(mkFitLabels, 40); }
+  try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { if (document.querySelector('.mk-svg text[data-mkfit]')) mkFitSoon(); }); } catch (e) { /* old browser */ }
   function mkSvg(w, W, H, editor) {
+    mkFitSoon();
     const o = mkOpts(w), g = mkGeo(o, W, H), id = 'mk' + String(w.id || 'x').replace(/[^a-zA-Z0-9]/g, '');
     const p = mkStyleParts(o.style, o, g, id), s = g.s;
     const frame = `M0 0H${W}V${H}H0Z` + p.holeD(g.game, p.rad) + (g.cam ? p.holeD(g.cam, p.rad) : '');
@@ -2909,18 +3686,38 @@
       const set = [...bfx.a.matchAll(/\s([a-z-]+)="/g)].map(m => m[1]);
       badge = badge.replace(/<text\b([^>]*)>/g, (m, at) => `<text${set.reduce((x, k) => x.replace(new RegExp('\\s' + k + '="[^"]*"', 'g'), ''), at)}${bfx.a}>`);
     }
+    let deco = p.deco, lines = p.lines;
+    if (bfx.a) {
+      const set = [...bfx.a.matchAll(/\s([a-z-]+)="/g)].map(m => m[1]);
+      const own = (str) => str.replace(/<text\b([^>]*\bdata-mkw\b[^>]*)>/g, (m, at) => `<text${set.reduce((x, k) => x.replace(new RegExp('\\s' + k + '="[^"]*"', 'g'), ''), at)}${bfx.a}>`);
+      deco = own(deco); lines = own(lines);
+    }
     let guide = '';
     if (editor) {   // labels for the spaces: editor only
       const lab = (r, t, dashed) => (dashed ? `<rect x="${mkR(r.x)}" y="${mkR(r.y)}" width="${mkR(r.w)}" height="${mkR(r.h)}" rx="${mkR(10 * s)}" fill="none" stroke="${p.ink}" stroke-opacity=".45" stroke-width="${mkR(2 * s)}" stroke-dasharray="${mkR(10 * s)} ${mkR(8 * s)}"/>` : '')
         + `<text x="${mkR(r.x + r.w / 2)}" y="${mkR(r.y + r.h / 2)}" font-size="${mkR(Math.max(10, Math.min(34 * s, r.w / 9)))}" fill="${dashed ? p.ink : '#ffffff'}" fill-opacity="${dashed ? .55 : .8}" text-anchor="middle" dominant-baseline="middle" font-family="Kanit, sans-serif">${t}</text>`;
       guide = `<g class="mk-guide">` + lab(g.game, 'จอเกม ' + o.game) + (g.cam ? lab(g.cam, 'กล้อง ' + o.cam) : '') + (g.chat.h > 40 * s ? lab(g.chat, 'พื้นที่แชท / วิดเจ็ต', true) : '') + (g.strip ? lab(g.strip, 'พื้นที่ข้อความ', true) : '') + `</g>`;
     }
-    return `<svg class="mk-svg" viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">`
-      + `<defs>${p.defs}${bfx.def}${ifx.def}<clipPath id="${id}c"><path d="${frame}" clip-rule="evenodd"/></clipPath></defs>`
+    const open = (cls) => `<svg class="${cls}" viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">`;
+    const top = (o.badgeOn && badge ? `<g class="mk-badge" data-i18n-skip transform="translate(${mkR(o.bx == null ? 0 : o.bx / 1000 * W - p.hx)} ${mkR(o.by == null ? 0 : o.by / 1000 * H - p.hy)})">${badge}</g>` : '')
+      + mkIconsSvg(o, W, H, s, ifx) + guide;
+    const base = open('mk-svg') + `<defs>${p.defs}${bfx.def}${ifx.def}<clipPath id="${id}c"><path d="${frame}" clip-rule="evenodd"/></clipPath></defs>`
       + `<path d="${frame}" fill-rule="evenodd" fill="${p.fill}"/>`
-      + `<g clip-path="url(#${id}c)">${p.deco}${p.lines}</g>`
-      + (o.badgeOn && badge ? `<g class="mk-badge" data-i18n-skip transform="translate(${mkR(o.bx == null ? 0 : o.bx / 1000 * W - p.hx)} ${mkR(o.by == null ? 0 : o.by / 1000 * H - p.hy)})">${badge}</g>` : '')
-      + mkIconsSvg(o, W, H, s, ifx) + guide + `</svg>`;
+      + `<g clip-path="url(#${id}c)">${deco}${lines}</g>`;
+    if (!p.anims.length) return base + top + `</svg>`;
+    // moving layers sit between the frame and the label / icons. Style tiles and "patterns still" draw them standing still.
+    const still = W < 400 || w.maskAnim === false;
+    const pc = (v, t) => (v / t * 100).toFixed(3) + '%';
+    const layers = p.anims.map((a) => {
+      const r = a.r, dir = { down: 'y', up: 'y', left: 'x', right: 'x' }[a.kind] || '', one = a.body(r.w, r.h, r);
+      let inner = one;   // a sliding pattern is drawn 4 times end to end, so the loop has no seam
+      if (dir) { inner = ''; for (let k = -1; k <= 2; k++) inner += `<g transform="translate(${dir === 'x' ? mkR(k * r.w) : 0} ${dir === 'y' ? mkR(k * r.h) : 0})">${one}</g>`; }
+      const fm = a.fade ? `linear-gradient(${a.fade === 'x' ? 90 : 180}deg,transparent,#000 18%,#000 82%,transparent)` : '';
+      return `<div class="mk-anim" style="left:${pc(r.x, W)};top:${pc(r.y, H)};width:${pc(r.w, W)};height:${pc(r.h, H)}${fm ? `;-webkit-mask-image:${fm};mask-image:${fm}` : ''}">`
+        + `<svg class="mk-a mk-a-${a.kind}${still ? ' mk-a-still' : ''}" viewBox="0 0 ${mkR(dir === 'x' ? r.w * 2 : r.w)} ${mkR(dir === 'y' ? r.h * 2 : r.h)}" preserveAspectRatio="none" `
+        + `style="width:${dir === 'x' ? 200 : 100}%;height:${dir === 'y' ? 200 : 100}%;animation-duration:${a.dur}s;animation-delay:${a.delay ? -a.delay : 0}s" xmlns="http://www.w3.org/2000/svg">${inner}</svg></div>`;
+    }).join('');
+    return base + `</svg>` + layers + open('mk-svg mk-top') + top + `</svg>`;
   }
   function renderMask(w) {
     const W = Math.max(40, Math.round(Number(w.width) || 1920)), H = Math.max(24, Math.round(Number(w.height) || 1080));
@@ -3002,7 +3799,8 @@
           <div class="comp-card-body">${body}</div>
         </div>`;
     return sec('style', '🖼 สไตล์หน้ากาก', piEsc(styleName), `<div class="pi-style-grid mk-style-grid" id="mkStyleGrid">${tiles}</div>
-            <div class="pi-pager" id="mkPager">${Array.from({ length: pages }, (_, p) => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-mk-goto="${p}">${p + 1}</button>`).join('')}</div>`)
+            <div class="pi-pager" id="mkPager">${Array.from({ length: pages }, (_, p) => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-mk-goto="${p}">${p + 1}</button>`).join('')}</div>
+            ${mkStyleParts(o.style, o, g0, 'x').anims.length ? `<div class="comp-field-row"><span class="comp-field-label">ลวดลายขยับช้าๆ</span><label class="cwc-switch" title="ปิดไว้ ลวดลายจะหยุดนิ่ง"><input type="checkbox" id="mkAnim" ${w.maskAnim !== false ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>` : ''}`)
       + sec('layout', '📐 การจัดวาง', `${o.side === 'left' ? 'ซ้าย' : 'ขวา'} · ${o.game} · ${o.camOn ? o.cam : 'ไม่มีกล้อง'}`, `
             <div class="mk-grid2">
               <label class="mk-mini"><span>แผงด้านข้าง</span><select class="cwc-select" id="mkSide">${opt([['right', 'ด้านขวา'], ['left', 'ด้านซ้าย']], o.side)}</select></label>
@@ -3013,18 +3811,24 @@
       + sec('badge', '🏷 ป้ายข้อความ', o.badgeOn ? piEsc(o.btext || MK_BADGE_TEXT[o.style] || 'LIVE') : 'ปิด', `
             <div class="comp-field-row"><span class="comp-field-label">แสดงป้าย</span><label class="cwc-switch"><input type="checkbox" id="mkBadgeOn" ${o.badgeOn ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
             <div id="mkBadgeBox" style="${o.badgeOn ? '' : 'display:none;'}">
-              <div class="mk-row"><input type="text" class="cwc-input" id="mkBadgeText" data-i18n-own maxlength="24" value="${piEsc(o.btext)}" placeholder="${piEsc(MK_BADGE_TEXT[o.style] || 'LIVE')}" title="ข้อความบนป้าย เว้นว่างไว้ จะใช้คำเดิมของสไตล์"><button type="button" class="mk-small-btn" id="mkBadgeReset" title="กลับตำแหน่งเดิม">↺</button></div>
+              <div class="mk-row"><input type="text" class="cwc-input" id="mkBadgeText" data-i18n-own maxlength="80" value="${piEsc(o.btext)}" placeholder="${piEsc(MK_BADGE_TEXT[o.style] || 'LIVE')}" title="ข้อความบนป้าย เว้นว่างไว้ จะใช้คำเดิมของสไตล์"><button type="button" class="mk-small-btn" id="mkBadgeReset" title="กลับตำแหน่งเดิม">↺</button></div>
+              <div class="comp-field-row"><span class="comp-field-label">ข้อความยาวเลื่อนวิ่งช้าๆ</span><label class="cwc-switch" title="ปิดไว้ ข้อความยาวจะย่อให้พอดีกรอบ"><input type="checkbox" id="mkBadgeMarquee" ${o.marquee ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
               ${mkXY('mkBadgeX', 'mkBadgeY', o.bx == null ? bd.x : o.bx, o.by == null ? bd.y : o.by)}
               ${mkTextCtl('mkB', o.bts, o.bts.color || '#ffffff', 'ตามสไตล์')}
-            </div>`)
+            </div>
+            ${(MK_WORDS[o.style] || []).length ? `<div class="mk-words" id="mkWords"><div class="mk-picked-lab">คำอื่นในสไตล์นี้ · เว้นว่างไว้ จะไม่แสดงคำนั้น</div>
+              ${MK_WORDS[o.style].map(([k, n, d]) => `<div class="mk-row"><span class="mk-lab mk-word-lab">${n}</span><input type="text" class="cwc-input" data-mk-word="${k}" data-i18n-own maxlength="30" value="${piEsc(o.words[k] == null ? d : o.words[k])}" placeholder="ไม่แสดง"><button type="button" class="mk-small-btn" data-mk-word-reset="${k}" title="กลับคำเดิม"${o.words[k] == null ? ' disabled' : ''}>↺</button></div>`).join('')}</div>` : ''}`)
       + sec('icons', '✨ ไอคอนตกแต่ง', picked.length ? `${picked.length} ไอคอน` : 'ยังไม่มี', `
             <div class="mk-tabs" id="mkIconTabs">${MK_ICON_TABS.map(([k, n]) => `<button type="button" class="mk-tab${MK_UI.tab === k ? ' active' : ''}" data-mk-tab="${k}">${n}</button>`).join('')}</div>
             <div class="mk-icons" id="mkIcons">${MK_ICONS.map(ic => `<button type="button" class="mk-icon-chip${o.icons[ic[0]] ? ' active' : ''}" data-mk-icon="${ic[0]}" data-mk-cat="${ic[3]}" title="${ic[1]}" style="${ic[3] === MK_UI.tab ? '' : 'display:none;'}">${mkIconSvg(ic, 20)}</button>`).join('')}</div>
-            <div class="mk-row"><span class="mk-lab">สี</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="mkIconColor" value="${o.iconColor}"></div>
+            <div class="mk-row"><span class="mk-lab">สีทุกไอคอน</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="mkIconColor" value="${o.iconColor}"></div>
               <span class="mk-lab">ขนาด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkIconSize" min="16" max="160" value="${o.iconSize}"><span class="cwc-slider-val" id="mkIconSizeVal">${o.iconSize}px</span></div></div>
             ${picked.length ? `<div class="mk-picked-lab">ใส่แล้ว · กดเลือกเพื่อย้ายตำแหน่ง</div>
-            <div class="mk-picked" id="mkIconPicked">${picked.map(ic => `<button type="button" class="mk-pick${ic[0] === MK_UI.edit ? ' active' : ''}" data-mk-pick="${ic[0]}" title="${ic[1]}">${mkIconSvg(ic, 18, o.iconColor)}</button>`).join('')}</div>
-            <div class="mk-edit" id="mkIconEdit"><div class="mk-row"><span class="mk-edit-name">${ed ? mkIconSvg(ed, 16, o.iconColor) + ' ' + ed[1] : ''}</span><button type="button" class="mk-small-btn" id="mkIconDel" title="เอาออก">✕</button></div>
+            <div class="mk-picked" id="mkIconPicked">${picked.map(ic => `<button type="button" class="mk-pick${ic[0] === MK_UI.edit ? ' active' : ''}" data-mk-pick="${ic[0]}" title="${ic[1]}">${mkIconSvg(ic, 18, o.icons[ic[0]].color || o.iconColor)}</button>`).join('')}</div>
+            <div class="mk-edit" id="mkIconEdit"><div class="mk-row"><span class="mk-edit-name">${ed ? mkIconSvg(ed, 16, o.icons[ed[0]].color || o.iconColor) + ' ' + ed[1] : ''}</span>
+                ${ed ? `<span class="mk-lab">สีไอคอนนี้</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="mkIconOwnColor" data-mk-k="${ed[0]}" value="${o.icons[ed[0]].color || o.iconColor}"></div>
+                <button type="button" class="mk-small-btn" id="mkIconOwnReset" data-mk-k="${ed[0]}" title="ใช้สีเดียวกับทุกไอคอน"${o.icons[ed[0]].color ? '' : ' disabled'}>↺</button>` : ''}
+                <button type="button" class="mk-small-btn" id="mkIconDel" title="เอาออก">✕</button></div>
               ${ed ? mkXY('mkIconX', 'mkIconY', o.icons[ed[0]].x, o.icons[ed[0]].y, `data-mk-k="${ed[0]}"`) : ''}
               ${ed ? `<div class="mk-row"><input type="text" class="cwc-input" id="mkIconText" data-i18n-own data-mk-k="${ed[0]}" maxlength="40" value="${piEsc(o.icons[ed[0]].text || '')}" placeholder="ข้อความข้างไอคอน ไม่ใส่ก็ได้">
                 <div class="mk-seg" id="mkIconPos">${MK_TEXT_POS.map(([v, n]) => `<button type="button" class="mk-seg-btn${(o.icons[ed[0]].pos || 'right') === v ? ' active' : ''}" data-mk-pos="${v}">${n}</button>`).join('')}</div></div>` : ''}</div>
@@ -3064,7 +3868,16 @@
     }));
     const showVal = (el) => { const v = el.parentElement?.querySelector('.cwc-slider-val'); if (v) v.textContent = (Number(el.value) / 10).toFixed(1) + '%'; };
     $('mkBadgeOn')?.addEventListener('change', (e) => { w.maskBadgeOn = !!e.target.checked; commit(true); });
-    $('mkBadgeText')?.addEventListener('input', (e) => { w.maskBadgeText = e.target.value.slice(0, 24); live(); });
+    $('mkBadgeText')?.addEventListener('input', (e) => { w.maskBadgeText = e.target.value.slice(0, 80); live(); });
+    $('mkBadgeMarquee')?.addEventListener('change', (e) => { w.maskBadgeMarquee = !!e.target.checked; commit(false); });
+    $('mkAnim')?.addEventListener('change', (e) => { w.maskAnim = !!e.target.checked; commit(false); });
+    document.querySelectorAll('[data-mk-word]').forEach(inp => {
+      inp.addEventListener('input', () => { w.maskWords = { ...(w.maskWords || {}), [inp.dataset.mkWord]: inp.value.slice(0, 30) }; const r = document.querySelector(`[data-mk-word-reset="${inp.dataset.mkWord}"]`); if (r) r.disabled = false; live(); });
+      inp.addEventListener('change', () => save());
+    });
+    document.querySelectorAll('[data-mk-word-reset]').forEach(b => b.addEventListener('click', () => {
+      const m = { ...(w.maskWords || {}) }; delete m[b.dataset.mkWordReset]; w.maskWords = m; commit(true);
+    }));
     $('mkBadgeText')?.addEventListener('change', () => save());
     [['mkBadgeX', 'maskBadgeX'], ['mkBadgeY', 'maskBadgeY']].forEach(([id, key]) => {
       $(id)?.addEventListener('input', (e) => { w[key] = Number(e.target.value); showVal(e.target); live(); });
@@ -3097,6 +3910,10 @@
     });
     $('mkIconColor')?.addEventListener('input', (e) => { w.maskIconColor = e.target.value; live(); });
     $('mkIconColor')?.addEventListener('change', () => commit(true));
+    // one icon's own colour: only the chosen icon changes
+    $('mkIconOwnColor')?.addEventListener('input', (e) => { const k = e.target.dataset.mkK, cur = mkIconList(w.maskIcons); if (!cur[k]) return; cur[k].color = e.target.value; w.maskIcons = cur; live(); });
+    $('mkIconOwnColor')?.addEventListener('change', () => commit(true));
+    $('mkIconOwnReset')?.addEventListener('click', (e) => { const k = e.currentTarget.dataset.mkK, cur = mkIconList(w.maskIcons); if (!cur[k]) return; delete cur[k].color; w.maskIcons = cur; commit(true); });
     $('mkIconSize')?.addEventListener('input', (e) => { w.maskIconSize = Number(e.target.value); const v = $('mkIconSizeVal'); if (v) v.textContent = e.target.value + 'px'; live(); });
     $('mkIconSize')?.addEventListener('change', () => save());
     document.querySelectorAll('#mkTones [data-mk-tone]').forEach(b => b.addEventListener('click', () => { const t = MK_TONES[Number(b.dataset.mkTone)]; w.maskA1 = t[0]; w.maskA2 = t[1]; commit(true); }));
@@ -7707,15 +8524,21 @@
     const url = `${host}/?p=${pageIndex}`;
     saveState(true);
 
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(url).then(() => {
-        if (window.showToast) window.showToast(`📋 คัดลอกลิงก์ OBS สำหรับหน้า ${pageIndex} สำเร็จ (${url})`);
-      }).catch(() => {
-        prompt('คัดลอกลิงก์ OBS ของคุณ:', url);
-      });
-    } else {
-      prompt('คัดลอกลิงก์ OBS ของคุณ:', url);
-    }
+    const en = !!(window.BP3I18N && window.BP3I18N.lang === 'en');
+    const done = () => {
+      compBtnDone(document.getElementById('btnCompCopyObs'), en ? '✅ Copied' : '✅ คัดลอกแล้ว');
+      compToast(en ? `📋 OBS link for page ${pageIndex} copied: paste it into a Browser Source` : `📋 คัดลอกลิงก์ OBS หน้า ${pageIndex} แล้ว นำไปวางใน Browser Source ได้เลย`, url);
+    };
+    const fallback = () => {   // no clipboard access: copy through a hidden text box, else show the link to copy by hand
+      try {
+        const ta = document.createElement('textarea'); ta.value = url; ta.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+        document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove();
+        if (ok) return done();
+      } catch (e) { /* fall through */ }
+      prompt(en ? 'Copy your OBS link:' : 'คัดลอกลิงก์ OBS ของคุณ:', url);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(fallback);
+    else fallback();
   }
 
   // Open live test preview in browser
