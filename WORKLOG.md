@@ -5026,3 +5026,19 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_composer_toolbar ALL PASS.
 - Picture: scratchpad rpg_marq.png, 3 moments of the owner's setup with reduced motion on. It slides, and the words reach the right end of the box.
 - Not done: release v3.127 (only on the owner's word).
+
+## 2026-12-05 15:20 — v3.127 released and verified
+- Owner said: release v3.127 (the long label slides with Windows animation effects off; the RPG name box fills to its right end).
+- publish_release_v3127.py (copied from v3126: VERSION 3.127, PREV_TAG v3.126, new Thai changelog):
+  - build safety gate and smoke gate passed;
+  - changed-files gate OK;
+  - lite and full patches 45,447,431 bytes, SHA-256 gate passed;
+  - uploaded to HF; private-data guard clean (composer_layout.json left out);
+  - commit d77f3db, tag v3.127 pushed, GitHub release created, jsDelivr purged.
+- Download check: version.json on GitHub and HF both say 3.127. The lite and full zips from both hosts match version.json in size and SHA-256.
+- Real update test (scratchpad update_check_v3127.py, System32-first PATH, port 8801 free before and after, test install C:\p3u29), 31 checks, ALL PASS:
+  - installed v3.108 found v3.127, downloaded and checked the patch, restarted as v3.127;
+  - the pages have the reduced-motion rules removed and the RPG room change;
+  - every earlier change is still there;
+  - no failure file; owner data untouched (0 changed).
+- Test folder for the owner to delete: C:\p3u29.
