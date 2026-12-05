@@ -5072,3 +5072,20 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_composer_toolbar, verify_i18n_coverage, verify_mask, verify_goal, verify_composer_layers_lock: ALL PASS.
   - verify_composer_demos: PASS.
 - Not done: release v3.128 (only on the owner's word). The release must include overlay_events.py. The update test should also check that the installed overlay_events.py has POPUP_INFO.
+
+## 2026-12-06 — v3.128 released and verified
+- Owner said: release v3.128 (Popup Info: still bar on OBS while editing, 10 s Demo, instant style changes).
+- publish_release_v3128.py (copied from v3127: VERSION 3.128, PREV_TAG v3.127, new Thai changelog):
+  - build safety gate and smoke gate passed;
+  - changed-files gate OK (2 runtime .py, overlay_events.py included);
+  - lite and full patches 45,451,321 bytes, SHA-256 gate passed;
+  - uploaded to HF; private-data guard clean (composer_layout.json left out);
+  - commit 6840e82, tag v3.128 pushed, GitHub release created, jsDelivr purged.
+- Download check: version.json on GitHub and HF both say 3.128. The lite and full zips from both hosts match version.json in size and SHA-256.
+- Real update test (scratchpad update_check_v3128.py, System32-first PATH, port 8801 free before and after, test install C:\p3u30), 32 checks, ALL PASS:
+  - installed v3.108 found v3.128, downloaded and checked the patch, restarted as v3.128;
+  - the pages have piLiveTick, piHoldPing, piRestyle, the widget_patch pi-static fix and POPUP_INFO in overlay_transport;
+  - the installed overlay_events.py allows POPUP_INFO;
+  - every earlier change is still there;
+  - no failure file; owner data untouched (0 changed).
+- Test folder for the owner to delete: C:\p3u30.
