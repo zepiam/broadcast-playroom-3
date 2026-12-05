@@ -4991,3 +4991,19 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_composer_toolbar: one run failed once on "chat menu adds a chat" (the save had not landed within its 2.8 s wait; this code was not touched), then ALL PASS on 2 re-runs.
   - Pictures: scratchpad bg_obs.png (OBS) and bg_editor.png (settings).
 - Not done: release v3.126 (only on the owner's word).
+
+## 2026-12-05 14:25 — v3.126 released and verified
+- Owner said: release v3.126 (MASK background picture with zoom and X / Y).
+- publish_release_v3126.py (copied from v3125: VERSION 3.126, PREV_TAG v3.125, new Thai changelog):
+  - build safety gate and smoke gate passed;
+  - changed-files gate OK;
+  - lite and full patches 45,447,663 bytes, SHA-256 gate passed;
+  - uploaded to HF; private-data guard clean (composer_layout.json left out);
+  - commit 4e83446, tag v3.126 pushed, GitHub release created, jsDelivr purged.
+- Download check: version.json on GitHub and HF both say 3.126. The lite and full zips from both hosts match version.json in size and SHA-256.
+- Real update test (scratchpad update_check_v3126.py, System32-first PATH, port 8801 free before and after, test install C:\p3u28), 30 checks, ALL PASS:
+  - installed v3.108 found v3.126, downloaded and checked the patch, restarted as v3.126;
+  - the pages have the MASK background picture code;
+  - every earlier change is still there;
+  - no failure file; owner data untouched (0 changed).
+- Test folders for the owner to delete: C:\p3u27 (if not deleted yet) and C:\p3u28.
