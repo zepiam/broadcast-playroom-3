@@ -3,9 +3,11 @@
 if(old.matches('iframe[data-legacy-chat]'))return old;
 const live=old.matches('[data-live-replie], [id^="compPlayroomStage_"], [id^="compAskPanel_"], [id^="compGwPanel_"], [id^="widget-emote-party-"], .pi-host, .el-host');
 const display=live?old.style.display:null;
+const piPlaying=old.matches('.pi-host')&&old.classList.contains('pi-previewing');   // Popup Info: a test bar is playing; the redraw must not bring the still bar back beside it
 for(const attr of [...old.attributes])if(!next.hasAttribute(attr.name))old.removeAttribute(attr.name);
 for(const attr of next.attributes)if(old.getAttribute(attr.name)!==attr.value)old.setAttribute(attr.name,attr.value);
 if(live && display!==null)old.style.display=display;
+if(piPlaying)old.classList.add('pi-previewing');
 if(old.matches('.pi-host')){const ns=[...next.children].find(n=>n.classList.contains('pi-static')),os=[...old.children].find(n=>n.classList.contains('pi-static'));if(ns&&os)os.replaceWith(ns);else if(ns)old.prepend(ns);else if(os)os.remove();}   // Popup Info: the still preview follows the settings; a playing bar is kept
 if(live || (!force && (old._bpAvatarConfig || old._bpGoalConfig || old._bpRuntimeConfig)) || (old.matches('.widget-inner') && old.querySelector('.replie-wrapper')) || old.matches('[data-live-media],video,audio') || (!next.childNodes.length && old.querySelector('[data-live-media],.replie-wrapper')))return old;
 let index=0;for(const desired of [...next.childNodes]){let existing=old.childNodes[index];if(desired.nodeType===1 && desired.id){const found=[...old.children].find(el=>el.id===desired.id);if(found && found!==existing){old.insertBefore(found,existing || null);existing=found;}}

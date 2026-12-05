@@ -3985,6 +3985,7 @@ window.BP3_I18N_EN = {
 "เด้งขึ้นจอ OBS 10 วินาทีแล้วหายไป": "Pops up on the OBS screen for 10 seconds, then goes away",
 "ระหว่างตั้งค่า แถบจะแสดงนิ่งๆ บนจอ OBS ให้เห็นทุกการเปลี่ยนแปลง": "While you edit, the bar stays still on the OBS screen so you see every change",
 "✅ ส่งขึ้นจอแล้ว": "✅ Sent to the screen",
+"ขนาดทั้งอัน": "Whole size",
 "วิดเจ็ต Popup Info": "Popup Info widget",
 "เพิ่ม Popup Info": "Add Popup Info",
 "ตัวเลขดิจิทัล": "Digital numbers",

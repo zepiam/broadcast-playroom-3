@@ -18,7 +18,7 @@ launch_dev.LAYOUT_FILE = str(tmp / 'layout.json'); launch_dev._LAYOUT_CACHE = No
 LONG = 'ข้อความยาวมากสำหรับทดสอบตัววิ่ง ' * 6
 W = lambda **k: {'type': 'popup_info', 'height': 64, 'piDuration': 6, 'piAnimIn': 'fade', 'piAnimOut': 'fade', **k}
 launch_dev.save_layout({'activePageId': 'p', 'pages': [{'id': 'p', 'name': 'p', 'widgets': [
-    W(id='a', x=0, y=0, width=1000, piStyle='news', piProgress=True, piProgressPx=4, piProgressLook='glow', piProgressColor='#ff0000', piCountdown='number', piMessages=[
+    W(id='a', x=300, y=700, width=1000, piStyle='news', piProgress=True, piProgressPx=4, piProgressLook='glow', piProgressColor='#ff0000', piCountdown='number', piMessages=[
         {'id': 'm1', 'label': 'ประกาศ', 'text': 'ข้อความแรก', 'every': 2, 'on': True},
         {'id': 'm2', 'label': 'ตาราง', 'text': 'ข้อความสอง', 'every': 5, 'on': True},
         {'id': 'm3', 'label': 'ปิด', 'text': 'ข้อความที่ปิดไว้', 'every': 1, 'on': False}]),
@@ -217,6 +217,38 @@ with sync_playwright() as p:
     try: o.wait_for_function(HOLD + "!==''", timeout=3500); back = True
     except Exception: back = False
     check('after Demo the still bar comes back', back)
+    # a test bar is playing in the Composer and a setting changes (the widget redraws): only one bar may show, never the still bar beside it
+    SHOWN = "(()=>{const h=document.querySelector('#widget-a .pi-host');if(!h)return -1;return [...h.children].filter(n=>(n.classList.contains('pi-static')||n.classList.contains('pi-live'))&&getComputedStyle(n).display!=='none').length})()"
+    cp.select_option('#piAnimIn', 'slide-left'); cp.wait_for_timeout(200)
+    seen = []
+    for v in ('slide-right', 'slide-down', 'slide-up'):
+        cp.select_option('#piAnimOut', v)
+        for _ in range(4): cp.wait_for_timeout(120); seen.append(cp.evaluate(SHOWN))
+    playing = cp.evaluate("!!document.querySelector('#widget-a .pi-host .pi-live')")
+    check('changing animation in / out while a test bar plays: never two bars side by side', playing and max(seen) == 1 and min(seen) == 1, f'{playing} {seen}')
+    # whole-size slider: width and height scale together, the bottom line and left edge stay, text grows, OBS follows
+    cp.wait_for_timeout(2500)
+    w0 = layout_widget('a'); fs0 = cp.evaluate("parseFloat(getComputedStyle(document.querySelector('#widget-a .pi-static .pi-bar')).fontSize)")
+    ofs0 = o.evaluate("(()=>{const h=document.querySelector('.composer-widget[data-id=\"a\"] .pi-hold');return h?parseFloat(h.style.fontSize):0})()")
+    check('size slider shows 100% for a 64 px high bar', cp.input_value('#piScale') == str(round(w0['height'] / 64 * 100 / 5) * 5) and cp.inner_text('#piScaleVal').strip().endswith('%'), f"{cp.input_value('#piScale')} {w0['height']}")
+    cp.evaluate("(()=>{const r=document.getElementById('piScale');r.value='150';r.dispatchEvent(new Event('input',{bubbles:true}))})()"); cp.wait_for_timeout(900)
+    w1 = layout_widget('a'); fs1 = cp.evaluate("parseFloat(getComputedStyle(document.querySelector('#widget-a .pi-static .pi-bar')).fontSize)")
+    al = w0.get('piAlign', 'left'); mid = lambda w: w['x'] + (w['width'] / 2 if al == 'center' else w['width'] if al == 'right' else 0)
+    check('size 150%: height 96, width grows by the same ratio, bottom line and aligned side kept',
+          w1['height'] == 96 and abs(w1['width'] - round(w0['width'] * 96 / w0['height'])) <= 1 and abs(mid(w1) - mid(w0)) <= 1 and w1['y'] + w1['height'] == w0['y'] + w0['height'] and w1.get('w') == w1['width'] and w1.get('h') == 96,
+          str({k: (w0.get(k), w1.get(k)) for k in ('x', 'y', 'width', 'height', 'w', 'h', 'piAlign')}))
+    check('size 150%: the bar text on the Composer canvas grows', fs1 > fs0 * 1.3, f'{fs0} -> {fs1}')
+    check('size 150%: the canvas frame takes the new size', abs(cp.evaluate("document.getElementById('widget-a').getBoundingClientRect().height / document.getElementById('widget-a').getBoundingClientRect().width") - 96 / w1['width']) < 0.01)
+    try: o.wait_for_function(f"(()=>{{const h=document.querySelector('.composer-widget[data-id=\"a\"] .pi-hold');return h&&parseFloat(h.style.fontSize)>{ofs0}*1.3}})()", timeout=2000); grew = True
+    except Exception: grew = False
+    check('size 150%: the still bar on OBS grows at once', grew, str(ofs0))
+    cp.evaluate("(()=>{const r=document.getElementById('piScale');r.value='100';r.dispatchEvent(new Event('input',{bubbles:true}))})()"); cp.wait_for_timeout(900)
+    w2 = layout_widget('a')
+    check('size back to 100%: the bar is back where it was', w2['height'] == 64 and abs(w2['width'] - w0['width']) <= 2 and abs(w2['x'] - w0['x']) <= 1 and w2['y'] == w0['y'], str({k: (w0.get(k), w2.get(k)) for k in ('x', 'y', 'width', 'height')}))
+    cp.evaluate("(()=>{const r=document.getElementById('piScale');r.value='250';r.dispatchEvent(new Event('input',{bubbles:true}))})()"); cp.wait_for_timeout(900)
+    w3 = layout_widget('a')
+    check('size 250%: the bar stays inside the 1920 x 1080 screen', w3['height'] == 160 and w3['x'] >= 0 and w3['y'] >= 0 and w3['x'] + w3['width'] <= 1920 and w3['y'] + w3['height'] <= 1080, str({k: w3.get(k) for k in ('x', 'y', 'width', 'height')}))
+    cp.evaluate("(()=>{const r=document.getElementById('piScale');r.value='100';r.dispatchEvent(new Event('input',{bubbles:true}))})()"); cp.wait_for_timeout(900)
     # settings closed: the still bar goes (the Composer stops sending; it would also expire by itself)
     cp.evaluate("document.getElementById('piMsgList').remove()"); t0 = time.time()
     try: o.wait_for_function(HOLD + "===''", timeout=6000); dt = time.time() - t0

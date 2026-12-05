@@ -1815,6 +1815,8 @@
       + (o.clock !== 'none' ? `<div class="pi-clock" data-pi-time="${o.clock}">${piTimeText(o.clock, now, o.lang)}</div>` : '')
       + `</div>`;
   }
+  // whole-widget size: 100% = the default 64 px high; width and height scale together
+  const piScalePct = (w) => Math.max(50, Math.min(250, Math.round((Number(w.height) || 64) / 64 * 100)));
   const piFontPx = (w) => Math.max(8, Math.round((Number(w.height) || 64) * 0.84 * 0.42));
   function renderPopupInfo(w) {
     PI_REG.set(String(w.id), w);
@@ -2122,6 +2124,7 @@
             <div class="comp-field-row"><span class="comp-field-label">ท่าออก</span><select class="cwc-select" id="piAnimOut">${opt(PI_ANIMS, o.animOut)}</select></div>
             <div class="comp-field-row"><span class="comp-field-label">แสดงนาน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piDuration" min="3" max="120" value="${o.duration}"><span class="cwc-slider-val" id="piDurationVal">${o.duration} วิ</span></div></div>
             <div class="comp-field-row"><span class="comp-field-label">ความเร็วตัววิ่ง</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piSpeed" min="20" max="400" value="${o.speed}"><span class="cwc-slider-val" id="piSpeedVal">${o.speed}</span></div></div>
+            <div class="comp-field-row"><span class="comp-field-label">ขนาดทั้งอัน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piScale" min="50" max="250" step="5" value="${piScalePct(w)}"><span class="cwc-slider-val" id="piScaleVal">${piScalePct(w)}%</span></div></div>
             <div class="comp-field-row"><span class="comp-field-label">ตำแหน่งแถบ</span><select class="cwc-select" id="piAlign">${opt([['left', 'ชิดซ้าย'], ['center', 'กึ่งกลาง'], ['right', 'ชิดขวา']], o.align)}</select></div>
             <div class="comp-field-row"><span class="comp-field-label">ฟอนต์</span><select class="cwc-select" id="piFont">${BP3_WEB_FONTS.map(f => `<option value="${f}" ${o.font === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
             <div class="comp-field-row"><span class="comp-field-label">หลอดนับถอยหลังใต้แถบ</span><label class="cwc-switch"><input type="checkbox" id="piProgress" ${o.progress ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
@@ -2186,6 +2189,18 @@
     document.getElementById('piAnimIn')?.addEventListener('change', () => piPreview(w.id));
     const rng = (id, key, suf) => document.getElementById(id)?.addEventListener('input', (e) => { w[key] = Number(e.target.value); const l = document.getElementById(id + 'Val'); if (l) l.textContent = e.target.value + suf; commit(false); });
     rng('piDuration', 'piDuration', ' วิ'); rng('piSpeed', 'piSpeed', '');
+    document.getElementById('piScale')?.addEventListener('input', (e) => {   // the bar keeps its bottom line and the side it is aligned to
+      const pct = Number(e.target.value), oh = Number(w.height) || 64, ow = Number(w.width) || 1100;
+      const nh = Math.round(64 * pct / 100), nw = Math.min(CANVAS_WIDTH, Math.max(80, Math.round(ow * nh / oh)));
+      if (nh === oh) return;
+      const al = w.piAlign || 'left', x = Number(w.x) || 0, y = Number(w.y) || 0;
+      const nx = Math.round(al === 'center' ? x + (ow - nw) / 2 : al === 'right' ? x + ow - nw : x);
+      w.x = Math.max(0, Math.min(CANVAS_WIDTH - nw, nx));   // never pushed off the screen
+      w.y = Math.max(0, Math.min(CANVAS_HEIGHT - nh, Math.round(y + oh - nh)));
+      w.width = w.w = nw; w.height = w.h = nh;
+      const l = document.getElementById('piScaleVal'); if (l) l.textContent = pct + '%';
+      commit(false);
+    });
     document.getElementById('piStartAll')?.addEventListener('change', (e) => { w.piStartAll = e.target.checked; commit(false); });
     document.getElementById('piProgress')?.addEventListener('change', (e) => { w.piProgress = e.target.checked; const r = document.getElementById('piProgressBox'); if (r) r.style.display = e.target.checked ? '' : 'none'; commit(false); setTimeout(() => piPreview(w.id), 60); });
     document.getElementById('piProgressPx')?.addEventListener('change', (e) => { w.piProgressPx = Number(e.target.value); commit(false); setTimeout(() => piPreview(w.id), 60); });

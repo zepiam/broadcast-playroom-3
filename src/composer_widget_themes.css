@@ -1147,7 +1147,7 @@
   .pi-host { display: flex !important; flex-direction: row !important; align-items: center !important; width: 100%; height: 100%; position: relative;
     background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; overflow: visible !important; pointer-events: none; }
   .pi-host > .pi-static { display: flex; max-width: 100%; min-width: 0; }
-  .pi-host.pi-previewing > .pi-static { display: none; }
+  .pi-host.pi-previewing > .pi-static, .pi-host:has(> .pi-live) > .pi-static { display: none; }
   .pi-live { position: relative; display: flex; max-width: 100%; min-width: 0; }
   .pi-live > .pi-bar { flex: 0 1 auto; }
   .pi-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(0,0,0,.3); overflow: hidden; pointer-events: none; z-index: 3;

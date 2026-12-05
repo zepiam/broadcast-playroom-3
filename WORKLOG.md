@@ -5089,3 +5089,29 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - every earlier change is still there;
   - no failure file; owner data untouched (0 changed).
 - Test folder for the owner to delete: C:\p3u30.
+
+## 2026-12-06 — v3.129 Popup Info: no double bar in the Composer; whole-size slider (not released)
+- Owner reported (screenshot): after switching tools or changing animation in / out, the Composer canvas showed the still bar and the playing test bar side by side for a while.
+  - Cause: widget_patch.js copies every attribute from the fresh render onto the widget, which removed the `pi-previewing` class from .pi-host. That class is what hides the still bar while a test bar plays.
+  - Fix:
+    - widget_patch.js keeps `pi-previewing` on a .pi-host through redraws;
+    - CSS also hides .pi-static whenever the host has a .pi-live child (`.pi-host:has(> .pi-live) > .pi-static`).
+- Owner asked: a slider to make the whole widget smaller or bigger.
+  - New "ขนาดทั้งอัน" slider (50–250 %, step 5; 100 % = 64 px high). Width and height scale by the same ratio, and the text, label and clock follow the height.
+  - The bar keeps its bottom line and its aligned side (left / middle / right).
+  - The bar is kept inside the canvas, and the width is capped at the canvas width.
+  - `w`/`h` aliases are set too.
+  - The OBS still bar follows at once (the hold carries width and height).
+  - English added in i18n_en.js ("Whole size").
+- Version bumped to 3.129 (package.json, version.json "version", updater.py, copy_dist_assets.py, index.html). The build passed (safety and smoke gates).
+- Tests (BP3_TEST_ISOLATE=1), owner layout unchanged (cmp):
+  - verify_popup_info: new checks.
+    - While a test bar plays and animation in / out change, only one bar is ever visible (12 samples). On the old v3.128 build this check FAILED with 2 bars, the same as the owner's screenshot.
+    - Size slider:
+      - shows 100 %;
+      - 150 %: 96 px high, width ×1.5, bottom and middle kept, text grows 23→34 px, the canvas frame resizes, and the OBS still bar grows;
+      - back to 100 %: exactly where it was;
+      - 250 %: stays inside 1920×1080.
+    - Widget 'a' in the test moved to x 300, y 700 so the size check has room.
+  - Results: verify_popup_info ALL PASS (3 runs: 2 before the slider, 1 after); verify_i18n_coverage, verify_composer_toolbar, verify_mask, verify_goal and verify_composer_layers_lock ALL PASS; verify_composer_demos PASS.
+- Not done: release v3.129 (only on the owner's word).
