@@ -4873,3 +4873,21 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - 31 checks, ALL PASS.
 - verify_i18n_coverage ALL PASS. Built: gates passed; owner layout unchanged (cmp). Picture taken mid-sweep on all 20 styles and checked.
 - Not released.
+
+## 2026-12-05 — v3.124 released and verified
+- Owner said "ปล่อยเลย". Port 8801 was checked free first.
+- Before release, re-run with BP3_TEST_ISOLATE=1:
+  - ALL PASS: verify_event_alerts (all suites), verify_clock_designs (25), verify_clock_digital (26), verify_goal (31), verify_i18n_coverage.
+  - verify_language_switch: first run 23/24. "Back to Thai restores the exact Thai text" was 2 characters off. A debug copy showed no difference, and the next 2 full runs were ALL PASS (24). Treated as a timing flake; not fixed.
+- publish_release_v3124.py (copied from v3123: VERSION 3.124, PREV_TAG v3.123, changelog for Goal, MASK, Popup Info, Event List, clock designs, grouped Composer bar).
+  - Safety gate and smoke test passed. The changed-files gate saw 3 runtime .py files, all in the patch (launch_dev.py, overlay_events.py, updater.py).
+  - Commit 051a70f, tag v3.124 pushed, GitHub release created, HF mirror uploaded, jsDelivr purged.
+  - composer_layout.json left out; private-data guard clean; owner layout unchanged (cmp).
+- Download check: version.json on GitHub and HF both say 3.124. Lite and full zips from GitHub and HF all match version.json (SHA-256 and 45,417,098 bytes).
+- Real update test (update_check_v3124.py with the port-8801 guard, C:p3u26), 28 checks, ALL PASS:
+  - installed v3.108 found v3.124, downloaded and checked the patch, restarted as v3.124;
+  - pages have Goal (placement, shine), MASK, Popup Info, Event List and the grouped bar;
+  - /api/goal-counts answers; the installed overlay_events.py keeps goal totals;
+  - every earlier change still there; no failure file; owner data untouched (0 changed).
+  - The wrapper shell exited 255 because the test's clean-up stops every process whose command line holds the test folder name, which included the shell. The test itself printed ALL PASS and port 8801 free.
+- Test folder for the owner to delete: C:p3u26.
