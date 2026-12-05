@@ -2868,7 +2868,8 @@
         if (label) o2 += rr(r.x + S(22), r.y - S(6), twRaw(label, 20) * 1.1 + S(20), S(12), `fill="${B}"`) + text(r.x + S(32), r.y, label, 20, A1, `dominant-baseline="central" ${pf} data-mkw`);
         return o2;
       };
-      const hw3 = Math.max(P.w - 2 * g.pad, tw(T, 28) + S(60)), head = { x: hx - hw3 / 2, y: P.y + S(12), w: hw3, h: S(84) };
+      roomFor(2 * g.pad + S(52));   // long words run to the right end of the box, the same 26 px gap as on the left
+      const hw3 = P.w - 2 * g.pad, head = { x: hx - hw3 / 2, y: P.y + S(12), w: hw3, h: S(84) };
       lines = both((r) => `<path d="${holeD(mkGrow(r, S(3)), rad)}" fill="none" stroke="${A1}" stroke-width="${S(1.5)}" stroke-opacity=".8"/><path d="${holeD(mkGrow(r, S(10)), rad + 6)}" fill="none" stroke="${A1}" stroke-width="${S(5)}"/>`)
         + (g.chat.h > S(60) ? box(mkGrow(g.chat, S(4)), W_('rpgChat', 'コメント')) : '');
       badge = box(head) + text(head.x + S(26), head.y + head.h / 2, T, 28, A1, `dominant-baseline="central" ${pf}`);
@@ -3672,7 +3673,10 @@
       let len = 0; try { len = t.getComputedTextLength(); } catch (e) { return; }
       if (!(len > 0)) return;
       const mq = t.closest('.mk-marq, .mk-marq-still');
-      if (mq && mq.classList.contains('mk-marq-still')) return;
+      if (mq && mq.classList.contains('mk-marq-still')) {   // judged short earlier (maybe before its font loaded): slide again if it no longer fits
+        if (!mq.dataset.mkanc || len <= room - 1) return;
+        mq.classList.remove('mk-marq-still'); mq.classList.add('mk-marq'); mq.style.animation = ''; mq.style.transform = '';
+      }
       if (mq) {
         if (len <= room - 1) { mq.style.animation = 'none'; const k = mq.dataset.mkanc === 'middle' ? 0.5 : mq.dataset.mkanc === 'end' ? 1 : 0; mq.style.transform = `translateX(${((room - len) * k).toFixed(1)}px)`; mq.classList.remove('mk-marq'); mq.classList.add('mk-marq-still'); return; }   // it fits after all: stand still, centred
         const gap = Number(mq.dataset.mkgap) || 24, spd = Number(mq.dataset.mkspd) || 55, to = -(len + gap);

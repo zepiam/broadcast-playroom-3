@@ -1448,7 +1448,6 @@
   /* MASK label: a long label slides slowly through its fixed frame (transform only) */
 .mk-marq { animation: mk-marq linear infinite; will-change: transform; }
 @keyframes mk-marq { from { transform: translateX(var(--mf)); } to { transform: translateX(var(--mt)); } }
-@media (prefers-reduced-motion: reduce) { .mk-marq { animation: none; } }
 /* MASK moving patterns: each in its own small box with no hole in it; they only slide, turn or fade, slowly */
 .mk-top { position: absolute; left: 0; top: 0; } #mkPager { flex-wrap: wrap; }
 .mk-tile-stage { position: relative; }
@@ -1464,7 +1463,6 @@
 .mk-a-sway { animation-name: mk-a-sway; animation-direction: alternate; animation-timing-function: ease-in-out; } @keyframes mk-a-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 .mk-a-breathe { will-change: opacity; animation-name: mk-a-breathe; animation-direction: alternate; animation-timing-function: ease-in-out; } @keyframes mk-a-breathe { from { opacity: .2; } to { opacity: 1; } }
 .mk-a.mk-a-still { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .mk-a { animation: none !important; } }
 .mk-words { border-top: 1px dashed rgba(148,163,184,.2); margin-top: 8px; padding-top: 4px; }
 .mk-word-lab { min-width: 72px; }
 .mk-txt { border-top: 1px dashed rgba(148,163,184,.2); margin-top: 6px; padding-top: 2px; }
@@ -1575,7 +1573,6 @@
   background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,0) 25%, rgba(255,255,255,.28) 50%, rgba(255,255,255,0) 75%, transparent 100%);
   animation: gl-shine 7s ease-in-out 1s infinite; }
 @keyframes gl-shine { 0% { transform: translateX(-110%); } 20%, 100% { transform: translateX(230%); } }
-@media (prefers-reduced-motion: reduce) { .gl-shine::before { animation: none; display: none; } }
 .gl-done .gl-fill { box-shadow: 0 0 .7em var(--a2); }
 /* style tiles in the settings panel */
 .gl-style-grid { grid-template-columns: repeat(2, 1fr) !important; }

@@ -93,6 +93,11 @@ with sync_playwright() as p:
     check('the only thing that loops is the soft shine, once every 7 s, one per bar, moving only (transform)', len(loops) == 7 and all(l == ['gl-shine', 7000, True] for l in loops), str(loops[:2]))
     pause = o.evaluate("(()=>{const k=document.getAnimations().find(a=>a.animationName==='gl-shine').effect.getKeyframes();return k.map(x=>[x.offset,x.transform])})()")
     check('the shine sweeps in the first 20% (1.4 s) then rests until the next round', [round(p[0], 2) for p in pause] == [0, 0.2, 1] and pause[1][1] == pause[2][1], str(pause))
+    # Windows "animation effects" off makes the browser ask for reduced motion: the shine has its own switch, so it keeps going
+    o.emulate_media(reduced_motion='reduce'); o.wait_for_timeout(300)
+    rm = o.evaluate("document.getAnimations().filter(a=>a.animationName==='gl-shine').length")
+    o.emulate_media(reduced_motion='no-preference')
+    check('with Windows animation effects off (reduced motion) the shine still runs: its own switch decides', rm == 7, str(rm))
     # all 20 styles, name / summary placement, the text look
     PLACES = [{}, {'goalTitlePos': 'inside', 'goalTitleAlign': 'center', 'goalSumPos': 'inside', 'goalSumAlign': 'right'},
               {'goalTitleAlign': 'center', 'goalSumPos': 'below', 'goalSumAlign': 'left', 'goalShowPct': False}]

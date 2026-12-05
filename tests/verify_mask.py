@@ -132,6 +132,22 @@ with sync_playwright() as p:
     o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(300)
     r = o.evaluate(MV)
     check(f'{movers[0]} with "slow moving patterns" off: patterns drawn but standing still', r['n'] > 0 and r['still'] == r['n'] and not r['an'], str(r))
+    # Windows "animation effects" off makes the browser ask for reduced motion. The owner's own switches decide instead:
+    # a long label still slides and the patterns still move.
+    o.emulate_media(reduced_motion='reduce')
+    save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'isFullScreen': True, 'maskStyle': movers[0], 'maskBadgeText': 'เล่นเรื่อยเปื่อยจ้าฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟ', 'maskBadgeMarquee': True}])
+    o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-badge')", timeout=15000); o.wait_for_timeout(600)
+    r = o.evaluate(MV); mq = o.evaluate("[...document.querySelectorAll('.mk-marq')].filter(g=>g.getAnimations().length).length")
+    o.emulate_media(reduced_motion='no-preference')
+    check('with Windows animation effects off (reduced motion): the long label still slides and the patterns still move', mq == 1 and len(r['an']) == r['n'] > 0, f"marquee {mq} {r}")
+    # RPG name box (owner report): the sliding words run to the right end of the box, the same gap as on the left
+    GAP = r'''(()=>{const b=document.querySelector('.mk-badge');const t=b.querySelector('text[data-mkfit]');const cr=document.getElementById(t.closest('[clip-path]').getAttribute('clip-path').match(/#([^)]+)/)[1]).querySelector('rect');
+      const L=+cr.getAttribute('x'),R=L+(+cr.getAttribute('width'));const p=[...b.querySelectorAll('path')].map(e=>e.getBoundingClientRect()).filter(r=>r.left<=L&&r.right>=R).reduce((a,c)=>c.width<a.width?c:a);return [Math.round(L-p.left),Math.round(p.right-R)]})()'''
+    for side in ('left', 'right'):
+        save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'isFullScreen': True, 'maskStyle': 'rpg', 'maskSide': side, 'maskCamOn': False, 'maskBadgeText': 'เล่นเรื่อยเปื่อยจ้าฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟฟ'}])
+        o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-badge')", timeout=15000); o.wait_for_timeout(300)
+        gp = o.evaluate(GAP)
+        check(f'RPG ({side} panel): a long label runs to the right end of its box, same gap as the left', abs(gp[0] - gp[1]) <= 6, str(gp))
     # every style (new ones too): the label, with all the pieces drawn beside it, stays inside the side panel and never
     # reaches the game screen, for short, medium and 80-letter labels, sliding or shrunk, panel on either side
     FIT = r'''(()=>{const b=document.querySelector('.mk-badge');if(!b)return null;const box=[];

@@ -5007,3 +5007,22 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - every earlier change is still there;
   - no failure file; owner data untouched (0 changed).
 - Test folders for the owner to delete: C:\p3u27 (if not deleted yet) and C:\p3u28.
+
+## 2026-12-05 15:00 — MASK long label did not slide; RPG label stopped mid-box (v3.127 work, unreleased)
+- Owner report (screenshot, RPG style, left panel, no camera, Krub font):
+  - with "ข้อความยาวเลื่อนวิ่งช้าๆ" on, the long label did not move;
+  - the words ended in the middle of the box instead of running to its right end.
+- Cause 1: Windows animation effects are off on the owner's PC (SPI_GETCLIENTAREAANIMATION = False). Edge then reports prefers-reduced-motion: reduce, and composer_widget_themes.css turned off .mk-marq. The MASK moving patterns (.mk-a) and the Goal shine were turned off the same way. All three have the owner's own on/off switch, so those three reduced-motion rules were removed. The app's own tool-window rules (giveaway, randomizer, replie) were left as they were.
+- Also in mkFitLabels: a label judged "fits, stand still" (possibly measured before its font loaded) now starts sliding again if a later measure says it no longer fits.
+- Cause 2 (RPG): the label room was the general P.w − 150, and the name box grew 8 px for long words.
+  - The box is now P.w − 2·pad, and the room is set to the box minus 26 px on each side, so long words run to the right end with the same gap as the left.
+  - A scan of all 84 styles (long label, both sides, no camera) found the other uneven gaps are on purpose: an icon on the left of the plate, or Retro Desktop's window buttons on the right.
+- Version bumped to 3.127 (package.json, version.json "version", updater.py, copy_dist_assets.py, index.html). The build passed.
+- Tests (BP3_TEST_ISOLATE=1), owner layout unchanged (cmp):
+  - verify_mask ALL PASS (381 checks). New checks:
+    - with reduced motion emulated, the long label still slides and the patterns still move;
+    - RPG on both panel sides: the left and right gaps around the sliding words are equal (16/16 px).
+  - verify_goal ALL PASS. New check: with reduced motion, all 7 shines still run.
+  - verify_composer_toolbar ALL PASS.
+- Picture: scratchpad rpg_marq.png, 3 moments of the owner's setup with reduced motion on. It slides, and the words reach the right end of the box.
+- Not done: release v3.127 (only on the owner's word).
