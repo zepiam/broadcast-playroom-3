@@ -1298,6 +1298,12 @@
   .pi-in-text { width: 100%; resize: vertical; font-size: 13px; padding: 6px 8px; box-sizing: border-box; }
   .pi-btn { flex: 0 0 auto; width: 30px; height: 28px; border-radius: 6px; border: 1px solid rgba(56,189,248,.4); background: rgba(56,189,248,.12); color: #7dd3fc; cursor: pointer; font-size: 12px; }
   .pi-btn.danger { border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.1); color: #fca5a5; }
+  .pi-demo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .pi-demo-row .pi-hint { margin: 0; }
+  .pi-demo-btn { flex: 0 0 auto; padding: 7px 16px; border-radius: 8px; border: 1px solid rgba(56,189,248,.6); background: rgba(56,189,248,.16); color: #e0f2fe; cursor: pointer; font-size: 13px; font-weight: 700; }
+  .pi-demo-btn:hover { background: rgba(56,189,248,.28); }
+  .pi-demo-btn:active { transform: scale(.94); }
+  .pi-demo-btn.comp-btn-pop { animation: comp-btn-pop .45s cubic-bezier(.2, 1.6, .4, 1) 1; }
   .pi-add { width: 100%; padding: 8px; border-radius: 8px; border: 1px dashed rgba(56,189,248,.5); background: transparent; color: #7dd3fc; cursor: pointer; font-size: 12.5px; font-weight: 600; }
   .pi-style-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .pi-style-tile { display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 10px 6px 6px; border-radius: 8px; cursor: pointer; overflow: hidden;

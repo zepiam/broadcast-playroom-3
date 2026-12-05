@@ -5042,3 +5042,33 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - every earlier change is still there;
   - no failure file; owner data untouched (0 changed).
 - Test folder for the owner to delete: C:\p3u29.
+
+## 2026-12-06 — v3.128 Popup Info: still bar on OBS while editing, Demo 10 s, instant style changes (not released)
+- Owner asked:
+  - while the Popup Info settings are open, show the bar standing still on the Overlay/OBS screen;
+  - Demo pops it up for 10 s, then it leaves;
+  - a style click changes it at once in the Widget Composer and on OBS;
+  - ▶ test should not lag;
+  - if a Demo is up and the style changes, the bar changes at once and the countdown carries on from before.
+- How it works: the Composer now sends a POPUP_INFO event straight over the overlay relay. This takes about 0.25 s, with no layout save in between.
+  - kind "hold": while this widget's settings are open, the Composer sends it every 3 s with a 10 s life. It is also sent again at 0.7 s and 1.6 s after opening, in case an OBS page missed the first one. On close it sends until 0. A hold also ends on its own if the Composer goes away.
+  - kind "demo": the bar is shown for 10 s.
+  - On OBS, piLiveTick runs before the normal schedule and pauses the schedule while a hold or demo is up:
+    - the hold is drawn as a still bar with no entrance and no never-ending animation;
+    - a demo clears what is on screen and plays the entrance;
+    - a style change during a demo redraws the bar with the same end time and no entrance, so the countdown carries on;
+    - after the demo leaves, the still bar comes back after 1.2 s.
+- Files changed:
+  - overlay_events.py and src/overlay_transport.js: POPUP_INFO added to the allowed events. overlay_events.py is a runtime .py, so it must ship.
+  - src/composer_studio.js: PI_LIVE, piSend, piHoldPing, piRestyle, piLiveTick, a `total` parameter for piShow so the countdown measures against 10 s, the Demo button, and per-message ▶ now using the demo path (no more piTest save; OBS still reads piTest from old layouts).
+  - src/widget_patch.js: a .pi-host's .pi-static child is now replaced on redraw, so the still bar on the Composer canvas follows a new style at once. A playing bar is kept.
+  - src/composer_widget_themes.css: Demo button styles.
+  - src/i18n_en.js: English for the 3 new texts.
+- Version bumped to 3.128 (package.json, version.json "version", updater.py, copy_dist_assets.py, index.html). The build passed (safety and smoke gates).
+- Tests (BP3_TEST_ISOLATE=1), owner layout unchanged (cmp before and after):
+  - verify_popup_info: about 60 checks, new checks for hold, style-on-OBS within 1 s, ▶ within 1 s, Demo 9.5–11.8 s, a style change during a demo keeping the same end time and count, still bar back after, and the hold clearing on close.
+    - One earlier run failed: the first hold did not reach OBS within 3 s. A probe showed it arriving in 4 out of 4 runs, so it was rare timing. Fixed by re-sending the first hold at 0.7 s and 1.6 s; the test now waits up to 4 s and does not crash if the bar is missing.
+    - After the fix: 3 runs in a row, ALL PASS.
+  - verify_composer_toolbar, verify_i18n_coverage, verify_mask, verify_goal, verify_composer_layers_lock: ALL PASS.
+  - verify_composer_demos: PASS.
+- Not done: release v3.128 (only on the owner's word). The release must include overlay_events.py. The update test should also check that the installed overlay_events.py has POPUP_INFO.

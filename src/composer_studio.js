@@ -1772,6 +1772,7 @@
   ];
   const PI_REG = new Map();
   const PI_STATE = new Map();
+  const PI_LIVE = new Map();   // Composer hold / demo per widget (OBS pages)
   const piEsc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function piOpts(w) {
     const msgs = Array.isArray(w.piMessages) ? w.piMessages : PI_DEFAULT_MESSAGES();
@@ -1821,7 +1822,9 @@
     const editor = !!document.getElementById('composerCanvasStage');
     const first = o.messages.find(m => m.on && m.text.trim()) || { label: 'ประกาศ', text: 'ข้อความประกาศ' };
     const justify = o.align === 'center' ? 'center' : o.align === 'right' ? 'flex-end' : 'flex-start';
-    // OBS pages get an empty host: the schedule puts the bar in it only while a message is up
+    // OBS pages get an empty host: the schedule puts the bar in it only while a message is up.
+    // A held or demo bar is put back at once after a redraw (no flicker while the owner edits).
+    if (!editor && PI_LIVE.has(String(w.id))) setTimeout(piTick, 0);
     return `<div class="composer-widget-inner widget-type-popup-info pi-host" data-pi="${piEsc(w.id)}" style="justify-content:${justify}">`
       + (editor ? `<div class="pi-static">${piBarHtml(o, first, new Date(), piFontPx(w))}</div>` : '') + `</div>`;
   }
@@ -1859,15 +1862,17 @@
     const rounds = Math.max(1, Math.ceil(left / period));
     track.animate([{ transform: 'translateX(0)' }, { transform: `translateX(-${dist}px)` }], { duration: period, delay: hold, iterations: rounds, easing: 'linear' });
   }
-  function piShow(host, w, o, msg, until, animateIn) {
+  function piShow(host, w, o, msg, until, animateIn, total) {
     let bar = host.querySelector('.pi-live');
     if (bar) bar.remove();
     // .pi-live holds the bar and, when switched on, the countdown line under it; both come and go together
-    const fp = piFontPx(w), left = until - Date.now(), from = Math.max(0, Math.min(1, left / (o.duration * 1000)));
+    total = total || o.duration * 1000;   // the whole show time; the line and ring measure against it
+    const fp = piFontPx(w), left = until - Date.now(), from = Math.max(0, Math.min(1, left / total));
     host.insertAdjacentHTML('beforeend', `<div class="pi-live" style="font-size:${fp}px">${piBarHtml(o, msg, new Date(), fp)}</div>`);
     bar = host.querySelector('.pi-live');
     bar.dataset.mid = msg.id;
     bar.dataset.until = String(until);
+    bar.dataset.total = String(total);
     const inner = bar.querySelector('.pi-bar');
     // countdown at the far right (after the clock), as seconds or a ring
     if (o.countdown === 'ring') inner.insertAdjacentHTML('beforeend', '<div class="pi-clock pi-count pi-count-ring"><svg viewBox="0 0 36 36"><circle class="pi-ring-bg" cx="18" cy="18" r="14" pathLength="100"/><circle class="pi-ring-arc" cx="18" cy="18" r="14" pathLength="100" transform="rotate(-90 18 18)"/></svg></div>');
@@ -1900,18 +1905,115 @@
     root.querySelectorAll('[data-pi-count]').forEach(n => { const l = n.closest('.pi-live'); if (!l) return; const v = piCountText(Number(l.dataset.until) - Date.now()); if (n.textContent !== v) n.textContent = v; });
     root.querySelectorAll('[data-pi-time]').forEach(n => { const k = n.dataset.piTime; if (!k) return; const v = piTimeText(k, now, o.lang); if (n.textContent !== v) n.textContent = v; });
   }
+  // Composer -> OBS straight over the overlay relay (about 0.25 s, no layout save in between):
+  //  hold: while the settings are open, OBS shows the bar standing still with the newest settings (expires by itself);
+  //  demo: the bar pops in on OBS for 10 s, then leaves.
+  const PI_DEMO_MS = 10000, PI_HOLD_MS = 10000;
+  function piSend(w, kind, extra = {}) {
+    const p = { kind, id: String(w.id), w: JSON.parse(JSON.stringify(w)), ...extra };
+    try { if (window.BP3Transport) window.BP3Transport.publish('POPUP_INFO', p); else if (window.BP3_BUS) window.BP3_BUS.emit('POPUP_INFO', p); } catch (e) { /* OBS page not reachable */ }
+  }
+  let piHoldTimer = 0, piHoldW = null;
+  function piHoldPing(w) {
+    piHoldW = w;
+    piSend(w, 'hold', { until: Date.now() + PI_HOLD_MS });
+    if (piHoldTimer) return;
+    piHoldTimer = setInterval(() => {   // keep it up while this widget's settings stay open; stop as soon as they close
+      const open = piHoldW && document.querySelector(`#piMsgList[data-pi-id="${CSS.escape(String(piHoldW.id))}"]`);
+      if (open) { piSend(piHoldW, 'hold', { until: Date.now() + PI_HOLD_MS }); return; }
+      if (piHoldW) piSend(piHoldW, 'hold', { until: 0 });
+      clearInterval(piHoldTimer); piHoldTimer = 0; piHoldW = null;
+    }, 3000);
+  }
   // editor: play one message in the canvas preview (does not touch the OBS schedule)
-  function piPreview(wid, mid) {
+  function piPreview(wid, mid, ms) {
     const w = PI_REG.get(String(wid)); if (!w) return;
     const host = document.querySelector(`#composerCanvasStage .pi-host[data-pi="${CSS.escape(String(wid))}"]`); if (!host) return;
     const o = piOpts(w), msg = o.messages.find(m => m.id === mid) || o.messages.find(m => m.on) || o.messages[0]; if (!msg) return;
     clearTimeout(host._piTimer);
     host.classList.add('pi-previewing');
-    const until = Date.now() + Math.min(o.duration, 12) * 1000;
-    const bar = piShow(host, w, o, msg, until, true);
-    host._piTimer = setTimeout(() => piHide(bar, o, () => host.classList.remove('pi-previewing')), until - Date.now());
+    const total = ms || Math.min(o.duration, 12) * 1000, until = Date.now() + total;
+    const bar = piShow(host, w, o, msg, until, true, total);
+    host._piTimer = setTimeout(() => { const now = host.querySelector('.pi-live') || bar; piHide(now, piOpts(PI_REG.get(String(wid)) || w), () => host.classList.remove('pi-previewing')); }, until - Date.now());
+  }
+  // editor: a bar that is up takes the new settings at once; its countdown carries on from where it was
+  function piRestyle(w) {
+    const host = document.querySelector(`#composerCanvasStage .pi-host[data-pi="${CSS.escape(String(w.id))}"]`); if (!host) return;
+    const bar = host.querySelector('.pi-live'); if (!bar || bar.dataset.leaving) return;
+    const until = Number(bar.dataset.until) || 0; if (until <= Date.now()) return;
+    const o = piOpts(w), msg = o.messages.find(m => m.id === bar.dataset.mid) || o.messages.find(m => m.on) || o.messages[0]; if (!msg) return;
+    piShow(host, w, o, msg, until, false, Number(bar.dataset.total) || 0);
   }
   window.BP3PopupInfoPreview = piPreview;
+  // what the Composer sent (hold / demo), per widget; old or far-future times are ignored
+  window.addEventListener('bp3:remote-event', (e) => {
+    const it = e.detail; if (!it || it.event !== 'POPUP_INFO' || document.getElementById('composerCanvasStage')) return;
+    const p = it.payload || {}, id = String(p.id || ''), now = Date.now();
+    if (!id || !p.w || typeof p.w !== 'object') return;
+    const lv = PI_LIVE.get(id) || {};
+    if (p.kind === 'hold') {
+      const until = Math.min(Number(p.until) || 0, now + PI_HOLD_MS + 2000);
+      lv.hold = until > now ? { w: p.w, until } : null;
+      if (lv.demo && lv.demo.started && !lv.demo.leaving && JSON.stringify(lv.demo.w) !== JSON.stringify(p.w)) { lv.demo.w = p.w; lv.demo.restyle = true; }
+    } else if (p.kind === 'demo') {
+      const until = Math.min(Number(p.until) || 0, now + PI_DEMO_MS + 2000);
+      if (until > now) lv.demo = { w: p.w, mid: String(p.mid || ''), until, total: PI_DEMO_MS };
+    } else return;
+    PI_LIVE.set(id, lv);
+    piTick();
+  });
+  // OBS: hold and demo come first; the schedule waits while either is up. Returns true when it handled the host.
+  function piLiveTick(host, id, now, d) {
+    const lv = PI_LIVE.get(id); if (!lv) return false;
+    const pause = () => { const st = PI_STATE.get(id); if (st) { st.showing = null; st.nextFree = now + 1500; } };
+    const first = (o, mid) => o.messages.find(m => m.id === mid && m.text.trim()) || o.messages.find(m => m.on && m.text.trim()) || o.messages.find(m => m.text.trim());
+    const dm = lv.demo;
+    if (dm) {
+      const o = piOpts(dm.w);
+      if (!dm.started) {   // pop in now; whatever was on screen goes
+        dm.started = true;
+        host.querySelectorAll('.pi-live').forEach(n => n.remove());
+        const msg = first(o, dm.mid);
+        if (!msg) { lv.demo = null; return false; }
+        dm.msg = msg; piShow(host, dm.w, o, msg, dm.until, true, dm.total);
+      }
+      if (dm.restyle && now < dm.until) {   // new settings while it is up: same message, same end time, no entrance
+        dm.restyle = false;
+        dm.msg = o.messages.find(m => m.id === dm.msg.id) || dm.msg;
+        piShow(host, dm.w, o, dm.msg, dm.until, false, dm.total);
+      }
+      const bar = host.querySelector('.pi-live:not(.pi-hold)');
+      if (now < dm.until) {
+        if (!bar) piShow(host, dm.w, o, dm.msg, dm.until, false, dm.total); else piTickTimes(bar, o, d);
+      } else if (!dm.leaving) {
+        dm.leaving = true;
+        const done = () => { if (lv.demo === dm) lv.demo = null; lv.gap = Date.now() + 1200; };
+        if (bar) piHide(bar, o, done); else done();
+      }
+      pause(); return true;
+    }
+    const hd = lv.hold;
+    if (hd && now < hd.until) {
+      if (lv.gap && now < lv.gap) { pause(); return true; }   // a short pause after a demo leaves
+      const o = piOpts(hd.w), msg = first(o, '');
+      const key = JSON.stringify([hd.w.piMessages, hd.w.piStyle, hd.w.piLabelMode, hd.w.piClock, hd.w.piLang, hd.w.piAlign, hd.w.piFont, hd.w.height, hd.w.width]);
+      let el = host.querySelector('.pi-hold');
+      host.querySelectorAll('.pi-live:not(.pi-hold)').forEach(n => n.remove());
+      if (!msg) { if (el) el.remove(); pause(); return true; }
+      if (!el || el.dataset.key !== key) {
+        if (el) el.remove();
+        const fp = piFontPx(hd.w);
+        host.style.justifyContent = o.align === 'center' ? 'center' : o.align === 'right' ? 'flex-end' : 'flex-start';
+        host.insertAdjacentHTML('beforeend', `<div class="pi-live pi-hold" style="font-size:${fp}px">${piBarHtml(o, msg, d, fp)}</div>`);
+        el = host.querySelector('.pi-hold'); el.dataset.key = key;
+      } else piTickTimes(el, o, d);
+      pause(); return true;
+    }
+    host.querySelectorAll('.pi-hold').forEach(n => n.remove());
+    if (hd) lv.hold = null;
+    if (!lv.hold && !lv.demo) PI_LIVE.delete(id);
+    return false;
+  }
   // OBS pages: the schedule, one state per widget, checked twice a second
   function piTick() {
     const now = Date.now(), d = new Date(now);
@@ -1921,6 +2023,7 @@
     }
     document.querySelectorAll('.pi-host[data-pi]').forEach(host => {
       const id = host.dataset.pi, w = PI_REG.get(id); if (!w) return;
+      if (piLiveTick(host, id, now, d)) return;
       const o = piOpts(w);
       let st = PI_STATE.get(id);
       if (!st) {
@@ -1989,8 +2092,10 @@
         <div class="comp-card-section">
           <div class="comp-card-header"><span class="comp-card-title">📝 ข้อความประกาศ</span></div>
           <div class="comp-card-body">
+            <div class="pi-demo-row"><button type="button" class="pi-demo-btn" id="piDemo" title="เด้งขึ้นจอ OBS 10 วินาทีแล้วหายไป">▶ Demo</button>
+              <span class="pi-hint">ระหว่างตั้งค่า แถบจะแสดงนิ่งๆ บนจอ OBS ให้เห็นทุกการเปลี่ยนแปลง</span></div>
             <div class="pi-hint">แต่ละข้อความขึ้นเองตามเวลาที่ตั้ง กด ▶ เพื่อขึ้นจอทดสอบทันที</div>
-            <div id="piMsgList">${msgs}</div>
+            <div id="piMsgList" data-pi-id="${piEsc(w.id)}">${msgs}</div>
             <button type="button" class="pi-add" id="piAddMsg">➕ เพิ่มข้อความ</button>
           </div>
         </div>
@@ -2031,7 +2136,14 @@
         </div>`;
   }
   function piBindSettings(w, redraw, save) {
-    const commit = (panel) => { redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
+    const commit = (panel) => { redraw(); save(); piRestyle(w); piHoldPing(w); if (panel) renderWidgetCustomizerPanel(w.id); };
+    piHoldPing(w);   // settings open: OBS shows the bar standing still
+    [700, 1600].forEach(ms => setTimeout(() => { if (document.querySelector(`#piMsgList[data-pi-id="${CSS.escape(String(w.id))}"]`)) piHoldPing(w); }, ms));   // again soon, in case an OBS page missed the first one
+    const demo = (mid) => {
+      piSend(w, 'demo', { mid: mid || '', until: Date.now() + PI_DEMO_MS });
+      setTimeout(() => piPreview(w.id, mid, PI_DEMO_MS), 60);
+    };
+    document.getElementById('piDemo')?.addEventListener('click', (e) => { compBtnDone(e.currentTarget, '✅ ส่งขึ้นจอแล้ว'); demo(''); });
     const msgs = () => { if (!Array.isArray(w.piMessages)) w.piMessages = PI_DEFAULT_MESSAGES(); return w.piMessages; };
     document.querySelectorAll('#piMsgList [data-pi-row]').forEach(row => {
       const i = Number(row.dataset.piRow);
@@ -2049,10 +2161,7 @@
       row.querySelector('[data-pi-act="del"]')?.addEventListener('click', () => { msgs().splice(i, 1); commit(true); });
       row.querySelector('[data-pi-act="test"]')?.addEventListener('click', () => {
         const m = msgs()[i]; if (!m || !String(m.text || '').trim()) return;
-        w.piTest = { id: String(m.id), at: Date.now() };
-        commit(false);
-        setTimeout(() => piPreview(w.id, String(m.id)), 60);
-        if (window.showToast) window.showToast('ส่งข้อความขึ้นจอ OBS แล้ว');
+        demo(String(m.id));   // straight to OBS, no layout save in between
       });
     });
     document.getElementById('piAddMsg')?.addEventListener('click', () => {

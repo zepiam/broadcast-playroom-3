@@ -5,7 +5,7 @@ from its start then moving round a finite number of times, nothing animates fore
 Checks in the Composer settings: the toolbar button, add / edit / delete messages, style tiles and pages, the selects,
 everything saved to the layout, and the ▶ button putting that message on the OBS page at once.
 usage: python tests/verify_popup_info.py"""
-import datetime, json, os, sys, tempfile, threading, urllib.request
+import time, datetime, json, os, sys, tempfile, threading, urllib.request
 from pathlib import Path
 sys.dont_write_bytecode = True; sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT)); os.chdir(ROOT)
@@ -121,7 +121,18 @@ with sync_playwright() as p:
     lbl = cp.evaluate("(()=>{const b=document.querySelector('.btn-add-widget[data-widget-type=\"popup_info\"]');return b?[b.querySelector('.comp-widget-icon').textContent,(b.querySelector('.comp-widget-label')||{}).textContent]:null})()")
     check('toolbar button 📢 Popup Info', lbl == ['📢', 'Popup Info'], str(lbl))
     check('editor canvas shows a preview bar', cp.evaluate("!!document.querySelector('#widget-a .pi-static .pi-bar')"))
-    cp.evaluate("ComposerStudio.selectWidget('a'); ComposerStudio.openWidgetSettings('a')"); cp.wait_for_timeout(900)
+    # an OBS page is open while the owner edits: the bar stands still on it, every change shows at once
+    o = ctx.new_page(); o.goto(B + '/overlay.html'); o.wait_for_timeout(3000)
+    HOLD = "(()=>{const h=document.querySelector('.composer-widget[data-id=\"a\"] .pi-hold .pi-bar');return h?h.className:''})()"
+    check('before the settings open, nothing is held on OBS', o.evaluate(HOLD) == '')
+    cp.evaluate("ComposerStudio.selectWidget('a'); ComposerStudio.openWidgetSettings('a')")
+    t0 = time.time()
+    try: o.wait_for_function(HOLD.replace("h.className:''", "h.className:null"), timeout=4000); dt = time.time() - t0
+    except Exception: dt = None
+    check('settings open: OBS shows the bar standing still within 1.5 s', dt is not None and dt < 1.5, str(dt))
+    hold_anims = o.evaluate("(document.querySelector('.composer-widget[data-id=\"a\"] .pi-hold')||{getAnimations:()=>[{}]}).getAnimations({subtree:true}).filter(a=>!a.effect||a.effect.getTiming().iterations===Infinity).length")
+    check('the held bar has no never-ending animation', hold_anims == 0, str(hold_anims))
+    cp.wait_for_timeout(600)
     cards = lambda: cp.evaluate("document.querySelectorAll('#piMsgList .pi-msg-card').length")
     check('three message cards, the switched-off one marked', cards() == 3 and cp.evaluate("document.querySelectorAll('#piMsgList .pi-msg-card.off').length") == 1)
     tiles = cp.evaluate("(()=>{const t=[...document.querySelectorAll('#piStyleGrid .pi-style-tile')];return {n:t.length,shown:t.filter(x=>x.style.display!=='none').length,bars:document.querySelectorAll('#piStyleGrid .pi-bar').length}})()")
@@ -138,7 +149,12 @@ with sync_playwright() as p:
     cp.click('#piPager [data-pi-goto="2"]'); cp.wait_for_timeout(300)
     pg = cp.evaluate("[...document.querySelectorAll('#piStyleGrid .pi-style-tile')].filter(x=>x.style.display!=='none').map(x=>x.dataset.piStyle)")
     check('page 3 shows styles 21–30', len(pg) == 10 and pg[0] == 'forest' and pg[-1] == 'royal', str(pg))
-    cp.click('[data-pi-style="ledsign"]'); cp.wait_for_timeout(300)
+    cp.click('[data-pi-style="ledsign"]'); t0 = time.time()
+    try: o.wait_for_function(HOLD.replace("h.className:''", "h.className.includes('pi-s-ledsign'):false"), timeout=3000); dt = time.time() - t0
+    except Exception: dt = None
+    check('picking a style changes the bar on OBS at once (within 1 s)', dt is not None and dt < 1.0, str(dt))
+    check('picking a style changes the still bar on the Composer canvas at once', 'pi-s-ledsign' in (cp.evaluate("(document.querySelector('#widget-a .pi-static .pi-bar')||{}).className") or ''))
+    cp.wait_for_timeout(300)
     check('chosen tile is marked', cp.evaluate("document.querySelector('[data-pi-style=\"ledsign\"]').classList.contains('active') && document.querySelectorAll('.pi-style-tile.active').length===1"))
     for sid, val in (('#piLabelMode', 'time'), ('#piClock', 'datetime'), ('#piAnimIn', 'zoom'), ('#piAnimOut', 'blur'), ('#piAlign', 'center'), ('#piLang', 'en')):
         cp.select_option(sid, val); cp.wait_for_timeout(200)
@@ -159,18 +175,53 @@ with sync_playwright() as p:
           ms == [('m1', 'ประกาศ', 'ข้อความแรก', 2, True), ('m2', 'ตาราง', 'ข้อความสอง', 5, True), ('m4', 'ใหม่', 'ข้อความใหม่จากการทดสอบ', 30, True)], str(ms))
     sv = {k: w.get(k) for k in ('piStyle', 'piLabelMode', 'piClock', 'piAnimIn', 'piAnimOut', 'piAlign', 'piLang', 'piDuration', 'piProgress', 'piProgressPx', 'piProgressLook', 'piProgressColor', 'piCountdown')}
     check('style and settings saved', sv == {'piStyle': 'ledsign', 'piLabelMode': 'time', 'piClock': 'datetime', 'piAnimIn': 'zoom', 'piAnimOut': 'blur', 'piAlign': 'center', 'piLang': 'en', 'piDuration': 20, 'piProgress': False, 'piProgressPx': 2, 'piProgressLook': 'gaming', 'piProgressColor': '#00ff88', 'piCountdown': 'ring'}, str(sv))
-    # ── ▶ puts the message on a real-time OBS page at once ──
-    o = ctx.new_page(); o.goto(B + '/overlay.html'); o.wait_for_timeout(4000)
-    cp.click('#piMsgList [data-pi-row="2"] [data-pi-act="test"]'); cp.wait_for_timeout(500)
+    # ── ▶ and Demo put a message on the OBS page at once, for 10 s, then the still bar comes back ──
+    LIVE = "(()=>{const b=document.querySelector('.composer-widget[data-id=\"a\"] .pi-live:not(.pi-hold)');return b&&!b.dataset.leaving?b.dataset.mid:null})()"
+    cp.click('#piMsgList [data-pi-row="2"] [data-pi-act="test"]'); t0 = time.time()
+    try: o.wait_for_function(LIVE + "==='m4'", timeout=4000); dt = time.time() - t0
+    except Exception: dt = None
+    check('▶ puts that message on OBS within 1 s (no layout save in between)', dt is not None and dt < 1.0, str(dt))
     check('▶ plays the message in the editor preview', cp.evaluate("(()=>{const b=document.querySelector('#widget-a .pi-live');return b?b.dataset.mid:null})()") == 'm4')
-    t = layout_widget('a').get('piTest') or {}
-    check('▶ saves a test request for that message', t.get('id') == 'm4' and t.get('at'), str(t))
-    try:
-        o.wait_for_function("(()=>{const b=document.querySelector('.composer-widget[data-id=\"a\"] .pi-live');return b&&b.dataset.mid==='m4'&&!b.dataset.leaving})()", timeout=15000)
-        ok = True
-    except Exception: ok = False
+    check('▶ no longer saves a test request into the layout', not (layout_widget('a').get('piTest') or {}).get('at'))
     a = o.evaluate(READ, 'a')
-    check('OBS page shows the ▶ message within seconds, with the new settings', ok and 'pi-s-ledsign' in a['cls'] and a['label'] and ':' in a['label'] and abs(a['dl'] - a['dr']) <= 2 and a['ring'] and a['prog'] is None, str(a))
+    check('the ▶ message has the new settings', 'pi-s-ledsign' in a['cls'] and a['label'] and ':' in a['label'] and abs(a['dl'] - a['dr']) <= 2 and a['ring'] and a['prog'] is None, str(a))
+    o.wait_for_function(LIVE + "===null", timeout=15000)
+    try: o.wait_for_function(HOLD + "!==''", timeout=3500); back = True
+    except Exception: back = False
+    check('after ▶ the still bar comes back while the settings stay open', back)
+    cp.select_option('#piCountdown', 'number'); cp.wait_for_timeout(1500)
+    cp.click('#piDemo'); t0 = time.time()
+    try: o.wait_for_function(LIVE + "==='m1'", timeout=4000); dt = time.time() - t0
+    except Exception: dt = None
+    check('Demo pops the bar up on OBS within 1 s', dt is not None and dt < 1.0, str(dt))
+    check('Demo button bounces and says it was sent', cp.evaluate("document.getElementById('piDemo').classList.contains('comp-btn-pop')") and 'ส่งขึ้นจอแล้ว' in cp.inner_text('#piDemo'))
+    # a style change while the Demo is up: the bar changes at once, the countdown carries on (same end time)
+    o.wait_for_timeout(3000)
+    CNT = "(()=>{const b=document.querySelector('.composer-widget[data-id=\"a\"] .pi-live:not(.pi-hold)');return b?{cls:b.querySelector('.pi-bar').className,until:b.dataset.until,n:(b.querySelector('[data-pi-count]')||{}).textContent,leaving:!!b.dataset.leaving}:null})()"
+    CCNT = "(()=>{const b=document.querySelector('#widget-a .pi-live');return b?{cls:b.querySelector('.pi-bar').className,until:b.dataset.until,n:(b.querySelector('[data-pi-count]')||{}).textContent}:null})()"
+    before_o, before_c = o.evaluate(CNT), cp.evaluate(CCNT)
+    cp.click('[data-pi-style="forest"]'); t1 = time.time()
+    after_c = cp.evaluate(CCNT)
+    try: o.wait_for_function(CNT.replace("leaving:!!b.dataset.leaving}:null", "leaving:!!b.dataset.leaving}:null").replace("return b?{", "return b&&b.querySelector('.pi-bar').className.includes('pi-s-forest')?{"), timeout=3000); dt = time.time() - t1
+    except Exception: dt = None
+    after_o = o.evaluate(CNT)
+    check('Demo up + new style: OBS bar changes within 1 s, same end time, countdown carries on',
+          dt is not None and dt < 1.0 and after_o and after_o['until'] == before_o['until'] and not after_o['leaving'] and 4 <= int(after_o['n']) <= 7, f'{dt} {before_o} -> {after_o}')
+    check('Demo up + new style: the Composer canvas bar changes at once, same end time, countdown carries on',
+          after_c and 'pi-s-forest' in after_c['cls'] and after_c['until'] == before_c['until'] and 4 <= int(after_c['n']) <= 7, f'{before_c} -> {after_c}')
+    o.wait_for_timeout(max(0, int((t0 + 9 - time.time()) * 1000)))
+    up9 = o.evaluate(LIVE)
+    try: o.wait_for_function(LIVE + "===null", timeout=4000); gone = time.time() - t0
+    except Exception: gone = None
+    check('Demo stays about 10 s, then leaves', up9 == 'm1' and gone is not None and 9.5 < gone < 11.8, f'{up9} {gone}')
+    try: o.wait_for_function(HOLD + "!==''", timeout=3500); back = True
+    except Exception: back = False
+    check('after Demo the still bar comes back', back)
+    # settings closed: the still bar goes (the Composer stops sending; it would also expire by itself)
+    cp.evaluate("document.getElementById('piMsgList').remove()"); t0 = time.time()
+    try: o.wait_for_function(HOLD + "===''", timeout=6000); dt = time.time() - t0
+    except Exception: dt = None
+    check('settings closed: the still bar leaves OBS within 4 s', dt is not None and dt < 4.0, str(dt))
     check('no page errors', not errors, '; '.join(errors[:3]))
     br.close()
 srv.shutdown()

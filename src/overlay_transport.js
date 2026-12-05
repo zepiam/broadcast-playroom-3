@@ -30,7 +30,7 @@
     })().finally(() => {flushing = null;});
     return flushing;
   }
-  const supported = new Set(['UI_LANG','ASK_UPDATE','GIVEAWAY_UPDATE','CHAT_MESSAGE','CHAT_CLEAR','CHAT_DELETE','RANDOMIZER_SPIN','REPLIE_ACTION','REPLIE_DISMISS','PLAYROOM_PLAY_CLIP','AVATAR_STATE','VIEWERS_UPDATE','DOCK_CONTROL','CANVAS_LAYOUT_SAVED','EVENT_ALERT','EVENT_ALERT_CONFIG','EVENT_ALERT_SPEAK','EVENT_ALERT_START','EVENT_ALERT_SPOKEN']);
+  const supported = new Set(['UI_LANG','ASK_UPDATE','GIVEAWAY_UPDATE','CHAT_MESSAGE','CHAT_CLEAR','CHAT_DELETE','RANDOMIZER_SPIN','REPLIE_ACTION','REPLIE_DISMISS','PLAYROOM_PLAY_CLIP','AVATAR_STATE','VIEWERS_UPDATE','DOCK_CONTROL','CANVAS_LAYOUT_SAVED','EVENT_ALERT','EVENT_ALERT_CONFIG','EVENT_ALERT_SPEAK','EVENT_ALERT_START','EVENT_ALERT_SPOKEN','POPUP_INFO']);
   // The Composer pop-out previews the overlay but shares this relay (it never polls): Replie events never reached it.
   function composerWindow() {try {const w=window._popoutWindows&&window._popoutWindows.composer;return w&&!w.closed?w:null;} catch (_) {return null;}}
   // What the Composer preview is missing: the main window draws its own (and server) events into the Composer itself,
