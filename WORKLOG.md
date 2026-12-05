@@ -4943,3 +4943,20 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_composer_toolbar ALL PASS; verify_i18n_coverage ALL PASS.
   - Showcase pictures: scratchpad show_0..6.png.
 - Not done: release v3.125 (only on the owner's word).
+
+## 2026-12-05 13:40 — v3.125 released and verified
+- Owner confirmed the Composer copy-OBS toast is in, and said to release. The toast is compToast in composer_studio.js, and verify_composer_toolbar checks the notice, the button pop and that nothing loops.
+- Before release (BP3_TEST_ISOLATE=1), ALL PASS: verify_goal, verify_popup_info, verify_event_list, verify_clock_designs, verify_clock_digital, verify_composer_demos, verify_composer_layers_lock. verify_mask, verify_composer_toolbar and verify_i18n_coverage had already passed in the entry above. Owner layout unchanged (cmp).
+- publish_release_v3125.py (copied from v3124: VERSION 3.125, PREV_TAG v3.124, new Thai changelog):
+  - build safety gate and smoke gate passed;
+  - changed-files gate OK;
+  - lite and full patches 45,445,298 bytes, SHA-256 gate passed;
+  - uploaded to HF; private-data guard clean (composer_layout.json left out);
+  - commit 2c1685a, tag v3.125 pushed, GitHub release created, jsDelivr purged.
+- Download check: version.json on GitHub and HF both say 3.125. The lite and full zips from both hosts match version.json in size and SHA-256.
+- Real update test (scratchpad update_check_v3125.py, System32-first PATH, port 8801 free before and after, test install C:\p3u27), 29 checks, ALL PASS:
+  - installed v3.108 found v3.125, downloaded and checked the patch, restarted as v3.125;
+  - the pages have the 84 MASK styles, moving patterns with their switch, fitted labels and the Composer copy notice;
+  - every earlier change is still there;
+  - no failure file; owner data untouched (0 changed).
+- Test folder for the owner to delete: C:\p3u27.
