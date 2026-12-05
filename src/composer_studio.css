@@ -2781,6 +2781,11 @@
   background: rgba(255, 255, 255, 0.18);
   border-radius: 2px;
 }
+/* widget buttons in labelled groups; groups wrap onto a second line instead of hiding off the right edge */
+.composer-subbar-widgets { flex-wrap: wrap; overflow: visible; column-gap: 10px; row-gap: 6px; }
+.comp-wgroup { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, 0.1); }
+.comp-wgroup:first-child { padding-left: 0; border-left: 0; }
+.comp-wgroup-lab { font-size: 10.5px; font-weight: 700; color: #6b7280; margin-right: 1px; white-space: nowrap; }
 
 /* Sleek Layer Actions & Drag Handle */
 .composer-layer-handle {

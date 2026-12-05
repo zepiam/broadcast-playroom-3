@@ -607,7 +607,7 @@ button.plat-edit-link:hover {
 
 
 
-  <title>Broadcast Playroom v3.123</title>
+  <title>Broadcast Playroom v3.124</title>
 
 
 
@@ -639,19 +639,11 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./styles.css?v=3.123">
+  <link rel="stylesheet" href="./styles.css?v=3.124">
 
 
 
-  <link rel="stylesheet" href="./ui_readability.css?v=3.123">
-
-
-
-
-
-
-
-  <link rel="stylesheet" href="./modal.css?v=3.123">
+  <link rel="stylesheet" href="./ui_readability.css?v=3.124">
 
 
 
@@ -659,7 +651,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./widget_customizer.css?v=3.123">
+  <link rel="stylesheet" href="./modal.css?v=3.124">
 
 
 
@@ -667,7 +659,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_studio.css?v=3.123">
+  <link rel="stylesheet" href="./widget_customizer.css?v=3.124">
 
 
 
@@ -675,7 +667,15 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.123">
+  <link rel="stylesheet" href="./composer_studio.css?v=3.124">
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.124">
 
 
 
@@ -1015,7 +1015,7 @@ button.plat-edit-link:hover {
 
 <script id="bp3-version-check">
 (function(){
-  const BUNDLE_VERSION = "3.123";
+  const BUNDLE_VERSION = "3.124";
   async function checkVersion(attempt){
     attempt = attempt || 0;
     try {
@@ -1327,7 +1327,7 @@ SOFTWARE.
     <div class="desktop-titlebar-left">
       <img src="./assets/bp-icon-64.png" class="desktop-titlebar-icon" style="width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex-shrink:0;display:inline-block;" alt="BP3" onerror="this.onerror=null;this.src='./assets/bp-full-icon.png'">
       <span class="desktop-titlebar-title">Broadcast Playroom</span>
-      <span class="desktop-titlebar-tag">v3.123</span>
+      <span class="desktop-titlebar-tag">v3.124</span>
     </div>
     <div class="desktop-titlebar-controls" id="appWindowControls">
       <button type="button" class="app-win-btn win-min" title="ย่อหน้าต่าง" onclick="windowFrameAction('minimize')">
@@ -25735,22 +25735,9 @@ SOFTWARE.
 
 
     <div class="composer-subbar-widgets" id="compAddWidgetsGroup">
-
-
-
-
-
-
-
-      <!-- Chat Widget Dropdown Trigger -->
-
-
-
-
-
-
-
-      <div class="composer-add-btn-wrapper" id="chatAddBtnWrapper">
+      <!-- widget buttons in groups; on a narrow window the groups wrap onto a second line -->
+      <div class="comp-wgroup"><span class="comp-wgroup-lab">แชท</span>
+        <div class="composer-add-btn-wrapper" id="chatAddBtnWrapper">
 
 
 
@@ -26039,54 +26026,7 @@ SOFTWARE.
 
 
       </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="clock" title="เพิ่มนาฬิกาสตรีม">
-
-
-
-
-
-
-
-        <span class="comp-widget-icon">🕒</span>
-
-
-
-
-
-
-
-        <span class="comp-widget-label">นาฬิกา</span>
-
-
-
-
-
-
-
-      </button>
-
-
-
-
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="text" title="เพิ่มแถบข้อความประกาศ">
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="text" title="เพิ่มแถบข้อความประกาศ">
 
 
 
@@ -26111,274 +26051,22 @@ SOFTWARE.
 
 
       </button>
-
-
-
-
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="replie" title="เพิ่ม Replie ข้อความ / ภาพ / Combo">
-
-
-
-
-
-
-
-        <span class="comp-widget-icon">🎭</span>
-
-
-
-
-
-
-
-        <span class="comp-widget-label">Replie</span>
-
-
-
-
-
-
-
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="popup_info" title="เพิ่ม Popup Info">
+        <span class="comp-widget-icon">📢</span>
+        <span class="comp-widget-label">Popup Info</span>
       </button>
-
-
-
-
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="webcam" title="เพิ่มกรอบกล้องเว็บแคม">
-
-
-
-
-
-
-
-        <span class="comp-widget-icon">📹</span>
-
-
-
-
-
-
-
-        <span class="comp-widget-label">เว็บแคม</span>
-
-
-
-
-
-
-
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="event_list" title="เพิ่ม Event List">
+        <span class="comp-widget-icon">📋</span>
+        <span class="comp-widget-label">Event List</span>
       </button>
-
-
-
-
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="donate_goal" title="เพิ่มเป้าหมายโดเนต">
-
-
-
-
-
-
-
-        <span class="comp-widget-icon">🎯</span>
-
-
-
-
-
-
-
-        <span class="comp-widget-label">เป้าหมายโดเนต</span>
-
-
-
-
-
-
-
+      </div>
+      <div class="comp-wgroup"><span class="comp-wgroup-lab">อีเวนต์</span>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="event_alert" title="เพิ่มแจ้งเตือนอีเวนต์">
+        <span class="comp-widget-icon">🔔</span>
+        <span class="comp-widget-label">แจ้งเตือน</span>
       </button>
-
-
-
-
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="avatar" title="เพิ่ม PNG Avatar"><span class="comp-widget-icon">😊</span><span class="comp-widget-label">PNG Avatar</span></button>
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="viewer" title="เพิ่มตัวนับยอดผู้ชมสด">
-
-
-
-
-
-
-
-        <span class="comp-widget-icon">👥</span>
-
-
-
-
-
-
-
-        <span class="comp-widget-label">ผู้ชม</span>
-
-
-
-
-
-
-
-      </button>
-
-
-
-
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="image" title="เพิ่มกรอบรูปภาพ">
-
-
-
-
-
-
-
-        <span class="comp-widget-icon">🖼️</span>
-
-
-
-
-
-
-
-        <span class="comp-widget-label">รูปภาพ</span>
-
-
-
-
-
-
-
-      </button>
-
-
-
-
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="video" title="เพิ่มวิดีโอลูป">
-
-
-
-
-
-
-
-        <span class="comp-widget-icon">🎬</span>
-
-
-
-
-
-
-
-        <span class="comp-widget-label">วิดีโอ</span>
-
-
-
-
-
-
-
-      </button>
-
-
-
-
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="alert" title="เพิ่มเบราว์เซอร์ URL">
-
-
-
-
-
-
-
-        <span class="comp-widget-icon">🌐</span>
-
-
-
-
-
-
-
-        <span class="comp-widget-label">เว็บ URL</span>
-
-
-
-
-
-
-
-      </button>
-
-
-
-
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="now_playing" title="เพิ่มเพลงที่กำลังเล่น">
-
-
-
-
-
-
-
-        <span class="comp-widget-icon">🎵</span>
-
-
-
-
-
-
-
-        <span class="comp-widget-label">กำลังเล่น</span>
-
-
-
-
-
-
-
-      </button>
-
-
-
-
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="emote_party" title="เพิ่มปาร์ตี้อีโมทลอย">
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="goal_bar" title="เพิ่มหลอด Goal เป้าหมายโดเนทหรือซับ"><span class="comp-widget-icon">🎯</span><span class="comp-widget-label">Goal</span></button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="emote_party" title="เพิ่มปาร์ตี้อีโมทลอย">
 
 
 
@@ -26403,10 +26091,7 @@ SOFTWARE.
 
 
       </button>
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="event_alert" title="เพิ่มแจ้งเตือนอีเวนต์">
-        <span class="comp-widget-icon">🔔</span>
-        <span class="comp-widget-label">แจ้งเตือน</span>
-      </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="viewer" title="เพิ่มตัวนับยอดผู้ชมสด">
 
 
 
@@ -26414,7 +26099,7 @@ SOFTWARE.
 
 
 
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="ask" title="เพิ่มโพลสำรวจความคิดเห็น (ASK)">
+        <span class="comp-widget-icon">👥</span>
 
 
 
@@ -26422,15 +26107,7 @@ SOFTWARE.
 
 
 
-        <span class="comp-widget-icon">📊</span>
-
-
-
-
-
-
-
-        <span class="comp-widget-label">โพล ASK</span>
+        <span class="comp-widget-label">ผู้ชม</span>
 
 
 
@@ -26439,6 +26116,7 @@ SOFTWARE.
 
 
       </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="now_playing" title="เพิ่มเพลงที่กำลังเล่น">
 
 
 
@@ -26446,7 +26124,7 @@ SOFTWARE.
 
 
 
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="giveaway" title="เพิ่มสุ่มแจกรางวัล (Giveaway)">
+        <span class="comp-widget-icon">🎵</span>
 
 
 
@@ -26454,15 +26132,7 @@ SOFTWARE.
 
 
 
-        <span class="comp-widget-icon">🎁</span>
-
-
-
-
-
-
-
-        <span class="comp-widget-label">Giveaway</span>
+        <span class="comp-widget-label">กำลังเล่น</span>
 
 
 
@@ -26471,14 +26141,7 @@ SOFTWARE.
 
 
       </button>
-
-
-
-
-
-
-
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="playroom" title="เพิ่ม Playroom Interactive Mini-game">
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="playroom" title="เพิ่ม Playroom Interactive Mini-game">
 
 
 
@@ -26503,6 +26166,7 @@ SOFTWARE.
 
 
       </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="giveaway" title="เพิ่มสุ่มแจกรางวัล (Giveaway)">
 
 
 
@@ -26510,7 +26174,49 @@ SOFTWARE.
 
 
 
-      <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="randomizer" title="เพิ่มสุ่มด่วน (Quick Randomizer)">
+        <span class="comp-widget-icon">🎁</span>
+
+
+
+
+
+
+
+        <span class="comp-widget-label">Giveaway</span>
+
+
+
+
+
+
+
+      </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="ask" title="เพิ่มโพลสำรวจความคิดเห็น (ASK)">
+
+
+
+
+
+
+
+        <span class="comp-widget-icon">📊</span>
+
+
+
+
+
+
+
+        <span class="comp-widget-label">โพล ASK</span>
+
+
+
+
+
+
+
+      </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="randomizer" title="เพิ่มสุ่มด่วน (Quick Randomizer)">
 
 
 
@@ -26535,6 +26241,7 @@ SOFTWARE.
 
 
       </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="replie" title="เพิ่ม Replie ข้อความ / ภาพ / Combo">
 
 
 
@@ -26542,6 +26249,183 @@ SOFTWARE.
 
 
 
+        <span class="comp-widget-icon">🎭</span>
+
+
+
+
+
+
+
+        <span class="comp-widget-label">Replie</span>
+
+
+
+
+
+
+
+      </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="donate_goal" title="เพิ่มเป้าหมายโดเนต">
+
+
+
+
+
+
+
+        <span class="comp-widget-icon">🎯</span>
+
+
+
+
+
+
+
+        <span class="comp-widget-label">เป้าหมายโดเนต</span>
+
+
+
+
+
+
+
+      </button>
+      </div>
+      <div class="comp-wgroup"><span class="comp-wgroup-lab">สื่อ</span>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="image" title="เพิ่มกรอบรูปภาพ">
+
+
+
+
+
+
+
+        <span class="comp-widget-icon">🖼️</span>
+
+
+
+
+
+
+
+        <span class="comp-widget-label">รูปภาพ</span>
+
+
+
+
+
+
+
+      </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="video" title="เพิ่มวิดีโอลูป">
+
+
+
+
+
+
+
+        <span class="comp-widget-icon">🎬</span>
+
+
+
+
+
+
+
+        <span class="comp-widget-label">วิดีโอ</span>
+
+
+
+
+
+
+
+      </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="webcam" title="เพิ่มกรอบกล้องเว็บแคม">
+
+
+
+
+
+
+
+        <span class="comp-widget-icon">📹</span>
+
+
+
+
+
+
+
+        <span class="comp-widget-label">เว็บแคม</span>
+
+
+
+
+
+
+
+      </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="avatar" title="เพิ่ม PNG Avatar"><span class="comp-widget-icon">😊</span><span class="comp-widget-label">PNG Avatar</span></button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="alert" title="เพิ่มเบราว์เซอร์ URL">
+
+
+
+
+
+
+
+        <span class="comp-widget-icon">🌐</span>
+
+
+
+
+
+
+
+        <span class="comp-widget-label">เว็บ URL</span>
+
+
+
+
+
+
+
+      </button>
+      </div>
+      <div class="comp-wgroup"><span class="comp-wgroup-lab">ตกแต่ง</span>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="mask" title="เพิ่ม MASK หน้ากากจอ">
+        <span class="comp-widget-icon">🎭</span>
+        <span class="comp-widget-label">MASK</span>
+      </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="clock" title="เพิ่มนาฬิกาสตรีม">
+
+
+
+
+
+
+
+        <span class="comp-widget-icon">🕒</span>
+
+
+
+
+
+
+
+        <span class="comp-widget-label">นาฬิกา</span>
+
+
+
+
+
+
+
+      </button>
+      </div>
     </div>
 
 

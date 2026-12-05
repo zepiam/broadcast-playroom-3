@@ -1447,6 +1447,10 @@
       alert: '🌐',
       browser: '🌐',
       now_playing: '🎵',
+      popup_info: '📢',
+      event_list: '📋',
+      mask: '🎭',
+      goal_bar: '🎯',
       emote_party: '🎉',
       event_alert: '🔔',
       ask: '🗳️',
@@ -1483,10 +1487,1889 @@
   const EN_DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const EN_DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+  // ── Clock designs added in v3.124 (style ids nx-*). Each is drawn in em units at its own natural size [w, h];
+  // the root font-size scales it to fit the widget box, in the Composer and on the OBS page alike. Updated once a second. ──
+  const NX_CLOCK_SIZES = {
+    'nx-analog': [10, 10], 'nx-flip': [17, 8], 'nx-calendar': [9, 10.5], 'nx-dayline': [20, 6.4], 'nx-binary': [13, 9.4],
+    'nx-rings': [10, 10], 'nx-sky': [16, 9.5], 'nx-terminal': [21, 7.8], 'nx-note': [13, 10], 'nx-stack': [11, 9],
+    'nx-digital': [4, 1.3]   // its real size follows its options: dgSize()
+  };
+  let nxAnalogTicks = '';
+  function nxClockData(now, lang) {
+    const p2 = (n) => String(n).padStart(2, '0');
+    const H = now.getHours(), M = now.getMinutes(), S = now.getSeconds();
+    const en = lang === 'en';
+    const mo = now.getMonth(), dw = now.getDay(), d = now.getDate(), y = now.getFullYear();
+    const dayMin = H * 60 + M + S / 60;
+    const isDay = H >= 6 && H < 18;
+    const t = isDay ? (dayMin - 360) / 720 : (((dayMin - 1080) % 1440) + 1440) % 1440 / 720;
+    return {
+      h: p2(H), m: p2(M), s: p2(S), cs: ':' + p2(S), hm: `${p2(H)}:${p2(M)}`,
+      dnum: String(d),
+      mon: en ? EN_MONTHS_SHORT[mo] : THAI_MONTHS_SHORT[mo],
+      monLong: en ? EN_MONTHS_LONG[mo] : THAI_MONTHS_LONG[mo],
+      dayLong: en ? EN_DAYS_LONG[dw] : THAI_DAYS_LONG[dw],
+      dayName: en ? EN_DAYS_SHORT[dw] : THAI_DAYS_LONG[dw].replace(/^วัน/, ''),
+      dateShort: formatClockDate(now, 'weekday', lang),
+      term: `${EN_DAYS_SHORT[dw]} ${EN_MONTHS_SHORT[mo]} ${String(d).padStart(2, ' ')} ${p2(H)}:${p2(M)}:${p2(S)} ${y}`,
+      handH: ((H % 12) + M / 60) * 30, handM: (M + S / 60) * 6, handS: S * 6,
+      ringH: (H + M / 60) / 24 * 100, ringM: (M + S / 60) / 60 * 100, ringS: S / 60 * 100,
+      dayPct: dayMin / 1440 * 100,
+      isDay, orbX: 8 + 84 * t, orbY: 78 - 62 * Math.sin(Math.PI * t),
+      digits: { h1: Math.floor(H / 10), h2: H % 10, m1: Math.floor(M / 10), m2: M % 10, s1: Math.floor(S / 10), s2: S % 10 }
+    };
+  }
+  function nxClockFontPx(style, boxW, boxH, w) {
+    const [dw, dh] = style === 'nx-digital' ? dgSize(dgOpts(w)) : (NX_CLOCK_SIZES[style] || [10, 10]);
+    const px = Math.min((Number(boxW) || 0) / dw, (Number(boxH) || 0) / dh) * 0.96;
+    return Math.max(2, Math.round(px * 100) / 100);
+  }
+  function renderNxClock(w, now, op) {
+    const style = w.clockStyle;
+    const D = nxClockData(now, w.dateLang || w.date_lang || 'th');
+    ['Kanit', 'Bebas Neue', 'Itim', 'Chakra Petch'].forEach(ensureWebFont);
+    const ck = (k, tag = 'span', cls = '') => `<${tag}${cls ? ` class="${cls}"` : ''} data-ck="${k}">${D[k]}</${tag}>`;
+    let body = '';
+    if (style === 'nx-digital') {
+      body = dgMarkup(dgOpts(w), now, dgGradientId(w));
+    } else if (style === 'nx-analog') {
+      if (!nxAnalogTicks) {
+        for (let i = 0; i < 60; i++) {
+          const big = i % 5 === 0, a = i * Math.PI / 30, r1 = big ? 39 : 43, r2 = 46;
+          const f = (r, c) => (50 + r * c).toFixed(2);
+          nxAnalogTicks += `<line class="nx-a-tick${big ? ' big' : ''}" x1="${f(r1, Math.sin(a))}" y1="${f(-r1, Math.cos(a))}" x2="${f(r2, Math.sin(a))}" y2="${f(-r2, Math.cos(a))}"/>`;
+        }
+      }
+      const hand = (k, cls, y1, y2) => `<line class="${cls}" data-hand="${k}" x1="50" y1="${y1}" x2="50" y2="${y2}" transform="rotate(${D['hand' + k].toFixed(2)} 50 50)"/>`;
+      body = `<svg viewBox="0 0 100 100"><circle class="nx-a-face" cx="50" cy="50" r="48"/>${nxAnalogTicks}
+        <rect class="nx-a-win" x="62" y="45" width="15" height="10" rx="1.5"/><text class="nx-a-wint" x="69.5" y="52.6" data-ck="dnum">${D.dnum}</text>
+        ${hand('H', 'nx-a-h', 56, 27)}${hand('M', 'nx-a-m', 58, 12)}${hand('S', 'nx-a-s', 62, 9)}<circle class="nx-a-pin" cx="50" cy="50" r="2.6"/></svg>`;
+    } else if (style === 'nx-flip') {
+      body = `<div class="nx-cards"><div class="nx-card">${ck('h')}</div><div class="nx-card">${ck('m')}</div></div>${ck('dateShort', 'div', 'nx-flip-date')}`;
+    } else if (style === 'nx-calendar') {
+      body = `<div class="nx-page">${ck('monLong', 'div', 'nx-cal-head')}${ck('dnum', 'div', 'nx-cal-day')}${ck('dayLong', 'div', 'nx-cal-wd')}${ck('hm', 'div', 'nx-cal-time')}</div>`;
+    } else if (style === 'nx-dayline') {
+      body = `<div class="nx-dl-top"><div class="nx-dl-time">${ck('hm')}${ck('cs', 'small')}</div>${ck('dateShort', 'div', 'nx-dl-date')}</div>
+        <div class="nx-dl-track"><div class="nx-dl-rest" data-dayrest style="left:${D.dayPct.toFixed(2)}%"></div><div class="nx-dl-dot" data-daydot style="left:${D.dayPct.toFixed(2)}%"></div></div>
+        <div class="nx-dl-scale"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>`;
+    } else if (style === 'nx-binary') {
+      const col = (k, bits) => `<div class="nx-col">${[8, 4, 2, 1].map(b => b > bits ? '<i class="nx-bit none"></i>' : `<i class="nx-bit${D.digits[k] & b ? ' on' : ''}" data-bin="${k}" data-bit="${b}"></i>`).join('')}</div>`;
+      const grp = (a, b, maxA, k) => `<div class="nx-grp nx-grp-${k}"><div class="nx-cols">${col(a, maxA)}${col(b, 8)}</div>${ck(k, 'div', 'nx-bd')}</div>`;
+      body = grp('h1', 'h2', 2, 'h') + grp('m1', 'm2', 4, 'm') + grp('s1', 's2', 4, 's');
+    } else if (style === 'nx-rings') {
+      const ring = (k, r) => `<circle class="nx-r-track nx-r-${k}" cx="50" cy="50" r="${r}"/><circle class="nx-r-arc nx-r-${k}" data-ring="${k}" cx="50" cy="50" r="${r}" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="${(100 - D['ring' + k]).toFixed(2)}" transform="rotate(-90 50 50)"/>`;
+      body = `<svg viewBox="0 0 100 100"><circle class="nx-r-bg" cx="50" cy="50" r="49"/>${ring('H', 41)}${ring('M', 32)}${ring('S', 23)}</svg>
+        <div class="nx-r-center">${ck('hm', 'div', 'nx-r-hm')}${ck('s', 'div', 'nx-r-s')}</div>`;
+    } else if (style === 'nx-sky') {
+      body = `<svg class="nx-sky-arc" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M8 78 A42 62 0 0 1 92 78"/></svg>
+        <div class="nx-orb ${D.isDay ? 'sun' : 'moon'}" data-orb style="left:${D.orbX.toFixed(2)}%;top:${D.orbY.toFixed(2)}%"></div>
+        <div class="nx-ground"></div>${ck('dateShort', 'div', 'nx-sky-date')}${ck('hm', 'div', 'nx-sky-time')}`;
+    } else if (style === 'nx-terminal') {
+      const prompt = '<span class="nx-t-user">live@stream</span>:<span class="nx-t-path">~</span>$ ';
+      body = `<div class="nx-t-bar"><i></i><i></i><i></i><span>clock — bash</span></div>
+        <div class="nx-t-body"><div>${prompt}date</div>${ck('term', 'div', 'nx-t-out')}<div>${prompt}<span class="nx-t-cur"></span></div></div>`;
+    } else if (style === 'nx-note') {
+      body = `<div class="nx-paper">${ck('dayLong', 'div', 'nx-n-day')}${ck('hm', 'div', 'nx-n-time')}${ck('dateShort', 'div', 'nx-n-date')}</div>`;
+    } else if (style === 'nx-stack') {
+      body = `<div class="nx-s-big">${ck('h', 'span', 'nx-s-h')}${ck('m', 'span', 'nx-s-m')}</div>
+        <div class="nx-s-side">${ck('dayName', 'div', 'nx-s-wd')}${ck('dnum', 'div', 'nx-s-dn')}${ck('mon', 'div', 'nx-s-mo')}${ck('cs', 'div', 'nx-s-sec')}</div>`;
+    }
+    const fpx = nxClockFontPx(style, w.width, w.height, w);
+    return `
+        <div class="composer-widget-inner widget-type-clock clock-style-set clock-style-${style}" style="opacity:${op}; justify-content:center; align-items:center;">
+          <div class="nxc nxc-${style.slice(3)}${D.isDay ? '' : ' night'}" style="font-size:${fpx}px">${body}</div>
+        </div>
+      `;
+  }
+  function updateNxClock(el, w, now) {
+    const root = el.querySelector('.nxc');
+    if (!root) return;
+    const D = nxClockData(now, w.dateLang || w.date_lang || 'th');
+    if (el.clientWidth && el.clientHeight) {
+      const fpx = nxClockFontPx(w.clockStyle, el.clientWidth, el.clientHeight, w) + 'px';
+      if (root.style.fontSize !== fpx) root.style.fontSize = fpx;
+    }
+    if (w.clockStyle === 'nx-digital') { updateDigitalClock(root, w, now); return; }
+    root.querySelectorAll('[data-ck]').forEach(n => { const v = String(D[n.dataset.ck] ?? ''); if (n.textContent !== v) n.textContent = v; });
+    root.querySelectorAll('[data-hand]').forEach(n => n.setAttribute('transform', `rotate(${D['hand' + n.dataset.hand].toFixed(2)} 50 50)`));
+    root.querySelectorAll('[data-ring]').forEach(n => n.setAttribute('stroke-dashoffset', (100 - D['ring' + n.dataset.ring]).toFixed(2)));
+    root.querySelectorAll('[data-bin]').forEach(n => n.classList.toggle('on', !!(D.digits[n.dataset.bin] & Number(n.dataset.bit))));
+    const pct = D.dayPct.toFixed(2) + '%';
+    root.querySelectorAll('[data-dayrest],[data-daydot]').forEach(n => { n.style.left = pct; });
+    const orb = root.querySelector('[data-orb]');
+    if (orb) { orb.style.left = D.orbX.toFixed(2) + '%'; orb.style.top = D.orbY.toFixed(2) + '%'; orb.className = 'nx-orb ' + (D.isDay ? 'sun' : 'moon'); }
+    root.classList.toggle('night', !D.isDay);
+  }
+
+  // ── Digital clock (nx-digital, v3.124): plain seven-segment digits drawn as SVG, with its own colour, glow, shadow,
+  // outline, faint unlit segments, thickness, slant, seconds, 12-hour, blinking colon and an optional box. ──
+  const NX_SEG = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+  const DG_DEFAULTS = { dgColor: '#ffffff', dgColor2: '#38bdf8', dgGradient: false, dgGlow: 0, dgGlowColor: '#38bdf8', dgShadow: 35,
+    dgOutline: 0, dgOutlineColor: '#000000', dgGhost: 0, dgThick: 10, dgSkew: 0, dgSeconds: false, dgHour12: false, dgBlink: false,
+    dgBg: false, dgBgColor: '#0b1220', dgBgOpacity: 70, dgRadius: 12, dgBorder: 0, dgBorderColor: '#38bdf8' };
+  const DG_LOOK_BASE = { dgGradient: false, dgGlow: 0, dgShadow: 0, dgOutline: 0, dgGhost: 0, dgThick: 10, dgSkew: 0, dgBg: false, dgBorder: 0 };
+  const DG_PRESETS = [
+    { name: 'ขาวเรียบ', set: { dgColor: '#ffffff', dgShadow: 40 } },
+    { name: 'นีออนฟ้า', set: { dgColor: '#a5f3fc', dgGlow: 75, dgGlowColor: '#22d3ee', dgGhost: 8, dgBg: true, dgBgColor: '#020617', dgBgOpacity: 55, dgRadius: 14, dgBorder: 2, dgBorderColor: '#22d3ee' } },
+    { name: 'นีออนชมพู', set: { dgColor: '#fbcfe8', dgGlow: 75, dgGlowColor: '#ec4899', dgGhost: 8 } },
+    { name: 'จอ LED ส้ม', set: { dgColor: '#fb923c', dgGlow: 45, dgGlowColor: '#f97316', dgGhost: 14, dgBg: true, dgBgColor: '#0c0a09', dgBgOpacity: 92, dgRadius: 8 } },
+    { name: 'นาฬิกาปลุกแดง', set: { dgColor: '#f87171', dgGlow: 55, dgGlowColor: '#ef4444', dgGhost: 12, dgBg: true, dgBgColor: '#000000', dgBgOpacity: 95, dgRadius: 18, dgBorder: 3, dgBorderColor: '#3f3f46' } },
+    { name: 'เขียวเทอร์มินัล', set: { dgColor: '#4ade80', dgGlow: 40, dgGlowColor: '#22c55e', dgGhost: 10, dgThick: 8, dgBg: true, dgBgColor: '#052e16', dgBgOpacity: 85, dgRadius: 6 } },
+    { name: 'จอ LCD', set: { dgColor: '#1f2937', dgGhost: 10, dgSkew: 6, dgBg: true, dgBgColor: '#a3b18a', dgBgOpacity: 100, dgRadius: 10, dgBorder: 3, dgBorderColor: '#4b5563' } },
+    { name: 'ทองหรู', set: { dgGradient: true, dgColor: '#fef3c7', dgColor2: '#d97706', dgShadow: 50, dgOutline: 1, dgOutlineColor: '#78350f' } },
+    { name: 'ป๊อปการ์ตูน', set: { dgColor: '#facc15', dgOutline: 4, dgOutlineColor: '#1f2937', dgShadow: 60, dgThick: 12 } },
+    { name: 'พาสเทลไล่สี', set: { dgGradient: true, dgColor: '#c4b5fd', dgColor2: '#f0abfc', dgGlow: 30, dgGlowColor: '#a78bfa' } },
+    { name: 'ไซเบอร์เอียง', set: { dgColor: '#e0f2fe', dgGlow: 60, dgGlowColor: '#8b5cf6', dgSkew: 12, dgThick: 8, dgBg: true, dgBgColor: '#1e1b4b', dgBgOpacity: 60, dgRadius: 4, dgBorder: 2, dgBorderColor: '#8b5cf6' } },
+    { name: 'ขาวเส้นดำ', set: { dgColor: '#ffffff', dgOutline: 3, dgOutlineColor: '#000000', dgShadow: 30 } }
+  ];
+  function dgOpts(w) {
+    const o = { ...DG_DEFAULTS };
+    Object.keys(DG_DEFAULTS).forEach(k => { if (w && w[k] !== undefined && w[k] !== null && w[k] !== '') o[k] = w[k]; });
+    ['dgGlow', 'dgShadow', 'dgOutline', 'dgGhost', 'dgThick', 'dgSkew', 'dgBgOpacity', 'dgRadius', 'dgBorder'].forEach(k => { o[k] = Number(o[k]) || 0; });
+    o.dgThick = Math.min(14, Math.max(6, o.dgThick || 10));
+    ['dgGradient', 'dgSeconds', 'dgHour12', 'dgBlink', 'dgBg'].forEach(k => { o[k] = o[k] === true || o[k] === 'true'; });
+    return o;
+  }
+  const dgSafeColor = (c, fb) => /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : fb;
+  const dgRgba = (hex, a) => {
+    let h = String(hex).replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join('');
+    const n = parseInt(h.slice(0, 6), 16) || 0; return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  };
+  function dgSegPaths(t) {
+    const h = t / 2, vx1 = 1 + h, vx2 = 61 - h, yt = 2 + h, ym = 50, yb = 98 - h;
+    const hz = (y) => { const x1 = vx1 + h + 1, x2 = vx2 - h - 1; return `M${x1} ${y}L${x1 + h} ${y - h}L${x2 - h} ${y - h}L${x2} ${y}L${x2 - h} ${y + h}L${x1 + h} ${y + h}Z`; };
+    const vt = (x, y1, y2) => `M${x} ${y1}L${x + h} ${y1 + h}L${x + h} ${y2 - h}L${x} ${y2}L${x - h} ${y2 - h}L${x - h} ${y1 + h}Z`;
+    return { a: hz(yt), b: vt(vx2, yt + h + 1, ym - h - 1), c: vt(vx2, ym + h + 1, yb - h - 1), d: hz(yb), e: vt(vx1, ym + h + 1, yb - h - 1), f: vt(vx1, yt + h + 1, ym - h - 1), g: hz(ym) };
+  }
+  function dgCells(o, now) {
+    const H = now.getHours(), p2 = (n) => String(n).padStart(2, '0');
+    let hh = p2(H);
+    if (o.dgHour12) { const h12 = H % 12 || 12; hh = h12 < 10 ? ' ' + h12 : String(h12); }
+    const parts = [hh, p2(now.getMinutes())];
+    if (o.dgSeconds) parts.push(p2(now.getSeconds()));
+    return { digits: parts.join('').split(''), groups: parts.length, ampm: o.dgHour12 ? (H >= 12 ? 'PM' : 'AM') : '', dim: o.dgBlink && now.getSeconds() % 2 === 1 };
+  }
+  // natural size in em (1em = digit height)
+  function dgSize(o) {
+    const groups = o.dgSeconds ? 3 : 2, digits = groups * 2, colons = groups - 1;
+    const padX = o.dgBg ? 0.32 : 0.14, padY = o.dgBg ? 0.22 : 0.14;
+    const w = digits * 0.62 + colons * 0.22 + (digits + colons - 1) * 0.07 + (o.dgHour12 ? 0.5 : 0) + Math.tan(o.dgSkew * Math.PI / 180) + padX * 2;
+    return [w, 1 + padY * 2];
+  }
+  function dgMarkup(o, now, gid) {
+    const cells = dgCells(o, now), P = dgSegPaths(o.dgThick);
+    const c1 = dgSafeColor(o.dgColor, '#ffffff'), c2 = dgSafeColor(o.dgColor2, '#38bdf8');
+    const fill = o.dgGradient ? `url(#${gid})` : c1;
+    const filters = [];
+    if (o.dgShadow > 0) filters.push(`drop-shadow(${(o.dgShadow * 0.0008).toFixed(3)}em ${(o.dgShadow * 0.0012).toFixed(3)}em ${(o.dgShadow * 0.001).toFixed(3)}em rgba(0,0,0,${(0.25 + o.dgShadow * 0.006).toFixed(2)}))`);
+    if (o.dgGlow > 0) {
+      const gc = dgSafeColor(o.dgGlowColor, c1);
+      filters.push(`drop-shadow(0 0 ${(o.dgGlow * 0.0006).toFixed(3)}em ${gc})`, `drop-shadow(0 0 ${(o.dgGlow * 0.0022).toFixed(3)}em ${dgRgba(gc, 0.85)})`);
+    }
+    const segs = (ch) => 'abcdefg'.split('').map(s => `<path data-s="${s}" class="${(NX_SEG[ch] || '').includes(s) ? 'on' : 'off'}" d="${P[s]}"/>`).join('');
+    let row = '', di = 0;
+    for (let g = 0; g < cells.groups; g++) {
+      if (g) row += `<svg class="nx-dg-col${cells.dim ? ' dim' : ''}" viewBox="0 0 22 100"><rect x="6" y="26" width="10" height="10"/><rect x="6" y="64" width="10" height="10"/></svg>`;
+      for (let k = 0; k < 2; k++, di++) row += `<svg class="nx-dg-d" data-dg="${di}" viewBox="0 0 62 100">${segs(cells.digits[di])}</svg>`;
+    }
+    const pad = o.dgBg ? '0.22em 0.32em' : '0.14em';
+    const box = o.dgBg
+      ? `background:${dgRgba(dgSafeColor(o.dgBgColor, '#0b1220'), Math.min(100, Math.max(0, o.dgBgOpacity)) / 100)};border-radius:${(o.dgRadius / 100).toFixed(2)}em;${o.dgBorder > 0 ? `border:${(o.dgBorder * 0.012).toFixed(3)}em solid ${dgSafeColor(o.dgBorderColor, '#38bdf8')};` : ''}`
+      : 'background:transparent;';
+    const vars = `--dg-fill:${fill};--dg-c:${c1};--dg-ghost:${(Math.min(40, o.dgGhost) / 100).toFixed(2)};--dg-stroke:${dgSafeColor(o.dgOutlineColor, '#000000')};--dg-sw:${(o.dgOutline * 2.2).toFixed(1)}`;
+    return `<svg class="nx-dg-defs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs></svg>
+      <div class="nx-dg-box" style="padding:${pad};${box}${vars}"><div class="nx-dg-row" style="${o.dgSkew ? `transform:skewX(-${o.dgSkew}deg);` : ''}${filters.length ? `filter:${filters.join(' ')};` : ''}">${row}</div>${cells.ampm ? `<span class="nx-dg-ampm" style="color:${c1}">${cells.ampm}</span>` : ''}</div>`;
+  }
+  function dgGradientId(w) { return 'nxdg-' + String((w && w.id) || 'w').replace(/[^a-z0-9_-]/gi, ''); }
+  function updateDigitalClock(root, w, now) {
+    const o = dgOpts(w), cells = dgCells(o, now);
+    root.querySelectorAll('svg[data-dg]').forEach(sv => {
+      const on = NX_SEG[cells.digits[Number(sv.dataset.dg)]] || '';
+      sv.querySelectorAll('path[data-s]').forEach(p => { const want = on.includes(p.dataset.s) ? 'on' : 'off'; if (p.getAttribute('class') !== want) p.setAttribute('class', want); });
+    });
+    root.querySelectorAll('.nx-dg-col').forEach(c => c.classList.toggle('dim', cells.dim));
+    const ap = root.querySelector('.nx-dg-ampm'); if (ap && ap.textContent !== cells.ampm) ap.textContent = cells.ampm;
+  }
+  // Composer settings block for the digital clock
+  function dgSettingsHtml(w) {
+    const o = dgOpts(w), now = new Date(2026, 0, 1, 12, 34, 56);
+    const col = (id, label, v) => `<div class="comp-field-row"><span class="comp-field-label">${label}</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="${id}" value="${v}"></div></div>`;
+    const sl = (id, label, v, min, max, suf) => `<div class="comp-field-row"><span class="comp-field-label">${label}</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="${id}" min="${min}" max="${max}" value="${v}"><span class="cwc-slider-val" id="${id}Val">${v}${suf}</span></div></div>`;
+    const sw = (id, label, v) => `<div class="comp-field-row"><span class="comp-field-label">${label}</span><label class="cwc-switch"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>`;
+    const presets = DG_PRESETS.map((p, i) => {
+      const po = dgOpts({ ...DG_DEFAULTS, ...DG_LOOK_BASE, ...p.set });
+      return `<button type="button" class="nx-dg-preset" data-dg-preset="${i}" title="${p.name}"><span class="nxc nxc-digital" style="font-size:22px">${dgMarkup(po, now, 'nxdgp-' + i)}</span><span class="nx-dg-preset-name">${p.name}</span></button>`;
+    }).join('');
+    return `
+          <div class="comp-card-section" id="compClockDigitalBox" style="margin-top:10px;${(w.clockStyle || '') === 'nx-digital' ? '' : 'display:none;'}">
+            <div class="comp-card-header"><span class="comp-card-title">🔢 ปรับแต่งตัวเลขดิจิทัล</span></div>
+            <div class="comp-card-body">
+              <div class="comp-field-label" style="margin-bottom:6px;">ชุดสำเร็จรูป</div>
+              <div class="nx-dg-presets">${presets}</div>
+              ${col('compDgColor', 'สีตัวเลข', dgSafeColor(o.dgColor, '#ffffff'))}
+              ${sw('compDgGradient', 'ไล่สี', o.dgGradient)}
+              ${col('compDgColor2', 'สีที่สอง', dgSafeColor(o.dgColor2, '#38bdf8'))}
+              ${sl('compDgGlow', 'แสงเรือง', o.dgGlow, 0, 100, '%')}
+              ${col('compDgGlowColor', 'สีแสง', dgSafeColor(o.dgGlowColor, '#38bdf8'))}
+              ${sl('compDgShadow', 'เงา', o.dgShadow, 0, 100, '%')}
+              ${sl('compDgOutline', 'เส้นขอบตัวเลข', o.dgOutline, 0, 6, 'px')}
+              ${col('compDgOutlineColor', 'สีเส้นขอบ', dgSafeColor(o.dgOutlineColor, '#000000'))}
+              ${sl('compDgGhost', 'ขีดจางที่ไม่ติด', o.dgGhost, 0, 40, '%')}
+              ${sl('compDgThick', 'ความหนาขีด', o.dgThick, 6, 14, '')}
+              ${sl('compDgSkew', 'ความเอียง', o.dgSkew, 0, 15, '°')}
+              ${sw('compDgSeconds', 'แสดงวินาที', o.dgSeconds)}
+              ${sw('compDgHour12', 'แบบ 12 ชั่วโมง', o.dgHour12)}
+              ${sw('compDgBlink', 'โคลอนกะพริบ', o.dgBlink)}
+              ${sw('compDgBg', 'กรอบพื้นหลัง', o.dgBg)}
+              ${col('compDgBgColor', 'สีพื้นหลัง', dgSafeColor(o.dgBgColor, '#0b1220'))}
+              ${sl('compDgBgOpacity', 'ความทึบพื้นหลัง', o.dgBgOpacity, 0, 100, '%')}
+              ${sl('compDgRadius', 'ความโค้งมุม', o.dgRadius, 0, 40, '')}
+              ${sl('compDgBorder', 'เส้นกรอบ', o.dgBorder, 0, 6, 'px')}
+              ${col('compDgBorderColor', 'สีเส้นกรอบ', dgSafeColor(o.dgBorderColor, '#38bdf8'))}
+            </div>
+          </div>`;
+  }
+
+  // ══ Popup Info (type popup_info, v3.124) ══
+  // A bar that pops up on the overlay, as long as its text. Several messages, each shown every N minutes; a front label
+  // (text, date, time or both); an optional clock at the right; 30 styles; in/out animations. A text wider than the box
+  // shows its start first, then scrolls in a loop until the shown time ends. Every animation here has an end.
+  // The editor (index.html Composer) shows a still preview; OBS pages run the schedule.
+  const PI_STYLES = [
+    ['news', 'ข่าวด่วน'], ['breaking', 'ประกาศด่วน'], ['variety', 'วาไรตี้'], ['neonhud', 'นีออน HUD'], ['minimal', 'มินิมอลขาว'],
+    ['mono', 'ขาวดำ'], ['pop', 'ป๊อปพาสเทล'], ['dreamy', 'ฝันหวาน'], ['gothic', 'ชมพูดำ'], ['chrome', 'โครเมียม'],
+    ['washi', 'กระดาษสา'], ['retro', 'หน้าต่างย้อนยุค'], ['glass', 'กระจกใส'], ['pixel', 'เกมพิกเซล'], ['terminal', 'เทอร์มินัล'],
+    ['sport', 'สปอร์ต'], ['gold', 'หรูหราทอง'], ['candy', 'ลูกกวาด'], ['ocean', 'ทะเล'], ['sunset', 'พระอาทิตย์ตก'],
+    ['forest', 'ป่าไม้'], ['comic', 'การ์ตูนช่อง'], ['chalk', 'กระดานดำ'], ['cyber', 'ไซเบอร์'], ['tape', 'เทปกาว'],
+    ['ticket', 'ตั๋ว'], ['bubble', 'ฟองสบู่'], ['kraft', 'กระดาษคราฟท์'], ['ledsign', 'ป้ายไฟ LED'], ['royal', 'รอยัล']
+  ];
+  const PI_ANIMS = [['slide-up', 'เลื่อนขึ้น'], ['slide-down', 'เลื่อนลง'], ['slide-left', 'เลื่อนไปทางซ้าย'], ['slide-right', 'เลื่อนไปทางขวา'],
+    ['fade', 'เฟด'], ['zoom', 'ซูม'], ['pop', 'เด้ง'], ['flip', 'พลิก'], ['wipe', 'ปาด'], ['blur', 'เบลอ']];
+  const PI_DEFAULT_MESSAGES = () => [
+    { id: 'm1', label: 'ประกาศ', text: 'ยินดีต้อนรับสู่ไลฟ์ครับ ฝากกดติดตามด้วยนะ!', every: 10, on: true },
+    { id: 'm2', label: 'ตารางไลฟ์', text: 'ไลฟ์ทุกวัน 2 ทุ่ม', every: 15, on: true }
+  ];
+  const PI_REG = new Map();
+  const PI_STATE = new Map();
+  const piEsc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function piOpts(w) {
+    const msgs = Array.isArray(w.piMessages) ? w.piMessages : PI_DEFAULT_MESSAGES();
+    const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+    const anim = (v, d) => PI_ANIMS.some(a => a[0] === v) ? v : d;
+    return {
+      messages: msgs.map((m, i) => ({ id: String(m.id || 'm' + (i + 1)), label: String(m.label ?? ''), text: String(m.text ?? ''), every: num(m.every, 10, 1, 1440), on: m.on !== false })),
+      style: PI_STYLES.some(s => s[0] === w.piStyle) ? w.piStyle : 'pop',
+      labelMode: ['text', 'time', 'date', 'datetime', 'none'].includes(w.piLabelMode) ? w.piLabelMode : 'text',
+      clock: ['none', 'time', 'datetime'].includes(w.piClock) ? w.piClock : 'time',
+      lang: w.piLang === 'en' ? 'en' : 'th',
+      duration: num(w.piDuration, 15, 3, 300),
+      animIn: anim(w.piAnimIn, 'slide-up'), animOut: anim(w.piAnimOut, 'slide-down'),
+      align: ['left', 'center', 'right'].includes(w.piAlign) ? w.piAlign : 'left',
+      font: BP3_WEB_FONTS.includes(w.piFont) ? w.piFont : 'Kanit',
+      speed: num(w.piSpeed, 90, 20, 400),
+      startAll: w.piStartAll !== false,
+      progress: w.piProgress === true,
+      progressPx: [1, 2, 3, 4].includes(Number(w.piProgressPx)) ? Number(w.piProgressPx) : 3,
+      progressLook: ['white', 'color', 'glow', 'rainbow', 'gaming'].includes(w.piProgressLook) ? w.piProgressLook : 'white',
+      progressColor: dgSafeColor(w.piProgressColor, '#38bdf8'),
+      countdown: ['number', 'ring'].includes(w.piCountdown) ? w.piCountdown : 'none'
+    };
+  }
+  function piTimeText(kind, now, lang) {
+    const p2 = (n) => String(n).padStart(2, '0');
+    const time = `${p2(now.getHours())}:${p2(now.getMinutes())}`;
+    const en = lang === 'en';
+    const date = en ? `${EN_DAYS_SHORT[now.getDay()]} ${now.getDate()} ${EN_MONTHS_SHORT[now.getMonth()]}` : `${THAI_DAYS_SHORT[now.getDay()]} ${now.getDate()} ${THAI_MONTHS_SHORT[now.getMonth()]}`;
+    return kind === 'time' ? time : kind === 'date' ? date : `${date} ${time}`;
+  }
+  const piCountText = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s); };
+  // one bar; fontPx sets the scale (everything inside is in em)
+  function piBarHtml(o, msg, now, fontPx, extraClass = '') {
+    const label = o.labelMode === 'none' ? '' : o.labelMode === 'text' ? (msg.label || '') : piTimeText(o.labelMode, now, o.lang);
+    ensureWebFont(o.font);
+    return `<div class="pi-bar pi-s-${o.style}${extraClass}" style="font-size:${fontPx}px;font-family:'${o.font}',sans-serif">`
+      + (label ? `<div class="pi-label"><span data-pi-time="${o.labelMode === 'text' ? '' : o.labelMode}">${piEsc(label)}</span></div>` : '')
+      + `<div class="pi-text"><div class="pi-track"><span class="pi-msg">${piEsc(msg.text)}</span></div></div>`
+      + (o.clock !== 'none' ? `<div class="pi-clock" data-pi-time="${o.clock}">${piTimeText(o.clock, now, o.lang)}</div>` : '')
+      + `</div>`;
+  }
+  const piFontPx = (w) => Math.max(8, Math.round((Number(w.height) || 64) * 0.84 * 0.42));
+  function renderPopupInfo(w) {
+    PI_REG.set(String(w.id), w);
+    const o = piOpts(w);
+    const editor = !!document.getElementById('composerCanvasStage');
+    const first = o.messages.find(m => m.on && m.text.trim()) || { label: 'ประกาศ', text: 'ข้อความประกาศ' };
+    const justify = o.align === 'center' ? 'center' : o.align === 'right' ? 'flex-end' : 'flex-start';
+    // OBS pages get an empty host: the schedule puts the bar in it only while a message is up
+    return `<div class="composer-widget-inner widget-type-popup-info pi-host" data-pi="${piEsc(w.id)}" style="justify-content:${justify}">`
+      + (editor ? `<div class="pi-static">${piBarHtml(o, first, new Date(), piFontPx(w))}</div>` : '') + `</div>`;
+  }
+  const PI_KF = {
+    'slide-up': [{ transform: 'translateY(130%)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+    'slide-down': [{ transform: 'translateY(-130%)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+    'slide-left': [{ transform: 'translateX(60%)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+    'slide-right': [{ transform: 'translateX(-60%)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+    fade: [{ opacity: 0 }, { opacity: 1 }],
+    zoom: [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+    pop: [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }],
+    flip: [{ transform: 'perspective(600px) rotateX(90deg)', opacity: 0 }, { transform: 'perspective(600px) rotateX(0)', opacity: 1 }],
+    wipe: [{ clipPath: 'inset(-30% 100% -80% 0)' }, { clipPath: 'inset(-30% -10% -80% -10%)' }],   // loose edges keep shadows and the countdown line
+    blur: [{ filter: 'blur(14px)', opacity: 0 }, { filter: 'blur(0)', opacity: 1 }]
+  };
+  // a slide is named by the way it moves: "up" comes in from below and goes out over the top
+  const PI_OPPOSITE = { 'slide-up': 'slide-down', 'slide-down': 'slide-up', 'slide-left': 'slide-right', 'slide-right': 'slide-left' };
+  function piAnimate(el, kind, dir) {
+    const kf = PI_KF[dir === 'out' && PI_OPPOSITE[kind] ? PI_OPPOSITE[kind] : kind] || PI_KF.fade;
+    return el.animate(kf, { duration: dir === 'in' ? 550 : 450, easing: dir === 'in' ? 'cubic-bezier(.2,.8,.2,1)' : 'cubic-bezier(.5,0,.8,.2)', direction: dir === 'in' ? 'normal' : 'reverse', fill: 'both' });
+  }
+  // a text wider than its space: start shown first, then a seamless loop until `until` (finite number of rounds)
+  function piStartMarquee(bar, o, until) {
+    const box = bar.querySelector('.pi-text'), track = bar.querySelector('.pi-track'), msg = bar.querySelector('.pi-msg');
+    if (!box || !track || !msg || track.dataset.marquee) return;
+    const bcs = getComputedStyle(box);
+    const over = msg.scrollWidth - (box.clientWidth - parseFloat(bcs.paddingLeft) - parseFloat(bcs.paddingRight));
+    if (over <= 2) return;
+    track.dataset.marquee = '1';
+    const gap = Math.round(parseFloat(getComputedStyle(bar).fontSize) * 3);
+    const copy = msg.cloneNode(true); copy.classList.add('pi-copy'); copy.style.marginLeft = gap + 'px'; track.appendChild(copy);
+    const dist = msg.scrollWidth + gap, period = dist / o.speed * 1000, hold = 2000;
+    const left = until - Date.now() - hold;
+    if (left <= 300) return;
+    const rounds = Math.max(1, Math.ceil(left / period));
+    track.animate([{ transform: 'translateX(0)' }, { transform: `translateX(-${dist}px)` }], { duration: period, delay: hold, iterations: rounds, easing: 'linear' });
+  }
+  function piShow(host, w, o, msg, until, animateIn) {
+    let bar = host.querySelector('.pi-live');
+    if (bar) bar.remove();
+    // .pi-live holds the bar and, when switched on, the countdown line under it; both come and go together
+    const fp = piFontPx(w), left = until - Date.now(), from = Math.max(0, Math.min(1, left / (o.duration * 1000)));
+    host.insertAdjacentHTML('beforeend', `<div class="pi-live" style="font-size:${fp}px">${piBarHtml(o, msg, new Date(), fp)}</div>`);
+    bar = host.querySelector('.pi-live');
+    bar.dataset.mid = msg.id;
+    bar.dataset.until = String(until);
+    const inner = bar.querySelector('.pi-bar');
+    // countdown at the far right (after the clock), as seconds or a ring
+    if (o.countdown === 'ring') inner.insertAdjacentHTML('beforeend', '<div class="pi-clock pi-count pi-count-ring"><svg viewBox="0 0 36 36"><circle class="pi-ring-bg" cx="18" cy="18" r="14" pathLength="100"/><circle class="pi-ring-arc" cx="18" cy="18" r="14" pathLength="100" transform="rotate(-90 18 18)"/></svg></div>');
+    else if (o.countdown === 'number') inner.insertAdjacentHTML('beforeend', `<div class="pi-clock pi-count" data-pi-count>${piCountText(left)}</div>`);
+    // thin line along the bottom edge of the bar
+    if (o.progress) inner.insertAdjacentHTML('beforeend', `<div class="pi-progress pi-pl-${o.progressLook}" style="height:${o.progressPx}px;--pi-pc:${o.progressColor}"><i></i></div>`);   // grows upward, stays inside the bar
+    if (animateIn) piAnimate(bar, o.animIn, 'in');
+    if (left > 0) {   // both shrink to nothing exactly when the show time ends (finite)
+      const line = bar.querySelector('.pi-progress > i'), arc = bar.querySelector('.pi-ring-arc');
+      // cut from the right (not squeezed), so rainbow colours stay in place while it shrinks
+      if (line) line.animate([{ clipPath: `inset(0 ${(100 - from * 100).toFixed(2)}% 0 0)` }, { clipPath: 'inset(0 100% 0 0)' }], { duration: left, easing: 'linear', fill: 'forwards' });
+      if (line && o.progressLook === 'gaming') {   // colours run along the line only while the bar is up (finite rounds)
+        const gw = Math.max(60, Math.round(line.parentElement.offsetWidth / 2)), per = 1600;
+        line.style.backgroundSize = `${gw}px 100%`;
+        line.animate([{ backgroundPosition: '0 0' }, { backgroundPosition: `${gw}px 0` }], { duration: per, iterations: Math.max(1, Math.ceil(left / per)), easing: 'linear' });
+      }
+      if (arc) arc.animate([{ strokeDashoffset: String(100 - from * 100) }, { strokeDashoffset: '100' }], { duration: left, easing: 'linear', fill: 'forwards' });
+    }
+    requestAnimationFrame(() => piStartMarquee(bar, o, until));
+    return bar;
+  }
+  function piHide(bar, o, done) {
+    if (!bar || bar.dataset.leaving) return;
+    bar.dataset.leaving = '1';
+    bar.querySelectorAll('.pi-track').forEach(t => t.getAnimations().forEach(a => a.pause()));
+    const a = piAnimate(bar, o.animOut, 'out');
+    a.onfinish = () => { bar.remove(); if (done) done(); };
+  }
+  function piTickTimes(root, o, now) {
+    root.querySelectorAll('[data-pi-count]').forEach(n => { const l = n.closest('.pi-live'); if (!l) return; const v = piCountText(Number(l.dataset.until) - Date.now()); if (n.textContent !== v) n.textContent = v; });
+    root.querySelectorAll('[data-pi-time]').forEach(n => { const k = n.dataset.piTime; if (!k) return; const v = piTimeText(k, now, o.lang); if (n.textContent !== v) n.textContent = v; });
+  }
+  // editor: play one message in the canvas preview (does not touch the OBS schedule)
+  function piPreview(wid, mid) {
+    const w = PI_REG.get(String(wid)); if (!w) return;
+    const host = document.querySelector(`#composerCanvasStage .pi-host[data-pi="${CSS.escape(String(wid))}"]`); if (!host) return;
+    const o = piOpts(w), msg = o.messages.find(m => m.id === mid) || o.messages.find(m => m.on) || o.messages[0]; if (!msg) return;
+    clearTimeout(host._piTimer);
+    host.classList.add('pi-previewing');
+    const until = Date.now() + Math.min(o.duration, 12) * 1000;
+    const bar = piShow(host, w, o, msg, until, true);
+    host._piTimer = setTimeout(() => piHide(bar, o, () => host.classList.remove('pi-previewing')), until - Date.now());
+  }
+  window.BP3PopupInfoPreview = piPreview;
+  // OBS pages: the schedule, one state per widget, checked twice a second
+  function piTick() {
+    const now = Date.now(), d = new Date(now);
+    if (document.getElementById('composerCanvasStage')) {   // editor: keep the preview clock right
+      document.querySelectorAll('#composerCanvasStage .pi-host').forEach(h => { const w = PI_REG.get(h.dataset.pi); if (w) piTickTimes(h, piOpts(w), d); });
+      return;
+    }
+    document.querySelectorAll('.pi-host[data-pi]').forEach(host => {
+      const id = host.dataset.pi, w = PI_REG.get(id); if (!w) return;
+      const o = piOpts(w);
+      let st = PI_STATE.get(id);
+      if (!st) {
+        st = { last: {}, queue: [], showing: null, nextFree: now + 1500, testAt: Number(w.piTest && w.piTest.at) || 0 };
+        o.messages.forEach(m => { st.last[m.id] = now; if (o.startAll && m.on && m.text.trim()) st.queue.push(m.id); });
+        PI_STATE.set(id, st);
+      }
+      const live = o.messages.filter(m => m.on && m.text.trim());
+      live.forEach(m => {
+        if (st.last[m.id] === undefined) st.last[m.id] = now;
+        const waiting = st.queue.includes(m.id) || (st.showing && st.showing.mid === m.id);
+        if (!waiting && now - st.last[m.id] >= m.every * 60000) st.queue.push(m.id);
+      });
+      const t = w.piTest;
+      if (t && Number(t.at) > st.testAt && now - Number(t.at) < 60000) {
+        st.testAt = Number(t.at);
+        st.queue = [String(t.id), ...st.queue.filter(x => x !== String(t.id))];
+        if (st.showing) st.showing.until = Math.min(st.showing.until, now);
+        st.nextFree = 0;
+      }
+      if (st.showing) {
+        const bar = host.querySelector('.pi-live');
+        if (!bar && !st.showing.leaving) {   // the host was redrawn: put the bar back without playing the entrance again
+          const msg = o.messages.find(m => m.id === st.showing.mid);
+          if (msg) piShow(host, w, o, msg, st.showing.until, false);
+        }
+        if (bar) piTickTimes(bar, o, d);
+        if (now >= st.showing.until && !st.showing.leaving) {
+          st.showing.leaving = true;
+          const done = () => { st.showing = null; st.nextFree = Date.now() + 1500; };
+          if (bar) piHide(bar, o, done); else done();
+        }
+        return;
+      }
+      if (now < st.nextFree || !st.queue.length) return;
+      const mid = st.queue.shift(), msg = o.messages.find(m => m.id === mid);
+      if (!msg || !msg.text.trim()) return;
+      st.last[mid] = now;
+      st.showing = { mid, until: now + o.duration * 1000 };
+      piShow(host, w, o, msg, st.showing.until, true);
+    });
+  }
+  setInterval(piTick, 500);
+  // settings tile previews and the panel
+  function piSettingsHtml(w) {
+    const o = piOpts(w), now = new Date();
+    const page = Math.max(0, Math.min(2, Math.floor(PI_STYLES.findIndex(s => s[0] === o.style) / 10)));
+    const opt = (list, cur) => list.map(([v, n]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${n}</option>`).join('');
+    const msgs = o.messages.map((m, i) => `
+            <div class="pi-msg-card${m.on ? '' : ' off'}" data-pi-row="${i}">
+              <div class="pi-msg-top">
+                <label class="cwc-switch" title="เปิดใช้ข้อความนี้"><input type="checkbox" data-pi-f="on" ${m.on ? 'checked' : ''}><span class="cwc-switch-slider"></span></label>
+                <input type="text" class="cwc-input pi-in-label" data-pi-f="label" value="${piEsc(m.label)}" placeholder="ป้าย" maxlength="24">
+                <span class="pi-every">ทุก <input type="number" class="cwc-input pi-in-every" data-pi-f="every" value="${m.every}" min="1" max="1440"> นาที</span>
+                <button type="button" class="pi-btn" data-pi-act="test" title="ขึ้นจอทดสอบ">▶</button>
+                <button type="button" class="pi-btn danger" data-pi-act="del" title="ลบข้อความนี้">🗑</button>
+              </div>
+              <textarea class="cwc-input pi-in-text" data-pi-f="text" rows="2" placeholder="พิมพ์ข้อความประกาศ">${piEsc(m.text)}</textarea>
+            </div>`).join('');
+    const tiles = PI_STYLES.map(([id, name], i) => `
+              <button type="button" class="pi-style-tile${o.style === id ? ' active' : ''}" data-pi-style="${id}" data-pi-page="${Math.floor(i / 10)}" style="${Math.floor(i / 10) === page ? '' : 'display:none'}">
+                <span class="pi-tile-stage">${piBarHtml({ ...o, style: id, clock: 'time' }, { label: 'ประกาศ', text: 'ไลฟ์คืนนี้ 2 ทุ่ม!' }, now, 11)}</span>
+                <span class="pi-tile-name">${name}</span>
+              </button>`).join('');
+    return `
+        <div class="comp-card-section">
+          <div class="comp-card-header"><span class="comp-card-title">📝 ข้อความประกาศ</span></div>
+          <div class="comp-card-body">
+            <div class="pi-hint">แต่ละข้อความขึ้นเองตามเวลาที่ตั้ง กด ▶ เพื่อขึ้นจอทดสอบทันที</div>
+            <div id="piMsgList">${msgs}</div>
+            <button type="button" class="pi-add" id="piAddMsg">➕ เพิ่มข้อความ</button>
+          </div>
+        </div>
+        <div class="comp-card-section" style="margin-top:10px;">
+          <div class="comp-card-header"><span class="comp-card-title">🎨 สไตล์แถบ</span></div>
+          <div class="comp-card-body">
+            <div class="pi-style-grid" id="piStyleGrid">${tiles}</div>
+            <div class="pi-pager" id="piPager">${[0, 1, 2].map(p => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-pi-goto="${p}">${p + 1}</button>`).join('')}</div>
+          </div>
+        </div>
+        <div class="comp-card-section" style="margin-top:10px;">
+          <div class="comp-card-header"><span class="comp-card-title">🏷 ป้ายด้านหน้าและนาฬิกา</span></div>
+          <div class="comp-card-body">
+            <div class="comp-field-row"><span class="comp-field-label">ป้ายด้านหน้า</span><select class="cwc-select" id="piLabelMode">${opt([['text', 'ข้อความป้าย'], ['time', 'เวลา'], ['date', 'วันที่'], ['datetime', 'วันที่และเวลา'], ['none', 'ไม่แสดง']], o.labelMode)}</select></div>
+            <div class="comp-field-row"><span class="comp-field-label">นาฬิกาด้านขวา</span><select class="cwc-select" id="piClock">${opt([['time', 'เวลา'], ['datetime', 'วันที่และเวลา'], ['none', 'ไม่แสดง']], o.clock)}</select></div>
+            <div class="comp-field-row"><span class="comp-field-label">นับถอยหลังด้านขวา</span><select class="cwc-select" id="piCountdown">${opt([['none', 'ไม่แสดง'], ['number', 'ตัวเลข'], ['ring', 'วงกลม']], o.countdown)}</select></div>
+            <div class="comp-field-row"><span class="comp-field-label">ภาษาวันที่</span><select class="cwc-select" id="piLang">${opt([['th', 'ไทย'], ['en', 'English']], o.lang)}</select></div>
+          </div>
+        </div>
+        <div class="comp-card-section" style="margin-top:10px;">
+          <div class="comp-card-header"><span class="comp-card-title">✨ การแสดงผล</span></div>
+          <div class="comp-card-body">
+            <div class="comp-field-row"><span class="comp-field-label">ท่าเข้า</span><select class="cwc-select" id="piAnimIn">${opt(PI_ANIMS, o.animIn)}</select></div>
+            <div class="comp-field-row"><span class="comp-field-label">ท่าออก</span><select class="cwc-select" id="piAnimOut">${opt(PI_ANIMS, o.animOut)}</select></div>
+            <div class="comp-field-row"><span class="comp-field-label">แสดงนาน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piDuration" min="3" max="120" value="${o.duration}"><span class="cwc-slider-val" id="piDurationVal">${o.duration} วิ</span></div></div>
+            <div class="comp-field-row"><span class="comp-field-label">ความเร็วตัววิ่ง</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piSpeed" min="20" max="400" value="${o.speed}"><span class="cwc-slider-val" id="piSpeedVal">${o.speed}</span></div></div>
+            <div class="comp-field-row"><span class="comp-field-label">ตำแหน่งแถบ</span><select class="cwc-select" id="piAlign">${opt([['left', 'ชิดซ้าย'], ['center', 'กึ่งกลาง'], ['right', 'ชิดขวา']], o.align)}</select></div>
+            <div class="comp-field-row"><span class="comp-field-label">ฟอนต์</span><select class="cwc-select" id="piFont">${BP3_WEB_FONTS.map(f => `<option value="${f}" ${o.font === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+            <div class="comp-field-row"><span class="comp-field-label">หลอดนับถอยหลังใต้แถบ</span><label class="cwc-switch"><input type="checkbox" id="piProgress" ${o.progress ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
+            <div id="piProgressBox" style="${o.progress ? '' : 'display:none'}">
+              <div class="comp-field-row"><span class="comp-field-label">ความหนาเส้น</span><select class="cwc-select" id="piProgressPx">${opt([['1', '1px'], ['2', '2px'], ['3', '3px'], ['4', '4px']], String(o.progressPx))}</select></div>
+              <div class="comp-field-row"><span class="comp-field-label">ลักษณะเส้น</span><select class="cwc-select" id="piProgressLook">${opt([['white', 'ขาว'], ['color', 'สีที่เลือก'], ['glow', 'เรืองแสง'], ['rainbow', 'สายรุ้ง'], ['gaming', 'เกมมิ่ง']], o.progressLook)}</select></div>
+              <div class="comp-field-row" id="piProgressColorRow" style="${['color', 'glow'].includes(o.progressLook) ? '' : 'display:none'}"><span class="comp-field-label">สีเส้น</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="piProgressColor" value="${o.progressColor}"></div></div>
+            </div>
+            <div class="comp-field-row"><span class="comp-field-label">เปิดจอแล้วแสดงทุกข้อความหนึ่งรอบ</span><label class="cwc-switch"><input type="checkbox" id="piStartAll" ${o.startAll ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
+            <div class="pi-hint">ความสูงของวิดเจ็ตกำหนดขนาดแถบ ความกว้างคือความยาวสูงสุด ข้อความที่ยาวกว่านั้นจะวิ่งวนจนหมดเวลา</div>
+          </div>
+        </div>`;
+  }
+  function piBindSettings(w, redraw, save) {
+    const commit = (panel) => { redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
+    const msgs = () => { if (!Array.isArray(w.piMessages)) w.piMessages = PI_DEFAULT_MESSAGES(); return w.piMessages; };
+    document.querySelectorAll('#piMsgList [data-pi-row]').forEach(row => {
+      const i = Number(row.dataset.piRow);
+      row.querySelectorAll('[data-pi-f]').forEach(inp => {
+        const f = inp.dataset.piF;
+        const apply = () => {
+          const m = msgs()[i]; if (!m) return;
+          if (f === 'on') { m.on = inp.checked; row.classList.toggle('off', !inp.checked); }
+          else if (f === 'every') { const n = Math.round(Number(inp.value)); if (!(n >= 1)) return; m.every = Math.min(1440, n); }
+          else m[f] = inp.value;
+          commit(false);
+        };
+        inp.addEventListener(f === 'on' ? 'change' : 'input', apply);
+      });
+      row.querySelector('[data-pi-act="del"]')?.addEventListener('click', () => { msgs().splice(i, 1); commit(true); });
+      row.querySelector('[data-pi-act="test"]')?.addEventListener('click', () => {
+        const m = msgs()[i]; if (!m || !String(m.text || '').trim()) return;
+        w.piTest = { id: String(m.id), at: Date.now() };
+        commit(false);
+        setTimeout(() => piPreview(w.id, String(m.id)), 60);
+        if (window.showToast) window.showToast('ส่งข้อความขึ้นจอ OBS แล้ว');
+      });
+    });
+    document.getElementById('piAddMsg')?.addEventListener('click', () => {
+      const list = msgs(); let n = list.length + 1; while (list.some(m => m.id === 'm' + n)) n++;
+      list.push({ id: 'm' + n, label: 'ประกาศ', text: '', every: 10, on: true });
+      commit(true);
+      setTimeout(() => { const all = document.querySelectorAll('#piMsgList .pi-in-text'); all[all.length - 1]?.focus(); }, 50);
+    });
+    document.querySelectorAll('#piStyleGrid [data-pi-style]').forEach(b => b.addEventListener('click', () => {
+      w.piStyle = b.dataset.piStyle;
+      document.querySelectorAll('#piStyleGrid .pi-style-tile').forEach(x => x.classList.toggle('active', x === b));
+      commit(false);
+    }));
+    document.querySelectorAll('#piPager [data-pi-goto]').forEach(b => b.addEventListener('click', () => {
+      const p = b.dataset.piGoto;
+      document.querySelectorAll('#piStyleGrid .pi-style-tile').forEach(t => { t.style.display = t.dataset.piPage === p ? '' : 'none'; });
+      document.querySelectorAll('#piPager .pi-page-btn').forEach(x => x.classList.toggle('active', x === b));
+    }));
+    const sel = (id, key) => document.getElementById(id)?.addEventListener('change', (e) => { w[key] = e.target.value; commit(false); });
+    sel('piLabelMode', 'piLabelMode'); sel('piClock', 'piClock'); sel('piLang', 'piLang'); sel('piAnimIn', 'piAnimIn'); sel('piAnimOut', 'piAnimOut'); sel('piAlign', 'piAlign'); sel('piFont', 'piFont'); sel('piCountdown', 'piCountdown');
+    document.getElementById('piCountdown')?.addEventListener('change', () => setTimeout(() => piPreview(w.id), 60));
+    document.getElementById('piAnimIn')?.addEventListener('change', () => piPreview(w.id));
+    const rng = (id, key, suf) => document.getElementById(id)?.addEventListener('input', (e) => { w[key] = Number(e.target.value); const l = document.getElementById(id + 'Val'); if (l) l.textContent = e.target.value + suf; commit(false); });
+    rng('piDuration', 'piDuration', ' วิ'); rng('piSpeed', 'piSpeed', '');
+    document.getElementById('piStartAll')?.addEventListener('change', (e) => { w.piStartAll = e.target.checked; commit(false); });
+    document.getElementById('piProgress')?.addEventListener('change', (e) => { w.piProgress = e.target.checked; const r = document.getElementById('piProgressBox'); if (r) r.style.display = e.target.checked ? '' : 'none'; commit(false); setTimeout(() => piPreview(w.id), 60); });
+    document.getElementById('piProgressPx')?.addEventListener('change', (e) => { w.piProgressPx = Number(e.target.value); commit(false); setTimeout(() => piPreview(w.id), 60); });
+    document.getElementById('piProgressLook')?.addEventListener('change', (e) => {
+      w.piProgressLook = e.target.value;
+      const r = document.getElementById('piProgressColorRow'); if (r) r.style.display = ['color', 'glow'].includes(e.target.value) ? '' : 'none';
+      commit(false); setTimeout(() => piPreview(w.id), 60);
+    });
+    document.getElementById('piProgressColor')?.addEventListener('input', (e) => { w.piProgressColor = e.target.value; commit(false); });
+    document.getElementById('piProgressColor')?.addEventListener('change', () => piPreview(w.id));
+  }
+
+  // ══ Event List (type event_list, v3.124) ══
+  // Supporters on screen: the latest events (newest first) or the top supporters by a running total.
+  // Names come from the app's own saved list (/api/event-list, event_list.json), kept apart from the home page's
+  // activity list. Shown all the time, or in rounds like Popup Info. Every animation is finite; nothing shows when empty.
+  const EL_STYLES = [
+    ['plain', 'เพลน'], ['glass', 'กระจกใส'], ['dark', 'ดำเรียบ'], ['neon', 'นีออน'], ['pastel', 'พาสเทล'], ['gold', 'หรูหราทอง'],
+    ['cyber', 'ไซเบอร์'], ['paper', 'กระดาษ'], ['candy', 'ลูกกวาด'], ['ocean', 'ทะเล'], ['sunset', 'พระอาทิตย์ตก'], ['terminal', 'เทอร์มินัล'],
+    ['comic', 'การ์ตูน'], ['royal', 'รอยัล'], ['minimal', 'มินิมอลขาว'], ['sport', 'สปอร์ต']
+  ];
+  const EL_TYPES = [['donation', 'โดเนท'], ['superchat', 'Super Chat'], ['sub', 'ซับ / สมาชิก'], ['giftsub', 'ซับของขวัญ'], ['bits', 'Bits / KICKs'],
+    ['balloon', 'บอลลูน'], ['raid', 'Raid'], ['follow', 'ผู้ติดตามใหม่']];
+  const EL_FIELDS = [['icon', 'ไอคอน'], ['type', 'ชนิดอีเวนต์'], ['amount', 'ยอด / จำนวน'], ['platform', 'แพลตฟอร์ม'], ['message', 'ข้อความ'], ['time', 'เวลาที่ผ่านมา'], ['rank', 'อันดับ']];
+  const EL_TOPS = [['donate', 'ยอดโดเนทรวม'], ['gift', 'ซับของขวัญรวม'], ['subs', 'จำนวนครั้งที่ซับ'], ['bits', 'Bits / KICKs รวม'], ['balloon', 'บอลลูนรวม'], ['times', 'สนับสนุนบ่อยที่สุด']];
+  const EL_DEFAULT_FIELDS = { icon: true, type: true, amount: true, platform: false, message: false, time: false, rank: true };
+  const elEn = () => !!(window.BP3I18N && window.BP3I18N.lang === 'en');
+  const elW = (th, en) => elEn() ? en : th;
+  const elFmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  function elOpts(w) {
+    const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : d; };
+    const anim = (v, d) => PI_ANIMS.some(a => a[0] === v) ? v : d;
+    const types = {}; EL_TYPES.forEach(([k]) => { types[k] = !(w.elTypes && w.elTypes[k] === false); });
+    const fields = {}; EL_FIELDS.forEach(([k]) => { fields[k] = w.elFields && typeof w.elFields[k] === 'boolean' ? w.elFields[k] : EL_DEFAULT_FIELDS[k]; });
+    return {
+      mode: w.elMode === 'top' ? 'top' : 'recent',
+      topBy: EL_TOPS.some(t => t[0] === w.elTopBy) ? w.elTopBy : 'donate',
+      count: num(w.elCount, 5, 1, 10), types, fields,
+      layout: w.elLayout === 'horizontal' ? 'horizontal' : 'vertical',
+      style: EL_STYLES.some(s => s[0] === w.elStyle) ? w.elStyle : 'glass',
+      titleOn: w.elTitleOn !== false, title: String(w.elTitle ?? 'ขอบคุณผู้สนับสนุน').slice(0, 60),
+      align: ['left', 'center', 'right'].includes(w.elAlign) ? w.elAlign : 'left',
+      font: BP3_WEB_FONTS.includes(w.elFont) ? w.elFont : 'Kanit',
+      size: num(w.elSize, 22, 10, 60),
+      nameColor: dgSafeColor(w.elNameColor, '#ffffff'), textColor: dgSafeColor(w.elTextColor, '#e2e8f0'), shadow: w.elShadow !== false,
+      show: w.elShow === 'timed' ? 'timed' : 'always',
+      every: num(w.elEvery, 5, 1, 240), duration: num(w.elDuration, 15, 3, 300), onNew: w.elOnNew !== false,
+      animIn: anim(w.elAnimIn, 'slide-right'), animOut: anim(w.elAnimOut, 'fade'),
+      progress: w.elProgress === true,
+      progressPx: [1, 2, 3, 4].includes(Number(w.elProgressPx)) ? Number(w.elProgressPx) : 3,
+      progressLook: ['white', 'color', 'glow', 'rainbow', 'gaming'].includes(w.elProgressLook) ? w.elProgressLook : 'white',
+      progressColor: dgSafeColor(w.elProgressColor, '#38bdf8')
+    };
+  }
+  const EL_DATA = { recent: [], totals: [], ver: 0, loaded: false };
+  let elFetching = null;
+  function elFetch() {
+    if (elFetching) return elFetching;
+    elFetching = fetch('/api/event-list', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+      if (d && Array.isArray(d.recent)) { EL_DATA.recent = d.recent; EL_DATA.totals = Array.isArray(d.totals) ? d.totals : []; EL_DATA.ver++; EL_DATA.loaded = true; }
+    }).catch(() => {}).finally(() => { elFetching = null; });
+    return elFetching;
+  }
+  window.addEventListener('bp3:remote-event', (e) => {
+    const ev = e.detail && e.detail.event;
+    if (ev === 'EVENT_ALERT' || ev === 'EVENT_LIST_UPDATE') setTimeout(elFetch, 250);   // the server saved it before passing it on
+  });
+  const EL_PLAT = { twitch: 'Twitch', youtube: 'YouTube', kick: 'Kick', soop: 'SOOP', easydonate: 'EasyDonate' };
+  function elEventWords(it) {
+    const k = it.event, kick = it.platform === 'kick', yt = it.platform === 'youtube';
+    const map = {
+      donation: ['💰', elW('โดเนท', 'Donation')], superchat: ['💬', 'Super Chat'], sub: ['⭐', yt ? elW('สมาชิก', 'Member') : elW('ซับ', 'Sub')],
+      giftsub: ['🎁', elW('ซับของขวัญ', 'Gift sub')], bits: [kick ? '💚' : '💎', kick ? 'KICKs' : 'Bits'], balloon: ['🎈', elW('บอลลูน', 'Balloon')],
+      adballoon: ['🎈', elW('แอดบอลลูน', 'Ad balloon')], raid: ['🚀', 'Raid'], follow: ['❤️', elW('ติดตาม', 'Follow')]
+    };
+    const [icon, label] = map[k] || ['✨', k];
+    let amount = '';
+    if (k === 'donation') amount = it.amountText || ('฿' + elFmt(it.amount));
+    else if (k === 'superchat') amount = it.amountText || elFmt(it.amount);
+    else if (k === 'giftsub') amount = `${Math.max(1, it.count || 1)} ${elW('ซับ', 'subs')}`;
+    else if (k === 'bits') amount = elFmt(it.amount);
+    else if (k === 'sub' && it.months > 1) amount = `${it.months} ${elW('เดือน', 'months')}`;
+    else if (k === 'balloon' || k === 'adballoon') amount = `${Math.max(1, it.count || 1)} ${elW('ลูก', '')}`.trim();
+    else if (k === 'raid' && it.viewers) amount = `${it.viewers} ${elW('คน', 'viewers')}`;
+    const plat = it.platform === 'easydonate' ? (it.source === 'hiwdo' ? 'Hiwdo' : 'EasyDonate') : (EL_PLAT[it.platform] || it.platform || '');
+    return { icon, label, amount, plat };
+  }
+  function elAgo(t) {
+    const s = Math.max(0, Date.now() / 1000 - Number(t || 0));
+    if (s < 60) return elW('เมื่อครู่', 'just now');
+    if (s < 3600) return `${Math.floor(s / 60)} ${elW('นาทีที่แล้ว', 'min ago')}`;
+    if (s < 86400) return `${Math.floor(s / 3600)} ${elW('ชม.ที่แล้ว', 'h ago')}`;
+    return `${Math.floor(s / 86400)} ${elW('วันที่แล้ว', 'd ago')}`;
+  }
+  function elTopValue(t, by) {
+    const v = Number(t[by] || 0);
+    if (by === 'donate') return '฿' + elFmt(v);
+    if (by === 'gift') return `${v} ${elW('ซับ', 'subs')}`;
+    if (by === 'subs' || by === 'times') return `${v} ${elW('ครั้ง', 'times')}`;
+    if (by === 'balloon') return `${v} ${elW('ลูก', 'balloons')}`;
+    return elFmt(v);
+  }
+  // samples: only the editor preview and the style tiles (never the OBS page)
+  function elSampleData() {
+    const now = Date.now() / 1000;
+    const recent = [
+      { id: 's1', event: 'donation', platform: 'easydonate', username: 'พี่ใจดี', amount: 1000, text: 'ไลฟ์สนุกมากครับ', time: now - 40 },
+      { id: 's2', event: 'superchat', platform: 'youtube', username: 'คุณมะลิ', amount: 300, amountText: '฿300.00', text: 'เป็นกำลังใจให้ครับ', time: now - 300 },
+      { id: 's3', event: 'giftsub', platform: 'twitch', username: 'สายเปย์', count: 5, time: now - 900 },
+      { id: 's4', event: 'sub', platform: 'youtube', username: 'แฟนคลับ', months: 6, time: now - 1800 },
+      { id: 's5', event: 'bits', platform: 'twitch', username: 'สายเชียร์', amount: 500, time: now - 3600 },
+      { id: 's6', event: 'follow', platform: 'twitch', username: 'ผู้ชมใหม่', time: now - 5000 },
+      { id: 's7', event: 'raid', platform: 'twitch', username: 'สตรีมเมอร์เพื่อน', viewers: 42, time: now - 7000 },
+      { id: 's8', event: 'balloon', platform: 'soop', username: 'บอลลูนแมน', count: 100, time: now - 9000 },
+      { id: 's9', event: 'donation', platform: 'easydonate', source: 'hiwdo', username: 'คนใจบุญ', amount: 200, time: now - 12000 },
+      { id: 's10', event: 'sub', platform: 'twitch', username: 'ซับคนแรก', months: 1, time: now - 15000 }
+    ];
+    const totals = [
+      { name: 'พี่ใจดี', platform: 'easydonate', donate: 2500, gift: 0, subs: 0, bits: 0, balloon: 0, times: 4 },
+      { name: 'คุณมะลิ', platform: 'youtube', donate: 1300, gift: 0, subs: 2, bits: 0, balloon: 0, times: 5 },
+      { name: 'สายเปย์', platform: 'twitch', donate: 0, gift: 25, subs: 1, bits: 0, balloon: 0, times: 6 },
+      { name: 'สายเชียร์', platform: 'twitch', donate: 0, gift: 3, subs: 3, bits: 4200, balloon: 0, times: 7 },
+      { name: 'บอลลูนแมน', platform: 'soop', donate: 0, gift: 0, subs: 0, bits: 0, balloon: 500, times: 3 },
+      { name: 'แฟนคลับ', platform: 'youtube', donate: 500, gift: 1, subs: 6, bits: 0, balloon: 0, times: 8 },
+      { name: 'คนใจบุญ', platform: 'easydonate', donate: 800, gift: 0, subs: 0, bits: 0, balloon: 0, times: 2 },
+      { name: 'ซับคนแรก', platform: 'twitch', donate: 0, gift: 10, subs: 4, bits: 300, balloon: 0, times: 5 }
+    ];
+    return { recent, totals };
+  }
+  // the rows to show, newest first (or highest total first)
+  function elItems(o, data) {
+    if (o.mode === 'top') {
+      return data.totals.filter(t => Number(t[o.topBy] || 0) > 0)
+        .sort((a, b) => (Number(b[o.topBy]) - Number(a[o.topBy])) || (Number(b.last || 0) - Number(a.last || 0))).slice(0, o.count);
+    }
+    return data.recent.filter(it => o.types[it.event === 'adballoon' ? 'balloon' : it.event]).slice(0, o.count);
+  }
+  function elRowsHtml(o, items) {
+    const f = o.fields, E = piEsc;
+    if (o.mode === 'top') {
+      return items.map((t, i) => {
+        const medal = ['🥇', '🥈', '🥉'][i] || '';
+        const plat = t.platform === 'easydonate' ? 'EasyDonate' : (EL_PLAT[t.platform] || t.platform || '');
+        return `<div class="el-row el-top${i < 3 ? ' el-top' + (i + 1) : ''}" data-key="${E(t.platform + '|' + t.name)}">`
+          + (f.rank ? `<span class="el-rank">${i + 1}</span>` : '') + (f.icon && medal && !f.rank ? `<span class="el-ic">${medal}</span>` : '')
+          + `<span class="el-name">${E(t.name)}</span>` + (f.amount ? `<span class="el-amt">${E(elTopValue(t, o.topBy))}</span>` : '')
+          + (f.platform && plat ? `<span class="el-plat">${E(plat)}</span>` : '') + `</div>`;
+      }).join('');
+    }
+    return items.map(it => {
+      const d = elEventWords(it);
+      return `<div class="el-row" data-id="${E(it.id)}">` + (f.icon ? `<span class="el-ic">${d.icon}</span>` : '')
+        + `<span class="el-name">${E(it.username)}</span>` + (f.type ? `<span class="el-what">${E(d.label)}</span>` : '')
+        + (f.amount && d.amount ? `<span class="el-amt">${E(d.amount)}</span>` : '') + (f.platform && d.plat ? `<span class="el-plat">${E(d.plat)}</span>` : '')
+        + (f.time ? `<span class="el-time" data-el-t="${Number(it.time) || 0}">${E(elAgo(it.time))}</span>` : '')
+        + (f.message && it.text ? `<span class="el-msg">${E(it.text)}</span>` : '') + `</div>`;
+    }).join('');
+  }
+  function elInnerHtml(o, items) {
+    return (o.titleOn && o.title.trim() ? `<div class="el-title">${piEsc(o.title)}</div>` : '') + `<div class="el-rows">${elRowsHtml(o, items)}</div>`;
+  }
+  const elBoxClass = (o) => `el-box el-s-${o.style} el-${o.layout === 'horizontal' ? 'h' : 'v'}${o.shadow ? '' : ' el-noshadow'}`;
+  const elBoxStyle = (o, px) => `font-size:${px}px;font-family:'${o.font}',sans-serif;--el-name:${o.nameColor};--el-text:${o.textColor}`;
+  function renderEventList(w) {
+    elRegister(w);
+    const o = elOpts(w);
+    ensureWebFont(o.font);
+    const editor = !!document.getElementById('composerCanvasStage');
+    if (!EL_DATA.loaded && !renderEventList.asked) {   // first draw: fetch the names, then redraw the editor once
+      renderEventList.asked = true;
+      elFetch().then(elRefreshEditor);
+    }
+    const justify = o.align === 'center' ? 'center' : o.align === 'right' ? 'flex-end' : 'flex-start';
+    if (!editor) {   // OBS pages: the tick fills it (and keeps it empty while there is nothing to show)
+      return `<div class="composer-widget-inner widget-type-event-list el-host" data-el="${piEsc(w.id)}" style="justify-content:${justify}"></div>`;
+    }
+    const data = (EL_DATA.recent.length || EL_DATA.totals.length) ? EL_DATA : elSampleData();
+    let items = elItems(o, data);
+    if (!items.length) items = elItems(o, elSampleData());
+    return `<div class="composer-widget-inner widget-type-event-list el-host" data-el="${piEsc(w.id)}" style="justify-content:${justify}">`
+      + `<div class="${elBoxClass(o)}" style="${elBoxStyle(o, o.size)}"><div class="el-inner">${elInnerHtml(o, items)}</div></div></div>`;
+  }
+  // OBS pages: content and the show / hide rounds, checked twice a second
+  const EL_REG = new Map(), EL_STATE = new Map();
+  function elRegister(w) { EL_REG.set(String(w.id), w); }
+  // editor: the canvas only redraws a widget when its settings change, so new names are drawn here
+  function elRefreshEditor() {
+    if (!document.getElementById('composerCanvasStage')) return;
+    document.querySelectorAll('#composerCanvasStage .el-host[data-el]').forEach(h => {
+      const w = EL_REG.get(h.dataset.el); if (!w) return;
+      const t = document.createElement('div'); t.innerHTML = renderEventList(w);
+      if (t.firstElementChild) h.replaceWith(t.firstElementChild);
+    });
+    elRefreshEditor.ver = EL_DATA.ver;
+  }
+  function elTick() {
+    if (document.getElementById('composerCanvasStage')) {   // editor: look for new names now and then
+      const now = Date.now();
+      if (document.querySelector('#composerCanvasStage .el-host') && now - (elTick.lastFetch || 0) > 30000) { elTick.lastFetch = now; elFetch().then(() => { if (elRefreshEditor.ver !== EL_DATA.ver) elRefreshEditor(); }); }
+      return;
+    }
+    const hosts = document.querySelectorAll('.el-host[data-el]');
+    if (!hosts.length) return;
+    const now = Date.now();
+    if (!EL_DATA.loaded || now - (elTick.lastFetch || 0) > 60000) { elTick.lastFetch = now; elFetch(); }
+    hosts.forEach(host => {
+      const id = host.dataset.el, w = EL_REG.get(id); if (!w) return;
+      const o = elOpts(w), items = elItems(o, EL_DATA);
+      let st = EL_STATE.get(id);
+      if (!st) { st = { shown: false, until: 0, nextAt: now + 1500, top: null, testAt: Number(w.elTest && w.elTest.at) || 0 }; EL_STATE.set(id, st); }
+      let box = host.querySelector(':scope > .el-box');
+      const cls = elBoxClass(o), sty = elBoxStyle(o, o.size);
+      if (!box) { host.insertAdjacentHTML('beforeend', `<div class="${cls} el-off" style="${sty}"><div class="el-inner"></div></div>`); box = host.lastElementChild; st.shown = false; st.sig = ''; }
+      const justify = o.align === 'center' ? 'center' : o.align === 'right' ? 'flex-end' : 'flex-start';
+      if (host.style.justifyContent !== justify) host.style.justifyContent = justify;
+      const off = box.classList.contains('el-off');
+      if (box.className !== cls + (off ? ' el-off' : '')) box.className = cls + (off ? ' el-off' : '');
+      if (box.getAttribute('style') !== sty) box.setAttribute('style', sty);
+      // content: rebuilt only when something changed (time-ago labels are refreshed in place)
+      const firstKey = items[0] ? (items[0].id || (items[0].platform + '|' + items[0].name + '|' + items[0][o.topBy])) : '';
+      const sig = JSON.stringify([o.mode, o.topBy, o.count, o.types, o.fields, o.titleOn, o.title, EL_DATA.ver, elEn()]);
+      const inner = box.querySelector('.el-inner');
+      const isNew = st.top !== null && firstKey && firstKey !== st.top;
+      if (sig !== st.sig) {
+        st.sig = sig;
+        inner.innerHTML = elInnerHtml(o, items);
+        if (isNew && o.mode === 'recent' && !box.classList.contains('el-off')) {
+          inner.querySelector('.el-row')?.animate([{ opacity: 0, transform: 'translateX(-1.2em)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        }
+      } else {
+        inner.querySelectorAll('[data-el-t]').forEach(n => { const v = elAgo(n.dataset.elT); if (n.textContent !== v) n.textContent = v; });
+      }
+      if (firstKey) st.top = firstKey;
+      // ▶ from the settings: show now
+      const t = w.elTest;
+      if (t && Number(t.at) > st.testAt && now - Number(t.at) < 60000) { st.testAt = Number(t.at); st.nextAt = 0; if (st.shown) st.until = now + o.duration * 1000, elLine(box, o, st.until, true); }
+      if (o.show === 'always') {
+        const want = items.length > 0;
+        if (want && box.classList.contains('el-off')) { box.classList.remove('el-off'); piAnimate(box, o.animIn, 'in'); }
+        else if (!want && !box.classList.contains('el-off')) box.classList.add('el-off');
+        box.querySelector('.pi-progress')?.remove();
+        st.shown = want;
+        return;
+      }
+      // in rounds
+      if (isNew && o.onNew) { if (st.shown && !st.leaving) { st.until = now + o.duration * 1000; elLine(box, o, st.until, true); } else st.nextAt = 0; }
+      if (!st.shown && !st.leaving && now >= st.nextAt && items.length) {
+        st.shown = true; st.until = now + o.duration * 1000;
+        box.classList.remove('el-off');
+        piAnimate(box, o.animIn, 'in');
+        elLine(box, o, st.until, false);
+      } else if (st.shown && !st.leaving && (now >= st.until || !items.length)) {
+        st.leaving = true;
+        const a = piAnimate(box, o.animOut, 'out');
+        a.onfinish = () => { box.classList.add('el-off'); a.cancel(); box.querySelector('.pi-progress')?.remove(); st.shown = false; st.leaving = false; st.nextAt = Date.now() + o.every * 60000; };
+      }
+    });
+  }
+  // the countdown line along the bottom of the box (same looks as Popup Info)
+  function elLine(box, o, until, restart) {
+    let line = box.querySelector(':scope > .pi-progress');
+    if (!o.progress) { line?.remove(); return; }
+    if (line && restart) { line.remove(); line = null; }
+    if (line) return;
+    box.insertAdjacentHTML('beforeend', `<div class="pi-progress pi-pl-${o.progressLook}" style="height:${o.progressPx}px;--pi-pc:${o.progressColor}"><i></i></div>`);
+    const i = box.querySelector(':scope > .pi-progress > i'), left = until - Date.now();
+    if (left <= 0) return;
+    i.animate([{ clipPath: 'inset(0 0% 0 0)' }, { clipPath: 'inset(0 100% 0 0)' }], { duration: left, easing: 'linear', fill: 'forwards' });
+    if (o.progressLook === 'gaming') {
+      const gw = Math.max(60, Math.round(box.offsetWidth / 2)), per = 1600;
+      i.style.backgroundSize = `${gw}px 100%`;
+      i.animate([{ backgroundPosition: '0 0' }, { backgroundPosition: `${gw}px 0` }], { duration: per, iterations: Math.max(1, Math.ceil(left / per)), easing: 'linear' });
+    }
+  }
+  setInterval(elTick, 500);
+  // settings
+  function elSettingsHtml(w) {
+    const o = elOpts(w);
+    const opt = (list, cur) => list.map(([v, n]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${n}</option>`).join('');
+    const chk = (group, list, cur) => list.map(([k, n]) => `<label class="el-chip"><input type="checkbox" data-el-${group}="${k}" ${cur[k] ? 'checked' : ''}><span>${n}</span></label>`).join('');
+    const page = Math.max(0, Math.floor(EL_STYLES.findIndex(s => s[0] === o.style) / 8));
+    const sample = elSampleData();
+    const tiles = EL_STYLES.map(([id, name], i) => {
+      const to = { ...o, style: id, layout: 'vertical', titleOn: true, title: 'ขอบคุณผู้สนับสนุน', mode: 'recent', count: 2, fields: { ...EL_DEFAULT_FIELDS, amount: true, type: true, icon: true } };
+      return `
+              <button type="button" class="pi-style-tile el-style-tile${o.style === id ? ' active' : ''}" data-el-style="${id}" data-el-page="${Math.floor(i / 8)}" style="${Math.floor(i / 8) === page ? '' : 'display:none'}">
+                <span class="pi-tile-stage el-tile-stage"><span class="${elBoxClass(to)}" style="${elBoxStyle(to, 10)}"><span class="el-inner">${elInnerHtml(to, elItems(to, sample))}</span></span></span>
+                <span class="pi-tile-name">${name}</span>
+              </button>`;
+    }).join('');
+    const real = EL_DATA.recent.filter(r => !r.sample).length, samples = EL_DATA.recent.filter(r => r.sample).length;
+    const sw = (id, on) => `<label class="cwc-switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span class="cwc-switch-slider"></span></label>`;
+    const rng = (id, label, min, max, v, suf) => `<div class="comp-field-row"><span class="comp-field-label">${label}</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="${id}" min="${min}" max="${max}" value="${v}"><span class="cwc-slider-val" id="${id}Val">${v}${suf}</span></div></div>`;
+    const timed = o.show === 'timed';
+    return `
+        <div class="comp-card-section">
+          <div class="comp-card-header"><span class="comp-card-title">📋 ข้อมูลที่แสดง</span></div>
+          <div class="comp-card-body">
+            <div class="comp-field-row"><span class="comp-field-label">แสดงแบบ</span><select class="cwc-select" id="elMode">${opt([['recent', 'รายชื่อล่าสุด'], ['top', 'Top Supporters']], o.mode)}</select></div>
+            <div class="comp-field-row" id="elTopByRow" style="${o.mode === 'top' ? '' : 'display:none'}"><span class="comp-field-label">จัดอันดับจาก</span><select class="cwc-select" id="elTopBy">${opt(EL_TOPS, o.topBy)}</select></div>
+            ${rng('elCount', 'จำนวนชื่อ', 1, 10, o.count, ' ชื่อ')}
+            <div id="elTypesBox" style="${o.mode === 'top' ? 'display:none' : ''}">
+              <div class="el-sub">อีเวนต์ที่นำมาแสดง</div>
+              <div class="el-chips">${chk('type', EL_TYPES, o.types)}</div>
+            </div>
+            <div class="el-sub">ข้อมูลในแต่ละแถว</div>
+            <div class="el-chips">${chk('field', EL_FIELDS, o.fields)}</div>
+            <div class="comp-field-row"><span class="comp-field-label">หัวข้อด้านบน</span>${sw('elTitleOn', o.titleOn)}</div>
+            <div class="comp-field-row" id="elTitleRow" style="${o.titleOn ? '' : 'display:none'}"><input type="text" class="cwc-input" id="elTitle" maxlength="60" value="${piEsc(o.title)}" placeholder="ขอบคุณผู้สนับสนุน"></div>
+            <div class="el-data">
+              <div class="el-data-count" id="elDataCount">เก็บไว้ ${real} รายการ${samples ? ` · ตัวอย่าง ${samples}` : ''}</div>
+              <div class="el-data-btns">
+                <button type="button" class="pi-btn el-data-btn" id="elAddSamples">➕ ใส่รายชื่อตัวอย่าง</button>
+                <button type="button" class="pi-btn el-data-btn" id="elClearSamples">🧹 ลบรายชื่อตัวอย่าง</button>
+                <button type="button" class="pi-btn danger el-data-btn" id="elClearAll">🗑 ล้างรายชื่อทั้งหมด</button>
+              </div>
+              <div class="pi-hint">รายชื่อเก็บจากอีเวนต์จริงที่เข้ามา แยกจากรายการบนหน้าแรก ล้างหน้าแรกแล้วรายชื่อที่นี่ยังอยู่ ตัวอย่างใช้ลองดูบนจอ OBS</div>
+            </div>
+          </div>
+        </div>
+        <div class="comp-card-section" style="margin-top:10px;">
+          <div class="comp-card-header"><span class="comp-card-title">🎨 สไตล์กล่อง</span></div>
+          <div class="comp-card-body">
+            <div class="pi-style-grid" id="elStyleGrid">${tiles}</div>
+            <div class="pi-pager" id="elPager">${[0, 1].map(p => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-el-goto="${p}">${p + 1}</button>`).join('')}</div>
+            <div id="elPlainBox" style="${o.style === 'plain' ? '' : 'display:none'}">
+              <div class="comp-field-row"><span class="comp-field-label">สีชื่อ</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="elNameColor" value="${o.nameColor}"></div></div>
+              <div class="comp-field-row"><span class="comp-field-label">สีข้อความ</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="elTextColor" value="${o.textColor}"></div></div>
+              <div class="comp-field-row"><span class="comp-field-label">เงาตัวอักษร</span>${sw('elShadow', o.shadow)}</div>
+            </div>
+          </div>
+        </div>
+        <div class="comp-card-section" style="margin-top:10px;">
+          <div class="comp-card-header"><span class="comp-card-title">📐 การจัดวาง</span></div>
+          <div class="comp-card-body">
+            <div class="comp-field-row"><span class="comp-field-label">ทิศทาง</span><select class="cwc-select" id="elLayout">${opt([['vertical', 'แนวตั้ง'], ['horizontal', 'แนวนอน']], o.layout)}</select></div>
+            <div class="comp-field-row"><span class="comp-field-label">ตำแหน่ง</span><select class="cwc-select" id="elAlign">${opt([['left', 'ชิดซ้าย'], ['center', 'กึ่งกลาง'], ['right', 'ชิดขวา']], o.align)}</select></div>
+            ${rng('elSize', 'ขนาดตัวอักษร', 10, 60, o.size, 'px')}
+            <div class="comp-field-row"><span class="comp-field-label">ฟอนต์</span><select class="cwc-select" id="elFont">${BP3_WEB_FONTS.map(f => `<option value="${f}" ${o.font === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+          </div>
+        </div>
+        <div class="comp-card-section" style="margin-top:10px;">
+          <div class="comp-card-header"><span class="comp-card-title">⏱ การแสดงผล</span></div>
+          <div class="comp-card-body">
+            <div class="comp-field-row"><span class="comp-field-label">แสดง</span><select class="cwc-select" id="elShow">${opt([['always', 'ค้างไว้ตลอด'], ['timed', 'ขึ้นเป็นรอบ']], o.show)}</select></div>
+            <div class="comp-field-row"><span class="comp-field-label">ท่าเข้า</span><select class="cwc-select" id="elAnimIn">${opt(PI_ANIMS, o.animIn)}</select></div>
+            <div id="elTimedBox" style="${timed ? '' : 'display:none'}">
+              <div class="comp-field-row"><span class="comp-field-label">ท่าออก</span><select class="cwc-select" id="elAnimOut">${opt(PI_ANIMS, o.animOut)}</select></div>
+              <div class="comp-field-row"><span class="comp-field-label">ขึ้นทุก</span><span class="pi-every"><input type="number" class="cwc-input pi-in-every" id="elEvery" value="${o.every}" min="1" max="240"> นาที</span></div>
+              ${rng('elDuration', 'แสดงนาน', 3, 120, o.duration, ' วิ')}
+              <div class="comp-field-row"><span class="comp-field-label">มีอีเวนต์ใหม่ให้ขึ้นทันที</span>${sw('elOnNew', o.onNew)}</div>
+              <div class="comp-field-row"><span class="comp-field-label">หลอดนับถอยหลังใต้กล่อง</span>${sw('elProgress', o.progress)}</div>
+              <div id="elProgressBox" style="${o.progress ? '' : 'display:none'}">
+                <div class="comp-field-row"><span class="comp-field-label">ความหนาเส้น</span><select class="cwc-select" id="elProgressPx">${opt([['1', '1px'], ['2', '2px'], ['3', '3px'], ['4', '4px']], String(o.progressPx))}</select></div>
+                <div class="comp-field-row"><span class="comp-field-label">ลักษณะเส้น</span><select class="cwc-select" id="elProgressLook">${opt([['white', 'ขาว'], ['color', 'สีที่เลือก'], ['glow', 'เรืองแสง'], ['rainbow', 'สายรุ้ง'], ['gaming', 'เกมมิ่ง']], o.progressLook)}</select></div>
+                <div class="comp-field-row" id="elProgressColorRow" style="${['color', 'glow'].includes(o.progressLook) ? '' : 'display:none'}"><span class="comp-field-label">สีเส้น</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="elProgressColor" value="${o.progressColor}"></div></div>
+              </div>
+              <button type="button" class="pi-add" id="elShowNow">▶ ขึ้นจอ OBS ตอนนี้</button>
+            </div>
+          </div>
+        </div>`;
+  }
+  function elBindSettings(w, redraw, save) {
+    const commit = (panel) => { redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
+    const $ = (id) => document.getElementById(id);
+    const showIf = (id, on) => { const n = $(id); if (n) n.style.display = on ? '' : 'none'; };
+    const sel = (id, key, after) => $(id)?.addEventListener('change', (e) => { w[key] = e.target.value; if (after) after(e.target.value); commit(false); });
+    sel('elMode', 'elMode', v => { showIf('elTopByRow', v === 'top'); showIf('elTypesBox', v !== 'top'); });
+    sel('elTopBy', 'elTopBy'); sel('elLayout', 'elLayout'); sel('elAlign', 'elAlign'); sel('elFont', 'elFont'); sel('elAnimIn', 'elAnimIn'); sel('elAnimOut', 'elAnimOut');
+    sel('elShow', 'elShow', v => showIf('elTimedBox', v === 'timed'));
+    sel('elProgressPx', 'elProgressPx'); sel('elProgressLook', 'elProgressLook', v => showIf('elProgressColorRow', ['color', 'glow'].includes(v)));
+    const rng = (id, key, suf) => $(id)?.addEventListener('input', (e) => { w[key] = Number(e.target.value); const l = $(id + 'Val'); if (l) l.textContent = e.target.value + suf; commit(false); });
+    rng('elCount', 'elCount', ' ชื่อ'); rng('elSize', 'elSize', 'px'); rng('elDuration', 'elDuration', ' วิ');
+    const sw = (id, key, after) => $(id)?.addEventListener('change', (e) => { w[key] = e.target.checked; if (after) after(e.target.checked); commit(false); });
+    sw('elTitleOn', 'elTitleOn', v => showIf('elTitleRow', v)); sw('elShadow', 'elShadow'); sw('elOnNew', 'elOnNew'); sw('elProgress', 'elProgress', v => showIf('elProgressBox', v));
+    $('elTitle')?.addEventListener('input', (e) => { w.elTitle = e.target.value; commit(false); });
+    $('elEvery')?.addEventListener('input', (e) => { const n = Math.round(Number(e.target.value)); if (n >= 1) { w.elEvery = Math.min(240, n); commit(false); } });
+    ['elNameColor', 'elTextColor', 'elProgressColor'].forEach(id => $(id)?.addEventListener('input', (e) => { w[id] = e.target.value; commit(false); }));
+    document.querySelectorAll('[data-el-type]').forEach(c => c.addEventListener('change', () => { w.elTypes = { ...(w.elTypes || {}), [c.dataset.elType]: c.checked }; commit(false); }));
+    document.querySelectorAll('[data-el-field]').forEach(c => c.addEventListener('change', () => { w.elFields = { ...elOpts(w).fields, [c.dataset.elField]: c.checked }; commit(false); }));
+    document.querySelectorAll('#elStyleGrid [data-el-style]').forEach(b => b.addEventListener('click', () => {
+      w.elStyle = b.dataset.elStyle;
+      document.querySelectorAll('#elStyleGrid .el-style-tile').forEach(x => x.classList.toggle('active', x === b));
+      showIf('elPlainBox', w.elStyle === 'plain');
+      commit(false);
+    }));
+    document.querySelectorAll('#elPager [data-el-goto]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('#elStyleGrid .el-style-tile').forEach(t => { t.style.display = t.dataset.elPage === b.dataset.elGoto ? '' : 'none'; });
+      document.querySelectorAll('#elPager .pi-page-btn').forEach(x => x.classList.toggle('active', x === b));
+    }));
+    $('elShowNow')?.addEventListener('click', () => { w.elTest = { at: Date.now() }; commit(false); if (window.showToast) window.showToast('ส่งรายชื่อขึ้นจอ OBS แล้ว'); });
+    const act = (action) => fetch('/api/event-list', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })
+      .then(r => r.ok ? r.json() : null).then(d => { if (d) { EL_DATA.recent = d.recent; EL_DATA.totals = d.totals; EL_DATA.ver++; EL_DATA.loaded = true; } commit(true); elRefreshEditor(); }).catch(() => {});
+    $('elAddSamples')?.addEventListener('click', () => act('samples'));
+    $('elClearSamples')?.addEventListener('click', () => act('clear-samples'));
+    const clr = $('elClearAll');
+    clr?.addEventListener('click', () => {   // two presses: the first only asks
+      if (clr.dataset.armed) { act('clear'); return; }
+      clr.dataset.armed = '1'; const t = clr.textContent; clr.textContent = 'กดอีกครั้งเพื่อยืนยัน';
+      setTimeout(() => { if (clr.isConnected) { delete clr.dataset.armed; clr.textContent = t; } }, 3000);
+    });
+  }
+  // ══ MASK (type mask, v3.124) ══
+  // A stream frame drawn over the whole screen with see-through holes: the game screen (16:9 or 4:3) and the webcam
+  // (1:1, 4:3, 16:9) in a side panel (left or right) that has room for chat or other widgets. One SVG, drawn once:
+  // no animation, nothing to redraw, so it costs nothing while it shows. Labels for the spaces show only in the editor.
+  const MK_STYLES = [
+    ['techwhite', 'เทคขาว'], ['neon', 'นีออนกลางคืน'], ['pastel', 'พาสเทลฝันหวาน'], ['hud', 'ไซเบอร์ HUD'], ['glass', 'กระจกใส'],
+    ['pixel', 'เรโทรพิกเซล'], ['minimal', 'มินิมอลเส้นบาง'], ['washi', 'กระดาษญี่ปุ่น'], ['comic', 'การ์ตูนป๊อป'], ['royal', 'รอยัลทอง'],
+    ['techwear', 'เทคแวร์นีออน'], ['rpg', 'เกม RPG ย้อนยุค'], ['sakura', 'ซากุระ'], ['candy', 'ลูกกวาด'], ['cyberpunk', 'ไซเบอร์พังก์'],
+    ['galaxy', 'กาแล็กซี่'], ['cafe', 'คาเฟ่ไม้'], ['carbon', 'คาร์บอนแข่งรถ'], ['vaporwave', 'เวเปอร์เวฟ'], ['idol', 'ไอดอลวิบวับ'],
+    ['sumi', 'หมึกพู่กัน'], ['esports', 'อีสปอร์ต'], ['frost', 'เกล็ดน้ำแข็ง'], ['blueprint', 'พิมพ์เขียว']
+  ];
+  const MK_PER_PAGE = 6;
+  // decoration icons the owner can tick on: drawn in-house on a 24×24 grid. [key, name, path, group, 1 = drawn as an outline]
+  const MK_ICON_TABS = [['live', 'สตรีม'], ['promo', 'โปรโมต'], ['sns', 'โซเชียล'], ['deco', 'ตกแต่ง']];
+  const MK_ICONS = [
+    ['live', 'ไลฟ์สด', 'M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2', 'live', 1],
+    ['chat', 'คอมเมนต์', 'M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM6.5 10.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0zM10.5 10.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0zM14.5 10.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0z', 'live'],
+    ['game', 'จอยเกม', 'M7 6h10c3.2 0 5 3 5.6 7.4.4 3-.9 5.6-3 5.6-1.5 0-2.4-1.3-3.4-3H7.8c-1 1.7-1.9 3-3.4 3-2.1 0-3.4-2.6-3-5.6C2 9 3.8 6 7 6zM7 10v1.5H5.5v2H7V15h2v-1.5h1.5v-2H9V10zM15 11.5a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0zM17.4 14a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z', 'live'],
+    ['mic', 'ไมค์', 'M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.9V20h3v2H8v-2h3v-2.1A7 7 0 0 1 5 11z', 'live'],
+    ['webcam', 'เว็บแคม', 'M12 10m-6.5 0a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M12 10m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 21h10M12 16.5V21', 'live', 1],
+    ['headset', 'หูฟัง', 'M4 15v-3a8 8 0 0 1 16 0v3M4 14a2 2 0 0 1 2-2h1v6H6a2 2 0 0 1-2-2zM20 14a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2zM18 18v.5a2.5 2.5 0 0 1-2.5 2.5H13', 'live', 1],
+    ['keyboard', 'คีย์บอร์ด', 'M3 6h18v12H3zM7 10h0M11 10h0M15 10h0M19 10h0M7 14h10', 'live', 1],
+    ['mouse', 'เมาส์', 'M12 3a6 6 0 0 1 6 6v6a6 6 0 0 1-12 0V9a6 6 0 0 1 6-6zM12 7v4', 'live', 1],
+    ['monitor', 'จอคอม', 'M3 4h18v12H3zM8 21h8M12 16v5', 'live', 1],
+    ['eye', 'ผู้ชม', 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0', 'live', 1],
+    ['users', 'ผู้ติดตาม', 'M9 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6', 'live', 1],
+    ['bell', 'กระดิ่ง', 'M12 2a1.8 1.8 0 0 1 1.8 1.8v.5A6.5 6.5 0 0 1 18.5 10.5V15l2 2.5V19h-17v-1.5l2-2.5v-4.5a6.5 6.5 0 0 1 4.7-6.2v-.5A1.8 1.8 0 0 1 12 2zM9.5 20.2h5a2.5 2.5 0 0 1-5 0z', 'live'],
+    ['clock', 'นาฬิกา', 'M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20zM12 4.2a7.8 7.8 0 1 0 0 15.6a7.8 7.8 0 1 0 0-15.6zM11 6.5h2v5.1l3.4 3.4-1.4 1.4-4-4z', 'live'],
+    ['calendar', 'ตารางไลฟ์', 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17.5h2M11 17.5h2', 'live', 1],
+    ['play', 'เล่น', 'M7 4v16l13-8z', 'live'],
+    ['power', 'เปิดไลฟ์', 'M12 2v9M6.3 6.3a8 8 0 1 0 11.4 0', 'live', 1],
+    ['gift', 'ของขวัญ', 'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8S10 3 7.5 3.8C5.5 4.5 6.5 8 12 8zM12 8s2-5 4.5-4.2C18.5 4.5 17.5 8 12 8z', 'promo', 1],
+    ['coin', 'โดเนท', 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.3 0-2.4-.5-3-1.5M12 6.5V8M12 16v1.5', 'promo', 1],
+    ['shop', 'ร้านค้า', 'M5 7h14l-1 14H6zM9 7V5a3 3 0 0 1 6 0v2', 'promo', 1],
+    ['coffee', 'เลี้ยงกาแฟ', 'M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h1.5a2.5 2.5 0 0 1 0 5H17M8 2.5v3M12 2.5v3', 'promo', 1],
+    ['link', 'ลิงก์', 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', 'promo', 1],
+    ['globe', 'เว็บไซต์', 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', 'promo', 1],
+    ['mail', 'อีเมล', 'M3 5h18v14H3zM3 6l9 7 9-7', 'promo', 1],
+    ['at', 'แอดชื่อ', 'M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8', 'promo', 1],
+    ['hashtag', 'แฮชแท็ก', 'M5 9h15M4 15h15M10 3 8 21M16 3l-2 18', 'promo', 1],
+    ['idcard', 'ID', 'M3 5h18v14H3zM7 9v6M11 9v6h2a3 3 0 0 0 0-6z', 'promo', 1],
+    ['pin', 'ปักหมุด', 'M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12zM12 10m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0', 'promo', 1],
+    ['like', 'ถูกใจ', 'M7 10v11H3V10zM7 10l4-8c1.5 0 3 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18 21H7', 'promo', 1],
+    ['share', 'แชร์', 'M18 5m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M18 19m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M8.6 13.5l6.8 4M15.4 6.5l-6.8 4', 'promo', 1],
+    ['trophy', 'ถ้วยรางวัล', 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6', 'promo', 1],
+    ['crown', 'มงกุฎ', 'M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z', 'promo'],
+    ['flag', 'ธง', 'M5 21V4M5 4h12l-2 4 2 4H5', 'promo', 1],
+    ['youtube', 'YouTube', 'M2 8a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4zM10 8.5v7l6-3.5z', 'sns'],
+    ['twitch', 'Twitch', 'M5 2h16v12l-5 5h-4l-3 3H7v-3H3V6zM11 7v5h2V7zM15.5 7v5h2V7z', 'sns'],
+    ['tiktok', 'TikTok', 'M14 2h3a5 5 0 0 0 4 4v3a8 8 0 0 1-4-1.2V15a6.5 6.5 0 1 1-6.5-6.5h.5v3.2a3.3 3.3 0 1 0 3 3.3z', 'sns'],
+    ['facebook', 'Facebook', 'M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20zM13.6 21.9V15h2.4l.4-3h-2.8v-1.8c0-.9.3-1.5 1.5-1.5h1.4V6.1a19 19 0 0 0-2.1-.1c-2.1 0-3.5 1.3-3.5 3.6V12H8.4v3h2.5v6.9z', 'sns'],
+    ['instagram', 'Instagram', 'M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zM12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M17.5 6.5h0', 'sns', 1],
+    ['x', 'X', 'M3 3h5.2l12.8 18h-5.2zM16.8 3h3L7.2 21h-3z', 'sns'],
+    ['discord', 'Discord', 'M19.5 5.5A17 17 0 0 0 15.3 4l-.5 1a15 15 0 0 0-5.6 0l-.5-1a17 17 0 0 0-4.2 1.5C1.9 9.6 1.2 13.6 1.5 17.5A17 17 0 0 0 6.7 20l1.1-1.7a11 11 0 0 1-1.7-.8l.4-.3a12 12 0 0 0 11 0l.4.3a11 11 0 0 1-1.7.8l1.1 1.7a17 17 0 0 0 5.2-2.5c.4-4.6-.7-8.6-3-12zM8.7 15.2c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1zM15.3 15.2c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1z', 'sns'],
+    ['kick', 'Kick', 'M3 3h6v5h2V5h2V3h6v6h-2v2h-2v2h2v2h2v6h-6v-2h-2v-3H9v5H3z', 'sns'],
+    ['line', 'LINE', 'M12 3C6.5 3 2 6.6 2 11c0 4 3.6 7.3 8.4 7.9.4.1.9.3 1 .6.1.3 0 .8 0 1.1l-.2.9c0 .3-.2 1 .9.6 1.1-.5 6-3.6 8.2-6.1C21.7 14.4 22 12.8 22 11c0-4.4-4.5-8-10-8zM5.2 8.5h1.3v3.8h2v1.2H5.2zM9.1 8.5h1.3v5H9.1zM11.2 8.5h1.2l2 3v-3h1.2v5h-1.2l-2-3v3h-1.2zM16.4 8.5H19v1.1h-1.4v.9H19v1.1h-1.4v.8H19v1.1h-2.6z', 'sns'],
+    ['bluesky', 'Bluesky', 'M6 4c2.5 1.9 5.2 5.6 6 7.6.8-2 3.5-5.7 6-7.6 1.8-1.3 4.7-2.4 4.7.9 0 .7-.4 5.5-.6 6.3-.8 2.8-3.6 3.5-6.1 3 4.4.8 5.5 3.2 3.1 5.7-4.6 4.7-6.6-1.2-7.1-2.7-.5 1.5-2.5 7.4-7.1 2.7-2.4-2.5-1.3-4.9 3.1-5.7-2.5.4-5.3-.2-6.1-3-.2-.8-.6-5.6-.6-6.3 0-3.3 2.9-2.2 4.7-.9z', 'sns'],
+    ['telegram', 'Telegram', 'M22 3L2 11l6 2.2L18 6l-8.2 8.6.2 6.4 3.3-4.2L18 20z', 'sns'],
+    ['patreon', 'Patreon', 'M15 3a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13zM3 3h3.5v18H3z', 'sns'],
+    ['steam', 'Steam', 'M12 2a10 10 0 1 1-9.6 12.8l3.9 1.6a2.9 2.9 0 0 0 5.6-.8l3.4-2.5a3.8 3.8 0 1 0-3.8-3.8L9 12.8a2.9 2.9 0 0 0-1.8.4L2.1 11A10 10 0 0 1 12 2zM15.3 7.2a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 1 0 0-4.8z', 'sns'],
+    ['heart', 'หัวใจ', 'M12 21.3l-1.5-1.3C5.1 15.2 2 12.4 2 8.6 2 5.5 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.5 22 8.6c0 3.8-3.1 6.6-8.5 11.4z', 'deco'],
+    ['star', 'ดาว', 'M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8l-6.3 3.6 1.5-7.1-5.4-4.9L9 8.6z', 'deco'],
+    ['sparkle', 'ประกาย', 'M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8zM18 13l.9 2.1L21 16l-2.1.9L18 19l-.9-2.1L15 16l2.1-.9z', 'deco'],
+    ['fire', 'ไฟลุก', 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z', 'deco'],
+    ['bolt', 'สายฟ้า', 'M13 2L4 14h7l-1 8 9-12h-7z', 'deco'],
+    ['music', 'โน้ตเพลง', 'M9 4.5l11-2.5v13.6a3 3 0 1 1-2-2.8V6.6l-7 1.6v9.4a3 3 0 1 1-2-2.8z', 'deco'],
+    ['cat', 'แมวพิกเซล', 'M3 4h3v2h2v2h8V6h2V4h3v16H3zM7.5 11h2v3h-2zM14.5 11h2v3h-2zM11 15h2v1.5h-2z', 'deco'],
+    ['dice', 'ลูกเต๋า', 'M4 4h16v16H4zM8.5 8.5h0M15.5 8.5h0M12 12h0M8.5 15.5h0M15.5 15.5h0', 'deco', 1],
+    ['rocket', 'จรวด', 'M12 15l-3-3c1.5-4.5 5-8 10-9-1 5-4.5 8.5-7 12zM9 12H5l2.5-4H12M12 15v4l4-2.5V12M6.5 16.5C5 17.5 4.5 20 4.5 20s2.5-.5 3.5-2', 'deco', 1],
+    ['shield', 'โล่', 'M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z', 'deco']
+  ];
+  function mkIconPath(ic, color) {
+    return ic[4] ? `<path d="${ic[2]}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="${ic[2]}" fill="${color}" fill-rule="evenodd"/>`;
+  }
+  const mkIconSvg = (ic, size, color = 'currentColor') => `<svg viewBox="0 0 24 24" width="${size}" height="${size}">${mkIconPath(ic, color)}</svg>`;
+  // what the settings panel remembers between redraws: the open card, the icon group, the icon being moved
+  const MK_UI = { open: 'style', tab: 'live', edit: '', txt: false };
+  function mkIconList(v) {
+    const out = {};
+    if (v && typeof v === 'object') MK_ICONS.forEach(([k]) => { const q = v[k]; if (q && typeof q === 'object') {
+      out[k] = { x: Math.max(0, Math.min(1000, Number(q.x) || 0)), y: Math.max(0, Math.min(1000, Number(q.y) || 0)) };
+      if (q.text) out[k].text = String(q.text).slice(0, 40);
+      if (MK_TEXT_POS.some(([v]) => v === q.pos)) out[k].pos = q.pos;
+    } });
+    return out;
+  }
+  // where an icon's caption sits: beside, above or below the icon
+  const MK_TEXT_POS = [['left', 'ซ้าย'], ['right', 'ขวา'], ['top', 'บน'], ['bottom', 'ล่าง']];
+  // owner's text look: font, colour, stroke, shadow (keys = prefix + Font / Color / Stroke / StrokeW / StrokeC / Shadow / ShadowB / ShadowC)
+  function mkTextStyle(w, P, defFont, defColor) {
+    const n = (v, lo, hi, d) => { const x = Number(v); return Number.isFinite(x) && v !== '' && v != null ? Math.max(lo, Math.min(hi, x)) : d; };
+    return {
+      font: BP3_WEB_FONTS.includes(w[P + 'Font']) ? w[P + 'Font'] : defFont, color: dgSafeColor(w[P + 'Color'], defColor), ownColor: !!dgSafeColor(w[P + 'Color'], ''),
+      stroke: !!w[P + 'Stroke'], sw: n(w[P + 'StrokeW'], 1, 8, 2), sc: dgSafeColor(w[P + 'StrokeC'], '#000000'),
+      shadow: !!w[P + 'Shadow'], sb: n(w[P + 'ShadowB'], 0, 20, 4), shc: dgSafeColor(w[P + 'ShadowC'], '#000000')
+    };
+  }
+  // the SVG attributes for that look (+ the shadow filter for <defs>)
+  function mkTextFx(ts, s, fid) {
+    let a = '', def = '';
+    if (ts.font) a += ` font-family="'${ts.font}', Kanit, 'Segoe UI', sans-serif"`;
+    if (ts.color) a += ` fill="${ts.color}"`;
+    if (ts.stroke) a += ` stroke="${ts.sc}" stroke-width="${mkR(ts.sw * 2 * s)}" stroke-linejoin="round" paint-order="stroke"`;
+    if (ts.shadow) {
+      def = `<filter id="${fid}" x="-30%" y="-60%" width="160%" height="220%"><feDropShadow dx="0" dy="${mkR(2 * s)}" stdDeviation="${mkR(Math.max(0.01, ts.sb * s))}" flood-color="${ts.shc}"/></filter>`;
+      a += ` filter="url(#${fid})"`;
+    }
+    return { a, def };
+  }
+  function mkIconsSvg(o, W, H, s, fx) {
+    const z = o.iconSize * s, fs = o.its.size * s, gap = 8 * s;
+    return MK_ICONS.filter(([k]) => o.icons[k]).map((ic) => {
+      const q = o.icons[ic[0]], t = String(q.text || '').trim();
+      let cap = '';
+      if (t) {   // the caption moves with its icon
+        const pos = q.pos || 'right';
+        const x = pos === 'left' ? -z / 2 - gap : pos === 'right' ? z / 2 + gap : 0;
+        const y = pos === 'top' ? -z / 2 - gap - fs / 2 : pos === 'bottom' ? z / 2 + gap + fs / 2 : 0;
+        cap = `<text class="mk-icon-text" data-i18n-skip x="${mkR(x)}" y="${mkR(y)}" font-size="${mkR(fs)}" text-anchor="${pos === 'left' ? 'end' : pos === 'right' ? 'start' : 'middle'}" dominant-baseline="central"${fx.a}>${piEsc(t)}</text>`;
+      }
+      return `<g class="mk-icon" data-mk-icon="${ic[0]}" transform="translate(${mkR(q.x / 1000 * W)} ${mkR(q.y / 1000 * H)})"><g transform="translate(${mkR(-z / 2)} ${mkR(-z / 2)}) scale(${mkR(z / 24 * 100) / 100})">${mkIconPath(ic, o.iconColor)}</g>${cap}</g>`;
+    }).join('');
+  }
+  // each style's own label, used when the owner leaves the label text empty
+  const MK_BADGE_TEXT = {
+    techwhite: 'LIVE', neon: 'ON AIR', pastel: 'ON AIR ♡', hud: 'SYS.ONLINE // REC', glass: 'LIVE', pixel: 'PLAYER 1', minimal: 'LIVE STREAM', washi: '配信',
+    comic: 'LIVE!', royal: 'ROYAL STREAM', techwear: '▶ LIVE', rpg: '▶ 配信中', sakura: 'LIVE', candy: 'LIVE ♥', cyberpunk: 'ONLINE_', galaxy: 'LIVE',
+    cafe: 'NOW LIVE', carbon: 'LIVE', vaporwave: 'LIVE', idol: 'LIVE ♡', sumi: '配信中', esports: 'LIVE', frost: 'LIVE', blueprint: 'REC LIVE'
+  };
+  // each style's own colours: a1 / a2 = accent colours, base = the frame
+  const MK_DEFAULT_TONE = {
+    techwhite: ['#22d3ee', '#e040fb', '#f3f5fa'], neon: ['#22d3ee', '#f472b6', '#0b0d1a'], pastel: ['#f9a8d4', '#a5b4fc', '#fdf2f8'],
+    hud: ['#22d3ee', '#facc15', '#0d1117'], glass: ['#7dd3fc', '#c4b5fd', '#94a3b8'], pixel: ['#f472b6', '#38bdf8', '#1b1033'],
+    minimal: ['#111827', '#9ca3af', '#f7f7f5'], washi: ['#c2410c', '#0f766e', '#f5efe2'], comic: ['#111111', '#ef4444', '#fde047'], royal: ['#f5c542', '#b8860b', '#121735'],
+    techwear: ['#c6ff1a', '#ffffff', '#151515'], rpg: ['#ffffff', '#ffffff', '#000000'], sakura: ['#f472b6', '#fbcfe8', '#fff1f5'],
+    candy: ['#fb7185', '#60a5fa', '#fefce8'], cyberpunk: ['#fde047', '#ec4899', '#0d0d12'], galaxy: ['#a78bfa', '#22d3ee', '#0b0820'],
+    cafe: ['#f5deb3', '#c08457', '#4a2f1e'], carbon: ['#ef4444', '#f8fafc', '#18181b'], vaporwave: ['#f472b6', '#22d3ee', '#2e1065'],
+    idol: ['#f472b6', '#60a5fa', '#ffffff'], sumi: ['#111111', '#dc2626', '#f5f0e6'], esports: ['#38bdf8', '#f43f5e', '#0f172a'],
+    frost: ['#38bdf8', '#ffffff', '#e0f2fe'], blueprint: ['#ffffff', '#93c5fd', '#1e3a8a']
+  };
+  const MK_TONES = [['#22d3ee', '#e040fb'], ['#3b82f6', '#06b6d4'], ['#22c55e', '#a3e635'], ['#fb923c', '#f43f5e'], ['#8b5cf6', '#ec4899'],
+    ['#f5c542', '#d97706'], ['#ef4444', '#f97316'], ['#f9a8d4', '#a5b4fc'], ['#14b8a6', '#0ea5e9'], ['#e5e7eb', '#9ca3af']];
+  function mkOpts(w) {
+    const style = MK_STYLES.some(s => s[0] === w.maskStyle) ? w.maskStyle : 'techwhite';
+    const d = MK_DEFAULT_TONE[style];
+    return {
+      style, side: w.maskSide === 'left' ? 'left' : 'right', game: w.maskGame === '4:3' ? '4:3' : '16:9',
+      cam: ['1:1', '4:3', '16:9'].includes(w.maskCam) ? w.maskCam : '1:1', camOn: w.maskCamOn !== false,
+      badgeOn: w.maskBadgeOn !== false, btext: String(w.maskBadgeText || '').trim().slice(0, 24),
+      bx: Number.isFinite(Number(w.maskBadgeX)) && w.maskBadgeX !== '' && w.maskBadgeX != null ? Math.max(0, Math.min(1000, Number(w.maskBadgeX))) : null,
+      by: Number.isFinite(Number(w.maskBadgeY)) && w.maskBadgeY !== '' && w.maskBadgeY != null ? Math.max(0, Math.min(1000, Number(w.maskBadgeY))) : null,
+      icons: mkIconList(w.maskIcons), iconSize: Math.max(16, Math.min(160, Number(w.maskIconSize) || 44)),
+      a1: dgSafeColor(w.maskA1, d[0]), a2: dgSafeColor(w.maskA2, d[1]), base: dgSafeColor(w.maskBase, d[2]),
+      iconColor: dgSafeColor(w.maskIconColor, dgSafeColor(w.maskA1, d[0])),
+      bts: mkTextStyle(w, 'maskBadge', '', ''),
+      its: { ...mkTextStyle(w, 'maskIT', 'Kanit', dgSafeColor(w.maskIconColor, dgSafeColor(w.maskA1, d[0]))), size: Math.max(10, Math.min(120, Number(w.maskITSize) || 28)) }
+    };
+  }
+  const mkLum = (hex) => { const h = hex.replace('#', ''); const f = h.length === 3 ? h.split('').map(c => c + c).join('') : h.slice(0, 6); const n = parseInt(f, 16); return ((n >> 16 & 255) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 255000; };
+  // the spaces, for a panel on the right; a left panel mirrors every x
+  function mkGeo(o, W, H) {
+    const s = Math.max(0.05, H / 1080), m = Math.round(28 * s), pad = Math.round(18 * s);
+    const ga = o.game === '4:3' ? 4 / 3 : 16 / 9, ca = { '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9 }[o.cam];
+    let gh = o.game === '4:3' ? H - 2 * m : Math.round(H * 0.75), gw = Math.round(gh * ga);
+    const minP = Math.round(300 * s);
+    if (W - gw - 3 * m < minP) { gw = Math.max(20, W - 3 * m - minP); gh = Math.round(gw / ga); }
+    const game = { x: m, y: m, w: gw, h: gh };
+    const panel = { x: 2 * m + gw, y: m, w: Math.max(20, W - 3 * m - gw), h: H - 2 * m };
+    let cw = panel.w - 2 * pad, ch = Math.round(cw / ca);
+    if (ch > panel.h * 0.55) { ch = Math.round(panel.h * 0.55); cw = Math.round(ch * ca); }
+    // no webcam: no camera slot, the chat area runs down to the bottom of the panel
+    const cam = o.camOn ? { x: panel.x + Math.round((panel.w - cw) / 2), y: panel.y + panel.h - pad - ch, w: cw, h: ch } : null;
+    const head = Math.round(118 * s), chatEnd = cam ? cam.y - pad : panel.y + panel.h - pad;
+    const chat = { x: panel.x + pad, y: panel.y + head, w: panel.w - 2 * pad, h: Math.max(0, chatEnd - panel.y - head) };
+    const stripY = game.y + game.h + m, stripH = H - m - stripY;
+    const strip = stripH > 50 * s ? { x: m, y: stripY, w: gw, h: stripH } : null;
+    const g = { W, H, s, m, pad, game, panel, cam, chat, strip, left: o.side === 'left' };
+    if (g.left) [game, panel, cam, chat, strip].forEach(r => { if (r) r.x = W - r.x - r.w; });
+    return g;
+  }
+  const mkR = (n) => Math.round(n * 10) / 10;
+  function mkRound(r, rad) {
+    const { x, y, w, h } = r, k = Math.max(0, Math.min(rad, w / 2, h / 2));
+    return `M${mkR(x + k)} ${mkR(y)}H${mkR(x + w - k)}A${mkR(k)} ${mkR(k)} 0 0 1 ${mkR(x + w)} ${mkR(y + k)}V${mkR(y + h - k)}A${mkR(k)} ${mkR(k)} 0 0 1 ${mkR(x + w - k)} ${mkR(y + h)}H${mkR(x + k)}A${mkR(k)} ${mkR(k)} 0 0 1 ${mkR(x)} ${mkR(y + h - k)}V${mkR(y + k)}A${mkR(k)} ${mkR(k)} 0 0 1 ${mkR(x + k)} ${mkR(y)}Z`;
+  }
+  function mkChamfer(r, c) {
+    const { x, y, w, h } = r; c = Math.min(c, w / 3, h / 3);
+    return `M${mkR(x + c)} ${mkR(y)}H${mkR(x + w)}V${mkR(y + h - c)}L${mkR(x + w - c)} ${mkR(y + h)}H${mkR(x)}V${mkR(y + c)}Z`;
+  }
+  function mkPixel(r, p) {
+    const { x, y, w, h } = r; p = Math.min(p, w / 6, h / 6);
+    const a = (pts) => 'M' + pts.map(q => mkR(q[0]) + ' ' + mkR(q[1])).join('L') + 'Z';
+    return a([[x + 2 * p, y], [x + w - 2 * p, y], [x + w - 2 * p, y + p], [x + w - p, y + p], [x + w - p, y + 2 * p], [x + w, y + 2 * p], [x + w, y + h - 2 * p], [x + w - p, y + h - 2 * p], [x + w - p, y + h - p],
+      [x + w - 2 * p, y + h - p], [x + w - 2 * p, y + h], [x + 2 * p, y + h], [x + 2 * p, y + h - p], [x + p, y + h - p], [x + p, y + h - 2 * p], [x, y + h - 2 * p], [x, y + 2 * p], [x + p, y + 2 * p], [x + p, y + p], [x + 2 * p, y + p]]);
+  }
+  const mkGrow = (r, d) => ({ x: r.x - d, y: r.y - d, w: r.w + 2 * d, h: r.h + 2 * d });
+  // one style = how the holes are cut, the frame fill, decorations (clipped to the frame) and the hole outlines
+  function mkStyleParts(st, o, g, id) {
+    const s = g.s, S = (n) => mkR(n * s), A1 = o.a1, A2 = o.a2, B = o.base, dark = mkLum(B) < 0.45;
+    const ink = dark ? '#ffffff' : '#141a26', soft = dark ? 'rgba(255,255,255,.08)' : 'rgba(20,26,38,.07)';
+    const P = g.panel, G = g.game, C = g.cam;
+    const grad = `<linearGradient id="${id}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${A1}"/><stop offset="1" stop-color="${A2}"/></linearGradient>`;
+    const glow = (n) => `<filter id="${id}g" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${S(n)}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+    const dots = (gap, r, color) => `<pattern id="${id}d" width="${S(gap)}" height="${S(gap)}" patternUnits="userSpaceOnUse"><circle cx="${S(gap / 2)}" cy="${S(gap / 2)}" r="${S(r)}" fill="${color}"/></pattern>`;
+    const star = (cx, cy, r, fill) => `<path d="M${mkR(cx)} ${mkR(cy - r)}Q${mkR(cx + r * .15)} ${mkR(cy - r * .15)} ${mkR(cx + r)} ${mkR(cy)}Q${mkR(cx + r * .15)} ${mkR(cy + r * .15)} ${mkR(cx)} ${mkR(cy + r)}Q${mkR(cx - r * .15)} ${mkR(cy + r * .15)} ${mkR(cx - r)} ${mkR(cy)}Q${mkR(cx - r * .15)} ${mkR(cy - r * .15)} ${mkR(cx)} ${mkR(cy - r)}Z" fill="${fill}"/>`;
+    const text = (x, y, t, size, fill, extra = '') => `<text x="${mkR(x)}" y="${mkR(y)}" font-size="${S(size)}" fill="${fill}" ${/font-family=/.test(extra) ? '' : `font-family="Kanit, 'Segoe UI', sans-serif"`} ${extra}>${piEsc(t)}</text>`;
+    const anchor = g.left ? 'start' : 'end';
+    const hx = P.x + P.w / 2, hy = P.y + S(58);   // centre of the panel's top area, where the LIVE / ON AIR badge sits
+    const mid = `text-anchor="middle" dominant-baseline="central"`;
+    const rnd = (i) => { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };   // fixed scatter, same every time
+    const mono = `font-family="Consolas, 'Courier New', monospace"`;
+    const T = o.btext || MK_BADGE_TEXT[st] || 'LIVE';   // the label's words
+    const tw = (t, size, ls = 0) => { let n = 0, c = 0; for (const ch of String(t)) { c++; n += /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1 : /[A-Z0-9@#%&]/.test(ch) ? 0.72 : /[\u0E00-\u0E7F]/.test(ch) ? 0.5 : 0.58; } return (n * size + c * ls) * s; };
+    let badge = '';
+    const rr = (x, y, w, h, extra) => `<rect x="${mkR(x)}" y="${mkR(y)}" width="${mkR(w)}" height="${mkR(h)}" ${extra}/>`;
+    let shape = 'round', rad = 22, fill = B, defs = grad, deco = '', lines = '';
+    const holeD = (r, k) => shape === 'chamfer' ? mkChamfer(r, S(k)) : shape === 'pixel' ? mkPixel(r, S(k)) : mkRound(r, S(k));
+    const both = (fn) => fn(G, 'g') + (C ? fn(C, 'c') : '');
+    if (st === 'techwhite') {
+      rad = 26;
+      defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${B}"/><stop offset="1" stop-color="${dark ? B : '#e6e9f2'}"/></linearGradient>` + glow(6) + dots(26, 1.8, soft);
+      fill = `url(#${id}b)`;
+      deco += `<rect x="${mkR(P.x)}" y="${mkR(P.y + S(130))}" width="${mkR(P.w)}" height="${mkR(P.h)}" fill="url(#${id}d)"/>`
+        + `<rect x="0" y="0" width="${g.W}" height="${S(8)}" fill="url(#${id}a)"/>`;
+      const pw = Math.max(S(200), tw(T, 30, S(5)) + S(110)), px = hx - pw / 2;
+      badge = rr(px, hy - S(32), pw, S(64), `rx="${S(32)}" fill="#141a26" stroke="url(#${id}a)" stroke-width="${S(3)}"`)
+        + `<circle cx="${mkR(px + S(56))}" cy="${mkR(hy)}" r="${S(17)}" fill="none" stroke="${A1}" stroke-opacity=".45" stroke-width="${S(3)}"/>`
+        + `<circle cx="${mkR(px + S(56))}" cy="${mkR(hy)}" r="${S(9)}" fill="${A1}"/>`
+        + text(px + S(83), hy, T, 30, '#fff', `dominant-baseline="central" font-weight="700" letter-spacing="${S(5)}"`);
+      if (g.strip) deco += `<pattern id="${id}k" width="${S(16)}" height="${S(16)}" patternUnits="userSpaceOnUse"><rect width="${S(8)}" height="${S(8)}" fill="#141a26"/><rect x="${S(8)}" y="${S(8)}" width="${S(8)}" height="${S(8)}" fill="#141a26"/></pattern>`
+        + `<rect x="${mkR(g.strip.x + S(80))}" y="${mkR(g.H - S(24))}" width="${mkR(g.strip.w * 0.55)}" height="${S(16)}" fill="url(#${id}k)"/>`;
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(4)), rad + 4)}" fill="none" stroke="url(#${id}a)" stroke-width="${S(7)}" filter="url(#${id}g)"/>`);
+    } else if (st === 'neon') {
+      rad = 18; defs += glow(10);
+      deco += `<pattern id="${id}l" width="${S(48)}" height="${S(48)}" patternUnits="userSpaceOnUse"><path d="M${S(48)} 0H0V${S(48)}" fill="none" stroke="${A1}" stroke-opacity=".08" stroke-width="${S(1.5)}"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}l)"/>`;
+      const nw = Math.max(S(244), tw(T, 38, S(6)) + S(64));
+      badge = rr(hx - nw / 2, hy - S(36), nw, S(72), `rx="${S(14)}" fill="${A2}" fill-opacity=".08" stroke="${A2}" stroke-width="${S(4)}" filter="url(#${id}g)"`)
+        + text(hx + S(3), hy, T, 38, A2, `${mid} font-weight="800" letter-spacing="${S(6)}" filter="url(#${id}g)"`);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(6)), rad + 6)}" fill="none" stroke="${A1}" stroke-width="${S(5)}" filter="url(#${id}g)"/><path d="${holeD(mkGrow(r, S(15)), rad + 15)}" fill="none" stroke="${A2}" stroke-width="${S(2)}" stroke-opacity=".8"/>`);
+    } else if (st === 'pastel') {
+      rad = 44;
+      defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${B}"/><stop offset="1" stop-color="${A2}" stop-opacity=".55"/></linearGradient>` + dots(34, 3, 'rgba(255,255,255,.75)');
+      fill = `url(#${id}b)`;
+      deco += `<rect width="${g.W}" height="${g.H}" fill="url(#${id}d)"/>`;
+      [[0.18, 0.06, 26], [0.6, 0.93, 20], [0.92, 0.2, 30], [0.08, 0.95, 18], [0.85, 0.65, 16], [0.4, 0.04, 14]].forEach(([fx, fy, r], i) => { deco += star(g.W * fx, g.H * fy, S(r), i % 2 ? A1 : '#ffffff'); });
+      const qw = Math.max(S(210), tw(T, 30, S(3)) + S(60));
+      badge = rr(hx - qw / 2, hy - S(30), qw, S(60), `rx="${S(30)}" fill="#ffffff" stroke="${A1}" stroke-width="${S(3)}"`) + text(hx + S(1), hy, T, 30, A1, `${mid} font-weight="700" letter-spacing="${S(3)}"`);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(7)), rad + 7)}" fill="none" stroke="#ffffff" stroke-width="${S(12)}"/><path d="${holeD(mkGrow(r, S(15)), rad + 15)}" fill="none" stroke="${A1}" stroke-width="${S(4)}" stroke-dasharray="${S(2)} ${S(12)}" stroke-linecap="round"/>`);
+    } else if (st === 'hud') {
+      shape = 'chamfer'; rad = 46;
+      deco += `<pattern id="${id}s" width="${S(22)}" height="${S(22)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${S(4)}" height="${S(22)}" fill="${A1}" fill-opacity=".06"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}s)"/>`;
+      const hw2 = Math.max(S(160), tw(T, 20, S(2)));
+      badge = text(hx + S(1), hy - S(12), T, 20, A1, `${mid} font-family="Consolas, monospace" letter-spacing="${S(2)}"`) + rr(hx - hw2 / 2, hy + S(8), hw2, S(8), `fill="${A2}"`);
+      const brk = (r) => { const L = S(46), t = S(6), q = mkGrow(r, S(14)); return `<path d="M${mkR(q.x)} ${mkR(q.y + L)}V${mkR(q.y)}H${mkR(q.x + L)}M${mkR(q.x + q.w - L)} ${mkR(q.y + q.h)}H${mkR(q.x + q.w)}V${mkR(q.y + q.h - L)}" fill="none" stroke="${A2}" stroke-width="${t}"/>`; };
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(4)), rad + 2)}" fill="none" stroke="${A1}" stroke-width="${S(4)}"/>` + brk(r));
+    } else if (st === 'glass') {
+      rad = 30;
+      defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".5" stop-color="${B}" stop-opacity=".45"/><stop offset="1" stop-color="${A2}" stop-opacity=".5"/></linearGradient>`;
+      fill = `url(#${id}b)`;
+      deco += `<path d="M0 0H${mkR(g.W * 0.45)}L${mkR(g.W * 0.3)} ${g.H}H0Z" fill="#ffffff" fill-opacity=".10"/>`;
+      const gw2 = Math.max(S(190), tw(T, 30, S(5)) + S(64));
+      badge = rr(hx - gw2 / 2, hy - S(30), gw2, S(60), `rx="${S(30)}" fill="#ffffff" fill-opacity=".3" stroke="#ffffff" stroke-opacity=".85" stroke-width="${S(2)}"`) + text(hx + S(2), hy, T, 30, '#ffffff', `${mid} font-weight="700" letter-spacing="${S(5)}"`);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(3)), rad + 3)}" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="${S(3)}"/><path d="${holeD(mkGrow(r, S(9)), rad + 9)}" fill="none" stroke="url(#${id}a)" stroke-width="${S(3)}"/>`);
+    } else if (st === 'pixel') {
+      shape = 'pixel'; rad = 10;
+      deco += `<pattern id="${id}s" width="4" height="${S(8)}" patternUnits="userSpaceOnUse"><rect width="4" height="${S(3)}" fill="#000" fill-opacity=".22"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}s)"/>`;
+      badge = text(hx, hy - S(14), T, 36, A1, `${mid} font-family="Consolas, monospace" font-weight="900"`) + text(hx, hy + S(24), '♥♥♥', 28, A2, mid);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(14)), rad)}" transform="translate(${S(8)} ${S(8)})" fill="none" stroke="${A2}" stroke-width="${S(10)}"/><path d="${holeD(mkGrow(r, S(8)), rad)}" fill="none" stroke="${A1}" stroke-width="${S(10)}"/>`);
+    } else if (st === 'minimal') {
+      rad = 10;
+      badge = text(hx + S(4), hy - S(8), T, 22, A1, `${mid} letter-spacing="${S(8)}" font-weight="300"`)
+        + `<rect x="${mkR(hx - S(30))}" y="${mkR(hy + S(16))}" width="${S(60)}" height="${S(2)}" fill="${A2}"/>`;
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(12)), rad + 12)}" fill="none" stroke="${A1}" stroke-width="${S(2)}"/>`);
+    } else if (st === 'washi') {
+      rad = 6;
+      deco += `<pattern id="${id}f" width="${S(90)}" height="${S(30)}" patternUnits="userSpaceOnUse"><path d="M0 ${S(8)}Q${S(30)} ${S(4)} ${S(60)} ${S(12)}M${S(20)} ${S(24)}Q${S(50)} ${S(20)} ${S(88)} ${S(26)}" stroke="#8a6a43" stroke-opacity=".12" stroke-width="${S(1.2)}" fill="none"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}f)"/>`;
+      const wr = Math.max(S(42), tw(T, 34) / 2 + S(16));
+      badge = `<circle cx="${mkR(hx)}" cy="${mkR(hy)}" r="${mkR(wr)}" fill="none" stroke="${A1}" stroke-width="${S(5)}"/>` + text(hx, hy, T, 34, A1, `${mid} font-weight="700"`);
+      const tape = (x, y, rot) => `<rect x="${mkR(x - S(55))}" y="${mkR(y - S(16))}" width="${S(110)}" height="${S(32)}" fill="${A2}" fill-opacity=".55" transform="rotate(${rot} ${mkR(x)} ${mkR(y)})"/>`;
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(5)), rad + 5)}" fill="none" stroke="#3b2a1a" stroke-width="${S(3)}"/>` + tape(r.x, r.y, -35) + tape(r.x + r.w, r.y + r.h, -35));
+    } else if (st === 'comic') {
+      rad = 14;
+      deco += `<pattern id="${id}h" width="${S(18)}" height="${S(18)}" patternUnits="userSpaceOnUse"><circle cx="${S(9)}" cy="${S(9)}" r="${S(3.2)}" fill="${A2}" fill-opacity=".35"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}h)"/>`;
+      const brx = Math.max(S(104), (tw(T, 34) / 2 + S(14)) / 0.7);
+      const burst = Array.from({ length: 20 }, (_, i) => { const a = i * Math.PI / 10, k = i % 2 ? 0.7 : 1; return `${mkR(hx + Math.cos(a) * brx * k)} ${mkR(hy + Math.sin(a) * S(54) * k)}`; }).join('L');
+      badge = `<g transform="rotate(-6 ${mkR(hx)} ${mkR(hy)})"><path d="M${burst}Z" fill="#ffffff" stroke="${A1}" stroke-width="${S(4)}" stroke-linejoin="round"/>`
+        + text(hx, hy, T, 34, A2, `${mid} font-weight="900"`) + `</g>`;
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(6)), rad + 6)}" transform="translate(${S(10)} ${S(10)})" fill="none" stroke="${A1}" stroke-width="${S(10)}"/><path d="${holeD(mkGrow(r, S(6)), rad + 6)}" fill="none" stroke="${A1}" stroke-width="${S(10)}"/>`);
+    } else if (st === 'royal') {
+      rad = 4;
+      defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${B}"/><stop offset="1" stop-color="#000" stop-opacity=".9"/></linearGradient>`;
+      fill = `url(#${id}b)`;
+      const dia = (x, y) => `<path d="M${mkR(x)} ${mkR(y - S(14))}L${mkR(x + S(14))} ${mkR(y)}L${mkR(x)} ${mkR(y + S(14))}L${mkR(x - S(14))} ${mkR(y)}Z" fill="${A1}"/>`;
+      const rw = tw(T, 26, S(6)) / 2 + S(22);
+      badge = text(hx + S(3), hy, T, 26, A1, `${mid} letter-spacing="${S(6)}" font-family="Georgia, serif"`) + dia(hx - rw, hy) + dia(hx + rw, hy);
+      lines = both((r) => { const a = mkGrow(r, S(6)), b = mkGrow(r, S(16)); return `<path d="${holeD(a, rad)}" fill="none" stroke="url(#${id}a)" stroke-width="${S(4)}"/><path d="${holeD(b, rad)}" fill="none" stroke="${A1}" stroke-width="${S(1.5)}"/>` + dia(b.x, b.y) + dia(b.x + b.w, b.y) + dia(b.x, b.y + b.h) + dia(b.x + b.w, b.y + b.h); });
+    } else if (st === 'techwear') {
+      rad = 6;
+      defs += `<pattern id="${id}z" width="${S(16)}" height="${S(16)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${S(7)}" height="${S(16)}" fill="${A1}"/></pattern>`;
+      deco += rr(P.x, P.y, P.w, S(34), `fill="${A1}"`)
+        + text(P.x + S(14), P.y + S(17), 'CURRENT', 18, B, `dominant-baseline="central" font-weight="800" ${mono} letter-spacing="${S(2)}"`)
+        + text(P.x + P.w - S(14), P.y + S(17), '// 0303', 18, B, `text-anchor="end" dominant-baseline="central" font-weight="800" ${mono}`)
+        + rr(P.x + S(14), P.y + S(96), P.w - S(28), S(10), `fill="url(#${id}z)"`);
+      const ew = Math.max(S(160), tw(T, 22, S(2)) + S(44));
+      badge = rr(hx - ew / 2, hy - S(14), ew, S(40), `fill="${A1}" fill-opacity=".12" stroke="${A1}" stroke-width="${S(2)}"`) + text(hx, hy + S(6), T, 22, A1, `${mid} font-weight="800" ${mono} letter-spacing="${S(2)}"`);
+      const barcode = (x, y, h) => { let o2 = '', xx = x; [3, 1, 2, 1, 4, 1, 1, 2, 3, 1, 2, 2, 1, 3, 4, 1, 2, 1].forEach((wd, i) => { if (i % 2 === 0) o2 += rr(xx, y, wd * 2 * s, h, `fill="${A1}"`); xx += wd * 2 * s; }); return o2; };
+      const outer = g.left ? G.x + G.w + S(8) : G.x - S(20);
+      for (let i = 0; i < 18; i++) deco += rr(outer + (i % 5 ? S(4) : 0), G.y + S(30) + i * S(14), i % 5 ? S(8) : S(12), S(3), `fill="${A1}" fill-opacity=".75"`);
+      if (g.strip) {
+        const T = g.strip;
+        deco += barcode(T.x + S(10), T.y + S(14), S(28)) + text(T.x + S(10), T.y + S(62), '#0303 // STREAM', 18, A1, `dominant-baseline="central" ${mono} letter-spacing="${S(2)}"`)
+          + `<path d="M${mkR(T.x + T.w * 0.52)} ${mkR(T.y + S(14))}H${mkR(T.x + T.w)}V${mkR(T.y + S(42))}H${mkR(T.x + T.w * 0.52 - S(28))}Z" fill="url(#${id}z)"/>`
+          + rr(T.x, T.y + T.h - S(10), T.w, S(3), `fill="${A1}" fill-opacity=".6"`);
+      } else deco += barcode(G.x + S(10), g.H - S(22), S(14));
+      lines = both((r) => { const a = mkGrow(r, S(10)), L = S(46); return `<path d="${holeD(mkGrow(r, S(4)), rad + 4)}" fill="none" stroke="${A1}" stroke-width="${S(3)}"/>`
+        + `<path d="M${mkR(a.x)} ${mkR(a.y + L)}V${mkR(a.y)}H${mkR(a.x + L)}M${mkR(a.x + a.w - L)} ${mkR(a.y + a.h)}H${mkR(a.x + a.w)}V${mkR(a.y + a.h - L)}" fill="none" stroke="${A1}" stroke-width="${S(7)}"/>`; });
+    } else if (st === 'rpg') {
+      rad = 8;
+      const pf = `font-family="'MS Gothic', 'Yu Gothic', Consolas, monospace"`;
+      const box = (r, label) => {
+        let o2 = `<path d="${mkRound(r, S(10))}" fill="none" stroke="${A1}" stroke-width="${S(5)}"/><path d="${mkRound(mkGrow(r, -S(8)), S(6))}" fill="none" stroke="${A1}" stroke-width="${S(1.5)}" stroke-opacity=".7"/>`;
+        if (label) o2 += rr(r.x + S(22), r.y - S(6), S(label.length * 22 + 20), S(12), `fill="${B}"`) + text(r.x + S(32), r.y, label, 20, A1, `dominant-baseline="central" ${pf}`);
+        return o2;
+      };
+      const hw3 = Math.max(P.w - 2 * g.pad, tw(T, 28) + S(60)), head = { x: hx - hw3 / 2, y: P.y + S(12), w: hw3, h: S(84) };
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(3)), rad)}" fill="none" stroke="${A1}" stroke-width="${S(1.5)}" stroke-opacity=".8"/><path d="${holeD(mkGrow(r, S(10)), rad + 6)}" fill="none" stroke="${A1}" stroke-width="${S(5)}"/>`)
+        + (g.chat.h > S(60) ? box(mkGrow(g.chat, S(4)), 'コメント') : '');
+      badge = box(head) + text(head.x + S(26), head.y + head.h / 2, T, 28, A1, `dominant-baseline="central" ${pf}`);
+      if (g.strip) { const t = mkGrow(g.strip, -S(8)); lines += box(t) + text(t.x + t.w / 2, t.y + t.h - S(18), '▼', 18, A1, mid); }
+    } else if (st === 'sakura') {
+      rad = 28;
+      defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${B}"/><stop offset="1" stop-color="${A2}"/></linearGradient>`;
+      fill = `url(#${id}b)`;
+      const petal = (x, y, r, rot, c, op) => `<ellipse cx="${mkR(x)}" cy="${mkR(y)}" rx="${mkR(r)}" ry="${mkR(r * .58)}" fill="${c}" fill-opacity="${op}" transform="rotate(${rot} ${mkR(x)} ${mkR(y)})"/>`;
+      const flower = (x, y, r, c) => [0, 72, 144, 216, 288].map(a => { const t = (a - 90) * Math.PI / 180; return petal(x + Math.cos(t) * r, y + Math.sin(t) * r, r, a - 90, c, 1); }).join('') + `<circle cx="${mkR(x)}" cy="${mkR(y)}" r="${mkR(r * .45)}" fill="#fde68a"/>`;
+      for (let i = 0; i < 46; i++) deco += petal(rnd(i) * g.W, rnd(i + 99) * g.H, S(8 + rnd(i + 7) * 10), Math.round(rnd(i + 3) * 180), i % 3 ? A1 : '#ffffff', (0.3 + rnd(i + 5) * 0.45).toFixed(2));
+      const sx0 = hx - (S(62) + tw(T, 34, S(4))) / 2;
+      badge = flower(sx0 + S(26), hy, S(15), A1) + text(sx0 + S(62), hy, T, 34, A1, `dominant-baseline="central" font-weight="700" letter-spacing="${S(4)}"`);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(6)), rad + 6)}" fill="none" stroke="#ffffff" stroke-width="${S(10)}"/><path d="${holeD(mkGrow(r, S(15)), rad + 15)}" fill="none" stroke="${A1}" stroke-width="${S(2)}" stroke-opacity=".7"/>`);
+    } else if (st === 'candy') {
+      rad = 34;
+      deco += `<pattern id="${id}s" width="${S(44)}" height="${S(44)}" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="${S(15)}" height="${S(44)}" fill="${A1}" fill-opacity=".13"/><rect x="${S(22)}" width="${S(6)}" height="${S(44)}" fill="${A2}" fill-opacity=".12"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}s)"/>`;
+      const cw2 = Math.max(S(192), tw(T, 32, S(2)) + S(60));
+      badge = rr(hx - cw2 / 2, hy - S(32), cw2, S(64), `rx="${S(32)}" fill="${A2}" stroke="#ffffff" stroke-width="${S(5)}"`) + text(hx, hy, T, 32, '#ffffff', `${mid} font-weight="800" letter-spacing="${S(2)}"`);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(8)), rad + 8)}" fill="none" stroke="#ffffff" stroke-width="${S(13)}"/><path d="${holeD(mkGrow(r, S(8)), rad + 8)}" fill="none" stroke="${A1}" stroke-width="${S(13)}" stroke-dasharray="${S(18)} ${S(18)}"/><path d="${holeD(mkGrow(r, S(19)), rad + 19)}" fill="none" stroke="${A2}" stroke-width="${S(3)}"/>`);
+    } else if (st === 'cyberpunk') {
+      shape = 'chamfer'; rad = 36;
+      for (let i = 0; i < 16; i++) deco += rr(rnd(i + 11) * g.W, rnd(i + 51) * g.H, S(40 + rnd(i + 31) * 170), S(3 + rnd(i + 71) * 6), `fill="${i % 2 ? A1 : A2}" fill-opacity=".45"`);
+      const para = (cx, cy, w, h, sk, f) => `<path d="M${mkR(cx - w / 2 + sk)} ${mkR(cy - h / 2)}H${mkR(cx + w / 2 + sk)}L${mkR(cx + w / 2 - sk)} ${mkR(cy + h / 2)}H${mkR(cx - w / 2 - sk)}Z" fill="${f}"/>`;
+      const yw = Math.max(S(230), tw(T, 32, S(3)) + S(76));
+      badge = para(hx + S(8), hy + S(7), yw, S(60), S(16), A2) + para(hx, hy, yw, S(60), S(16), A1) + text(hx, hy, T, 32, B, `${mid} font-weight="900" font-style="italic" letter-spacing="${S(3)}"`);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(5)), rad + 2)}" transform="translate(${-S(6)} ${S(5)})" fill="none" stroke="${A2}" stroke-width="${S(2)}"/><path d="${holeD(mkGrow(r, S(5)), rad + 2)}" fill="none" stroke="${A1}" stroke-width="${S(4)}"/>`);
+    } else if (st === 'galaxy') {
+      rad = 24;
+      defs += glow(5) + `<radialGradient id="${id}n1"><stop offset="0" stop-color="${A1}" stop-opacity=".5"/><stop offset="1" stop-color="${A1}" stop-opacity="0"/></radialGradient><radialGradient id="${id}n2"><stop offset="0" stop-color="${A2}" stop-opacity=".38"/><stop offset="1" stop-color="${A2}" stop-opacity="0"/></radialGradient>`;
+      deco += `<ellipse cx="${mkR(g.W * .86)}" cy="${mkR(g.H * .25)}" rx="${mkR(g.W * .3)}" ry="${mkR(g.H * .45)}" fill="url(#${id}n1)"/><ellipse cx="${mkR(g.W * .15)}" cy="${mkR(g.H * .9)}" rx="${mkR(g.W * .35)}" ry="${mkR(g.H * .3)}" fill="url(#${id}n2)"/>`;
+      for (let i = 0; i < 90; i++) deco += `<circle cx="${mkR(rnd(i + 200) * g.W)}" cy="${mkR(rnd(i + 400) * g.H)}" r="${mkR(S(0.8 + rnd(i + 600) * 1.8))}" fill="#ffffff" fill-opacity="${(0.35 + rnd(i + 800) * 0.6).toFixed(2)}"/>`;
+      for (let i = 0; i < 7; i++) deco += star(rnd(i + 900) * g.W, rnd(i + 950) * g.H, S(8 + rnd(i + 990) * 10), '#ffffff');
+      const gx2 = Math.max(S(80), tw(T, 34, S(6)) / 2 + S(32));
+      badge = star(hx - gx2, hy, S(13), A2) + star(hx + gx2, hy, S(13), A2) + text(hx + S(3), hy, T, 34, '#ffffff', `${mid} font-weight="700" letter-spacing="${S(6)}" filter="url(#${id}g)"`);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(4)), rad + 4)}" fill="none" stroke="url(#${id}a)" stroke-width="${S(3)}" filter="url(#${id}g)"/>`);
+    } else if (st === 'cafe') {
+      rad = 8;
+      deco += `<pattern id="${id}w" width="${S(420)}" height="${S(28)}" patternUnits="userSpaceOnUse"><path d="M0 ${S(10)}Q${S(105)} ${S(2)} ${S(210)} ${S(10)}T${S(420)} ${S(10)}" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="${S(2)}"/><path d="M0 ${S(22)}Q${S(140)} ${S(26)} ${S(260)} ${S(20)}T${S(420)} ${S(22)}" fill="none" stroke="#fff" stroke-opacity=".06" stroke-width="${S(3)}"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}w)"/>`;
+      const fw2 = Math.max(S(224), tw(T, 30) * 1.15 + S(56));
+      badge = rr(hx - fw2 / 2, hy - S(37), fw2, S(74), `rx="${S(6)}" fill="#1f3a2e" stroke="${A2}" stroke-width="${S(6)}"`) + text(hx, hy, T, 30, A1, `${mid} font-family="'Segoe Print', 'Comic Sans MS', cursive" font-weight="700"`);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(7)), rad + 7)}" fill="none" stroke="${A1}" stroke-width="${S(11)}"/><path d="${holeD(mkGrow(r, S(1)), rad)}" fill="none" stroke="#2a1a10" stroke-width="${S(2)}"/><path d="${holeD(mkGrow(r, S(16)), rad + 16)}" fill="none" stroke="${A2}" stroke-width="${S(2)}"/>`);
+    } else if (st === 'carbon') {
+      rad = 12;
+      deco += `<pattern id="${id}c2" width="${S(12)}" height="${S(12)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${S(6)}" height="${S(6)}" fill="#ffffff" fill-opacity=".05"/><rect x="${S(6)}" y="${S(6)}" width="${S(6)}" height="${S(6)}" fill="#ffffff" fill-opacity=".05"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}c2)"/>`;
+      [[S(14), S(14)], [g.W - S(14), S(14)], [S(14), g.H - S(14)], [g.W - S(14), g.H - S(14)]].forEach(([x, y]) => { deco += `<circle cx="${mkR(x)}" cy="${mkR(y)}" r="${S(5)}" fill="#9ca3af" stroke="#3f3f46" stroke-width="${S(1.5)}"/>`; });
+      const bar = (x1, x2, y, h, f) => `<path d="M${mkR(x1 + S(10))} ${mkR(y)}H${mkR(x2 + S(10))}L${mkR(x2 - S(10))} ${mkR(y + h)}H${mkR(x1 - S(10))}Z" fill="${f}"/>`;
+      const kw = Math.max(S(70), tw(T, 40, S(3)) / 2 + S(14));
+      badge = bar(hx - kw - S(90), hx - kw, hy - S(12), S(12), A1) + bar(hx - kw - S(80), hx - kw - S(6), hy + S(4), S(6), A2)
+        + bar(hx + kw, hx + kw + S(90), hy - S(12), S(12), A1) + bar(hx + kw + S(6), hx + kw + S(80), hy + S(4), S(6), A2)
+        + text(hx, hy, T, 40, '#ffffff', `${mid} font-weight="900" font-style="italic" letter-spacing="${S(3)}"`);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(4)), rad + 4)}" fill="none" stroke="${A1}" stroke-width="${S(4)}"/><path d="${holeD(mkGrow(r, S(11)), rad + 11)}" fill="none" stroke="#52525b" stroke-width="${S(3)}"/>`);
+    } else if (st === 'vaporwave') {
+      rad = 4;
+      defs += glow(4) + `<linearGradient id="${id}b" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${g.H}"><stop offset="0" stop-color="${B}"/><stop offset="1" stop-color="${A1}"/></linearGradient><linearGradient id="${id}u" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="${A1}"/></linearGradient>`;
+      fill = `url(#${id}b)`;
+      const y0 = g.H * 0.7;
+      for (let k = 1; k <= 8; k++) { const y = y0 + (g.H - y0) * (k / 8) ** 2; deco += rr(0, y, g.W, S(2), `fill="${A2}" fill-opacity=".45"`); }
+      for (let i = -14; i <= 14; i++) deco += `<path d="M${mkR(g.W / 2 + i * S(40))} ${mkR(y0)}L${mkR(g.W / 2 + i * S(330))} ${g.H}" stroke="${A2}" stroke-opacity=".4" stroke-width="${S(2)}"/>`;
+      const v0 = hx - (S(90) + tw(T, 36, S(8))) / 2, sx = v0 + S(38), sr = S(38);
+      badge = `<circle cx="${mkR(sx)}" cy="${mkR(hy)}" r="${sr}" fill="url(#${id}u)"/>`;
+      for (let k = 0; k < 4; k++) badge += rr(sx - sr, hy + S(4) + k * S(9), sr * 2, S(2 + k), `fill="url(#${id}b)"`);
+      badge += text(v0 + S(90), hy, T, 36, A2, `dominant-baseline="central" font-weight="800" font-style="italic" letter-spacing="${S(8)}" filter="url(#${id}g)"`);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(4)), rad + 2)}" fill="none" stroke="${A2}" stroke-width="${S(3)}" filter="url(#${id}g)"/><path d="${holeD(mkGrow(r, S(11)), rad + 4)}" fill="none" stroke="${A1}" stroke-width="${S(2)}"/>`);
+    } else if (st === 'idol') {
+      rad = 32;
+      defs += dots(30, 2.4, A1);
+      deco += `<rect width="${g.W}" height="${g.H}" fill="url(#${id}d)" opacity=".28"/>`;
+      for (let i = 0; i < 16; i++) deco += star(rnd(i + 300) * g.W, rnd(i + 330) * g.H, S(8 + rnd(i + 360) * 12), i % 2 ? A1 : A2);
+      const iw = Math.max(S(124), tw(T, 30, S(3)) / 2 + S(44));
+      badge = `<path d="M${mkR(hx - iw)} ${mkR(hy - S(28))}H${mkR(hx + iw)}L${mkR(hx + iw - S(18))} ${mkR(hy)}L${mkR(hx + iw)} ${mkR(hy + S(28))}H${mkR(hx - iw)}L${mkR(hx - iw + S(18))} ${mkR(hy)}Z" fill="url(#${id}a)"/>`
+        + text(hx, hy, T, 30, '#ffffff', `${mid} font-weight="800" letter-spacing="${S(3)}"`);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(5)), rad + 5)}" fill="none" stroke="url(#${id}a)" stroke-width="${S(6)}"/><path d="${holeD(mkGrow(r, S(15)), rad + 15)}" fill="none" stroke="${A2}" stroke-width="${S(4)}" stroke-dasharray="0 ${S(11)}" stroke-linecap="round"/>`);
+    } else if (st === 'sumi') {
+      rad = 4;
+      const uw = tw(T, 30, S(6)), ut = hx - S(28), uk = ut + uw / 2 + S(40), u0 = Math.min(hx - S(150), ut - uw / 2 - S(46)), u1 = Math.max(hx + S(150), uk + S(36));
+      badge = `<path d="M${mkR(u0)} ${mkR(hy + S(8))}Q${mkR((u0 + u1) / 2)} ${mkR(hy - S(22))} ${mkR(u1)} ${mkR(hy + S(2))}" fill="none" stroke="${A1}" stroke-width="${S(40)}" stroke-linecap="round" stroke-opacity=".92"/>`
+        + `<path d="M${mkR(u0 + S(34))} ${mkR(hy + S(30))}Q${mkR((u0 + u1) / 2)} ${mkR(hy + S(18))} ${mkR(u1 - S(40))} ${mkR(hy + S(26))}" fill="none" stroke="${A1}" stroke-width="${S(5)}" stroke-linecap="round" stroke-opacity=".6"/>`
+        + text(ut, hy - S(4), T, 30, B, `${mid} font-family="'Yu Mincho', 'MS Mincho', serif" font-weight="700" letter-spacing="${S(6)}"`)
+        + `<g transform="rotate(-6 ${mkR(uk)} ${mkR(hy - S(4))})">` + rr(uk - S(20), hy - S(24), S(40), S(40), `rx="${S(4)}" fill="${A2}"`) + text(uk, hy - S(4), '生', 26, '#ffffff', `${mid} font-family="'Yu Mincho', serif" font-weight="700"`) + `</g>`;
+      if (g.strip) deco += `<path d="M${mkR(g.strip.x + S(30))} ${mkR(g.strip.y + g.strip.h - S(34))}Q${mkR(g.strip.x + g.strip.w * .3)} ${mkR(g.strip.y + g.strip.h - S(48))} ${mkR(g.strip.x + g.strip.w * .62)} ${mkR(g.strip.y + g.strip.h - S(30))}" fill="none" stroke="${A1}" stroke-width="${S(14)}" stroke-linecap="round" stroke-opacity=".7"/>`;
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(5)), rad)}" fill="none" stroke="${A1}" stroke-width="${S(4)}"/><path d="${holeD(mkGrow(r, S(13)), rad)}" fill="none" stroke="${A1}" stroke-width="${S(1.5)}" stroke-opacity=".5"/>`);
+    } else if (st === 'esports') {
+      shape = 'chamfer'; rad = 28;
+      deco += `<pattern id="${id}s" width="${S(26)}" height="${S(26)}" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><rect width="${S(3)}" height="${S(26)}" fill="${A1}" fill-opacity=".07"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}s)"/>`;
+      const para = (x1, x2, y, h, f) => `<path d="M${mkR(x1 + h * .4)} ${mkR(y)}H${mkR(x2 + h * .4)}L${mkR(x2 - h * .4)} ${mkR(y + h)}H${mkR(x1 - h * .4)}Z" fill="${f}"/>`;
+      const ow = tw(T, 38, S(4)), ox = hx - S(10), oe = ox + ow / 2 + S(30);
+      badge = para(ox - ow / 2 - S(30), oe, hy - S(30), S(60), A1) + para(oe + S(12), oe + S(26), hy - S(30), S(60), A2) + para(oe + S(36), oe + S(44), hy - S(30), S(60), A2)
+        + text(ox, hy, T, 38, B, `${mid} font-weight="900" font-style="italic" letter-spacing="${S(4)}"`);
+      if (g.strip) { const T = g.strip; for (let k = 0; k < 4; k++) deco += para(T.x + T.w - S(60) - k * S(36), T.x + T.w - S(44) - k * S(36), T.y + S(16), T.h - S(32), k % 2 ? A2 : A1); }
+      lines = both((r) => { const a = mkGrow(r, S(12)), t = S(44); return `<path d="${holeD(mkGrow(r, S(4)), rad + 2)}" fill="none" stroke="${A1}" stroke-width="${S(4)}"/>`
+        + `<path d="M${mkR(a.x)} ${mkR(a.y)}h${t}L${mkR(a.x)} ${mkR(a.y + t)}Z" fill="${A2}"/><path d="M${mkR(a.x + a.w)} ${mkR(a.y + a.h)}h${-t}L${mkR(a.x + a.w)} ${mkR(a.y + a.h - t)}Z" fill="${A1}"/>`; });
+    } else if (st === 'frost') {
+      rad = 20;
+      defs += glow(4) + `<linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${B}"/><stop offset="1" stop-color="#ffffff"/></linearGradient>`;
+      fill = `url(#${id}b)`;
+      const flake = (x, y, r, op) => { let d = ''; for (let k = 0; k < 3; k++) { const t = k * Math.PI / 3, c = Math.cos(t), n = Math.sin(t); d += `M${mkR(x - c * r)} ${mkR(y - n * r)}L${mkR(x + c * r)} ${mkR(y + n * r)}`; } for (let k = 0; k < 6; k++) { const t = k * Math.PI / 3, bx = x + Math.cos(t) * r * .6, by = y + Math.sin(t) * r * .6; [t + 0.7, t - 0.7].forEach(u => { d += `M${mkR(bx)} ${mkR(by)}L${mkR(bx + Math.cos(u) * r * .3)} ${mkR(by + Math.sin(u) * r * .3)}`; }); } return `<path d="${d}" stroke="${A1}" stroke-opacity="${op}" stroke-width="${S(2)}" stroke-linecap="round" fill="none"/>`; };
+      for (let i = 0; i < 26; i++) deco += flake(rnd(i + 500) * g.W, rnd(i + 540) * g.H, S(10 + rnd(i + 580) * 16), (0.25 + rnd(i + 620) * 0.4).toFixed(2));
+      const fx2 = Math.max(S(74), tw(T, 32, S(5)) / 2 + S(32));
+      badge = flake(hx - fx2, hy, S(16), 1) + flake(hx + fx2, hy, S(16), 1) + text(hx + S(2), hy, T, 32, A1, `${mid} font-weight="700" letter-spacing="${S(5)}"`);
+      lines = both((r) => `<path d="${holeD(mkGrow(r, S(6)), rad + 6)}" fill="none" stroke="#ffffff" stroke-width="${S(9)}" filter="url(#${id}g)"/><path d="${holeD(mkGrow(r, S(14)), rad + 14)}" fill="none" stroke="${A1}" stroke-width="${S(2)}"/>`);
+    } else if (st === 'blueprint') {
+      rad = 3;
+      deco += `<pattern id="${id}f" width="${S(20)}" height="${S(20)}" patternUnits="userSpaceOnUse"><path d="M${S(20)} 0H0V${S(20)}" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="${S(1)}"/></pattern><pattern id="${id}k" width="${S(100)}" height="${S(100)}" patternUnits="userSpaceOnUse"><path d="M${S(100)} 0H0V${S(100)}" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="${S(1.5)}"/></pattern><rect width="${g.W}" height="${g.H}" fill="url(#${id}f)"/><rect width="${g.W}" height="${g.H}" fill="url(#${id}k)"/>`;
+      const bw2 = Math.max(S(220), tw(T, 26, S(3)) + S(86)), b0 = hx - bw2 / 2;
+      badge = rr(b0, hy - S(32), bw2, S(64), `fill="none" stroke="${A1}" stroke-width="${S(2)}"`) + `<circle cx="${mkR(b0 + S(40))}" cy="${mkR(hy)}" r="${S(9)}" fill="#ef4444"/>`
+        + text(b0 + S(62), hy, T, 26, A1, `dominant-baseline="central" ${mono} letter-spacing="${S(3)}"`);
+      const dy = G.y - S(14);
+      deco += `<path d="M${mkR(G.x)} ${mkR(dy)}H${mkR(G.x + G.w)}M${mkR(G.x)} ${mkR(dy - S(7))}V${mkR(dy + S(7))}M${mkR(G.x + G.w)} ${mkR(dy - S(7))}V${mkR(dy + S(7))}" stroke="${A2}" stroke-width="${S(1.5)}"/>`
+        + rr(G.x + G.w / 2 - S(70), dy - S(10), S(140), S(20), `fill="${B}"`) + text(G.x + G.w / 2, dy, 'SCREEN ' + o.game, 15, A2, `${mid} ${mono}`);
+      lines = both((r) => { const a = mkGrow(r, S(12)), L = S(18); let x = `<path d="${holeD(mkGrow(r, S(5)), rad)}" fill="none" stroke="${A1}" stroke-width="${S(2)}"/><path d="${holeD(a, rad)}" fill="none" stroke="${A2}" stroke-width="${S(1)}" stroke-dasharray="${S(8)} ${S(6)}" stroke-opacity=".8"/>`;
+        [[a.x, a.y], [a.x + a.w, a.y], [a.x, a.y + a.h], [a.x + a.w, a.y + a.h]].forEach(([cx, cy]) => { x += `<path d="M${mkR(cx - L)} ${mkR(cy)}H${mkR(cx + L)}M${mkR(cx)} ${mkR(cy - L)}V${mkR(cy + L)}" stroke="${A1}" stroke-width="${S(1.5)}"/>`; });
+        return x; });
+    }
+    return { holeD, rad, fill, defs, deco, lines, ink, badge, hx, hy };
+  }
+  function mkSvg(w, W, H, editor) {
+    const o = mkOpts(w), g = mkGeo(o, W, H), id = 'mk' + String(w.id || 'x').replace(/[^a-zA-Z0-9]/g, '');
+    const p = mkStyleParts(o.style, o, g, id), s = g.s;
+    const frame = `M0 0H${W}V${H}H0Z` + p.holeD(g.game, p.rad) + (g.cam ? p.holeD(g.cam, p.rad) : '');
+    const bfx = mkTextFx(o.bts, s, id + 'tb'), ifx = mkTextFx(o.its, s, id + 'ti');
+    let badge = p.badge;
+    if (bfx.a) {   // the owner's font / colour / stroke / shadow replace the style's own on the label words
+      const set = [...bfx.a.matchAll(/\s([a-z-]+)="/g)].map(m => m[1]);
+      badge = badge.replace(/<text\b([^>]*)>/g, (m, at) => `<text${set.reduce((x, k) => x.replace(new RegExp('\\s' + k + '="[^"]*"', 'g'), ''), at)}${bfx.a}>`);
+    }
+    let guide = '';
+    if (editor) {   // labels for the spaces: editor only
+      const lab = (r, t, dashed) => (dashed ? `<rect x="${mkR(r.x)}" y="${mkR(r.y)}" width="${mkR(r.w)}" height="${mkR(r.h)}" rx="${mkR(10 * s)}" fill="none" stroke="${p.ink}" stroke-opacity=".45" stroke-width="${mkR(2 * s)}" stroke-dasharray="${mkR(10 * s)} ${mkR(8 * s)}"/>` : '')
+        + `<text x="${mkR(r.x + r.w / 2)}" y="${mkR(r.y + r.h / 2)}" font-size="${mkR(Math.max(10, Math.min(34 * s, r.w / 9)))}" fill="${dashed ? p.ink : '#ffffff'}" fill-opacity="${dashed ? .55 : .8}" text-anchor="middle" dominant-baseline="middle" font-family="Kanit, sans-serif">${t}</text>`;
+      guide = `<g class="mk-guide">` + lab(g.game, 'จอเกม ' + o.game) + (g.cam ? lab(g.cam, 'กล้อง ' + o.cam) : '') + (g.chat.h > 40 * s ? lab(g.chat, 'พื้นที่แชท / วิดเจ็ต', true) : '') + (g.strip ? lab(g.strip, 'พื้นที่ข้อความ', true) : '') + `</g>`;
+    }
+    return `<svg class="mk-svg" viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">`
+      + `<defs>${p.defs}${bfx.def}${ifx.def}<clipPath id="${id}c"><path d="${frame}" clip-rule="evenodd"/></clipPath></defs>`
+      + `<path d="${frame}" fill-rule="evenodd" fill="${p.fill}"/>`
+      + `<g clip-path="url(#${id}c)">${p.deco}${p.lines}</g>`
+      + (o.badgeOn && badge ? `<g class="mk-badge" data-i18n-skip transform="translate(${mkR(o.bx == null ? 0 : o.bx / 1000 * W - p.hx)} ${mkR(o.by == null ? 0 : o.by / 1000 * H - p.hy)})">${badge}</g>` : '')
+      + mkIconsSvg(o, W, H, s, ifx) + guide + `</svg>`;
+  }
+  function renderMask(w) {
+    const W = Math.max(40, Math.round(Number(w.width) || 1920)), H = Math.max(24, Math.round(Number(w.height) || 1080));
+    const editor = !!document.getElementById('composerCanvasStage');
+    const o = mkOpts(w);   // load the chosen Google fonts
+    if (o.badgeOn && o.bts.font) ensureWebFont(o.bts.font);
+    if (Object.values(o.icons).some(q => String(q.text || '').trim())) ensureWebFont(o.its.font);
+    return `<div class="composer-widget-inner widget-type-mask mk-host">${mkSvg(w, W, H, editor)}</div>`;
+  }
+  // where the holes are on the 1920×1080 screen (for placing the game and camera sources in OBS)
+  function mkSpaces(w) {
+    const o = mkOpts(w), g = mkGeo(o, Math.round(Number(w.width) || 1920), Math.round(Number(w.height) || 1080));
+    const r = (q) => q ? { x: Math.round((Number(w.x) || 0) + q.x), y: Math.round((Number(w.y) || 0) + q.y), w: Math.round(q.w), h: Math.round(q.h) } : null;
+    return { game: r(g.game), cam: r(g.cam), chat: r(g.chat), strip: r(g.strip) };
+  }
+  window.BP3MaskSpaces = (id) => { const w = (getActivePage()?.widgets || []).find(x => String(x.id) === String(id)); return w ? mkSpaces(w) : null; };
+  // an X / Y pair of 0–1000 position sliders (shown in %), side by side
+  function mkXY(idx, idy, vx, vy, attr = '') {
+    const one = (id, label, v) => `<label class="mk-xy-one"><span class="mk-xy-lab">${label}</span><input type="range" class="cwc-slider" id="${id}" ${attr} min="0" max="1000" value="${Math.round(v)}"><span class="cwc-slider-val">${(Math.round(v) / 10).toFixed(1)}%</span></label>`;
+    return `<div class="mk-xy">${one(idx, 'X', vx)}${one(idy, 'Y', vy)}</div>`;
+  }
+  function mkFontOpts(cur, autoLabel) {
+    const gm = BP3_GAMING_FONTS, gen = BP3_WEB_FONTS.filter(f => !gm.includes(f));
+    const one = (f) => `<option value="${f}" ${cur === f ? 'selected' : ''}>${f}</option>`;
+    return (autoLabel ? `<option value="" ${cur ? '' : 'selected'}>${autoLabel}</option>` : '')
+      + `<optgroup label="ฟอนต์ไทย และทั่วไป">${gen.map(one).join('')}</optgroup><optgroup label="ฟอนต์เกมมิ่ง ภาษาอังกฤษ">${gm.map(one).join('')}</optgroup>`;
+  }
+  // font, colour, stroke and shadow for one text (p = id prefix)
+  function mkTextCtl(p, ts, shownColor, autoFont, extra = '') {
+    const sl = (id, min, max, step, v) => `<div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><span class="cwc-slider-val">${v}px</span></div>`;
+    return `<div class="mk-txt" id="${p}Txt">
+              <div class="mk-row"><span class="mk-lab">ฟอนต์</span><select class="cwc-select mk-font" id="${p}Font">${mkFontOpts(ts.font, autoFont)}</select>
+                <div class="cwc-color-wrap" title="สีตัวอักษร"><input type="color" class="cwc-color-pick" id="${p}Color" value="${shownColor}"></div>
+                <button type="button" class="mk-small-btn" id="${p}ColorReset" title="กลับสีเดิม"${ts.ownColor ? '' : ' disabled'}>↺</button></div>
+              ${extra}
+              <div class="mk-row mk-fx${ts.stroke ? ' on' : ''}"><label class="mk-chk"><input type="checkbox" id="${p}Stroke" ${ts.stroke ? 'checked' : ''}><span>ขอบ</span></label>
+                ${sl(p + 'StrokeW', 1, 8, 0.5, ts.sw)}<div class="cwc-color-wrap" title="สีขอบ"><input type="color" class="cwc-color-pick" id="${p}StrokeC" value="${ts.sc}"></div></div>
+              <div class="mk-row mk-fx${ts.shadow ? ' on' : ''}"><label class="mk-chk"><input type="checkbox" id="${p}Shadow" ${ts.shadow ? 'checked' : ''}><span>เงา</span></label>
+                ${sl(p + 'ShadowB', 0, 20, 1, ts.sb)}<div class="cwc-color-wrap" title="สีเงา"><input type="color" class="cwc-color-pick" id="${p}ShadowC" value="${ts.shc}"></div></div>
+            </div>`;
+  }
+  // binds the controls mkTextCtl made (p = id prefix) to the widget's keys (key + Font / Color / Stroke ...)
+  function mkBindText(w, p, key, commit, live, save) {
+    const $ = (id) => document.getElementById(id);
+    $(p + 'Font')?.addEventListener('change', (e) => { if (e.target.value) w[key + 'Font'] = e.target.value; else delete w[key + 'Font']; commit(false); });
+    $(p + 'Color')?.addEventListener('input', (e) => { w[key + 'Color'] = e.target.value; const r = $(p + 'ColorReset'); if (r) r.disabled = false; live(); });
+    $(p + 'Color')?.addEventListener('change', () => save());
+    $(p + 'ColorReset')?.addEventListener('click', () => { delete w[key + 'Color']; commit(true); });
+    ['Stroke', 'Shadow'].forEach(f => $(p + f)?.addEventListener('change', (e) => { w[key + f] = !!e.target.checked; e.target.closest('.mk-fx')?.classList.toggle('on', e.target.checked); commit(false); }));
+    ['StrokeW', 'ShadowB'].forEach(f => {
+      $(p + f)?.addEventListener('input', (e) => { w[key + f] = Number(e.target.value); const v = e.target.parentElement.querySelector('.cwc-slider-val'); if (v) v.textContent = e.target.value + 'px'; live(); });
+      $(p + f)?.addEventListener('change', () => save());
+    });
+    ['StrokeC', 'ShadowC'].forEach(f => {
+      $(p + f)?.addEventListener('input', (e) => { w[key + f] = e.target.value; live(); });
+      $(p + f)?.addEventListener('change', () => save());
+    });
+  }
+  function mkSettingsHtml(w) {
+    const o = mkOpts(w);
+    const opt = (list, cur) => list.map(([v, n]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${n}</option>`).join('');
+    const page = Math.floor(MK_STYLES.findIndex(x => x[0] === o.style) / MK_PER_PAGE), pages = Math.ceil(MK_STYLES.length / MK_PER_PAGE);
+    const tiles = MK_STYLES.map(([id, name], i) => `
+              <button type="button" class="pi-style-tile mk-style-tile${o.style === id ? ' active' : ''}" data-mk-style="${id}" data-mk-page="${Math.floor(i / MK_PER_PAGE)}" style="${Math.floor(i / MK_PER_PAGE) === page ? '' : 'display:none;'}" title="${name}">
+                <span class="mk-tile-stage">${mkSvg({ ...w, id: 'tile' + id, maskStyle: id, maskA1: w.maskA1, maskA2: w.maskA2, maskBase: w.maskStyle === id ? w.maskBase : undefined }, 320, 180, false)}</span>
+                <span class="pi-tile-name">${name}</span>
+              </button>`).join('');
+    const sw = MK_TONES.map(([a, b], i) => `<button type="button" class="mk-tone${o.a1 === a && o.a2 === b ? ' active' : ''}" data-mk-tone="${i}" style="background:linear-gradient(135deg,${a},${b})" title="${a} / ${b}"></button>`).join('');
+    const W0 = Math.round(Number(w.width) || 1920), H0 = Math.round(Number(w.height) || 1080), g0 = mkGeo(o, W0, H0);
+    const bd = { x: (g0.panel.x + g0.panel.w / 2) / W0 * 1000, y: (g0.panel.y + 58 * g0.s) / H0 * 1000 };   // where the label sits by default
+    const sp = mkSpaces(w), line = (label, q) => q ? `<div class="mk-space"><span>${label}</span><code>x ${q.x}  y ${q.y}  ·  ${q.w} × ${q.h}</code></div>` : '';
+    const picked = MK_ICONS.filter(([k]) => o.icons[k]);
+    if (!o.icons[MK_UI.edit]) MK_UI.edit = picked.length ? picked[picked.length - 1][0] : '';
+    const ed = MK_ICONS.find(([k]) => k === MK_UI.edit);
+    const styleName = (MK_STYLES.find(x => x[0] === o.style) || [, ''])[1];
+    const sec = (key, title, sum, body) => `
+        <div class="comp-card-section mk-sec${MK_UI.open === key ? ' open' : ''}" data-mk-sec="${key}">
+          <button type="button" class="comp-card-header mk-acc" data-mk-acc="${key}"><span class="comp-card-title">${title}</span><span class="mk-acc-sum">${sum}</span><span class="mk-acc-arrow">▾</span></button>
+          <div class="comp-card-body">${body}</div>
+        </div>`;
+    return sec('style', '🖼 สไตล์หน้ากาก', piEsc(styleName), `<div class="pi-style-grid mk-style-grid" id="mkStyleGrid">${tiles}</div>
+            <div class="pi-pager" id="mkPager">${Array.from({ length: pages }, (_, p) => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-mk-goto="${p}">${p + 1}</button>`).join('')}</div>`)
+      + sec('layout', '📐 การจัดวาง', `${o.side === 'left' ? 'ซ้าย' : 'ขวา'} · ${o.game} · ${o.camOn ? o.cam : 'ไม่มีกล้อง'}`, `
+            <div class="mk-grid2">
+              <label class="mk-mini"><span>แผงด้านข้าง</span><select class="cwc-select" id="mkSide">${opt([['right', 'ด้านขวา'], ['left', 'ด้านซ้าย']], o.side)}</select></label>
+              <label class="mk-mini"><span>จอเกม</span><select class="cwc-select" id="mkGame">${opt([['16:9', '16:9'], ['4:3', '4:3']], o.game)}</select></label>
+            </div>
+            <div class="comp-field-row"><span class="comp-field-label">ช่องเว็บแคม</span><label class="cwc-switch"><input type="checkbox" id="mkCamOn" ${o.camOn ? 'checked' : ''}><span class="cwc-switch-slider"></span></label>
+              <span id="mkCamRow" style="${o.camOn ? '' : 'display:none;'}"><select class="cwc-select" id="mkCam" title="ช่องกล้อง">${opt([['1:1', '1:1'], ['4:3', '4:3'], ['16:9', '16:9']], o.cam)}</select></span></div>`)
+      + sec('badge', '🏷 ป้ายข้อความ', o.badgeOn ? piEsc(o.btext || MK_BADGE_TEXT[o.style] || 'LIVE') : 'ปิด', `
+            <div class="comp-field-row"><span class="comp-field-label">แสดงป้าย</span><label class="cwc-switch"><input type="checkbox" id="mkBadgeOn" ${o.badgeOn ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
+            <div id="mkBadgeBox" style="${o.badgeOn ? '' : 'display:none;'}">
+              <div class="mk-row"><input type="text" class="cwc-input" id="mkBadgeText" data-i18n-own maxlength="24" value="${piEsc(o.btext)}" placeholder="${piEsc(MK_BADGE_TEXT[o.style] || 'LIVE')}" title="ข้อความบนป้าย เว้นว่างไว้ จะใช้คำเดิมของสไตล์"><button type="button" class="mk-small-btn" id="mkBadgeReset" title="กลับตำแหน่งเดิม">↺</button></div>
+              ${mkXY('mkBadgeX', 'mkBadgeY', o.bx == null ? bd.x : o.bx, o.by == null ? bd.y : o.by)}
+              ${mkTextCtl('mkB', o.bts, o.bts.color || '#ffffff', 'ตามสไตล์')}
+            </div>`)
+      + sec('icons', '✨ ไอคอนตกแต่ง', picked.length ? `${picked.length} ไอคอน` : 'ยังไม่มี', `
+            <div class="mk-tabs" id="mkIconTabs">${MK_ICON_TABS.map(([k, n]) => `<button type="button" class="mk-tab${MK_UI.tab === k ? ' active' : ''}" data-mk-tab="${k}">${n}</button>`).join('')}</div>
+            <div class="mk-icons" id="mkIcons">${MK_ICONS.map(ic => `<button type="button" class="mk-icon-chip${o.icons[ic[0]] ? ' active' : ''}" data-mk-icon="${ic[0]}" data-mk-cat="${ic[3]}" title="${ic[1]}" style="${ic[3] === MK_UI.tab ? '' : 'display:none;'}">${mkIconSvg(ic, 20)}</button>`).join('')}</div>
+            <div class="mk-row"><span class="mk-lab">สี</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="mkIconColor" value="${o.iconColor}"></div>
+              <span class="mk-lab">ขนาด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkIconSize" min="16" max="160" value="${o.iconSize}"><span class="cwc-slider-val" id="mkIconSizeVal">${o.iconSize}px</span></div></div>
+            ${picked.length ? `<div class="mk-picked-lab">ใส่แล้ว · กดเลือกเพื่อย้ายตำแหน่ง</div>
+            <div class="mk-picked" id="mkIconPicked">${picked.map(ic => `<button type="button" class="mk-pick${ic[0] === MK_UI.edit ? ' active' : ''}" data-mk-pick="${ic[0]}" title="${ic[1]}">${mkIconSvg(ic, 18, o.iconColor)}</button>`).join('')}</div>
+            <div class="mk-edit" id="mkIconEdit"><div class="mk-row"><span class="mk-edit-name">${ed ? mkIconSvg(ed, 16, o.iconColor) + ' ' + ed[1] : ''}</span><button type="button" class="mk-small-btn" id="mkIconDel" title="เอาออก">✕</button></div>
+              ${ed ? mkXY('mkIconX', 'mkIconY', o.icons[ed[0]].x, o.icons[ed[0]].y, `data-mk-k="${ed[0]}"`) : ''}
+              ${ed ? `<div class="mk-row"><input type="text" class="cwc-input" id="mkIconText" data-i18n-own data-mk-k="${ed[0]}" maxlength="40" value="${piEsc(o.icons[ed[0]].text || '')}" placeholder="ข้อความข้างไอคอน ไม่ใส่ก็ได้">
+                <div class="mk-seg" id="mkIconPos">${MK_TEXT_POS.map(([v, n]) => `<button type="button" class="mk-seg-btn${(o.icons[ed[0]].pos || 'right') === v ? ' active' : ''}" data-mk-pos="${v}">${n}</button>`).join('')}</div></div>` : ''}</div>
+            ${picked.some(([k]) => String(o.icons[k].text || '').trim()) ? `<button type="button" class="mk-sub${MK_UI.txt ? ' open' : ''}" id="mkTTxtBtn"><span>🔤 รูปแบบข้อความไอคอน</span><span class="mk-acc-arrow">▾</span></button>
+            <div id="mkTTxtWrap" style="${MK_UI.txt ? '' : 'display:none;'}">${mkTextCtl('mkT', o.its, o.its.color, '', `<div class="mk-row"><span class="mk-lab">ขนาด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkTSize" min="10" max="120" value="${o.its.size}"><span class="cwc-slider-val">${o.its.size}px</span></div></div>`)}</div>` : ''}` : '<div class="pi-hint">กดไอคอนเพื่อใส่ลงในหน้ากาก กดซ้ำเพื่อเอาออก</div>'}`)
+      + sec('tone', '🎨 โทนสี', `<span class="mk-dot" style="background:${o.a1}"></span><span class="mk-dot" style="background:${o.a2}"></span><span class="mk-dot" style="background:${o.base}"></span>`, `
+            <div class="mk-tones" id="mkTones">${sw}</div>
+            <div class="mk-row mk-colors">
+              <label class="mk-mini"><span>สีหลัก</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="mkA1" value="${o.a1}"></div></label>
+              <label class="mk-mini"><span>สีรอง</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="mkA2" value="${o.a2}"></div></label>
+              <label class="mk-mini"><span>สีพื้นกรอบ</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="mkBase" value="${o.base}"></div></label>
+              <button type="button" class="mk-small-btn" id="mkResetTone" title="ใช้สีตั้งต้นของสไตล์">↺</button>
+            </div>`)
+      + sec('spots', '📍 ตำแหน่งช่องบนจอ', sp.game ? `${sp.game.w} × ${sp.game.h}` : '', `
+            ${line('จอเกม', sp.game)}${line('กล้อง', sp.cam)}${line('พื้นที่แชท / วิดเจ็ต', sp.chat)}${line('พื้นที่ข้อความ', sp.strip)}
+            <div class="pi-hint">ช่องจอเกมและช่องกล้องเป็นช่องทะลุ ใน OBS ให้วาง Browser Source ของหน้านี้ไว้บนสุด แล้ววางเกมและกล้องไว้ด้านล่าง ใช้ตัวเลขนี้จัดให้อยู่ใต้ช่องพอดี ในหน้านี้หน้ากากที่เพิ่มใหม่จะอยู่เลเยอร์ล่างสุดให้เอง แชทและวิดเจ็ตอื่นจึงขึ้นทับบนแผงได้ ป้ายบอกช่องเห็นเฉพาะในหน้านี้ ไม่ขึ้นบนจอ OBS</div>`);
+  }
+  function mkBindSettings(w, redraw, save) {
+    const commit = (panel) => { redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
+    const $ = (id) => document.getElementById(id);
+    document.querySelectorAll('#mkStyleGrid [data-mk-style]').forEach(b => b.addEventListener('click', () => {
+      if (w.maskStyle !== b.dataset.mkStyle) { w.maskStyle = b.dataset.mkStyle; delete w.maskBase; }   // the frame colour follows the new style
+      commit(true);
+    }));
+    document.querySelectorAll('#mkPager [data-mk-goto]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('#mkStyleGrid [data-mk-style]').forEach(t => { t.style.display = t.dataset.mkPage === b.dataset.mkGoto ? '' : 'none'; });
+      document.querySelectorAll('#mkPager .pi-page-btn').forEach(x => x.classList.toggle('active', x === b));
+    }));
+    const sel = (id, key) => $(id)?.addEventListener('change', (e) => { w[key] = e.target.value; commit(true); });
+    sel('mkSide', 'maskSide'); sel('mkGame', 'maskGame'); sel('mkCam', 'maskCam');
+    $('mkCamOn')?.addEventListener('change', (e) => { w.maskCamOn = !!e.target.checked; commit(true); });
+    // sliders and typing redraw at most once a frame, and save when let go
+    let raf = 0; const live = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
+    document.querySelectorAll('[data-mk-acc]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.mkAcc; MK_UI.open = MK_UI.open === k ? '' : k;
+      document.querySelectorAll('.mk-sec').forEach(x => x.classList.toggle('open', x.dataset.mkSec === MK_UI.open));
+    }));
+    const showVal = (el) => { const v = el.parentElement?.querySelector('.cwc-slider-val'); if (v) v.textContent = (Number(el.value) / 10).toFixed(1) + '%'; };
+    $('mkBadgeOn')?.addEventListener('change', (e) => { w.maskBadgeOn = !!e.target.checked; commit(true); });
+    $('mkBadgeText')?.addEventListener('input', (e) => { w.maskBadgeText = e.target.value.slice(0, 24); live(); });
+    $('mkBadgeText')?.addEventListener('change', () => save());
+    [['mkBadgeX', 'maskBadgeX'], ['mkBadgeY', 'maskBadgeY']].forEach(([id, key]) => {
+      $(id)?.addEventListener('input', (e) => { w[key] = Number(e.target.value); showVal(e.target); live(); });
+      $(id)?.addEventListener('change', () => save());
+    });
+    $('mkBadgeReset')?.addEventListener('click', () => { delete w.maskBadgeX; delete w.maskBadgeY; commit(true); });
+    document.querySelectorAll('#mkIconTabs [data-mk-tab]').forEach(b => b.addEventListener('click', () => {
+      MK_UI.tab = b.dataset.mkTab;
+      document.querySelectorAll('#mkIconTabs .mk-tab').forEach(x => x.classList.toggle('active', x === b));
+      document.querySelectorAll('#mkIcons [data-mk-icon]').forEach(x => { x.style.display = x.dataset.mkCat === MK_UI.tab ? '' : 'none'; });
+    }));
+    document.querySelectorAll('#mkIcons [data-mk-icon]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.mkIcon, cur = mkIconList(w.maskIcons);
+      if (cur[k]) delete cur[k];
+      else {   // a newly ticked icon starts in the text area under the game, or under the label when there is none
+        const W0 = Math.round(Number(w.width) || 1920), H0 = Math.round(Number(w.height) || 1080), g0 = mkGeo(mkOpts(w), W0, H0), n = Object.keys(cur).length;
+        const sz = Math.max(16, Math.min(160, Number(w.maskIconSize) || 44)) * g0.s + 16 * g0.s;
+        const x = g0.strip ? g0.strip.x + 40 * g0.s + (n % 12) * sz : g0.panel.x + 40 * g0.s + (n % 5) * sz;
+        const y = g0.strip ? g0.strip.y + g0.strip.h - 40 * g0.s - Math.floor(n / 12) * sz : g0.panel.y + 150 * g0.s + Math.floor(n / 5) * sz;
+        cur[k] = { x: Math.round(Math.min(W0, x) / W0 * 1000), y: Math.round(Math.min(H0, y) / H0 * 1000) };
+        MK_UI.edit = k;
+      }
+      w.maskIcons = cur; commit(true);
+    }));
+    document.querySelectorAll('#mkIconPicked [data-mk-pick]').forEach(b => b.addEventListener('click', () => { MK_UI.edit = b.dataset.mkPick; commit(true); }));
+    $('mkIconDel')?.addEventListener('click', () => { const cur = mkIconList(w.maskIcons); delete cur[MK_UI.edit]; w.maskIcons = cur; MK_UI.edit = ''; commit(true); });
+    [['mkIconX', 'x'], ['mkIconY', 'y']].forEach(([id, axis]) => {
+      $(id)?.addEventListener('input', (e) => { const k = e.target.dataset.mkK, cur = mkIconList(w.maskIcons); if (!cur[k]) return; cur[k][axis] = Number(e.target.value); w.maskIcons = cur; showVal(e.target); live(); });
+      $(id)?.addEventListener('change', () => save());
+    });
+    $('mkIconColor')?.addEventListener('input', (e) => { w.maskIconColor = e.target.value; live(); });
+    $('mkIconColor')?.addEventListener('change', () => commit(true));
+    $('mkIconSize')?.addEventListener('input', (e) => { w.maskIconSize = Number(e.target.value); const v = $('mkIconSizeVal'); if (v) v.textContent = e.target.value + 'px'; live(); });
+    $('mkIconSize')?.addEventListener('change', () => save());
+    document.querySelectorAll('#mkTones [data-mk-tone]').forEach(b => b.addEventListener('click', () => { const t = MK_TONES[Number(b.dataset.mkTone)]; w.maskA1 = t[0]; w.maskA2 = t[1]; commit(true); }));
+    [['mkA1', 'maskA1'], ['mkA2', 'maskA2'], ['mkBase', 'maskBase']].forEach(([id, key]) => {
+      $(id)?.addEventListener('input', (e) => { w[key] = e.target.value; live(); });
+      $(id)?.addEventListener('change', () => commit(true));
+    });
+    $('mkResetTone')?.addEventListener('click', () => { delete w.maskA1; delete w.maskA2; delete w.maskBase; commit(true); });
+    // text look: label (mkB -> maskBadge...) and icon captions (mkT -> maskIT...)
+    mkBindText(w, 'mkB', 'maskBadge', commit, live, save); mkBindText(w, 'mkT', 'maskIT', commit, live, save);
+    $('mkTSize')?.addEventListener('input', (e) => { w.maskITSize = Number(e.target.value); e.target.parentElement.querySelector('.cwc-slider-val').textContent = e.target.value + 'px'; live(); });
+    $('mkTSize')?.addEventListener('change', () => save());
+    // an icon's caption: typing redraws; the caption style controls appear once the first caption exists
+    $('mkIconText')?.addEventListener('input', (e) => {
+      const k = e.target.dataset.mkK, cur = mkIconList(w.maskIcons); if (!cur[k]) return;
+      cur[k].text = e.target.value.slice(0, 40); if (!cur[k].text) delete cur[k].text; w.maskIcons = cur; live();
+    });
+    $('mkIconText')?.addEventListener('change', () => {
+      const had = !!document.getElementById('mkTTxt'), has = Object.values(mkIconList(w.maskIcons)).some(q => String(q.text || '').trim());
+      if (had !== has) { if (has) MK_UI.txt = true; commit(true); } else save();   // the first caption opens its look controls
+    });
+    $('mkTTxtBtn')?.addEventListener('click', (e) => {
+      MK_UI.txt = !MK_UI.txt; e.currentTarget.classList.toggle('open', MK_UI.txt);
+      const b = $('mkTTxtWrap'); if (b) b.style.display = MK_UI.txt ? '' : 'none';
+    });
+    document.querySelectorAll('#mkIconPos [data-mk-pos]').forEach(b => b.addEventListener('click', () => {
+      const cur = mkIconList(w.maskIcons); if (!cur[MK_UI.edit]) return;
+      cur[MK_UI.edit].pos = b.dataset.mkPos; w.maskIcons = cur;
+      document.querySelectorAll('#mkIconPos .mk-seg-btn').forEach(x => x.classList.toggle('active', x === b)); commit(false);
+    }));
+  }
+  // ══ Goal (type goal_bar, v3.124) ══
+  // A bar towards a goal: donations (EasyDonate / Hiwdo) or subscribers (Twitch / Kick subs, YouTube members).
+  // The server keeps running totals for each source (/api/goal-counts, goal_counts.json); each widget keeps the
+  // totals from the moment its goal started (goalBase), so it counts what came in since then, even while OBS was
+  // closed. Alert tests and demos never count. 20 bar styles; the only motion is the fill sliding once to a new total.
+  const GL_STYLES = [
+    ['neon', 'นีออน'], ['glass', 'กระจกใส'], ['candy', 'ลูกกวาด'], ['pixel', 'พิกเซลเกม'], ['esports', 'อีสปอร์ต'], ['minimal', 'มินิมอล'],
+    ['gold', 'หรูหราทอง'], ['battery', 'แบตเตอรี่'], ['hp', 'หลอดเลือด RPG'], ['led', 'บล็อก LED'], ['cyber', 'ไซเบอร์พังก์'], ['liquid', 'ของเหลว'],
+    ['sakura', 'ซากุระ'], ['comic', 'การ์ตูนป๊อป'], ['galaxy', 'กาแล็กซี่'], ['thermo', 'เทอร์โมมิเตอร์'], ['heart', 'หัวใจคาวาอี้'], ['racing', 'ธงแข่งรถ'],
+    ['rainbow', 'สายรุ้ง'], ['slab', 'การ์ดตัวเลข']
+  ];
+  const GL_PER_PAGE = 6;
+  // each style's own colours: bar start, bar end, track, text
+  const GL_TONE = {
+    neon: ['#22d3ee', '#e040fb', '#0b0d1a', '#ffffff'], glass: ['#7dd3fc', '#c4b5fd', '#ffffff', '#ffffff'], candy: ['#fb7185', '#fbbf24', '#ffffff', '#ffffff'],
+    pixel: ['#22c55e', '#a3e635', '#1b1033', '#ffffff'], esports: ['#38bdf8', '#f43f5e', '#0f172a', '#ffffff'], minimal: ['#ffffff', '#cbd5e1', '#374151', '#ffffff'],
+    gold: ['#f5c542', '#b8860b', '#121735', '#fde68a'], battery: ['#22c55e', '#84cc16', '#0f172a', '#ffffff'], hp: ['#ef4444', '#f97316', '#2a0a0a', '#ffffff'],
+    led: ['#22d3ee', '#3b82f6', '#0b1220', '#e0f2fe'], cyber: ['#fde047', '#ec4899', '#0d0d12', '#fde047'], liquid: ['#38bdf8', '#6366f1', '#0c1a2e', '#ffffff'],
+    sakura: ['#f472b6', '#fbcfe8', '#fff1f5', '#ffffff'], comic: ['#ef4444', '#facc15', '#ffffff', '#ffffff'], galaxy: ['#a78bfa', '#22d3ee', '#0b0820', '#ffffff'],
+    thermo: ['#ef4444', '#f59e0b', '#f1f5f9', '#ffffff'], heart: ['#f472b6', '#fb7185', '#fff1f5', '#ffffff'], racing: ['#ef4444', '#b91c1c', '#18181b', '#ffffff'],
+    rainbow: ['#ef4444', '#8b5cf6', '#111827', '#ffffff'], slab: ['#8b5cf6', '#ec4899', '#1e1b4b', '#ffffff']
+  };
+  const GL_SRC = { donate: [['easydonate', 'EasyDonate'], ['hiwdo', 'Hiwdo']], subs: [['twitch', 'Twitch ซับ'], ['kick', 'Kick ซับ'], ['youtube', 'YouTube สมาชิก']] };
+  // where the goal name and the summary (amount so far / goal, then the percent) sit, and how they line up
+  const GL_POS = [['above', 'บนหลอด'], ['inside', 'ในหลอด'], ['below', 'ใต้หลอด']];
+  const GL_ALIGN = [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']];
+  const GL_DEF = { donate: { title: 'เป้าหมายโดเนท', titleEn: 'Donation goal', unit: '฿', unitEn: '฿', before: true, target: 5000 }, subs: { title: 'เป้าหมายซับ', titleEn: 'Sub goal', unit: 'ซับ', unitEn: 'subs', before: false, target: 100 } };
+  const GL = { counts: null, ver: 0 }, GL_REG = new Map(), GL_UI = { open: 'goal' };
+  let glFetching = null;
+  function glFetch() {
+    if (glFetching) return glFetching;
+    glFetching = fetch('/api/goal-counts', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+      if (d && typeof d === 'object' && !Array.isArray(d)) { GL.counts = d; GL.ver++; }
+    }).catch(() => {}).finally(() => { glFetching = null; });
+    return glFetching;
+  }
+  const glSnap = () => { const b = {}; Object.keys(GL.counts || {}).forEach(k => { b[k] = Number(GL.counts[k]) || 0; }); return b; };
+  function glOpts(w) {
+    const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && v !== '' && v != null ? Math.min(hi, Math.max(lo, n)) : d; };
+    const kind = w.goalKind === 'subs' ? 'subs' : 'donate', D = GL_DEF[kind];
+    const style = GL_STYLES.some(x => x[0] === w.goalStyle) ? w.goalStyle : 'neon', t = GL_TONE[style];
+    const src = {}; GL_SRC[kind].forEach(([k]) => { src[k] = !(w.goalSrc && w.goalSrc[k] === false); });
+    return {
+      kind, style, src, gifts: w.goalGifts !== false,
+      target: num(w.goalTarget, D.target, 1, 1e9), start: num(w.goalStart, 0, 0, 1e9),
+      base: w.goalBase && typeof w.goalBase === 'object' ? w.goalBase : null,
+      title: String(w.goalTitle ?? elW(D.title, D.titleEn)).slice(0, 60), unit: String(w.goalUnit ?? elW(D.unit, D.unitEn)).slice(0, 12),
+      before: typeof w.goalUnitBefore === 'boolean' ? w.goalUnitBefore : D.before,
+      doneText: String(w.goalDoneText ?? elW('ครบเป้าแล้ว 🎉', 'Goal reached 🎉')).slice(0, 40),
+      showTitle: w.goalShowTitle !== false, showNums: w.goalShowNums !== false, showPct: w.goalShowPct !== false, showShine: w.goalShowShine !== false,
+      titlePos: GL_POS.some(x => x[0] === w.goalTitlePos) ? w.goalTitlePos : 'above', titleAlign: GL_ALIGN.some(x => x[0] === w.goalTitleAlign) ? w.goalTitleAlign : 'left',
+      sumPos: GL_POS.some(x => x[0] === w.goalSumPos) ? w.goalSumPos : 'above', sumAlign: GL_ALIGN.some(x => x[0] === w.goalSumAlign) ? w.goalSumAlign : 'right',
+      barH: num(w.goalBarH, 26, 6, 120), size: num(w.goalSize, 22, 10, 80),
+      a1: dgSafeColor(w.goalA1, t[0]), a2: dgSafeColor(w.goalA2, t[1]), track: dgSafeColor(w.goalTrack, t[2]),
+      ts: mkTextStyle(w, 'goal', 'Kanit', t[3])
+    };
+  }
+  // what came in since the goal started, from the chosen sources, plus the starting amount
+  function glAmount(o, counts) {
+    const c = counts || {}, b = o.base || c;
+    const d = (k) => Math.max(0, (Number(c[k]) || 0) - (Number(b[k]) || 0));
+    let n = 0;
+    if (o.kind === 'donate') { if (o.src.easydonate) n += d('easydonate'); if (o.src.hiwdo) n += d('hiwdo'); }
+    else ['twitch', 'kick', 'youtube'].forEach(p => { if (o.src[p]) { n += d(p + '_sub'); if (o.gifts) n += d(p + '_gift'); } });
+    return Math.round((o.start + n) * 100) / 100;
+  }
+  const glFmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const glNum = (o, n) => !o.unit.trim() ? glFmt(n) : o.before ? o.unit + glFmt(n) : glFmt(n) + ' ' + o.unit;
+  const glPct = (o, cur) => Math.max(0, Math.min(100, cur / o.target * 100));
+  function glTextCss(o) {
+    const ts = o.ts;
+    let c = `font-family:'${ts.font}',Kanit,sans-serif;font-size:${o.size}px;color:${ts.color};`;
+    if (ts.stroke) c += `-webkit-text-stroke:${ts.sw * 2}px ${ts.sc};paint-order:stroke fill;`;
+    if (ts.shadow) c += `text-shadow:0 2px ${ts.sb}px ${ts.shc};`;
+    return c;
+  }
+  function glBoxHtml(o, cur) {
+    const pct = glPct(o, cur), done = cur >= o.target, E = piEsc;
+    const title = o.showTitle && o.title.trim() ? `<span class="gl-title">${E(o.title)}</span>` : '';
+    // summary: how much so far out of how much (a unit after the number is written once, at the end), then the percent
+    const numTxt = o.unit.trim() && !o.before ? `${glFmt(cur)} / ${glFmt(o.target)} ${o.unit}` : `${glNum(o, cur)} / ${glNum(o, o.target)}`;
+    const sum = o.showNums || o.showPct ? `<span class="gl-sum">${o.showNums ? `<span class="gl-nums">${E(numTxt)}</span>` : ''}`
+      + `${o.showPct ? `<span class="gl-pct">${E(done && o.doneText.trim() ? o.doneText : Math.floor(pct) + '%')}</span>` : ''}</span>` : '';
+    const row = (pos, cls) => {   // three slots (left / centre / right) so the name and the summary can each line up on their own
+      const slot = { left: '', center: '', right: '' };
+      if (title && o.titlePos === pos) slot[o.titleAlign] += title;
+      if (sum && o.sumPos === pos) slot[o.sumAlign] += sum;
+      return slot.left || slot.center || slot.right ? `<div class="gl-row ${cls}"><span class="gl-sl">${slot.left}</span><span class="gl-sc">${slot.center}</span><span class="gl-sr">${slot.right}</span></div>` : '';
+    };
+    const inside = row('inside', 'gl-in');
+    const body = row('above', 'gl-head') + `<div class="gl-track${inside ? ' gl-has-in' : ''}"><div class="gl-fill" data-w="${pct.toFixed(2)}%" style="width:${pct.toFixed(2)}%">${o.showShine ? '<div class="gl-shine"></div>' : ''}</div>${inside}</div>` + row('below', 'gl-foot');
+    return `<div data-i18n-skip class="gl-box gl-s-${o.style}${done ? ' gl-done' : ''}" style="--a1:${o.a1};--a2:${o.a2};--tr:${o.track};--bh:${o.barH}px;${glTextCss(o)}">${body}</div>`;
+  }
+  function glRender(w) {
+    GL_REG.set(String(w.id), w);
+    const o = glOpts(w);
+    ensureWebFont(o.ts.font);
+    if (!GL.counts && !glRender.asked) { glRender.asked = true; glFetch().then(glRefresh); }
+    // a goal with no starting point yet starts now (set once, in the editor)
+    if (!w.goalBase && GL.counts && document.getElementById('composerCanvasStage')) { w.goalBase = glSnap(); setTimeout(() => { try { saveState(); } catch (_) {} }, 0); }
+    const cur = glAmount(o, GL.counts);
+    return `<div class="composer-widget-inner widget-type-goal-bar gl-host" data-gl="${piEsc(String(w.id))}" data-gl-cur="${cur}">${glBoxHtml(o, cur)}</div>`;
+  }
+  // new totals: each bar slides from its old width to the new one (once), and its words are rewritten
+  function glRefresh() {
+    document.querySelectorAll('.gl-host[data-gl]').forEach(h => {
+      const w = GL_REG.get(h.dataset.gl); if (!w) return;
+      const o = glOpts(w);
+      if (!w.goalBase && GL.counts && document.getElementById('composerCanvasStage')) { w.goalBase = glSnap(); try { saveState(); } catch (_) {} }
+      const cur = glAmount(o, GL.counts);
+      if (String(cur) === h.dataset.glCur) return;
+      const t = document.createElement('div'); t.innerHTML = glBoxHtml(o, cur);
+      const nb = t.firstElementChild, ob = h.querySelector('.gl-box'), of = ob && ob.querySelector('.gl-fill'), nf = nb.querySelector('.gl-fill');
+      if (of && nf) nf.style.width = of.style.width;
+      if (ob) ob.replaceWith(nb); else h.appendChild(nb);
+      h.dataset.glCur = String(cur);
+      if (of && nf) requestAnimationFrame(() => requestAnimationFrame(() => { nf.style.width = nf.dataset.w; }));
+      const now = document.getElementById('glNow');
+      if (now && now.dataset.gl === h.dataset.gl) now.textContent = glNowText(o, cur);
+    });
+  }
+  window.addEventListener('bp3:remote-event', (e) => {
+    const ev = e.detail && e.detail.event;
+    if (ev === 'EVENT_ALERT' && document.querySelector('.gl-host')) setTimeout(() => glFetch().then(glRefresh), 300);   // the server counted it before passing it on
+  });
+  setInterval(() => { if (document.querySelector('.gl-host')) glFetch().then(glRefresh); }, 30000);
+  const glNowText = (o, cur) => `${elW('ตอนนี้', 'Now')} ${glNum(o, cur)} / ${glNum(o, o.target)} · ${Math.floor(glPct(o, cur))}%`;
+  function glSettingsHtml(w) {
+    const o = glOpts(w), cur = glAmount(o, GL.counts), E = piEsc;
+    const page = Math.floor(GL_STYLES.findIndex(x => x[0] === o.style) / GL_PER_PAGE), pages = Math.ceil(GL_STYLES.length / GL_PER_PAGE);
+    const tiles = GL_STYLES.map(([id, name], i) => {
+      const so = glOpts({ ...w, goalStyle: id, goalA1: o.style === id ? w.goalA1 : undefined, goalA2: o.style === id ? w.goalA2 : undefined, goalTrack: o.style === id ? w.goalTrack : undefined,
+        goalColor: undefined, goalTitlePos: 'above', goalTitleAlign: 'left', goalSumPos: 'above', goalSumAlign: 'right', goalSize: 13, goalBarH: 14, goalShowTitle: true, goalShowNums: false, goalShowPct: true, goalShowShine: false, goalStroke: false, goalShadow: false });
+      return `
+              <button type="button" class="pi-style-tile gl-style-tile${o.style === id ? ' active' : ''}" data-gl-style="${id}" data-gl-page="${Math.floor(i / GL_PER_PAGE)}" style="${Math.floor(i / GL_PER_PAGE) === page ? '' : 'display:none;'}" title="${name}">
+                <span class="gl-tile-stage">${glBoxHtml(so, so.target * 0.62)}</span>
+                <span class="pi-tile-name">${name}</span>
+              </button>`;
+    }).join('');
+    const sw = MK_TONES.map(([a, b], i) => `<button type="button" class="mk-tone${o.a1 === a && o.a2 === b ? ' active' : ''}" data-gl-tone="${i}" style="background:linear-gradient(135deg,${a},${b})" title="${a} / ${b}"></button>`).join('');
+    const seg = (id, list, cur) => `<div class="mk-seg" id="${id}">${list.map(([v, n]) => `<button type="button" class="mk-seg-btn${cur === v ? ' active' : ''}" data-gl-v="${v}">${n}</button>`).join('')}</div>`;
+    const chk = (attr, on, label) => `<label class="mk-chk"><input type="checkbox" ${attr} ${on ? 'checked' : ''}><span>${label}</span></label>`;
+    const styleName = (GL_STYLES.find(x => x[0] === o.style) || [, ''])[1];
+    const sec = (key, title, sum, body) => `
+        <div class="comp-card-section mk-sec${GL_UI.open === key ? ' open' : ''}" data-gl-sec="${key}">
+          <button type="button" class="comp-card-header mk-acc" data-gl-acc="${key}"><span class="comp-card-title">${title}</span><span class="mk-acc-sum">${sum}</span><span class="mk-acc-arrow">▾</span></button>
+          <div class="comp-card-body">${body}</div>
+        </div>`;
+    return sec('goal', '🎯 เป้าหมาย', E(`${o.kind === 'donate' ? elW('โดเนท', 'Donations') : elW('ซับ', 'Subs')} · ${Math.floor(glPct(o, cur))}%`), `
+            <div class="mk-tabs" id="glKind"><button type="button" class="mk-tab${o.kind === 'donate' ? ' active' : ''}" data-gl-kind="donate">💰 โดเนท</button><button type="button" class="mk-tab${o.kind === 'subs' ? ' active' : ''}" data-gl-kind="subs">⭐ ซับ / สมาชิก</button></div>
+            <div class="gl-srcs">${GL_SRC[o.kind].map(([k, n]) => chk(`data-gl-src="${k}"`, o.src[k], n)).join('')}</div>
+            ${o.kind === 'subs' ? `<div class="gl-srcs">${chk('id="glGifts"', o.gifts, 'นับซับของขวัญด้วย')}</div>` : ''}
+            <div class="mk-grid2">
+              <label class="mk-mini"><span>เป้าหมาย</span><input type="number" class="cwc-input" id="glTarget" min="1" step="any" value="${o.target}"></label>
+              <label class="mk-mini"><span>ยอดตั้งต้น</span><input type="number" class="cwc-input" id="glStart" min="0" step="any" value="${o.start}" title="ยอดที่ได้มาก่อนเริ่มนับ"></label>
+            </div>
+            <div class="mk-row gl-now"><span id="glNow" data-gl="${E(String(w.id))}">${E(glNowText(o, cur))}</span><button type="button" class="mk-small-btn gl-reset" id="glReset" title="ตั้งยอดที่นับได้กลับเป็นศูนย์">↺ เริ่มนับใหม่</button></div>
+            <div class="pi-hint">นับโดเนทและซับจริงที่เข้ามาตั้งแต่เริ่มนับ แม้ตอนที่ปิด OBS อยู่ ปุ่มทดสอบแจ้งเตือนไม่ถูกนับ ยอดตั้งต้นใช้ใส่ยอดที่ได้มาก่อนแล้ว</div>`)
+      + sec('style', '🖼 สไตล์หลอด', E(styleName), `<div class="pi-style-grid mk-style-grid gl-style-grid" id="glStyleGrid">${tiles}</div>
+            <div class="pi-pager" id="glPager">${Array.from({ length: pages }, (_, p) => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-gl-goto="${p}">${p + 1}</button>`).join('')}</div>
+            <div class="mk-row"><span class="mk-lab">ความสูงหลอด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="glBarH" min="6" max="120" value="${o.barH}"><span class="cwc-slider-val">${o.barH}px</span></div></div>
+            <div class="mk-row">${chk('data-gl-show="Shine"', o.showShine, 'เงาแว๊บวิ่งบนหลอด')}</div>`)
+      + sec('text', '🔤 ข้อความ', E(o.title), `
+            <div class="mk-row">${chk('data-gl-show="Title"', o.showTitle, 'ชื่อ')}<input type="text" class="cwc-input" id="glTitle" data-i18n-own maxlength="60" value="${E(o.title)}" placeholder="ชื่อเป้าหมาย"></div>
+            <div class="mk-row gl-place">${seg('glTitlePos', GL_POS, o.titlePos)}${seg('glTitleAlign', GL_ALIGN, o.titleAlign)}</div>
+            <div class="mk-row">${chk('data-gl-show="Nums"', o.showNums, 'ยอดสรุป ได้เท่าไหร่ จากเท่าไหร่')}${chk('data-gl-show="Pct"', o.showPct, '% ต่อท้าย')}</div>
+            <div class="mk-row gl-place">${seg('glSumPos', GL_POS, o.sumPos)}${seg('glSumAlign', GL_ALIGN, o.sumAlign)}</div>
+            <div class="mk-row"><span class="mk-lab">หน่วย</span><input type="text" class="cwc-input gl-unit" id="glUnit" data-i18n-own maxlength="12" value="${E(o.unit)}">${chk('id="glUnitBefore"', o.before, 'วางหน้าตัวเลข')}</div>
+            <div class="mk-row"><span class="mk-lab">เมื่อครบเป้า</span><input type="text" class="cwc-input" id="glDone" data-i18n-own maxlength="40" value="${E(o.doneText)}" placeholder="แสดงแทนเปอร์เซ็นต์"></div>
+            ${mkTextCtl('glT', o.ts, o.ts.color, '', `<div class="mk-row"><span class="mk-lab">ขนาด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="glSize" min="10" max="80" value="${o.size}"><span class="cwc-slider-val">${o.size}px</span></div></div>`)}`)
+      + sec('tone', '🎨 สีหลอด', `<span class="mk-dot" style="background:${o.a1}"></span><span class="mk-dot" style="background:${o.a2}"></span><span class="mk-dot" style="background:${o.track}"></span>`, `
+            <div class="mk-tones" id="glTones">${sw}</div>
+            <div class="mk-row mk-colors">
+              <label class="mk-mini"><span>สีหลอดต้น</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="glA1" value="${o.a1}"></div></label>
+              <label class="mk-mini"><span>สีหลอดปลาย</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="glA2" value="${o.a2}"></div></label>
+              <label class="mk-mini"><span>สีราง</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="glTrack" value="${o.track}"></div></label>
+              <button type="button" class="mk-small-btn" id="glResetTone" title="ใช้สีตั้งต้นของสไตล์">↺</button>
+            </div>`);
+  }
+  function glBindSettings(w, redraw, save) {
+    const commit = (panel) => { redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
+    const $ = (id) => document.getElementById(id);
+    let raf = 0; const live = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
+    document.querySelectorAll('[data-gl-acc]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.glAcc; GL_UI.open = GL_UI.open === k ? '' : k;
+      document.querySelectorAll('.mk-sec[data-gl-sec]').forEach(x => x.classList.toggle('open', x.dataset.glSec === GL_UI.open));
+    }));
+    document.querySelectorAll('#glKind [data-gl-kind]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.glKind; if ((w.goalKind === 'subs' ? 'subs' : 'donate') === k) return;
+      const old = GL_DEF[w.goalKind === 'subs' ? 'subs' : 'donate'];   // words still at the old kind's defaults follow the new kind
+      if (w.goalTitle === old.title || w.goalTitle === old.titleEn) delete w.goalTitle;
+      if (w.goalUnit === old.unit || w.goalUnit === old.unitEn) delete w.goalUnit;
+      if (w.goalUnitBefore === old.before) delete w.goalUnitBefore;
+      if (Number(w.goalTarget) === old.target) delete w.goalTarget;
+      w.goalKind = k; commit(true);
+    }));
+    document.querySelectorAll('[data-gl-src]').forEach(b => b.addEventListener('change', () => { w.goalSrc = { ...(w.goalSrc || {}), [b.dataset.glSrc]: b.checked }; commit(true); }));
+    $('glGifts')?.addEventListener('change', (e) => { w.goalGifts = e.target.checked; commit(true); });
+    [['glTarget', 'goalTarget', 1], ['glStart', 'goalStart', 0]].forEach(([id, key, lo]) => {
+      $(id)?.addEventListener('input', (e) => { const n = Number(e.target.value); if (e.target.value !== '' && Number.isFinite(n) && n >= lo) { w[key] = n; live(); } });
+      $(id)?.addEventListener('change', () => commit(true));
+    });
+    $('glReset')?.addEventListener('click', () => {
+      if (!window.confirm(elW('เริ่มนับเป้าหมายนี้ใหม่จากศูนย์ใช่ไหมครับ ยอดที่นับไว้จะหายไป', 'Start this goal again from zero? What it has counted so far will be cleared.'))) return;
+      glFetch().then(() => { if (GL.counts) w.goalBase = glSnap(); w.goalStart = 0; commit(true); });
+    });
+    document.querySelectorAll('#glStyleGrid [data-gl-style]').forEach(b => b.addEventListener('click', () => {
+      if (w.goalStyle !== b.dataset.glStyle) { w.goalStyle = b.dataset.glStyle; delete w.goalA1; delete w.goalA2; delete w.goalTrack; delete w.goalColor; }   // colours follow the new style
+      commit(true);
+    }));
+    document.querySelectorAll('#glPager [data-gl-goto]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('#glStyleGrid [data-gl-style]').forEach(t => { t.style.display = t.dataset.glPage === b.dataset.glGoto ? '' : 'none'; });
+      document.querySelectorAll('#glPager .pi-page-btn').forEach(x => x.classList.toggle('active', x === b));
+    }));
+    [['glTitlePos', 'goalTitlePos'], ['glTitleAlign', 'goalTitleAlign'], ['glSumPos', 'goalSumPos'], ['glSumAlign', 'goalSumAlign']].forEach(([id, key]) => {
+      document.querySelectorAll(`#${id} [data-gl-v]`).forEach(b => b.addEventListener('click', () => {
+        w[key] = b.dataset.glV; document.querySelectorAll(`#${id} .mk-seg-btn`).forEach(x => x.classList.toggle('active', x === b)); commit(false);
+      }));
+    });
+    [['glBarH', 'goalBarH'], ['glSize', 'goalSize']].forEach(([id, key]) => {
+      $(id)?.addEventListener('input', (e) => { w[key] = Number(e.target.value); const v = e.target.parentElement.querySelector('.cwc-slider-val'); if (v) v.textContent = e.target.value + 'px'; live(); });
+      $(id)?.addEventListener('change', () => save());
+    });
+    [['glTitle', 'goalTitle'], ['glUnit', 'goalUnit'], ['glDone', 'goalDoneText']].forEach(([id, key]) => {
+      $(id)?.addEventListener('input', (e) => { w[key] = e.target.value; live(); });
+      $(id)?.addEventListener('change', () => save());
+    });
+    $('glUnitBefore')?.addEventListener('change', (e) => { w.goalUnitBefore = e.target.checked; commit(false); });
+    document.querySelectorAll('[data-gl-show]').forEach(b => b.addEventListener('change', () => { w['goalShow' + b.dataset.glShow] = b.checked; commit(false); }));
+    mkBindText(w, 'glT', 'goal', commit, live, save);
+    document.querySelectorAll('#glTones [data-gl-tone]').forEach(b => b.addEventListener('click', () => { const t = MK_TONES[Number(b.dataset.glTone)]; w.goalA1 = t[0]; w.goalA2 = t[1]; commit(true); }));
+    [['glA1', 'goalA1'], ['glA2', 'goalA2'], ['glTrack', 'goalTrack']].forEach(([id, key]) => {
+      $(id)?.addEventListener('input', (e) => { w[key] = e.target.value; live(); });
+      $(id)?.addEventListener('change', () => commit(true));
+    });
+    $('glResetTone')?.addEventListener('click', () => { delete w.goalA1; delete w.goalA2; delete w.goalTrack; commit(true); });
+  }
   function updateClockWidget(el,w,now=new Date()){
     if(!w)return;
           const hasStyle = (w.clockMode || (w.clockStyle && w.clockStyle !== 'none' ? 'style' : 'theme')) === 'style';
           if (hasStyle && w.clockStyle && w.clockStyle !== 'none') {
+            if (String(w.clockStyle).startsWith('nx-')) { updateNxClock(el, w, now); return; }
             const h = String(now.getHours()).padStart(2, '0');
             const m = String(now.getMinutes()).padStart(2, '0');
             const s = String(now.getSeconds()).padStart(2, '0');
@@ -1616,6 +3499,7 @@
     const mo = String(now.getMonth() + 1).padStart(2, '0');
     const dy = String(now.getDate()).padStart(2, '0');
     const op = w.styleOpacity ?? w.style_opacity ?? 1.0;
+    if (style.startsWith('nx-') && NX_CLOCK_SIZES[style]) return renderNxClock(w, now, op);
 
     if (style === 'dot1' || style === 'dot2' || style === 'dot3') {
       let timeText = `${h}:${m}`;
@@ -1725,9 +3609,12 @@
   // Render Inner HTML according to Widget Type
   // Google Fonts offered for text (same list as the chat widget); a chosen font is loaded on demand,
   // in the Composer and on the OBS page alike
+  // English gaming-style fonts (Latin letters only; Thai falls back to Kanit)
+  const BP3_GAMING_FONTS = ['Orbitron', 'Audiowide', 'Russo One', 'Bungee', 'Bungee Inline', 'Black Ops One', 'Teko', 'Rajdhani', 'Exo 2',
+    'Oxanium', 'Michroma', 'Silkscreen', 'VT323', 'Righteous', 'Turret Road'];
   const BP3_WEB_FONTS = ['Kanit', 'Noto Sans Thai Looped', 'Sarabun', 'Prompt', 'Mitr', 'Chonburi', 'Mali', 'Bai Jamjuree', 'Krub', 'Taviraj',
     'Pattaya', 'Itim', 'Pridi', 'Athiti', 'Chakra Petch', 'Kavivanar', 'Charmonman', 'Sriracha', 'KoHo', 'Fahkwang', 'Roboto', 'Inter', 'Outfit',
-    'Fredoka', 'Bebas Neue', 'Montserrat', 'Poppins', 'Open Sans', 'Press Start 2P'];
+    'Fredoka', 'Bebas Neue', 'Montserrat', 'Poppins', 'Open Sans', 'Press Start 2P'].concat(BP3_GAMING_FONTS);
   function ensureWebFont(family) {
     try {
       if (!family || !BP3_WEB_FONTS.includes(family) || !document.head) return;
@@ -1860,6 +3747,11 @@
         </div>
       `;
     }
+
+    if (w.type === 'popup_info') return renderPopupInfo(w);
+    if (w.type === 'event_list') return renderEventList(w);
+    if (w.type === 'mask') return renderMask(w);
+    if (w.type === 'goal_bar') return glRender(w);
 
     if (w.type === 'clock') {
       const now = new Date();
@@ -2673,6 +4565,10 @@
         video: 'วิดีโอลูป',
         alert: 'เบราว์เซอร์ URL',
         now_playing: 'เพลงที่กำลังเล่น',
+        popup_info: 'Popup Info',
+        event_list: 'Event List',
+        mask: 'MASK',
+        goal_bar: 'Goal',
         emote_party: 'ปาร์ตี้อีโมทลอย',
         event_alert: 'แจ้งเตือนอีเวนต์'
       };
@@ -2734,6 +4630,10 @@
       video: { title: 'วิดีโอลูป', width: 480, height: 270, loop: true },
       alert: { title: 'เบราว์เซอร์ URL', width: 400, height: 300, alertUrl: 'https://overlay.example.com' },
       now_playing: { title: 'เพลงที่กำลังเล่น', width: 340, height: 75, songTitle: '', artist: '', npSource: 'auto', np_source: 'auto' },
+      mask: { title: 'MASK', width: 1920, height: 1080, isFullScreen: true, maskStyle: 'techwhite', maskSide: 'right', maskGame: '16:9', maskCam: '1:1' },
+      goal_bar: { title: 'Goal', width: 640, height: 120, goalKind: 'donate', goalStyle: 'neon', goalShadow: true, goalShadowB: 4 },
+      event_list: { title: 'Event List', width: 520, height: 320, elMode: 'recent', elCount: 5, elStyle: 'glass', elLayout: 'vertical', elShow: 'always', elTitleOn: true, elTitle: 'ขอบคุณผู้สนับสนุน' },
+      popup_info: { title: 'Popup Info', width: 1100, height: 64, piMessages: PI_DEFAULT_MESSAGES(), piStyle: 'pop', piLabelMode: 'text', piClock: 'time', piDuration: 15, piAnimIn: 'slide-up', piAnimOut: 'slide-down', piAlign: 'left', piStartAll: true, piProgress: true },
       event_alert: { title: 'แจ้งเตือนอีเวนต์', width: CANVAS_WIDTH, height: CANVAS_HEIGHT, x: 0, y: 0 },
       emote_party: { title: 'ปาร์ตี้อีโมทลอย (Emote Party)', width: CANVAS_WIDTH, height: CANVAS_HEIGHT, isFullScreen: true, noDrag: true, noResize: true },
       ask: { title: 'โพลสำรวจความคิดเห็น (ASK)', width: CANVAS_WIDTH, height: CANVAS_HEIGHT, isFullScreen: true, noDrag: true, noResize: true, askQuestion: 'สตรีมวันนี้ เล่นเกมอะไรต่อดีครับ?', askChoices: ['Valorant', 'ROV / Garena'] },
@@ -2817,6 +4717,10 @@
       newWidget.isFullScreen = true;
     }
 
+    // a mask is the frame everything else sits on: it goes to the bottom layer
+    if (type === 'mask') { page.widgets.forEach(x => { x.z = (Number(x.z) || 1) + 1; }); newWidget.z = 1; }
+    // a new goal starts counting now: its starting point is the running totals at this moment
+    if (type === 'goal_bar') glFetch().then(() => { if (GL.counts && !newWidget.goalBase) { newWidget.goalBase = glSnap(); saveState(); } });
     page.widgets.push(newWidget);
     renderCanvasWidgets();
     selectWidget(newWidget.id);
@@ -3388,6 +5292,10 @@
         video: 'วิดเจ็ตวิดีโอลูป',
         alert: 'วิดเจ็ตเบราว์เซอร์ URL ภายนอก',
         now_playing: 'วิดเจ็ตเพลงที่กำลังเล่น',
+        popup_info: 'วิดเจ็ต Popup Info',
+        event_list: 'วิดเจ็ต Event List',
+        mask: 'วิดเจ็ต MASK หน้ากากจอ',
+        goal_bar: 'วิดเจ็ต Goal เป้าหมาย',
         emote_party: 'วิดเจ็ตปาร์ตี้อีโมทลอย',
         event_alert: 'วิดเจ็ตแจ้งเตือนอีเวนต์'
       };
@@ -4380,6 +6288,19 @@
               <div class="comp-field-row">
                 <span class="comp-field-label">เลือก Style</span>
                 <select class="cwc-select" id="compClockStyle">
+                  <optgroup label="✨ ดีไซน์ใหม่">
+                    <option value="nx-digital" ${curStyle === 'nx-digital' ? 'selected' : ''}>ตัวเลขดิจิทัล</option>
+                    <option value="nx-analog" ${curStyle === 'nx-analog' ? 'selected' : ''}>นาฬิกาเข็ม</option>
+                    <option value="nx-flip" ${curStyle === 'nx-flip' ? 'selected' : ''}>ป้ายพลิก</option>
+                    <option value="nx-calendar" ${curStyle === 'nx-calendar' ? 'selected' : ''}>ปฏิทินฉีก</option>
+                    <option value="nx-dayline" ${curStyle === 'nx-dayline' ? 'selected' : ''}>แถบเวลาทั้งวัน</option>
+                    <option value="nx-binary" ${curStyle === 'nx-binary' ? 'selected' : ''}>ไบนารี</option>
+                    <option value="nx-rings" ${curStyle === 'nx-rings' ? 'selected' : ''}>วงแหวน 3 ชั้น</option>
+                    <option value="nx-sky" ${curStyle === 'nx-sky' ? 'selected' : ''}>ฟ้ากลางวันกลางคืน</option>
+                    <option value="nx-terminal" ${curStyle === 'nx-terminal' ? 'selected' : ''}>เทอร์มินัล</option>
+                    <option value="nx-note" ${curStyle === 'nx-note' ? 'selected' : ''}>กระดาษโน้ต</option>
+                    <option value="nx-stack" ${curStyle === 'nx-stack' ? 'selected' : ''}>ตัวเลขซ้อน</option>
+                  </optgroup>
                   <optgroup label="⏱ Dot Clock (ตัวเลข + จุดนับวินาที)">
                     <option value="dot1" ${curStyle === 'dot1' ? 'selected' : ''}>Dot 1 — HH:MM + ◯</option>
                     <option value="dot2" ${curStyle === 'dot2' ? 'selected' : ''}>Dot 2 — YYYY.MM.DD HH:MM + ◯</option>
@@ -4430,6 +6351,7 @@
               </div>
             </div>
           </div>
+          ${dgSettingsHtml(w)}
         </div>
       `;
     } else if (w.type === 'text') {
@@ -4528,6 +6450,14 @@
           </div>
         </div>
       `;
+    } else if (w.type === 'popup_info') {
+      specificHtml = piSettingsHtml(w);
+    } else if (w.type === 'event_list') {
+      specificHtml = elSettingsHtml(w);
+    } else if (w.type === 'mask') {
+      specificHtml = mkSettingsHtml(w);
+    } else if (w.type === 'goal_bar') {
+      specificHtml = glSettingsHtml(w);
     } else if (w.type === 'now_playing') {
       specificHtml = `<div class="comp-card-section"><div class="comp-card-header"><span class="comp-card-title">🎵 แหล่งเพลงและรูปแบบ</span></div><div class="comp-card-body"><div class="comp-field-row"><label class="comp-field-label" for="compNpSource">จับเพลงจาก</label><select class="cwc-select" id="compNpSource"><option value="auto" ${(w.npSource || 'auto') === 'auto' ? 'selected' : ''}>ทุกแหล่งที่กำลังเล่น</option><option value="spotify" ${(w.npSource || 'auto') === 'spotify' ? 'selected' : ''}>Spotify เท่านั้น</option><option value="ytmusic" ${(w.npSource || 'auto') === 'ytmusic' ? 'selected' : ''}>YouTube Music เท่านั้น</option><option value="desktop_player" ${(w.npSource || 'auto') === 'desktop_player' ? 'selected' : ''}>เครื่องเล่นมีเดียในคอมพิวเตอร์</option></select></div><div class="comp-field-row"><label class="comp-field-label" for="compNpTheme">ธีม</label><select class="cwc-select" id="compNpTheme"><option value="custom" ${(w.npTheme || 'custom') === 'custom' ? 'selected' : ''}>กำหนดเอง</option><option value="spotify" ${(w.npTheme || 'custom') === 'spotify' ? 'selected' : ''}>Spotify (เขียวเข้ม)</option><option value="applemusic" ${(w.npTheme || 'custom') === 'applemusic' ? 'selected' : ''}>Apple Music (แดงชมพู)</option><option value="ytmusic" ${(w.npTheme || 'custom') === 'ytmusic' ? 'selected' : ''}>YouTube Music (ดำ/แดง)</option><option value="neon" ${(w.npTheme || 'custom') === 'neon' ? 'selected' : ''}>Neon (นีออนม่วง)</option><option value="glass" ${(w.npTheme || 'custom') === 'glass' ? 'selected' : ''}>Glass (กระจกโปร่ง)</option><option value="dark" ${(w.npTheme || 'custom') === 'dark' ? 'selected' : ''}>Dark (ดำล้วน)</option><option value="light" ${(w.npTheme || 'custom') === 'light' ? 'selected' : ''}>Light (ขาวสะอาด)</option><option value="retro" ${(w.npTheme || 'custom') === 'retro' ? 'selected' : ''}>Retro (ส้มย้อนยุค)</option><option value="ocean" ${(w.npTheme || 'custom') === 'ocean' ? 'selected' : ''}>Ocean (ฟ้าทะเล)</option><option value="sunset" ${(w.npTheme || 'custom') === 'sunset' ? 'selected' : ''}>Sunset (ส้มชมพวก)</option><option value="cyberpunk" ${(w.npTheme || 'custom') === 'cyberpunk' ? 'selected' : ''}>Cyberpunk (ฟ้า/ม่วงนีออน)</option><option value="aurora" ${(w.npTheme || 'custom') === 'aurora' ? 'selected' : ''}>Aurora (เขียวออโรร่า)</option><option value="lava" ${(w.npTheme || 'custom') === 'lava' ? 'selected' : ''}>Lava (แดงภูเขาไฟ)</option><option value="mint" ${(w.npTheme || 'custom') === 'mint' ? 'selected' : ''}>Mint (เขียวมิ้นต์)</option><option value="lavender" ${(w.npTheme || 'custom') === 'lavender' ? 'selected' : ''}>Lavender (ม่วงลาเวนเดอร์)</option><option value="crimson" ${(w.npTheme || 'custom') === 'crimson' ? 'selected' : ''}>Crimson (แดงเข้ม)</option><option value="gold" ${(w.npTheme || 'custom') === 'gold' ? 'selected' : ''}>Gold (ทอง)</option><option value="deepocean" ${(w.npTheme || 'custom') === 'deepocean' ? 'selected' : ''}>Deep Ocean (น้ำเงินลึก)</option><option value="forest" ${(w.npTheme || 'custom') === 'forest' ? 'selected' : ''}>Forest (เขียวป่า)</option><option value="bubblegum" ${(w.npTheme || 'custom') === 'bubblegum' ? 'selected' : ''}>Bubblegum (ชมพูหวาน)</option></select></div><div class="comp-field-row"><label class="comp-field-label" for="compNpStyle">ลวดลาย</label><select class="cwc-select" id="compNpStyle"><option value="flat" ${(w.npStyle || 'flat') === 'flat' ? 'selected' : ''}>Flat (เรียบ)</option><option value="metal" ${(w.npStyle || 'flat') === 'metal' ? 'selected' : ''}>Metal (เหล็กด้าน)</option><option value="neon" ${(w.npStyle || 'flat') === 'neon' ? 'selected' : ''}>Neon Glow (เรืองแสง)</option><option value="crt" ${(w.npStyle || 'flat') === 'crt' ? 'selected' : ''}>CRT (สแกนไลน์)</option><option value="pixel" ${(w.npStyle || 'flat') === 'pixel' ? 'selected' : ''}>Pixel (พิกเซลเกม)</option><option value="glass" ${(w.npStyle || 'flat') === 'glass' ? 'selected' : ''}>Glass (กระจกเบลอ)</option><option value="vinyl" ${(w.npStyle || 'flat') === 'vinyl' ? 'selected' : ''}>Vinyl (แผ่นเสียง)</option><option value="carbon" ${(w.npStyle || 'flat') === 'carbon' ? 'selected' : ''}>Carbon (เส้นทแยง)</option><option value="holo" ${(w.npStyle || 'flat') === 'holo' ? 'selected' : ''}>Holographic (สายรุ้ง)</option><option value="wood" ${(w.npStyle || 'flat') === 'wood' ? 'selected' : ''}>Wood (ไม้ลาย)</option><option value="cassette" ${(w.npStyle || 'flat') === 'cassette' ? 'selected' : ''}>Cassette (เทปคาสเซ็ท)</option><option value="circuit" ${(w.npStyle || 'flat') === 'circuit' ? 'selected' : ''}>Circuit Board (วงจรอิเล็กทรอนิกส์)</option><option value="camo" ${(w.npStyle || 'flat') === 'camo' ? 'selected' : ''}>Camouflage (ลายพราง)</option><option value="diamond" ${(w.npStyle || 'flat') === 'diamond' ? 'selected' : ''}>Diamond Plate (เหล็กเพชร)</option><option value="marble" ${(w.npStyle || 'flat') === 'marble' ? 'selected' : ''}>Marble (หินอ่อน)</option><option value="stripes" ${(w.npStyle || 'flat') === 'stripes' ? 'selected' : ''}>Stripes (ลายทาง)</option><option value="dots" ${(w.npStyle || 'flat') === 'dots' ? 'selected' : ''}>Dots (จุด)</option><option value="mesh" ${(w.npStyle || 'flat') === 'mesh' ? 'selected' : ''}>Gradient Mesh (ไล่เฉด)</option><option value="fire" ${(w.npStyle || 'flat') === 'fire' ? 'selected' : ''}>Fire (เปลวเพลิง)</option><option value="ice" ${(w.npStyle || 'flat') === 'ice' ? 'selected' : ''}>Ice (น้ำแข็ง)</option><option value="rainbow" ${(w.npStyle || 'flat') === 'rainbow' ? 'selected' : ''}>Rainbow (สายรุ้งเคลื่อนไหว)</option></select></div></div></div>        <!-- การ์ด 3: ฟอนต์และสี -->
         <div class="comp-card-section">
@@ -5199,6 +7129,30 @@
 
       bindField('compClockStyle', 'clockStyle');
       bindField('compClockStyleOpacity', 'styleOpacity', 'opacity');
+      // digital clock options: shown only while the digital style is chosen
+      document.getElementById('compClockStyle')?.addEventListener('change', (e) => {
+        const box = document.getElementById('compClockDigitalBox'); if (box) box.style.display = e.target.value === 'nx-digital' ? '' : 'none';
+      });
+      [['compDgColor', 'dgColor'], ['compDgColor2', 'dgColor2'], ['compDgGlowColor', 'dgGlowColor'], ['compDgOutlineColor', 'dgOutlineColor'],
+       ['compDgBgColor', 'dgBgColor'], ['compDgBorderColor', 'dgBorderColor']].forEach(([id, k]) => bindField(id, k));
+      [['compDgGlow', 'dgGlow', '%'], ['compDgShadow', 'dgShadow', '%'], ['compDgOutline', 'dgOutline', 'px'], ['compDgGhost', 'dgGhost', '%'],
+       ['compDgThick', 'dgThick', ''], ['compDgSkew', 'dgSkew', '°'], ['compDgBgOpacity', 'dgBgOpacity', '%'], ['compDgRadius', 'dgRadius', ''],
+       ['compDgBorder', 'dgBorder', 'px']].forEach(([id, k, suf]) => bindField(id, k, 'number', suf));
+      [['compDgGradient', 'dgGradient'], ['compDgSeconds', 'dgSeconds'], ['compDgHour12', 'dgHour12'], ['compDgBlink', 'dgBlink'],
+       ['compDgBg', 'dgBg']].forEach(([id, k]) => bindField(id, k, 'checkbox'));
+      document.querySelectorAll('[data-dg-preset]').forEach(btn => btn.addEventListener('click', () => {
+        const pr = DG_PRESETS[Number(btn.dataset.dgPreset)]; if (!pr) return;
+        Object.assign(w, DG_LOOK_BASE, pr.set);
+        const o = dgOpts(w);   // show the new values in the fields without rebuilding the panel (keeps its scroll place)
+        document.querySelectorAll('#compClockDigitalBox input[id^="compDg"]').forEach(inp => {
+          const k = 'dg' + inp.id.slice(6), v = o[k];
+          if (v === undefined) return;
+          if (inp.type === 'checkbox') inp.checked = !!v; else inp.value = v;
+          const lbl = document.getElementById(inp.id + 'Val'); if (lbl) lbl.textContent = v + lbl.textContent.replace(/^[-0-9.]+/, '');
+        });
+        renderCanvasWidgets();
+        saveState();
+      }));
     } else if (w.type === 'text') {
       bindField('compTextInput', 'text');
       const textModeEl = document.getElementById('compTextMode');
@@ -5319,6 +7273,14 @@
           if (window.showToast) window.showToast('รีเฟรชหน้าเว็บเบราว์เซอร์สำเร็จ');
         });
       }
+    } else if (w.type === 'popup_info') {
+      piBindSettings(w, renderCanvasWidgets, saveState);
+    } else if (w.type === 'event_list') {
+      elBindSettings(w, renderCanvasWidgets, saveState);
+    } else if (w.type === 'mask') {
+      mkBindSettings(w, renderCanvasWidgets, saveState);
+    } else if (w.type === 'goal_bar') {
+      glBindSettings(w, renderCanvasWidgets, saveState);
     } else if (w.type === 'now_playing') {
       // 1. Source
       const selNpSource = document.getElementById('compNpSource');

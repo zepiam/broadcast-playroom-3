@@ -4457,3 +4457,419 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Every earlier change through v3.122 is still there. No failure file; owner data untouched (0 changed). ALL PASS (25 checks).
 - Test folder for the owner to delete: C:\bp3u25.
 - Correction: the v3.123 update test above had 24 checks, not 25 (all passed).
+
+## 2026-12-05 — Clock widget: 10 new designs
+- Owner asked for about 10 new clock styles that really differ, not the same look in other colours.
+- Added to the Style tab, as the first group "✨ ดีไซน์ใหม่":
+  - นาฬิกาเข็ม: analog face, 60 ticks, three hands, date window.
+  - ป้ายพลิก: two split flip cards with the date under them.
+  - ปฏิทินฉีก: tear-off calendar page with month, day, weekday and time.
+  - แถบเวลาทั้งวัน: time with a 00 to 24 bar showing where the day is.
+  - ไบนารี: hours, minutes, seconds as lit dots.
+  - วงแหวน 3 ชั้น: hour, minute and second rings.
+  - ฟ้ากลางวันกลางคืน: sun or moon moving along an arc; night sky after 18:00.
+  - เทอร์มินัล: a shell window running date.
+  - กระดาษโน้ต: tilted sticky note with tape.
+  - ตัวเลขซ้อน: big hour over outlined minute, date at the side.
+- How it works: src/composer_studio.js renderNxClock/updateNxClock (style ids nx-*), CSS in src/composer_widget_themes.css (.nxc-*).
+  - Each design is drawn in em at its own size and scaled to fit the widget box in the Composer and on the OBS page.
+  - Updated once a second; no never-ending animation. Dates follow the clock's date language (Thai by default). Old themes and styles are unchanged.
+  - English names added in src/i18n_en.js.
+- New test tests/verify_clock_designs.py: 25 checks ALL PASS.
+  - Real OBS page at fixed day and night times; every design shows the right time, hands, rings, dots, day bar and sun or moon.
+  - Everything changes when the time moves; every design fits inside wide, tall and tiny boxes and fills one side.
+  - No animations; the old neon theme clock is unchanged.
+  - Composer menu lists the 10 first; picking one changes the preview, is saved in the layout, and the OBS page follows. No page errors.
+- Also passed: tests/verify_services.py (old clock updater included), i18n coverage.
+- Version 3.124 bumped and built; safety gate and smoke test passed; owner layout unchanged (cmp). Day and night pictures sent to the owner.
+- Not released. To release: publish_release_v3124.py from v3123 (no .py changes besides updater.py version); port 8801 must be free before the update check.
+
+## 2026-12-05 — Clock widget: digital numbers style with options
+- Owner asked for plain digital-clock digits that can be customised in many ways (colour, light, shadow, neon...), adjustable when this style is chosen.
+- New style "ตัวเลขดิจิทัล" (nx-digital), first in the Style tab's "✨ ดีไซน์ใหม่" group.
+  - Seven-segment digits drawn as SVG, so there is no font to load, and they fit the widget box at any size.
+- Options block "ปรับแต่งตัวเลขดิจิทัล", shown only while this style is chosen:
+  - Number colour; colour fade with a second colour.
+  - Glow strength and glow colour; shadow.
+  - Number outline and outline colour; faint unlit segments.
+  - Segment thickness; slant.
+  - Show seconds; 12-hour with AM/PM and a blank leading digit; blinking colon. The colon blink is set by the once-a-second update, not a CSS animation.
+  - Background box: colour, opacity, corner rounding, border and border colour.
+- 12 presets, each a button with a small live preview: ขาวเรียบ, นีออนฟ้า, นีออนชมพู, จอ LED ส้ม, นาฬิกาปลุกแดง, เขียวเทอร์มินัล, จอ LCD, ทองหรู, ป๊อปการ์ตูน, พาสเทลไล่สี, ไซเบอร์เอียง, ขาวเส้นดำ.
+  - A preset fills the fields in place, so the panel keeps its scroll place.
+- Code: src/composer_studio.js (DG_* settings, dgMarkup, updateDigitalClock, dgSettingsHtml, field bindings) and src/composer_widget_themes.css (.nxc-digital, .nx-dg-preset). English for every new label added in src/i18n_en.js.
+- New test tests/verify_clock_digital.py: 26 checks ALL PASS.
+  - OBS page draws the right segments (22:49, then 07:05).
+  - 12-hour 10:49:06 PM and 7:05:59 AM with a blank first digit.
+  - Each option shows: fade, glow, outline, faint segments, box, slant; the blinking colon is bright on even seconds and dim on odd ones.
+  - Fits wide and tiny boxes; no animations.
+  - The options block appears only for this style; 12 presets with previews; a preset fills the fields.
+  - Seconds switch, slant and colour are saved to the layout, and the OBS page follows.
+- tests/verify_clock_designs.py updated for the new first menu entry: ALL PASS. i18n coverage ALL PASS.
+- Built as v3.124 (same unreleased version as the 10 designs); safety gate and smoke test passed; owner layout unchanged (cmp). Pictures of all presets and the panel sent to the owner.
+- Not released.
+
+## 2026-12-05 — New widget "Popup Info" (v3.124, not released)
+- What it is: a notice bar that pops up on the OBS page. The bar is as long as its text. Text wider than the widget is shown from its start, held 2 s, then moves round until the show time ends (a finite number of rounds). After the show time the whole bar leaves with the exit animation.
+- Messages:
+  - Any number of messages. Each has an on switch, a front label, "every N minutes", ▶ (puts it on the OBS page at once, and plays it in the editor), and 🗑.
+  - ➕ adds a message. A start-up switch shows every message once when the screen opens.
+  - One bar at a time, with a 1.5 s gap between bars.
+- Front label: label text, time, date, date and time, or none. Date in Thai or English.
+- Right side: a real-time clock (time, date and time, or off).
+- Countdown (owner's follow-up requests in this session):
+  - A switch for a thin line along the bottom edge of the bar. It shrinks to nothing when the show time ends; pill-shaped styles inset it from the round ends.
+  - "นับถอยหลังด้านขวา": none, seconds number, or a ring. It sits at the far right, after the clock if that is on.
+- Looks: 30 styles in a 2-column tile grid with live mini bars, 10 per page, pages 1–3.
+- Animations: 10 entrance and 10 exit choices (slide up / down / left / right, fade, zoom, pop, flip, wipe, blur). Show time is 3–120 s, plus marquee speed, placement (left / centre / right) and font. All animations are WAAPI and finite.
+- Toolbar button 📢 Popup Info. The widget height sets the bar size.
+- Code:
+  - src/composer_studio.js: PI_* block, renderPopupInfo, piShow/piHide/piTick schedule, piSettingsHtml, piBindSettings, addWidget preset.
+  - src/composer_widget_themes.css: .pi-* styles and panel.
+  - src/widget_patch.js: .pi-host kept when the OBS page patches widgets.
+  - src/index.html: toolbar button. src/dock.html: icon and name.
+  - English for all new text in src/i18n_en.js.
+- Fixes found while testing:
+  - The bar was centred whatever the placement, because the inner box is a column; the host now uses flex-direction: row.
+  - The "every" box cut "30"; it is now 64 px.
+  - The toolbar button had no text.
+  - The wipe animation clip now leaves room for shadows and the line.
+- New test tests/verify_popup_info.py: 40 checks ALL PASS. It runs on the OBS page with a controlled clock.
+  - Schedule:
+    - start-up round; start-up switched off;
+    - every 1 and every 2 minutes;
+    - show time then exit;
+    - second message after the gap;
+    - a switched-off message never shows.
+  - Bar contents:
+    - label modes (EN date and time, TH date);
+    - clock on the right;
+    - left, centre and right placement;
+    - long text held 2 s then moving with finite rounds.
+  - Countdown:
+    - line on the bottom edge, shrinking;
+    - seconds number going down and placed last;
+    - ring placed last.
+  - No never-ending animations. The editor-only preview never appears on OBS.
+  - Editor:
+    - toolbar button;
+    - 30 tiles, 10 per page, page 3;
+    - add, edit and delete messages;
+    - style tile, the selects, the countdown line switch and the countdown select are all saved to the layout.
+  - ▶ shows the message in the editor and on the OBS page within seconds.
+  - No page errors.
+- Also re-run: verify_clock_designs ALL PASS, verify_clock_digital ALL PASS, i18n coverage ALL PASS (3960 entries).
+- Built as v3.124: safety gate and smoke test passed. The owner's layout was unchanged (cmp before and after each build).
+- Pictures of all 30 styles on the OBS page and the settings panel sent to the owner.
+- Not released. v3.124 holds the 10 clock designs, the digital clock and Popup Info.
+
+## 2026-12-05 — Popup Info: countdown line thickness (v3.124, not released)
+- Owner: the line looked too thin. Added "ความหนาเส้น" (1px / 2px / 3px / 4px).
+  - Default is 3 px; it used to be about 2.5 px.
+  - The line grows upward inside the bar and never goes below the box.
+  - The choice shows only while the countdown line switch is on.
+- Code: piOpts.progressPx, inline height on .pi-progress, select #piProgressPx in piSettingsHtml, binding in piBindSettings. English "Line thickness" added.
+- tests/verify_popup_info.py now has 43 checks, ALL PASS:
+  - 4 px line measured inside the bar;
+  - the choice offers 1–4 px and hides when the line is off;
+  - 2 px is saved to the layout.
+- i18n coverage ALL PASS. Build gates passed; owner layout unchanged (cmp). Picture of all four thicknesses sent to the owner.
+- Not released.
+
+## 2026-12-05 — Popup Info: countdown line look and colour (v3.124, not released)
+- Owner asked for line colours, rainbow, gaming and glow. Added "ลักษณะเส้น" with five looks:
+  - ขาว (default)
+  - สีที่เลือก
+  - เรืองแสง: the chosen colour with two drop-shadow glows
+  - สายรุ้ง
+  - เกมมิ่ง: rainbow colours running along the line, a finite number of rounds that end with the bar
+- "สีเส้น" colour picker, shown only for สีที่เลือก and เรืองแสง. The thickness, look and colour rows show only while the line switch is on.
+- The line now shrinks by clipping from the right instead of squeezing (scaleX), so rainbow colours stay in place.
+- Glow uses plain var() colours. No color-mix, because older OBS browsers may not support it.
+- English added: Line look / Chosen colour / Glow / Rainbow / Gaming / Line colour.
+- tests/verify_popup_info.py now has 45 checks, ALL PASS:
+  - glow colour and filter;
+  - gaming gradient with finite rounds;
+  - colour row hidden for rainbow;
+  - look and colour saved;
+  - progress now read from the clip.
+- i18n coverage ALL PASS. Build gates passed; owner layout unchanged (cmp). Picture of the five looks sent to the owner.
+- Not released.
+
+## 2026-12-05 — New widget "Event List" (v3.124, not released)
+- What it is: supporters on the OBS screen, in two modes:
+  - Latest names: newest first.
+  - Top Supporters: ranked by a running total. The owner picks donation total, gift subs, times subscribed, Bits/KICKs, balloons, or most frequent supporter.
+- Count, order and placement:
+  - 1–10 names, vertical or horizontal (like ASK).
+  - Placement left / centre / right, font size and font.
+- Rows:
+  - Tick which events to list: donation, Super Chat, sub/member, gift sub, Bits/KICKs, balloon, Raid, follow.
+  - Tick what each row shows: icon, event type, amount, platform, message, time ago, rank.
+  - Optional title.
+- Showing:
+  - Always on, or in rounds like Popup Info: every N minutes for N seconds, at once on a new event if wanted, entrance and exit, and the same countdown line options.
+  - ▶ shows it on OBS now.
+- 16 styles in 2 pages of tiles with live previews. "เพลน" is text only with name and text colours and an optional text shadow.
+- Nothing is drawn when there is nothing to show (standby transparency). All animations are finite.
+- Data:
+  - overlay_events.py keeps its own list. It stores every real EVENT_ALERT (no test or demo, no doubles) as the latest 100 events plus running totals for up to 3000 viewers.
+  - It is saved to event_list.json next to the layout file. That file is private and was added to .gitignore.
+  - Clearing the home page activity list does not touch it (the owner asked).
+  - New: GET /api/event-list. POST /api/event-list {action: samples | clear-samples | clear}, local origin only.
+  - New EVENT_LIST_UPDATE relay event.
+  - Settings show how many names are stored, with buttons to add or remove sample names and to clear everything (the clear needs two presses).
+- Editor: the canvas only redraws a widget when its settings change, so the Event List boxes are redrawn by themselves when names change.
+- Code:
+  - overlay_events.py (_el_* and event_list / event_list_change).
+  - launch_dev.py: event_list_path and the 2 routes.
+  - src/composer_studio.js: EL_* block, renderEventList, elTick, elSettingsHtml, elBindSettings, wiring, add preset.
+  - src/composer_widget_themes.css: .el-* styles.
+  - src/widget_patch.js: .el-host kept live.
+  - src/index.html: toolbar button 📋 Event List. src/dock.html: icon and name.
+  - English for all new text in src/i18n_en.js.
+- New test tests/verify_event_list.py: 42 checks, ALL PASS.
+  - Server:
+    - newest first; tests, demos, doubles and other events left out;
+    - running totals;
+    - saved in the run's own folder and never in the project folder;
+    - read back after a restart;
+    - API, the foreign-origin and bad-action guards, sample add and remove.
+  - OBS page:
+    - rows, icons and amounts;
+    - glass and plain styles; horizontal layout;
+    - Top ranking;
+    - event filter with every field;
+    - empty widget stays see-through;
+    - a live event appears on top and in the Top list;
+    - rounds on a controlled clock (shown, gone, back after a minute, at once on a new event);
+    - gaming line with finite rounds; no never-ending animations.
+  - Composer:
+    - toolbar button; real names on the canvas;
+    - 16 tiles on 2 pages; chips;
+    - show and hide of the Top, timed and plain options;
+    - every setting saved;
+    - sample add and remove; clear needs two presses.
+  - No page errors.
+- Related tests re-run because overlay_events.py and launch_dev.py changed:
+  - PASS: verify_services, verify_keepalive, verify_obs_delivery_timing, verify_chat_retention, verify_chat_replay_layout, verify_demo_controls, verify_desktop_overlays, verify_popup_info, verify_clock_designs, verify_clock_digital, i18n coverage.
+  - verify_event_alerts: ezd_test failed 3 checks because the suites did not set BP3_TEST_ISOLATE, so their server read the owner's real Hiwdo login, which unlocks the EasyDonate alert. tests/verify_event_alerts.py now passes BP3_TEST_ISOLATE=1 to every suite; ezd_test then ALL PASS. The full suite was not re-run after the fix.
+  - verify_compatibility: 135 PASS / 2 FAIL, both not from this work and seen twice:
+    - The harness times out closing the viewer-list window, a known flaky step.
+    - "Lite does not import the heavy inference engine": the app loads the owner's saved RVC voice model at import, so rvc_engine is already in sys.modules. Needs its own look later.
+- Built: gates passed; owner layout unchanged (cmp); no event_list.json in the project folder. Pictures of the 16 styles, the modes and the settings panel sent to the owner.
+- Not released. Release note: overlay_events.py and launch_dev.py changed, so they must be in the patch (CORE_FILES gate).
+
+## 2026-12-05 — v3.124 (unreleased): MASK widget, a screen frame for OBS
+- Owner asked for a "MASK" widget: a Japanese-stream style frame that sits on top in OBS, with see-through slots for the game and the webcam and a side panel for chat and other widgets.
+  - Choices: panel on the left or right; game 16:9 or 4:3; camera 1:1, 4:3 or 16:9; colour tone; 10 styles.
+  - Owner reminded mid-work that the game and webcam slots must be holes the OBS sources show through. They are: the frame is one SVG path with the slots cut out (evenodd), and nothing is drawn inside them.
+- Styles: เทคขาว, นีออนกลางคืน, พาสเทลฝันหวาน, ไซเบอร์ HUD, กระจกใส, เรโทรพิกเซล, มินิมอลเส้นบาง, กระดาษญี่ปุ่น, การ์ตูนป๊อป, รอยัลทอง.
+  - Each has its own default main, second and frame colours. There are 10 quick tone swatches, three colour pickers, and a reset button.
+  - Choosing a new style brings back that style's frame colour.
+- src/composer_studio.js: MK_* block.
+  - mkGeo: the slot sums, scaled to the widget size, mirrored for a left panel.
+  - mkStyleParts and mkSvg draw the frame.
+  - Borders and decorations are clipped to the frame. A first build let the techwhite glow and the comic shadow spill up to 7 px into the slots; the test caught it and the clip fixed it.
+  - renderMask; mkSpaces / window.BP3MaskSpaces give the slot positions on screen.
+  - Settings: style tiles, layout, tone, and a card with the slot numbers to line up the OBS sources, plus a hint.
+  - Slot labels show only in the editor.
+  - A new MASK covers 1920×1080 and goes to the bottom layer, so chat and widgets on the page sit over its panel.
+  - No animation.
+- Other files:
+  - src/composer_widget_themes.css: .mk-* styles.
+  - src/index.html: toolbar button 🎭 MASK. src/dock.html: icon and name.
+  - src/i18n_en.js: English for all MASK text (i18n coverage ALL PASS).
+- New test tests/verify_mask.py: 62 checks, ALL PASS.
+  - OBS page on a solid green background, for all 10 styles plus left, 4:3 and camera variants:
+    - game and camera slots see-through edge to edge at the exact size (±2 px), with nothing drawn inside;
+    - panel drawn; the styles differ; colours applied;
+    - no slot labels; no animation.
+  - Composer:
+    - toolbar button; labels on the canvas;
+    - 10 tiles; slot numbers right and following the layout;
+    - style, layout, tone, frame colour and reset saved;
+    - new style resets the frame colour;
+    - a new MASK goes to the bottom layer.
+  - No page errors.
+- Re-run: verify_popup_info ALL PASS, verify_event_list ALL PASS. Built: gates passed; owner layout unchanged (cmp).
+- Not released.
+
+## 2026-12-05 — v3.124 (unreleased): MASK LIVE / ON AIR labels tidied
+- Owner said the ON AIR and LIVE labels in the MASK styles were not placed nicely.
+  - Before: the เทคขาว LIVE tab hung off the top edge with the text low; ON AIR floated in the corner; "LIVE!" in การ์ตูนป๊อป ran past its burst. Right-aligned labels with letter spacing also sat off their own edge.
+- src/composer_studio.js (mkStyleParts): every label is now centred in the top area of the side panel, above the chat area, with dominant-baseline central. Left and right panels are both the same.
+  - เทคขาว: a dark pill with a gradient edge, a dot with a ring, then LIVE, centred inside.
+  - นีออนกลางคืน: ON AIR inside a glowing sign box.
+  - การ์ตูนป๊อป: a wider burst, tilted slightly, with LIVE! fully inside.
+  - มินิมอลเส้นบาง: LIVE STREAM centred with its line under it.
+- Checked: close-up pictures of the four styles on both sides; text boxes measured inside their badges. verify_mask 62 checks ALL PASS. Built: gates passed; owner layout unchanged (cmp).
+- Not released.
+
+## 2026-12-05 — v3.124 (unreleased): MASK webcam switch, 24 styles in pages of 6, own label text, decoration icons
+- Owner asked for four things, in this order:
+  - a switch to turn the webcam slot off, for people who stream without a camera;
+  - 14 more styles, with the style picker in pages of 6. Owner sent references: a dark techwear frame in neon colours, and a black-and-white retro RPG frame;
+  - decoration icons to tick on (comment, game controller, clock, X, YouTube and others), with an icon colour and position sliders;
+  - the ON AIR / LIVE label text editable, with X and Y sliders.
+- src/composer_studio.js, MASK block:
+  - Webcam slot: maskCamOn, default on. When off there is no camera hole, no camera border or label, and no camera row in the slot numbers; the chat area runs to the bottom of the panel. A switch in the Layout card hides the camera-shape select while off.
+  - 14 new styles: เทคแวร์นีออน and เกม RPG ย้อนยุค from the references, plus ซากุระ, ลูกกวาด, ไซเบอร์พังก์, กาแล็กซี่, คาเฟ่ไม้, คาร์บอนแข่งรถ, เวเปอร์เวฟ, ไอดอลวิบวับ, หมึกพู่กัน, อีสปอร์ต, เกล็ดน้ำแข็ง, พิมพ์เขียว. 24 in all, each with its own default colours. Scattered decorations use a fixed pattern so they look the same every time. No animation.
+  - Style picker: 4 pages of 6 (MK_PER_PAGE), opening on the page of the current style.
+  - Label: every style's label is now a separate layer drawn on top and not clipped, so it can sit anywhere, even over the game.
+    - MK_BADGE_TEXT holds each style's own words; empty text uses them. Pastel and glass now have a label too.
+    - The box (pill, sign, ribbon, burst, brush) grows to fit the text.
+    - Settings: maskBadgeOn, maskBadgeText (max 24 characters), maskBadgeX/Y (0–1000 of the screen; empty means the default spot), and ↺ to put it back.
+    - Text is always escaped.
+    - In techwear the hearts row gave way to the label box; hearts are now an icon.
+  - Icons: 12 drawn in-house on a 24 grid: comment, game controller, clock, heart, star, music note, microphone, pixel cat, bell, YouTube, X, Twitch.
+    - Settings: maskIcons {key: {x, y}} (0–1000), maskIconColor (defaults to the main colour), maskIconSize 16–160.
+    - A newly ticked icon starts in the text area under the game, or in the panel when there is none.
+    - Each ticked icon gets its own X and Y sliders.
+  - Sliders redraw at most once a frame and save when let go.
+  - The SVG text helper no longer sets a second font-family when a style asks for its own font. Monospace and serif fonts now really show, in the older hud, pixel and royal styles too.
+- Other files:
+  - src/composer_widget_themes.css: icon chip and slider-row styles.
+  - src/i18n_en.js: English for all new text (i18n coverage ALL PASS).
+- tests/verify_mask.py: 125 checks, ALL PASS. On top of the earlier checks:
+  - all 24 styles see-through at the exact size;
+  - webcam off, on the OBS page and in the editor;
+  - 4 pages of 6; picking a style on page 2;
+  - label text as plain text; box grows; X / Y move; switch off; reset;
+  - icons drawn in their colour, size and place, with unknown keys ignored;
+  - all of it saved.
+- Re-run: verify_popup_info ALL PASS, verify_event_list ALL PASS. Built: gates passed; owner layout unchanged (cmp).
+- Not released.
+
+## 2026-12-05 — v3.124 (unreleased): MASK 55 icons, shorter settings panel, icon captions, full text look, gaming fonts
+- Owner asked for:
+  - many more icons: streaming icons, self-promotion icons and social platforms, including Discord;
+  - a shorter settings panel, without the long scroll;
+  - optional text next to each icon, on its left, right, top or bottom, moving with the icon's X / Y; with no text, only the icon shows;
+  - full text settings like the other text widgets (Thai Google fonts, colour, shadow, stroke), plus a set of good-looking English gaming fonts.
+- Owner also asked me to always do this from now on: any feature with typed text gets the full text look (saved to memory).
+- src/composer_studio.js, MASK block:
+  - Icons: 55 in 4 groups, shown as tabs:
+    - สตรีม 16; โปรโมต 16;
+    - โซเชียล 13: YouTube, Twitch, TikTok, Facebook, Instagram, X, Discord, Kick, LINE, Bluesky, Telegram, Patreon, Steam;
+    - ตกแต่ง 10.
+  - Settings panel: 6 folding cards (style, layout, label, icons, colour tone, slot positions). Only one is open at a time, and each header shows a short summary.
+    - Picked icons are listed under "ใส่แล้ว"; the X / Y sliders are for the one selected.
+    - MK_UI keeps the open card, icon group and selected icon across redraws.
+  - Bug fixed: the colour-tone buttons, the colour pickers and ↺ had lost their click code in the panel rework. Clicks did nothing, and verify_mask failed 3 checks. The code is back.
+  - Icon captions:
+    - Saved as maskIcons[key].text (max 40 characters) and .pos (left / right / top / bottom; default right).
+    - The caption is drawn inside the icon's group, so it moves with the icon. Empty or spaces-only text shows the icon only. Text is always escaped.
+    - Shared caption look: maskIT* = Font (default Kanit), Color (default the icon colour), Size 10–120, Stroke / StrokeW / StrokeC, Shadow / ShadowB / ShadowC.
+  - Label look: maskBadge* with the same keys.
+    - An empty font or colour keeps the style's own look (ตามสไตล์, and ↺ for the colour).
+    - The chosen attributes replace the style's own on the label's text, with no duplicate attributes.
+    - The shadow is an SVG feDropShadow filter, so it is the same in OBS. Nothing animates.
+  - Controls: font, colour, ↺, an outline row and a shadow row, each with a tick, slider and colour.
+    - The caption look folds under "🔤 รูปแบบข้อความไอคอน". It opens by itself when the first caption is typed.
+  - Chosen Google fonts load on demand on the OBS page and in the Composer (ensureWebFont).
+- Fonts: BP3_GAMING_FONTS adds 15 English gaming fonts to the shared BP3_WEB_FONTS list, so every text widget gets them:
+  - Orbitron, Audiowide, Russo One, Bungee, Bungee Inline, Black Ops One, Teko, Rajdhani, Exo 2, Oxanium, Michroma, Silkscreen, VT323, Righteous, Turret Road.
+  - All 15 were checked to load from Google Fonts.
+  - The MASK font menu has two groups: Thai and general fonts, then English gaming fonts. Thai letters fall back to Kanit.
+- src/i18n.js:
+  - Translates the `label` attribute, so option-group names turn English.
+  - New `data-i18n-own` attribute: a field marked with it keeps the user's typed value. This fixes a bug found in an English-mode picture: a caption typed as "กดติดตาม" was swapped to "Followed" and then saved.
+  - The MASK label and caption text in the frame are marked data-i18n-skip, so English mode never changes the owner's words, in OBS either.
+- Other files:
+  - src/composer_widget_themes.css: folding cards, icon tabs and grid, text-look rows, side buttons.
+  - src/i18n_en.js: English for all new text.
+- tests/verify_mask.py: 147 checks, ALL PASS. New checks:
+  - captions on all 4 sides; caption moves with its icon; no text means icon only;
+  - caption and label font / colour / stroke / shadow on the OBS page; fonts loaded;
+  - the Composer caption box, side buttons, fold, font groups and saving; ↺ and the style font back;
+  - English mode keeps the owner's words in the editor and on the OBS page;
+  - 6 folding cards and a short panel; 55 icons in 4 groups.
+- Re-run, ALL PASS: verify_i18n_coverage, verify_language_switch (24), verify_popup_info (46), verify_event_list (43).
+- Built: gates passed; owner layout unchanged (cmp).
+- Pictures checked: OBS frame with Orbitron label and Audiowide captions; the panel in Thai and English.
+- Icons card with a caption: 1022 px tall with the caption look folded, 1166 px open.
+- Not released.
+
+## 2026-12-05 — v3.124 (unreleased): Composer add-widget bar in groups, no buttons cut off
+- Owner asked to tidy the Composer top bar because there are more widgets now.
+- Before: 16 add-widget buttons in one long row that scrolled sideways, with a 4 px scrollbar.
+  - In a 1280 px window, 2 buttons were cut off the right edge; at 1024 px, 5 were.
+  - The chat ▾ menu sat inside that scrolling row, which could clip it.
+- src/index.html: the buttons are now in 4 labelled groups, in this order:
+  - แชท: แชท ▾, ข้อความ, Popup Info, Event List.
+  - อีเวนต์: แจ้งเตือน, อีโมท, ผู้ชม, กำลังเล่น, Playroom. The hidden Giveaway / ASK / Randomizer / Replie / donation-goal buttons stay here and stay hidden by the same rules.
+  - สื่อ: รูปภาพ, วิดีโอ, เว็บแคม, PNG Avatar, เว็บ URL.
+  - ตกแต่ง: MASK, นาฬิกา.
+  - The buttons themselves are unchanged; they were only moved.
+- src/composer_studio.css:
+  - .comp-wgroup: a thin divider and a small grey name for each group.
+  - The bar wraps onto a second line instead of scrolling: one row at 1920 px, two rows at 1500 / 1280 / 1024 px.
+- src/i18n_en.js: แชท → Chat and สื่อ → Media. อีเวนต์ and ตกแต่ง were already there.
+- New test tests/verify_composer_toolbar.py, 10 checks, ALL PASS:
+  - the 4 groups;
+  - one row at 1920; every button fully on screen at 1500 / 1280 / 1024;
+  - the chat ▾ menu fully visible and adding a chat;
+  - buttons in each group adding their widget;
+  - English group names; no page errors.
+- Re-run: verify_mask 147 ALL PASS; verify_i18n_coverage ALL PASS.
+- Built: gates passed; owner layout unchanged (cmp). Before and after pictures at 4 widths checked.
+- Not released.
+
+## 2026-12-05 — v3.124 (unreleased): new Goal widget (bar towards a donation or subscriber goal, 20 styles)
+- Owner asked for a Goal widget:
+  - a bar towards a donation goal or a subscriber goal;
+  - donations from EasyDonate and Hiwdo, together or one only;
+  - Twitch subs, Kick subs and YouTube members;
+  - 20 good-looking bar styles.
+- Follow-up request: the goal name above or inside the bar, aligned left / centre / right; a summary "so far / goal" with a % after it that can be turned off.
+- overlay_events.py:
+  - keeps running totals that only go up: easydonate, hiwdo, twitch/kick/youtube sub and gift.
+  - Recorded inside publish() for EVENT_ALERT, after the event-id dedup, so one event counts once.
+  - Test and demo alerts are not counted. Gift subs count the gifter's total once; recipients are not counted again.
+  - Saved atomically to goal_counts.json next to the layout file. Totals survive a restart.
+- launch_dev.py: GET /api/goal-counts; goal_counts.json path set next to LAYOUT_FILE.
+- .gitignore: goal_counts.json (the owner's own totals).
+- src/composer_studio.js: new widget type goal_bar (the old goal / donate_goal types are untouched).
+  - Each widget keeps its own starting point (goalBase), set when it is added. Progress = starting amount + what came in since.
+  - ↺ start again (asks first): moves the starting point to now and sets the starting amount to 0.
+  - Settings in 4 folding cards:
+    - Goal: kind, sources, gift subs, target, starting amount, now line;
+    - Bar style: 20 styles in pages of 6, bar height;
+    - Text: name with its position (above / in / below the bar) and alignment; summary and % switches with their own position and alignment; unit, unit before the number, text when reached; the full text look (Thai + English gaming fonts, colour, size, stroke, shadow);
+    - Bar colour: 10 tones, 3 colours, ↺.
+  - When a total changes the fill slides once (0.9 s) to its new width. Nothing animates on and on.
+  - The goal box is data-i18n-skip, so English mode never changes the owner's words.
+- src/composer_widget_themes.css: Goal CSS, rows with left / centre / right slots, 20 style rules.
+- src/index.html and src/dock.html: "Goal" button in the events group; icon 🎯.
+- src/i18n_en.js: English for all new Goal text, including the new placement words.
+- New test tests/verify_goal.py, 29 checks, ALL PASS:
+  - server totals, dedup, test/demo not counted, restart, gift subs;
+  - OBS page: donation and sub sums, sources off, starting point, goal reached, live slide, no endless animation;
+  - 20 styles all different; name and summary placement and alignment, % off;
+  - text look; English mode keeps the owner's words;
+  - Composer: add, every setting saved, the canvas follows, ↺ start again;
+  - the owner's own goal_counts.json untouched.
+- Re-run, ALL PASS: verify_mask (147), verify_composer_toolbar (10), verify_i18n_coverage, verify_event_list (43), verify_popup_info (46).
+- Built: gates passed; owner layout unchanged (cmp). Pictures of the 20 styles, the placement variants and the panel checked.
+- Not released.
+
+## 2026-12-05 — v3.124 (unreleased): Goal bar soft shine sweep
+- Owner asked for a light that sweeps over the Goal bar from left to right, looping, with a pause before the next sweep; not too often and not eye-catching, since the bar stays on the overlay.
+- src/composer_studio.js:
+  - new .gl-shine layer inside the fill;
+  - switch "เงาแว๊บวิ่งบนหลอด" in the Bar style card, saved as goalShowShine, on by default;
+  - the style tiles in the panel never shine.
+- src/composer_widget_themes.css:
+  - a soft white band (28% at its brightest) sweeps over the filled part only;
+  - one round every 7 s: a 1.4 s sweep, then about 5.6 s still; first sweep after 1 s;
+  - moves with transform only (will-change), clipped to the fill, so it stays cheap on OBS;
+  - off under prefers-reduced-motion.
+- src/i18n_en.js: "Shine sweep on the bar".
+- tests/verify_goal.py: "nothing animates on and on" replaced by these checks:
+  - the only loop is gl-shine, 7 s, one per bar, transform only;
+  - the sweep takes the first 20% of the round, then rests;
+  - on by default, the switch turns it off and saves, tiles never shine.
+  - 31 checks, ALL PASS.
+- verify_i18n_coverage ALL PASS. Built: gates passed; owner layout unchanged (cmp). Picture taken mid-sweep on all 20 styles and checked.
+- Not released.

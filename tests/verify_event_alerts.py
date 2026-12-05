@@ -26,7 +26,7 @@ SUITES = ['alert_studio_test', 'roster_events_test', 'ezd_test', 'sl_test', 'def
 
 def main():
     out = tempfile.mkdtemp(prefix='bp3_event_alerts_')
-    env = dict(os.environ, PYTHONIOENCODING='utf-8')
+    env = dict(os.environ, PYTHONIOENCODING='utf-8', BP3_TEST_ISOLATE='1')   # suites never see the owner's real connections (a real Hiwdo login unlocked the EasyDonate alert)
     failed = []
     for name in SUITES:
         before = _layout_stamp()

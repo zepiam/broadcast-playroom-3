@@ -1,0 +1,327 @@
+"""MASK widget: a full-screen frame that sits on top in OBS, with see-through holes for the game and the camera.
+Checks on the OBS page (solid green page background, so anything drawn shows): for all 24 styles the game and camera
+holes are see-through right through, with no border or glow drawn over their edges, at the size and shape chosen (game 16:9 / 4:3, camera 1:1 / 4:3 / 16:9), the
+side panel is drawn, a left panel mirrors everything, the webcam switch off leaves no camera hole, colour choices change the frame, the slot labels stay off OBS,
+nothing animates; the label shows the owner's own text (as plain text, box grown to fit), moves with X / Y and can be hidden;
+ticked icons are drawn in their colour, size and place; an icon's caption sits on the chosen side and moves with it;
+the label and the captions take the owner's font, colour, stroke and shadow. Checks in the Composer: the toolbar button, the labels on the editor canvas, the style tiles in pages of 6,
+the folding cards (one open at a time, short enough to need no long scroll), the icon groups,
+the caption box, its side buttons and the text look controls (two font groups incl. gaming fonts),
+the selects, tones and reset saved to the layout, the slot numbers, and a new MASK going to the bottom layer.
+usage: python tests/verify_mask.py"""
+import io, json, math, os, re, sys, tempfile, threading, urllib.request
+from pathlib import Path
+sys.dont_write_bytecode = True; sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT)); os.chdir(ROOT)
+os.environ['BP3_TEST_ISOLATE'] = '1'
+import launch_dev
+from http.server import ThreadingHTTPServer
+from playwright.sync_api import sync_playwright
+from PIL import Image
+tmp = Path(tempfile.mkdtemp(prefix='bp3-mask-'))
+launch_dev.LAYOUT_FILE = str(tmp / 'layout.json'); launch_dev._LAYOUT_CACHE = None
+src = (ROOT / 'src' / 'composer_studio.js').read_text(encoding='utf-8')
+blk = src[src.index('const MK_STYLES = ['):src.index('];', src.index('const MK_STYLES = ['))]
+STYLES = [s for s, _ in re.findall(r"\['([a-z]+)', '([^']+)'\]", blk)]
+jr = lambda v: math.floor(v + 0.5)   # JavaScript Math.round
+
+def geo(side='right', game='16:9', cam='1:1', W=1920, H=1080):
+    """The same sums as mkGeo in composer_studio.js."""
+    s = max(0.05, H / 1080); m = jr(28 * s); pad = jr(18 * s)
+    ga = 4 / 3 if game == '4:3' else 16 / 9; ca = {'1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9}[cam]
+    gh = H - 2 * m if game == '4:3' else jr(H * 0.75); gw = jr(gh * ga)
+    if W - gw - 3 * m < jr(300 * s): gw = max(20, W - 3 * m - jr(300 * s)); gh = jr(gw / ga)
+    g = {'x': m, 'y': m, 'w': gw, 'h': gh}
+    p = {'x': 2 * m + gw, 'y': m, 'w': max(20, W - 3 * m - gw), 'h': H - 2 * m}
+    cw = p['w'] - 2 * pad; ch = jr(cw / ca)
+    if ch > p['h'] * 0.55: ch = jr(p['h'] * 0.55); cw = jr(ch * ca)
+    c = {'x': p['x'] + jr((p['w'] - cw) / 2), 'y': p['y'] + p['h'] - pad - ch, 'w': cw, 'h': ch}
+    if side == 'left':
+        for r in (g, p, c): r['x'] = W - r['x'] - r['w']
+    return g, p, c
+
+srv = ThreadingHTTPServer(('127.0.0.1', 0), launch_dev.QuietHandler); threading.Thread(target=srv.serve_forever, daemon=True).start()
+B = f'http://127.0.0.1:{srv.server_port}'
+res, errors = [], []
+def check(name, ok, detail=''):
+    res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if detail else ''), flush=True)
+def save(widgets):
+    launch_dev._LAYOUT_CACHE = None
+    launch_dev.save_layout({'activePageId': 'p', 'pages': [{'id': 'p', 'name': 'p', 'widgets': widgets}]})
+def layout_widgets():
+    return json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())['pages'][0]['widgets']
+GREEN = "(()=>{const s=document.createElement('style');s.textContent='html,body{background:#00ff00!important}';document.head.append(s)})()"
+green = lambda px: abs(px[0]) + abs(px[1] - 255) + abs(px[2]) < 40
+def run(img, x, y, dx, dy):
+    """Length of the see-through (green) stretch through (x, y) along one axis."""
+    n = 0; a, b = x, y
+    while 0 <= a < img.width and 0 <= b < img.height and green(img.getpixel((a, b))): n += 1; a += dx; b += dy
+    a, b = x - dx, y - dy
+    while 0 <= a < img.width and 0 <= b < img.height and green(img.getpixel((a, b))): n += 1; a -= dx; b -= dy
+    return n
+def hole_ok(img, r):
+    cx, cy = r['x'] + r['w'] // 2, r['y'] + r['h'] // 2
+    w, h = run(img, cx, cy, 1, 0), run(img, cx, cy, 0, 1)
+    grid = all(green(img.getpixel((r['x'] + r['w'] * i // 6, r['y'] + r['h'] * j // 6))) for i in range(1, 6) for j in range(1, 6))
+    ok = grid and abs(w - r['w']) <= 2 and abs(h - r['h']) <= 2
+    return ok, f"{w}×{h} want {r['w']}×{r['h']}" + ('' if grid else ' (something drawn inside)')
+
+CASES = [(st, {}) for st in STYLES] + [
+    ('techwhite', {'maskSide': 'left'}), ('techwhite', {'maskGame': '4:3'}), ('neon', {'maskCam': '4:3'}),
+    ('hud', {'maskCam': '16:9', 'maskSide': 'left'}), ('pixel', {'maskGame': '4:3', 'maskCam': '16:9', 'maskSide': 'left'})]
+save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'isFullScreen': True, 'maskStyle': 'techwhite'}])
+with sync_playwright() as p:
+    br = p.chromium.launch(channel='msedge')
+    ctx = br.new_context(viewport={'width': 1920, 'height': 1080})
+    ctx.route('https://**/*', lambda r: r.continue_() if 'fonts.g' in r.request.url else r.abort())
+    ctx.add_init_script("try{localStorage.setItem('bp3_master_tts','false')}catch(e){}")
+    ctx.on('page', lambda pg: pg.on('pageerror', lambda e: errors.append(str(e)[:200])))
+    app = ctx.new_page(); app.goto(B + '/index.html'); app.wait_for_timeout(2500)
+    o = ctx.new_page()
+    panel_px = {}
+    for st, extra in CASES:
+        save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'isFullScreen': True, 'maskStyle': st, **extra}])
+        o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(300)
+        o.evaluate(GREEN); o.wait_for_timeout(150)
+        img = Image.open(io.BytesIO(o.screenshot())).convert('RGB')
+        g, pn, c = geo(extra.get('maskSide', 'right'), extra.get('maskGame', '16:9'), extra.get('maskCam', '1:1'))
+        gk, gd = hole_ok(img, g); ck, cd = hole_ok(img, c)
+        probe = (pn['x'] + pn['w'] // 2, pn['y'] + int(pn['h'] * 0.3))
+        drawn = not green(img.getpixel(probe)) and not green(img.getpixel((pn['x'] + pn['w'] // 2, 6)))
+        tag = st + ('' if not extra else ' ' + ' '.join(f'{k[4:].lower()}={v}' for k, v in extra.items()))
+        check(f'{tag}: game hole see-through', gk, gd)
+        check(f'{tag}: camera hole see-through', ck, cd)
+        check(f'{tag}: side panel and edges drawn', drawn, str(img.getpixel(probe)))
+        if not extra: panel_px[st] = img.getpixel(probe)
+    check('the 24 styles look different', len(set(panel_px.values())) >= 20 and len(panel_px) == 24, str(len(set(panel_px.values()))))
+    check('no slot labels on the OBS page', o.evaluate("document.querySelectorAll('.mk-guide').length") == 0)
+    an = o.evaluate("(()=>{const h=document.querySelector('.mk-host');return h.getAnimations({subtree:true}).length})()")
+    check('nothing animates', an == 0, str(an))
+    # colour choices
+    save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'minimal', 'maskBase': '#ff0000'}])
+    o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(300)
+    o.evaluate(GREEN); img = Image.open(io.BytesIO(o.screenshot())).convert('RGB')
+    _, pn, _ = geo(); px = img.getpixel((pn['x'] + pn['w'] // 2, pn['y'] + int(pn['h'] * 0.3)))
+    check('frame colour follows the chosen colour', px[0] > 150 and px[1] < 90 and px[2] < 90, str(px))
+    fills = o.evaluate("[...document.querySelectorAll('.mk-svg [stroke], .mk-svg stop')].map(e=>(e.getAttribute('stroke')||'')+(e.getAttribute('stop-color')||'')).join(' ')")
+    save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'royal', 'maskA1': '#12ab34', 'maskA2': '#56cd78'}])
+    o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(300)
+    svg = o.evaluate("document.querySelector('.mk-svg').outerHTML")
+    check('main and second colours used in the frame', '#12ab34' in svg and '#56cd78' in svg and '#12ab34' not in fills)
+    # webcam switched off: no camera hole, the panel is solid where it was, the game hole is unchanged
+    for st in ('techwhite', 'neon'):
+        save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': st, 'maskCamOn': False}])
+        o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(300)
+        o.evaluate(GREEN); o.wait_for_timeout(150); img = Image.open(io.BytesIO(o.screenshot())).convert('RGB')
+        g, pn, c = geo()
+        gk, gd = hole_ok(img, g)
+        solid = sum(green(img.getpixel((pn['x'] + pn['w'] * i // 8, pn['y'] + pn['h'] * j // 10))) for i in range(1, 8) for j in range(1, 10))
+        check(f'{st} webcam off: game hole still see-through', gk, gd)
+        check(f'{st} webcam off: no camera hole, panel drawn solid', solid == 0 and not green(img.getpixel((c['x'] + c['w'] // 2, c['y'] + c['h'] // 2))), f'{solid} see-through points in the panel')
+    # label: own text, sized box, moved, hidden; icons
+    save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'techwhite'}])
+    o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(300)
+    BADGE = "(()=>{const b=document.querySelector('.mk-badge');if(!b)return null;const r=b.getBoundingClientRect(),t=b.querySelector('text');return {text:t.textContent,x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),w:Math.round(r.width),tags:b.querySelectorAll('b,script,img').length}})()"
+    b0 = o.evaluate(BADGE)
+    _, pn, _ = geo()
+    check('label shows the style word, centred at the top of the panel', b0 and b0['text'] == 'LIVE' and abs(b0['x'] - (pn['x'] + pn['w'] / 2)) <= 3 and abs(b0['y'] - (pn['y'] + 58)) <= 4, str(b0))
+    save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'techwhite', 'maskBadgeText': '<b>สวัสดีครับทุกคน</b>', 'maskBadgeX': 500, 'maskBadgeY': 900,
+           'maskIcons': {'chat': {'x': 100, 'y': 500}, 'youtube': {'x': 900, 'y': 100}, 'nope': {'x': 1, 'y': 1}}, 'maskIconColor': '#ff0000', 'maskIconSize': 60}])
+    o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(300)
+    b1 = o.evaluate(BADGE)
+    check("label shows the owner's text as plain text", b1 and b1['text'] == '<b>สวัสดีครับทุกคน</b>' and b1['tags'] == 0, str(b1))
+    check('label box grows to fit longer text', b1 and b1['w'] > b0['w'] + 60, f"{b0['w']} -> {b1 and b1['w']}")
+    check('label moves with X / Y (50% across, 90% down)', b1 and abs(b1['x'] - 960) <= 4 and abs(b1['y'] - 972) <= 4, str(b1))
+    ic = o.evaluate("[...document.querySelectorAll('.mk-icon')].map(g=>{const r=g.getBoundingClientRect();return {k:g.dataset.mkIcon,x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),w:Math.round(r.width),fill:g.querySelector('path').getAttribute('fill')}})")
+    check('ticked icons drawn in their colour, size and place (unknown ones ignored)',
+          [i['k'] for i in ic] == ['chat', 'youtube'] and all(i['fill'] == '#ff0000' and 50 <= i['w'] <= 62 for i in ic)
+          and abs(ic[0]['x'] - 192) <= 6 and abs(ic[0]['y'] - 540) <= 6 and abs(ic[1]['x'] - 1728) <= 6 and abs(ic[1]['y'] - 108) <= 6, str(ic))
+    # icon captions and the text look
+    cap_icons = {'chat': {'x': 300, 'y': 500, 'text': 'แชทเลย', 'pos': 'right'}, 'youtube': {'x': 500, 'y': 500, 'text': 'SUB', 'pos': 'left'},
+                 'discord': {'x': 700, 'y': 300, 'text': 'Join', 'pos': 'top'}, 'heart': {'x': 700, 'y': 700, 'text': 'กดติดตาม', 'pos': 'bottom'}, 'game': {'x': 900, 'y': 900, 'text': '   '}}
+    look = {'maskBadgeText': 'กดติดตาม', 'maskBadgeFont': 'Orbitron', 'maskBadgeColor': '#ff00aa', 'maskBadgeStroke': True, 'maskBadgeStrokeW': 3, 'maskBadgeStrokeC': '#112233',
+            'maskBadgeShadow': True, 'maskBadgeShadowB': 6, 'maskBadgeShadowC': '#445566', 'maskITFont': 'Bungee', 'maskITSize': 40, 'maskITStroke': True}
+    save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'techwhite', 'maskIconColor': '#ff0000', 'maskIconSize': 60, 'maskIcons': cap_icons, **look}])
+    o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(500)
+    CAP = "Object.fromEntries([...document.querySelectorAll('.mk-icon')].map(g=>{const p=g.querySelector('path').getBoundingClientRect(),t=g.querySelector('text');const r=t&&t.getBoundingClientRect();return [g.dataset.mkIcon,{ix:p.x,iy:p.y,ir:p.right,ib:p.bottom,icx:p.x+p.width/2,icy:p.y+p.height/2,t:t&&t.textContent,tx:r&&r.x,ty:r&&r.y,tr:r&&r.right,tb:r&&r.bottom,tcx:r&&r.x+r.width/2,tcy:r&&r.y+r.height/2,ff:t&&t.getAttribute('font-family'),fill:t&&t.getAttribute('fill'),fs:t&&t.getAttribute('font-size'),stroke:t&&t.getAttribute('stroke')}]}))"
+    cp0 = o.evaluate(CAP)
+    c, y_, d_, h_ = cp0['chat'], cp0['youtube'], cp0['discord'], cp0['heart']
+    check('icon captions sit on the chosen side: right, left, above, below',
+          c['t'] == 'แชทเลย' and c['tx'] > c['ir'] and abs(c['tcy'] - c['icy']) <= 5 and y_['t'] == 'SUB' and y_['tr'] < y_['ix'] and abs(y_['tcy'] - y_['icy']) <= 5
+          and d_['tb'] < d_['iy'] and abs(d_['tcx'] - d_['icx']) <= 5 and h_['ty'] > h_['ib'] and abs(h_['tcx'] - h_['icx']) <= 5, json.dumps(cp0, ensure_ascii=False)[:600])
+    check('an icon with no text shows the icon only', cp0['game']['t'] is None)
+    check("captions take the owner's font, size and stroke, in the icon colour", all('Bungee' in (q['ff'] or '') and q['fill'] == '#ff0000' and q['fs'] == '40' and q['stroke'] == '#000000' for q in (c, y_, d_, h_)), str(c))
+    bt = o.evaluate("(()=>{const t=document.querySelector('.mk-badge text'),f=t.getAttribute('filter'),id=f&&f.slice(5,-1),fe=id&&document.getElementById(id);const h=t.outerHTML;return {ff:t.getAttribute('font-family'),fill:t.getAttribute('fill'),stroke:t.getAttribute('stroke'),sw:t.getAttribute('stroke-width'),flood:fe&&fe.querySelector('feDropShadow').getAttribute('flood-color'),dup:(h.match(/ fill=/g)||[]).length+(h.match(/ font-family=/g)||[]).length+(h.match(/ stroke=/g)||[]).length}})()")
+    check("label takes the owner's font, colour, stroke and shadow", bt['ff'].startswith("'Orbitron'") and bt['fill'] == '#ff00aa' and bt['stroke'] == '#112233' and bt['sw'] == '6' and bt['flood'] == '#445566' and bt['dup'] == 3, str(bt))
+    o.evaluate("BP3I18N.setLang('en')"); o.wait_for_timeout(1200)
+    en = o.evaluate("[document.querySelector('.mk-badge text').textContent, document.querySelector('.mk-icon[data-mk-icon=\"heart\"] text').textContent]")
+    o.evaluate("BP3I18N.setLang('th')"); o.wait_for_timeout(500)
+    check("OBS page in English mode keeps the owner's label and caption words", en == ['กดติดตาม', 'กดติดตาม'], str(en))
+    check('chosen Google fonts are loaded on the OBS page', o.evaluate("!!document.getElementById('bp3font-Orbitron') && !!document.getElementById('bp3font-Bungee')"))
+    save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'techwhite', 'maskIconColor': '#ff0000', 'maskIconSize': 60,
+           'maskIcons': {**cap_icons, 'chat': {**cap_icons['chat'], 'x': 400, 'y': 600}}, **look}])
+    o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(500)
+    c2 = o.evaluate(CAP)['chat']
+    check('a caption moves together with its icon', abs((c2['tcx'] - c['tcx']) - 192) <= 3 and abs((c2['tcy'] - c['tcy']) - 108) <= 3 and abs((c2['icx'] - c['icx']) - 192) <= 3, f"{c2['tcx'] - c['tcx']:.1f} {c2['tcy'] - c['tcy']:.1f}")
+    save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'neon', 'maskBadgeOn': False}])
+    o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(300)
+    check('label switched off is gone', o.evaluate("document.querySelectorAll('.mk-badge').length") == 0)
+    o.close()
+    # ── Composer ──
+    save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'isFullScreen': True, 'maskStyle': 'techwhite', 'z': 1},
+          {'id': 'c', 'type': 'chat', 'x': 1440, 'y': 150, 'width': 420, 'height': 480, 'z': 2}])
+    with app.expect_popup() as info: app.evaluate("openToolWindow('composer')")
+    cp = info.value; cp.wait_for_load_state('domcontentloaded'); cp.wait_for_timeout(2500)
+    lbl = cp.evaluate("(()=>{const b=document.querySelector('.btn-add-widget[data-widget-type=\"mask\"]');return b?[b.querySelector('.comp-widget-icon').textContent,(b.querySelector('.comp-widget-label')||{}).textContent]:null})()")
+    check('toolbar button 🎭 MASK', lbl == ['🎭', 'MASK'], str(lbl))
+    gl = cp.evaluate("[...document.querySelectorAll('#widget-k .mk-guide text')].map(t=>t.textContent)")
+    check('editor canvas labels the slots', any('16:9' in t for t in gl) and any('1:1' in t for t in gl) and len(gl) >= 3, str(gl))
+    cp.evaluate("ComposerStudio.selectWidget('k'); ComposerStudio.openWidgetSettings('k')"); cp.wait_for_timeout(900)
+    def opn(key):   # the settings cards fold; open the one the next step uses
+        cp.evaluate("k=>{const s=document.querySelector('[data-mk-sec=\"'+k+'\"]');if(!s.classList.contains('open'))s.querySelector('[data-mk-acc]').click()}", key); cp.wait_for_timeout(200)
+    acc = cp.evaluate("(()=>{const s=[...document.querySelectorAll('.mk-sec')];return {n:s.length,open:s.filter(x=>x.classList.contains('open')).map(x=>x.dataset.mkSec)}})()")
+    check('settings in 6 folding cards, the style card open first', acc == {'n': 6, 'open': ['style']}, str(acc))
+    opn('icons')
+    acc = cp.evaluate("(()=>{const s=[...document.querySelectorAll('.mk-sec')];return s.filter(x=>x.classList.contains('open')).map(x=>x.dataset.mkSec)})()")
+    tall = cp.evaluate("(()=>{const s=[...document.querySelectorAll('.mk-sec')];return Math.round(s[s.length-1].getBoundingClientRect().bottom-s[0].getBoundingClientRect().top)})()")
+    check('opening a card closes the others; the whole panel stays short', acc == ['icons'] and tall < 900, f'{acc} {tall}px')
+    grp = cp.evaluate("(()=>{const c=[...document.querySelectorAll('#mkIcons [data-mk-icon]')];const by={};c.forEach(x=>by[x.dataset.mkCat]=(by[x.dataset.mkCat]||0)+1);return {n:c.length,by,shown:c.filter(x=>x.style.display!=='none').length,tabs:document.querySelectorAll('#mkIconTabs .mk-tab').length}})()")
+    check('50+ icons in 4 groups, one group shown at a time', grp['n'] >= 50 and grp['tabs'] == 4 and grp['shown'] == grp['by'].get('live') and all(v >= 10 for v in grp['by'].values()), str(grp))
+    cp.click('[data-mk-tab="sns"]'); cp.wait_for_timeout(200)
+    sns = cp.evaluate("[...document.querySelectorAll('#mkIcons [data-mk-icon]')].filter(x=>x.style.display!=='none').map(x=>x.dataset.mkIcon)")
+    check('social group has Discord, YouTube, Twitch, TikTok, Facebook, Instagram, X, Kick, LINE', all(k in sns for k in ('discord', 'youtube', 'twitch', 'tiktok', 'facebook', 'instagram', 'x', 'kick', 'line')), str(sns))
+    cp.click('[data-mk-tab="live"]'); cp.wait_for_timeout(200)
+    opn('style')
+    tiles = cp.evaluate("(()=>{const t=[...document.querySelectorAll('#mkStyleGrid [data-mk-style]')];return {n:t.length,shown:t.filter(x=>x.style.display!=='none').length,svg:document.querySelectorAll('#mkStyleGrid svg').length,guides:document.querySelectorAll('#mkStyleGrid .mk-guide').length,pages:document.querySelectorAll('#mkPager .pi-page-btn').length}})()")
+    check('24 style tiles with pictures, 6 on a page, 4 pages, no labels on them', tiles == {'n': 24, 'shown': 6, 'svg': 24, 'guides': 0, 'pages': 4}, str(tiles))
+    cp.click('#mkPager [data-mk-goto="3"]'); cp.wait_for_timeout(300)
+    pg = cp.evaluate("[...document.querySelectorAll('#mkStyleGrid [data-mk-style]')].filter(x=>x.style.display!=='none').map(x=>x.dataset.mkStyle)")
+    check('page 4 shows styles 19–24', pg == STYLES[18:24], str(pg))
+    cp.click('#mkPager [data-mk-goto="1"]'); cp.wait_for_timeout(300)
+    cp.click('[data-mk-style="rpg"]'); cp.wait_for_timeout(2800)
+    pg = cp.evaluate("[...document.querySelectorAll('#mkStyleGrid [data-mk-style]')].filter(x=>x.style.display!=='none').map(x=>x.dataset.mkStyle)")
+    check('picking a style on page 2 saves it and keeps page 2 open', [x for x in layout_widgets() if x['id'] == 'k'][0].get('maskStyle') == 'rpg' and 'rpg' in pg and cp.evaluate("document.querySelector('#mkPager .pi-page-btn.active').textContent") == '2', str(pg))
+    cp.click('#mkPager [data-mk-goto="0"]'); cp.wait_for_timeout(300)
+    sp = cp.evaluate("[...document.querySelectorAll('.mk-space code')].map(c=>c.textContent.replace(/\\s+/g,' '))")
+    check('slot numbers shown', len(sp) == 4 and sp[0] == 'x 28 y 28 · 1440 × 810' and sp[1] == 'x 1514 y 674 · 360 × 360', str(sp))
+    cp.click('[data-mk-style="neon"]'); cp.wait_for_timeout(500)
+    opn('layout')
+    cp.select_option('#mkSide', 'left'); cp.wait_for_timeout(400)
+    cp.select_option('#mkGame', '4:3'); cp.wait_for_timeout(400)
+    cp.select_option('#mkCam', '16:9'); cp.wait_for_timeout(400)
+    g, _, c = geo('left', '4:3', '16:9')
+    sp = cp.evaluate("[...document.querySelectorAll('.mk-space code')].map(c=>c.textContent.replace(/\\s+/g,' '))")
+    check('slot numbers follow the layout', sp[:2] == [f"x {g['x']} y {g['y']} · {g['w']} × {g['h']}", f"x {c['x']} y {c['y']} · {c['w']} × {c['h']}"], str(sp[:2]))
+    cp.locator('label:has(#mkCamOn)').click(); cp.wait_for_timeout(500)
+    sp = cp.evaluate("[...document.querySelectorAll('.mk-space code')].map(c=>c.textContent.replace(/\\s+/g,' '))")
+    gl = cp.evaluate("[...document.querySelectorAll('#widget-k .mk-guide text')].map(t=>t.textContent)")
+    check('webcam off: camera row hidden, no camera slot, chat area runs to the bottom',
+          cp.evaluate("getComputedStyle(document.getElementById('mkCamRow')).display==='none'") and len(sp) == 2 and sp[1].endswith('× 888') and not any('กล้อง' in x for x in gl), str((sp, gl)))
+    cp.wait_for_timeout(2500)
+    check('webcam switch saved', [x for x in layout_widgets() if x['id'] == 'k'][0].get('maskCamOn') is False)
+    cp.locator('label:has(#mkCamOn)').click(); cp.wait_for_timeout(500)
+    check('webcam back on: camera row and slot back', cp.evaluate("getComputedStyle(document.getElementById('mkCamRow')).display!=='none'") and cp.evaluate("document.querySelectorAll('.mk-space code').length") == 3)
+    opn('badge')
+    cp.fill('#mkBadgeText', 'ทดสอบป้าย'); cp.dispatch_event('#mkBadgeText', 'change'); cp.wait_for_timeout(400)
+    check('typed label shows on the canvas', cp.evaluate("document.querySelector('#widget-k .mk-badge text').textContent") == 'ทดสอบป้าย')
+    cp.evaluate("(()=>{const e=document.getElementById('mkBadgeX');e.value=250;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))})()"); cp.wait_for_timeout(400)
+    check('X slider shows its value', cp.evaluate("document.getElementById('mkBadgeX').parentElement.querySelector('.cwc-slider-val').textContent") == '25.0%')
+    opn('icons')
+    cp.click('#mkIcons [data-mk-icon="game"]'); cp.wait_for_timeout(500)
+    cp.click('[data-mk-tab="deco"]'); cp.wait_for_timeout(200)
+    cp.click('#mkIcons [data-mk-icon="heart"]'); cp.wait_for_timeout(500)
+    rows = cp.evaluate("document.querySelectorAll('#mkIconPicked [data-mk-pick]').length")
+    check('icons card stays open and on its group after a redraw', cp.evaluate("document.querySelector('[data-mk-sec=\"icons\"]').classList.contains('open') && document.querySelector('#mkIconTabs .mk-tab.active').dataset.mkTab==='deco'"))
+    check('the last added icon is the one being moved', cp.evaluate("document.querySelector('#mkIconPicked .mk-pick.active').dataset.mkPick") == 'heart' and cp.evaluate("document.getElementById('mkIconY').dataset.mkK") == 'heart')
+    check('ticked icons marked, listed under "added", drawn on the canvas', rows == 2 and cp.evaluate("document.querySelectorAll('#mkIcons .mk-icon-chip.active').length") == 2 and cp.evaluate("document.querySelectorAll('#widget-k .mk-icon').length") == 2, str(rows))
+    cp.evaluate("(()=>{const e=document.getElementById('mkIconY');e.value=123;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))})()")
+    cp.fill('#mkIconColor', '#00aaff'); cp.dispatch_event('#mkIconColor', 'change'); cp.wait_for_timeout(600)
+    cp.evaluate("(()=>{const e=document.getElementById('mkIconSize');e.value=80;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))})()")
+    cp.click('#mkIconPicked [data-mk-pick="game"]'); cp.wait_for_timeout(500)
+    cp.click('#mkIconDel'); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    sv = {k: w.get(k) for k in ('maskBadgeText', 'maskBadgeX', 'maskIconColor', 'maskIconSize')}
+    check('label and icon settings saved', sv == {'maskBadgeText': 'ทดสอบป้าย', 'maskBadgeX': 250, 'maskIconColor': '#00aaff', 'maskIconSize': 80}
+          and list((w.get('maskIcons') or {}).keys()) == ['heart'] and w['maskIcons']['heart']['y'] == 123, str((sv, w.get('maskIcons'))))
+    # icon caption and the text look
+    check('caption box and side buttons for the icon being moved; no caption look yet',
+          cp.evaluate("!!document.getElementById('mkIconText') && document.querySelectorAll('#mkIconPos [data-mk-pos]').length===4 && !document.getElementById('mkTTxt')"))
+    cp.fill('#mkIconText', 'ชอบกดหัวใจ'); cp.dispatch_event('#mkIconText', 'change'); cp.wait_for_timeout(600)
+    check('typed caption shows beside the icon on the canvas, and its look controls appear open',
+          cp.evaluate("(document.querySelector('#widget-k .mk-icon[data-mk-icon=\"heart\"] text')||{}).textContent") == 'ชอบกดหัวใจ' and cp.evaluate("!!document.getElementById('mkTTxt') && document.getElementById('mkTTxtWrap').style.display===''"))
+    cp.click('#mkTTxtBtn'); cp.wait_for_timeout(200)
+    shut = cp.evaluate("document.getElementById('mkTTxtWrap').style.display")
+    cp.click('#mkTTxtBtn'); cp.wait_for_timeout(200)
+    check('the caption look folds and unfolds', shut == 'none' and cp.evaluate("document.getElementById('mkTTxtWrap').style.display") == '', shut)
+    cp.click('#mkIconPos [data-mk-pos="top"]'); cp.wait_for_timeout(400)
+    check('side button puts the caption above the icon', cp.evaluate("(()=>{const g=document.querySelector('#widget-k .mk-icon[data-mk-icon=\"heart\"]');return g.querySelector('text').getBoundingClientRect().bottom<=g.querySelector('path').getBoundingClientRect().top && document.querySelector('#mkIconPos .mk-seg-btn.active').dataset.mkPos==='top'})()"))
+    fg = cp.evaluate("[...document.querySelectorAll('#mkTFont optgroup')].map(g=>[...g.children].map(x=>x.value))")
+    check('font list: Thai and general fonts, then English gaming fonts', len(fg) == 2 and 'Kanit' in fg[0] and 'Sarabun' in fg[0] and all(f in fg[1] for f in ('Orbitron', 'Audiowide', 'Russo One', 'Bungee', 'Black Ops One', 'Teko', 'Rajdhani', 'Exo 2')), str(fg)[:300])
+    cp.select_option('#mkTFont', 'Orbitron'); cp.wait_for_timeout(300)
+    cp.locator('label:has(#mkTStroke)').click(); cp.wait_for_timeout(300)
+    cp.evaluate("(()=>{const e=document.getElementById('mkTSize');e.value=60;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))})()"); cp.wait_for_timeout(300)
+    opn('badge')
+    cp.select_option('#mkBFont', 'Bungee'); cp.wait_for_timeout(300)
+    cp.locator('label:has(#mkBShadow)').click(); cp.wait_for_timeout(300)
+    cp.fill('#mkBColor', '#ff8800'); cp.dispatch_event('#mkBColor', 'change'); cp.wait_for_timeout(400)
+    bt = cp.evaluate("(()=>{const t=document.querySelector('#widget-k .mk-badge text');return {ff:t.getAttribute('font-family'),fill:t.getAttribute('fill'),f:t.getAttribute('filter')}})()")
+    check("label on the canvas takes the chosen font, colour and shadow", 'Bungee' in bt['ff'] and bt['fill'] == '#ff8800' and (bt['f'] or '').startswith('url(#'), str(bt))
+    cp.wait_for_timeout(2500)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    sv = {k: w.get(k) for k in ('maskITFont', 'maskITStroke', 'maskITSize', 'maskBadgeFont', 'maskBadgeShadow', 'maskBadgeColor')}
+    check('caption and text look saved', sv == {'maskITFont': 'Orbitron', 'maskITStroke': True, 'maskITSize': 60, 'maskBadgeFont': 'Bungee', 'maskBadgeShadow': True, 'maskBadgeColor': '#ff8800'}
+          and w['maskIcons']['heart'].get('text') == 'ชอบกดหัวใจ' and w['maskIcons']['heart'].get('pos') == 'top', str((sv, w.get('maskIcons'))))
+    cp.click('#mkBColorReset'); cp.wait_for_timeout(300)
+    cp.select_option('#mkBFont', ''); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    check("↺ and the style's own font give the label back its style look", 'maskBadgeColor' not in w and 'maskBadgeFont' not in w
+          and 'Bungee' not in (cp.evaluate("document.querySelector('#widget-k .mk-badge text').getAttribute('font-family')") or ''), str({k: w.get(k) for k in ('maskBadgeColor', 'maskBadgeFont')}))
+    opn('badge')
+    cp.click('#mkBadgeReset'); cp.wait_for_timeout(2800)
+    check('↺ puts the label back', [x for x in layout_widgets() if x['id'] == 'k'][0].get('maskBadgeX') is None)
+    cp.locator('label:has(#mkBadgeOn)').click(); cp.wait_for_timeout(500)
+    check('label switch hides the label and its settings', cp.evaluate("getComputedStyle(document.getElementById('mkBadgeBox')).display==='none' && !document.querySelector('#widget-k .mk-badge')"))
+    cp.locator('label:has(#mkBadgeOn)').click(); cp.wait_for_timeout(500)
+    opn('tone')
+    cp.click('#mkTones [data-mk-tone="2"]'); cp.wait_for_timeout(500)
+    check('chosen tone is marked', cp.evaluate("document.querySelector('#mkTones [data-mk-tone=\"2\"]').classList.contains('active')"))
+    cp.fill('#mkBase', '#221133'); cp.dispatch_event('#mkBase', 'change'); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    sv = {k: w.get(k) for k in ('maskStyle', 'maskSide', 'maskGame', 'maskCam', 'maskBase', 'maskCamOn')}
+    check('style and layout saved', sv == {'maskStyle': 'neon', 'maskSide': 'left', 'maskGame': '4:3', 'maskCam': '16:9', 'maskBase': '#221133', 'maskCamOn': True}, str(sv))
+    check('tone saved', bool(w.get('maskA1')) and bool(w.get('maskA2')), str((w.get('maskA1'), w.get('maskA2'))))
+    opn('tone')
+    cp.click('#mkResetTone'); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    check('↺ goes back to the style colours', not any(w.get(k) for k in ('maskA1', 'maskA2', 'maskBase')), str({k: w.get(k) for k in ('maskA1', 'maskA2', 'maskBase')}))
+    opn('style')
+    cp.click('[data-mk-style="pastel"]'); cp.wait_for_timeout(300)
+    opn('tone')
+    cp.fill('#mkBase', '#001122'); cp.dispatch_event('#mkBase', 'change'); cp.wait_for_timeout(300)
+    opn('style')
+    cp.click('#mkPager [data-mk-goto="1"]'); cp.wait_for_timeout(300)
+    cp.click('[data-mk-style="washi"]'); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    check('a new style brings its own frame colour', w.get('maskStyle') == 'washi' and not w.get('maskBase'), str(w.get('maskBase')))
+    # switching the app to English never changes the owner's own words (even ones the dictionary knows)
+    opn('icons')
+    cp.fill('#mkIconText', 'กดติดตาม'); cp.dispatch_event('#mkIconText', 'change'); cp.wait_for_timeout(300)
+    opn('badge')
+    cp.fill('#mkBadgeText', 'กดติดตาม'); cp.dispatch_event('#mkBadgeText', 'change'); cp.wait_for_timeout(300)
+    cp.evaluate("BP3I18N.setLang('en')"); cp.wait_for_timeout(1200)
+    vals = cp.evaluate("[document.getElementById('mkBadgeText').value, document.querySelector('#widget-k .mk-badge text').textContent]")
+    opn('icons'); cp.wait_for_timeout(300)
+    vals += cp.evaluate("[document.getElementById('mkIconText').value, document.getElementById('mkIconText').placeholder]")
+    cp.evaluate("BP3I18N.setLang('th')"); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    check("English mode keeps the owner's typed label and caption as typed (the hint still turns English)",
+          vals[:3] == ['กดติดตาม'] * 3 and not re.search('[฀-๿]', vals[3]) and w.get('maskBadgeText') == 'กดติดตาม' and w['maskIcons']['heart'].get('text') == 'กดติดตาม', str((vals, w.get('maskBadgeText'))))
+    cp.evaluate("ComposerStudio.addWidget('mask')"); cp.wait_for_timeout(2800)
+    ws = layout_widgets(); new = [x for x in ws if x['type'] == 'mask' and x['id'] != 'k']
+    zs = {x['id']: x.get('z') for x in ws}
+    check('a new MASK covers the screen and goes to the bottom layer',
+          len(new) == 1 and new[0].get('width') == 1920 and new[0].get('height') == 1080 and new[0].get('z') == 1 and all(z > 1 for i, z in zs.items() if i != new[0]['id']), str(zs))
+    check('no page errors', not errors, '; '.join(errors[:3]))
+    br.close()
+srv.shutdown()
+print('ALL PASS' if all(res) else 'SOME FAILED'); os._exit(0 if all(res) else 1)

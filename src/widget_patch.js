@@ -1,7 +1,7 @@
 /* Patch authored markup in place. Existing live nodes are never detached. */
 (()=>{'use strict';function patch(old,next,force=false){if(old.nodeType!==next.nodeType || old.nodeName!==next.nodeName){old.replaceWith(next);return next;}if(old.nodeType!==1){if(old.nodeValue!==next.nodeValue)old.nodeValue=next.nodeValue;return old;}
 if(old.matches('iframe[data-legacy-chat]'))return old;
-const live=old.matches('[data-live-replie], [id^="compPlayroomStage_"], [id^="compAskPanel_"], [id^="compGwPanel_"], [id^="widget-emote-party-"]');
+const live=old.matches('[data-live-replie], [id^="compPlayroomStage_"], [id^="compAskPanel_"], [id^="compGwPanel_"], [id^="widget-emote-party-"], .pi-host, .el-host');
 const display=live?old.style.display:null;
 for(const attr of [...old.attributes])if(!next.hasAttribute(attr.name))old.removeAttribute(attr.name);
 for(const attr of next.attributes)if(old.getAttribute(attr.name)!==attr.value)old.setAttribute(attr.name,attr.value);

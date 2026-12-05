@@ -5690,6 +5690,10 @@ class QuietHandler(SimpleHTTPRequestHandler):
             if event_alert_store is None:
                 self.send_json({'error': 'event alerts unavailable'}, 503); return
             self.send_json(event_alert_store.load(LAYOUT_FILE)); return
+        if path == '/api/event-list':
+            self.send_json(overlay_events.event_list()); return
+        if path == '/api/goal-counts':
+            self.send_json(overlay_events.goal_counts()); return
         if path == '/api/composer/layout':
 
 
@@ -10836,6 +10840,19 @@ class QuietHandler(SimpleHTTPRequestHandler):
             except Exception as error:
                 self.send_json({'error': str(error)[:300] or 'เชื่อมต่อไม่สำเร็จ'}, 400)
             return
+        if path == '/api/event-list':
+            _o = self.headers.get('Origin')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 4096:
+                    raise ValueError('bad size')
+                body = json.loads(self.rfile.read(size).decode('utf-8'))
+                self.send_json(overlay_events.event_list_change(str(body.get('action') or '')))
+            except (ValueError, OSError, AttributeError) as error:
+                self.send_json({'error': str(error)[:200]}, 400)
+            return
         if path == '/api/event-alerts/config':
             _o = self.headers.get('Origin')
             if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
@@ -13971,6 +13988,8 @@ def main():
 
 overlay_events.chat_log_path=lambda: Path(LAYOUT_FILE).resolve().parent / "log.txt"   # old single file: moved into the daily files once
 overlay_events.chat_log_dir=lambda: Path(LAYOUT_FILE).resolve().parent / "log" / "chat"   # one file per day, kept 7 days
+overlay_events.event_list_path=lambda: Path(LAYOUT_FILE).resolve().parent / "event_list.json"   # Event List widget (private, not in git)
+overlay_events.goal_counts_path=lambda: Path(LAYOUT_FILE).resolve().parent / "goal_counts.json"   # Goal widget running totals (private, not in git)
 
 
 

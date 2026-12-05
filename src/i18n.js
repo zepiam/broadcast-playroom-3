@@ -10,7 +10,7 @@
   var lang = 'th';
   try { if (localStorage.getItem(KEY) === 'en') lang = 'en'; } catch (e) {}
   var TH = /[฀-๿]/;
-  var ATTRS = ['title', 'placeholder', 'aria-label', 'alt', 'data-tooltip', 'data-title'];
+  var ATTRS = ['title', 'placeholder', 'aria-label', 'alt', 'data-tooltip', 'data-title', 'label'];
   // what viewers or the streamer wrote, and code: never translated
   // what viewers or the streamer wrote: chat (app and OBS widgets), names, song titles, draw entries and choices
   var SKIP = '.chat-username,.chat-body-msg,script,style,[contenteditable="true"],[data-i18n-skip],.bp3-i18n-skip,'
@@ -161,7 +161,8 @@
     }
     // the app's own sample text in a field (e.g. sample choices) follows the language;
     // only when every line is exactly a known app text, so anything the user typed stays as typed
-    if (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|)$/i.test(el.type || ''))) {
+    // [data-i18n-own]: a field that only ever holds the user's own words (its value is never swapped)
+    if ((el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|)$/i.test(el.type || ''))) && !el.hasAttribute('data-i18n-own')) {
       var dv = rec && rec.value, cur = el.value;
       if (lang === 'en' && cur && TH.test(cur) && !(dv && cur === dv.en)) {
         var lines = cur.split('\n'), ok = true;

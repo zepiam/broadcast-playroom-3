@@ -56,6 +56,8 @@ __pycache__/
 
 # user alert settings created by the dev app
 event_alerts.json
+event_list.json
+goal_counts.json
 easydonate_alerts.dat
 streamlabs_alerts.dat
 release_v*_upload/

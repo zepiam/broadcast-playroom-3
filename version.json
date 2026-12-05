@@ -1,39 +1,39 @@
 {
-  "version": "3.123",
-  "latest_version": "3.123",
-  "release_date": "2026-11-30",
+  "version": "3.124",
+  "latest_version": "3.124",
+  "release_date": "2026-12-05",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.123\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.123:\n- คลังคำแทนที่: เปิดโปรแกรมแล้วเช็กคำใหม่จาก Men9ch Wiki และโหลดให้เองอัตโนมัติ ไม่ต้องกดซิงค์ คำที่มีอยู่แล้วยังใช้คำอ่านเดิมของเรา\n- สวิตช์ \"ซิงค์อัตโนมัติ\" ข้างปุ่มซิงค์ในหน้าคำแทนที่ ค่าเริ่มต้นเปิดไว้\n",
+  "changelog": "# Broadcast Playroom v3.124\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.124:\n- วิดเจ็ตใหม่ Goal: หลอดเป้าหมายโดเนทจาก EasyDonate และ Hiwdo รวมหรือแยกได้ หรือเป้าหมายซับ Twitch, Kick และสมาชิก YouTube มีหลอดให้เลือก 20 แบบ\n- Goal: วางชื่อและยอดสรุปไว้บน ใน หรือใต้หลอด จัดซ้าย กลาง ขวาได้ มี % ต่อท้าย และเงาแว๊บวิ่งบนหลอดเบาๆ ปิดได้ทั้งคู่\n- วิดเจ็ตใหม่ MASK: กรอบจอแบบสตรีมญี่ปุ่น เจาะช่องเกมและกล้อง 24 สไตล์ ไอคอน 55 แบบพร้อมข้อความข้างไอคอน ปรับฟอนต์ไทยและฟอนต์เกมมิ่งภาษาอังกฤษได้\n- วิดเจ็ตใหม่ Popup Info: แถบข้อความเด้งขึ้นจอตามเวลาที่ตั้ง มีเส้นนับถอยหลังหลายแบบ\n- วิดเจ็ตใหม่ Event List: รายชื่อผู้สนับสนุนล่าสุด หรืออันดับผู้สนับสนุน\n- นาฬิกา: ดีไซน์ใหม่ 10 แบบ และแบบตัวเลขดิจิทัลที่ปรับสี แสง เงาได้\n- หน้า Composer: ปุ่มเพิ่มวิดเจ็ตจัดเป็น 4 กลุ่ม ไม่มีปุ่มตกขอบจอ\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.123-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.123/patch-v3.123-lite.zip",
-      "sha256": "2b15db9cdea8ab192e229a4be0966b7ca3eddd8c5531c4bcf2c9161c3b03ec9a",
-      "size": 45319797,
+      "file": "patch-v3.124-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.124/patch-v3.124-lite.zip",
+      "sha256": "e1ec1c0fe400a103195469dc8e1074f162b421c7e6c7ecdf300c9927b0c2b9c7",
+      "size": 45417098,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.123-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.124-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.123-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.123/patch-v3.123-full.zip",
-      "sha256": "2b15db9cdea8ab192e229a4be0966b7ca3eddd8c5531c4bcf2c9161c3b03ec9a",
-      "size": 45319797,
+      "file": "patch-v3.124-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.124/patch-v3.124-full.zip",
+      "sha256": "e1ec1c0fe400a103195469dc8e1074f162b421c7e6c7ecdf300c9927b0c2b9c7",
+      "size": 45417098,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.123-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.124-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.123-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.123/patch-v3.123-lite.zip",
-    "sha256": "2b15db9cdea8ab192e229a4be0966b7ca3eddd8c5531c4bcf2c9161c3b03ec9a",
-    "size": 45319797
+    "file": "patch-v3.124-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.124/patch-v3.124-lite.zip",
+    "sha256": "e1ec1c0fe400a103195469dc8e1074f162b421c7e6c7ecdf300c9927b0c2b9c7",
+    "size": 45417098
   },
   "full": {
-    "file": "patch-v3.123-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.123/patch-v3.123-full.zip",
-    "sha256": "2b15db9cdea8ab192e229a4be0966b7ca3eddd8c5531c4bcf2c9161c3b03ec9a",
-    "size": 45319797
+    "file": "patch-v3.124-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.124/patch-v3.124-full.zip",
+    "sha256": "e1ec1c0fe400a103195469dc8e1074f162b421c7e6c7ecdf300c9927b0c2b9c7",
+    "size": 45417098
   }
 }

@@ -1,0 +1,177 @@
+"""Popup Info widget: a notice bar that pops up on the OBS page by its own schedule.
+Checks on the OBS page: start-up round, every-N-minutes timing, show time then the exit, one bar at a time with a gap,
+the front label (text / date / time), the clock on the right, left / centre / right placement, long text first shown
+from its start then moving round a finite number of times, nothing animates forever, the editor-only preview stays off OBS.
+Checks in the Composer settings: the toolbar button, add / edit / delete messages, style tiles and pages, the selects,
+everything saved to the layout, and the ▶ button putting that message on the OBS page at once.
+usage: python tests/verify_popup_info.py"""
+import datetime, json, os, sys, tempfile, threading, urllib.request
+from pathlib import Path
+sys.dont_write_bytecode = True; sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT)); os.chdir(ROOT)
+os.environ['BP3_TEST_ISOLATE'] = '1'
+import launch_dev
+from http.server import ThreadingHTTPServer
+from playwright.sync_api import sync_playwright
+tmp = Path(tempfile.mkdtemp(prefix='bp3-popupinfo-'))
+launch_dev.LAYOUT_FILE = str(tmp / 'layout.json'); launch_dev._LAYOUT_CACHE = None
+LONG = 'ข้อความยาวมากสำหรับทดสอบตัววิ่ง ' * 6
+W = lambda **k: {'type': 'popup_info', 'height': 64, 'piDuration': 6, 'piAnimIn': 'fade', 'piAnimOut': 'fade', **k}
+launch_dev.save_layout({'activePageId': 'p', 'pages': [{'id': 'p', 'name': 'p', 'widgets': [
+    W(id='a', x=0, y=0, width=1000, piStyle='news', piProgress=True, piProgressPx=4, piProgressLook='glow', piProgressColor='#ff0000', piCountdown='number', piMessages=[
+        {'id': 'm1', 'label': 'ประกาศ', 'text': 'ข้อความแรก', 'every': 2, 'on': True},
+        {'id': 'm2', 'label': 'ตาราง', 'text': 'ข้อความสอง', 'every': 5, 'on': True},
+        {'id': 'm3', 'label': 'ปิด', 'text': 'ข้อความที่ปิดไว้', 'every': 1, 'on': False}]),
+    W(id='c', x=0, y=120, width=1000, piStartAll=False, piMessages=[{'id': 'c1', 'label': 'นาที', 'text': 'ทุกหนึ่งนาที', 'every': 1, 'on': True}]),
+    W(id='d', x=0, y=240, width=1000, piAlign='right', piLabelMode='datetime', piClock='none', piLang='en', piStyle='cyber',
+      piMessages=[{'id': 'd1', 'label': 'x', 'text': 'ชิดขวา', 'every': 10, 'on': True}]),
+    W(id='e', x=0, y=360, width=500, piAlign='center', piLabelMode='none', piDuration=60, piSpeed=200,
+      piMessages=[{'id': 'e1', 'label': '', 'text': LONG, 'every': 10, 'on': True}]),
+    W(id='f', x=0, y=480, width=1000, piAlign='center', piLabelMode='date', piClock='datetime', piStyle='washi', piCountdown='ring', piProgress=True, piProgressLook='gaming',
+      piMessages=[{'id': 'f1', 'label': '', 'text': 'กึ่งกลาง', 'every': 10, 'on': True}])]}]})
+srv = ThreadingHTTPServer(('127.0.0.1', 0), launch_dev.QuietHandler); threading.Thread(target=srv.serve_forever, daemon=True).start()
+B = f'http://127.0.0.1:{srv.server_port}'
+res, errors = [], []
+def check(name, ok, detail=''):
+    res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if detail else ''), flush=True)
+def layout_widget(wid):
+    lay = json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())
+    return [w for w in lay['pages'][0]['widgets'] if w['id'] == wid][0]
+READ = """(id)=>{const h=document.querySelector('.composer-widget[data-id="'+id+'"] .pi-host');if(!h)return null;
+  const b=h.querySelector('.pi-live');const hr=h.getBoundingClientRect();
+  if(!b)return {bar:false,static:!!h.querySelector('.pi-static')};const r=b.getBoundingClientRect();
+  const q=(s)=>{const n=b.querySelector(s);return n?n.textContent.trim():null};
+  return {bar:true,mid:b.dataset.mid,label:q('.pi-label'),text:q('.pi-msg'),clock:q('.pi-clock'),cls:b.querySelector('.pi-bar').className,prog:b.querySelector('.pi-progress')?(()=>{const m=/inset\(\S+ ([\d.]+)%/.exec(getComputedStyle(b.querySelector('.pi-progress>i')).clipPath);return m?Math.round(100-parseFloat(m[1])):100})():null,
+    look:b.querySelector('.pi-progress')?(()=>{const p=b.querySelector('.pi-progress'),i=p.firstElementChild;return {cls:p.className,filter:getComputedStyle(p).filter,bg:getComputedStyle(i).backgroundColor,img:getComputedStyle(i).backgroundImage.slice(0,15),anims:i.getAnimations().map(a=>a.effect.getTiming().iterations)}})():null,
+    below:b.querySelector('.pi-progress')?Math.round(b.querySelector('.pi-bar').getBoundingClientRect().bottom-b.querySelector('.pi-progress').getBoundingClientRect().bottom):null,
+    count:q('.pi-count'),lineH:b.querySelector('.pi-progress')?Math.round(b.querySelector('.pi-progress').getBoundingClientRect().height):null,
+    lineIn:b.querySelector('.pi-progress')?(()=>{const p=b.querySelector('.pi-progress').getBoundingClientRect(),r=b.querySelector('.pi-bar').getBoundingClientRect();return p.top>=r.top&&p.bottom<=r.bottom+0.5})():null,ring:!!b.querySelector('.pi-count-ring'),countLast:(()=>{const c=b.querySelector('.pi-count');const k=[...b.querySelectorAll('.pi-bar > *:not(.pi-progress)')];return c?k[k.length-1]===c:null})(),
+    dl:Math.round(r.left-hr.left),dr:Math.round(hr.right-r.right),inside:r.top>=hr.top-1&&r.bottom<=hr.bottom+1&&r.width<=hr.width+1,
+    copies:b.querySelectorAll('.pi-copy').length,static:!!h.querySelector('.pi-static')}}"""
+ANIMS = """(()=>{const a=[...document.querySelectorAll('.pi-host')].flatMap(h=>h.getAnimations({subtree:true}));
+  return {n:a.length,inf:a.filter(x=>x.effect&&x.effect.getTiming().iterations===Infinity).length,
+    css:[...document.querySelectorAll('.pi-host *')].filter(n=>{const s=getComputedStyle(n);return s.animationName!=='none'&&s.animationIterationCount==='infinite'}).length}})()"""
+with sync_playwright() as p:
+    br = p.chromium.launch(channel='msedge'); ctx = br.new_context(viewport={'width': 1920, 'height': 1080})
+    ctx.route('https://**/*', lambda r: r.continue_() if 'fonts.g' in r.request.url else r.abort())
+    ctx.add_init_script("try{localStorage.setItem('bp3_master_tts','false')}catch(e){}")
+    ctx.on('page', lambda pg: pg.on('pageerror', lambda e: errors.append(str(e)[:200])))
+    app = ctx.new_page(); app.goto(B + '/index.html'); app.wait_for_function("typeof openToolWindow==='function'"); app.wait_for_timeout(1500)
+    # ── OBS page on a controlled clock ──
+    o = ctx.new_page(); o.clock.install(time=datetime.datetime(2026, 12, 5, 22, 49, 0)); o.goto(B + '/overlay.html'); o.wait_for_timeout(4500)
+    a = o.evaluate(READ, 'a')
+    check('start-up round: first message up, label and clock on the bar', a and a['bar'] and a['mid'] == 'm1' and a['label'] == 'ประกาศ' and a['text'] == 'ข้อความแรก' and a['clock'] == '22:49', str(a))
+    check('style class on the bar', 'pi-s-news' in a['cls'], a['cls'])
+    check('left placement: bar starts at the left edge and fits the box', abs(a['dl']) <= 1 and a['dr'] > 300 and a['inside'], str((a['dl'], a['dr'], a['inside'])))
+    check('editor-only preview is not on the OBS page', not a['static'])
+    check('countdown line on the bottom edge of the bar, already shrinking', a['prog'] is not None and 40 <= a['prog'] < 100 and 0 <= a['below'] <= 2, str((a['prog'], a['below'])))
+    p0 = a['prog']
+    check('glow line: chosen colour with a glow in that colour', a['look']['bg'] == 'rgb(255, 0, 0)' and a['look']['filter'].count('drop-shadow') == 2 and 'rgb(255, 0, 0)' in a['look']['filter'], str(a['look']))
+    check('line thickness 4 px, inside the bar', a['lineH'] == 4 and a['lineIn'], str((a['lineH'], a['lineIn'])))
+    check('countdown seconds at the far right, after the clock', a['count'] in ('4', '5', '6') and a['countLast'] and a['clock'] == '22:49', str((a['count'], a['countLast'])))
+    c0 = int(a['count'])
+    c = o.evaluate(READ, 'c')
+    check('start-up round switched off: nothing shown yet', c and not c['bar'], str(c))
+    d = o.evaluate(READ, 'd')
+    check('countdown line and countdown switched off: none drawn', d['prog'] is None and d['count'] is None and not d['ring'])
+    check('right placement: bar ends at the right edge', d['bar'] and abs(d['dr']) <= 1 and d['dl'] > 300, str((d['dl'], d['dr'])))
+    check('front label shows date and time in English, no clock on the right', d['label'] == 'Sat 5 Dec 22:49' and d['clock'] is None, str((d['label'], d['clock'])))
+    f = o.evaluate(READ, 'f')
+    check('centre placement: equal space each side', f['bar'] and abs(f['dl'] - f['dr']) <= 2 and f['dl'] > 100, str((f['dl'], f['dr'])))
+    check('gaming line: rainbow colours running a finite number of rounds', f['look'] and 'gradient' in f['look']['img'] and len(f['look']['anims']) == 2 and all(x not in (None, float('inf')) for x in f['look']['anims']) and max(f['look']['anims']) > 1, str(f['look']))
+    check('countdown ring at the far right, after the clock', f['ring'] and f['countLast'], str((f['ring'], f['countLast'])))
+    check('front label date only, clock with date and time', f['label'] and '22:49' not in f['label'] and '5' in f['label'] and f['clock'] and f['clock'].endswith('22:49') and len(f['clock']) > 6, str((f['label'], f['clock'])))
+    e = o.evaluate(READ, 'e')
+    check('long text: fills the width, no label', e['bar'] and e['label'] is None and abs(e['dl']) <= 1 and abs(e['dr']) <= 1, str(e))
+    hold = o.evaluate("(()=>{const t=document.querySelector('.composer-widget[data-id=\"e\"] .pi-track');const a=t.getAnimations()[0];return a?a.effect.getTiming().delay:null})()")
+    check('long text: shown from its beginning, held still 2 s before moving', hold == 2000 and e['copies'] == 1, str((hold, e['copies'])))
+    o.wait_for_timeout(3000)
+    tx1 = o.evaluate("(()=>{const t=document.querySelector('.composer-widget[data-id=\"e\"] .pi-track');const a=t.getAnimations()[0];return {x:new DOMMatrix(getComputedStyle(t).transform).m41,it:a?a.effect.getTiming().iterations:null}})()")
+    check('long text: then moves left, a finite number of rounds', tx1['x'] < -20 and tx1['it'] not in (None, float('inf')) and tx1['it'] >= 1, str(tx1))
+    a = o.evaluate(READ, 'a')
+    check('countdown line and seconds keep going down with the time', a['bar'] and a['prog'] is not None and a['prog'] < p0 - 20 and int(a['count']) <= c0 - 2, str((p0, a.get('prog'), c0, a.get('count'))))
+    an = o.evaluate(ANIMS)
+    check('no never-ending animation', an['inf'] == 0 and an['css'] == 0, str(an))
+    o.clock.fast_forward(4000); o.wait_for_timeout(1200)
+    a = o.evaluate(READ, 'a')
+    check('after the show time the bar goes away', not a['bar'], str(a))
+    o.clock.fast_forward(2000); o.wait_for_timeout(1500)
+    a = o.evaluate(READ, 'a')
+    check('after a short gap the second message comes up (one bar at a time)', a['bar'] and a['mid'] == 'm2', str(a))
+    o.clock.fast_forward(7000); o.wait_for_timeout(1200); o.clock.fast_forward(2000); o.wait_for_timeout(800)
+    a = o.evaluate(READ, 'a')
+    check('round done, switched-off message never shows', not a['bar'], str(a))
+    o.clock.fast_forward(60000); o.wait_for_timeout(1200)
+    c = o.evaluate(READ, 'c')
+    check('every 1 minute: message comes up after a minute', c['bar'] and c['mid'] == 'c1' and c['clock'] == '22:50', str(c))
+    a = o.evaluate(READ, 'a')
+    check('every 2 minutes: not yet after one minute', not a['bar'], str(a))
+    seen = []
+    for _ in range(24):
+        o.clock.fast_forward(2500); o.wait_for_timeout(450)
+        a = o.evaluate(READ, 'a')
+        if a['bar']: seen.append(a['mid'])
+    check('every 2 minutes: first message comes again', 'm1' in seen, str(sorted(set(seen))))
+    an = o.evaluate(ANIMS)
+    check('still no never-ending animation', an['inf'] == 0 and an['css'] == 0, str(an))
+    o.close()
+    # ── Composer settings ──
+    with app.expect_popup() as info: app.evaluate("openToolWindow('composer')")
+    cp = info.value; cp.wait_for_load_state('domcontentloaded'); cp.wait_for_timeout(2500)
+    lbl = cp.evaluate("(()=>{const b=document.querySelector('.btn-add-widget[data-widget-type=\"popup_info\"]');return b?[b.querySelector('.comp-widget-icon').textContent,(b.querySelector('.comp-widget-label')||{}).textContent]:null})()")
+    check('toolbar button 📢 Popup Info', lbl == ['📢', 'Popup Info'], str(lbl))
+    check('editor canvas shows a preview bar', cp.evaluate("!!document.querySelector('#widget-a .pi-static .pi-bar')"))
+    cp.evaluate("ComposerStudio.selectWidget('a'); ComposerStudio.openWidgetSettings('a')"); cp.wait_for_timeout(900)
+    cards = lambda: cp.evaluate("document.querySelectorAll('#piMsgList .pi-msg-card').length")
+    check('three message cards, the switched-off one marked', cards() == 3 and cp.evaluate("document.querySelectorAll('#piMsgList .pi-msg-card.off').length") == 1)
+    tiles = cp.evaluate("(()=>{const t=[...document.querySelectorAll('#piStyleGrid .pi-style-tile')];return {n:t.length,shown:t.filter(x=>x.style.display!=='none').length,bars:document.querySelectorAll('#piStyleGrid .pi-bar').length}})()")
+    check('30 style tiles with live bars, 10 on a page', tiles == {'n': 30, 'shown': 10, 'bars': 30}, str(tiles))
+    cp.click('#piAddMsg'); cp.wait_for_timeout(600)
+    check('➕ adds a card', cards() == 4)
+    cp.fill('#piMsgList [data-pi-row="3"] .pi-in-text', 'ข้อความใหม่จากการทดสอบ')
+    cp.fill('#piMsgList [data-pi-row="3"] .pi-in-label', 'ใหม่')
+    cp.fill('#piMsgList [data-pi-row="3"] .pi-in-every', '30')
+    ew = cp.evaluate("(()=>{const i=document.querySelector('#piMsgList [data-pi-row=\"3\"] .pi-in-every');return i.getBoundingClientRect().width})()")
+    check('the minutes box is wide enough for two digits', ew >= 60, str(ew))
+    cp.click('#piMsgList [data-pi-row="2"] [data-pi-act="del"]'); cp.wait_for_timeout(600)
+    check('🗑 removes a card', cards() == 3)
+    cp.click('#piPager [data-pi-goto="2"]'); cp.wait_for_timeout(300)
+    pg = cp.evaluate("[...document.querySelectorAll('#piStyleGrid .pi-style-tile')].filter(x=>x.style.display!=='none').map(x=>x.dataset.piStyle)")
+    check('page 3 shows styles 21–30', len(pg) == 10 and pg[0] == 'forest' and pg[-1] == 'royal', str(pg))
+    cp.click('[data-pi-style="ledsign"]'); cp.wait_for_timeout(300)
+    check('chosen tile is marked', cp.evaluate("document.querySelector('[data-pi-style=\"ledsign\"]').classList.contains('active') && document.querySelectorAll('.pi-style-tile.active').length===1"))
+    for sid, val in (('#piLabelMode', 'time'), ('#piClock', 'datetime'), ('#piAnimIn', 'zoom'), ('#piAnimOut', 'blur'), ('#piAlign', 'center'), ('#piLang', 'en')):
+        cp.select_option(sid, val); cp.wait_for_timeout(200)
+    check('thickness choice shown while the line is on: 1–4 px', cp.evaluate("getComputedStyle(document.getElementById('piProgressBox')).display!=='none' && getComputedStyle(document.getElementById('piProgressColorRow')).display!=='none' && document.getElementById('piProgressColor').value==='#ff0000' && [...document.querySelectorAll('#piProgressPx option')].map(o=>o.value).join()==='1,2,3,4' && document.getElementById('piProgressPx').value==='4'"))
+    cp.select_option('#piProgressPx', '2'); cp.wait_for_timeout(300)
+    cp.select_option('#piProgressLook', 'rainbow'); cp.wait_for_timeout(300)
+    check('colour choice hidden for the rainbow line', cp.evaluate("getComputedStyle(document.getElementById('piProgressColorRow')).display==='none'"))
+    cp.select_option('#piProgressLook', 'color'); cp.wait_for_timeout(200)
+    cp.fill('#piProgressColor', '#00ff88'); cp.dispatch_event('#piProgressColor', 'input'); cp.wait_for_timeout(200)
+    cp.select_option('#piProgressLook', 'gaming'); cp.wait_for_timeout(300)
+    cp.locator('label:has(#piProgress)').click(); cp.wait_for_timeout(300)
+    check('thickness choice hidden when the line is off', cp.evaluate("getComputedStyle(document.getElementById('piProgressBox')).display==='none'"))
+    cp.select_option('#piCountdown', 'ring'); cp.wait_for_timeout(300)
+    cp.fill('#piDuration', '20'); cp.dispatch_event('#piDuration', 'input'); cp.wait_for_timeout(2800)
+    w = layout_widget('a')
+    ms = [(m['id'], m.get('label'), m.get('text'), m.get('every'), m.get('on')) for m in w.get('piMessages', [])]
+    check('messages saved: added one kept, removed one gone',
+          ms == [('m1', 'ประกาศ', 'ข้อความแรก', 2, True), ('m2', 'ตาราง', 'ข้อความสอง', 5, True), ('m4', 'ใหม่', 'ข้อความใหม่จากการทดสอบ', 30, True)], str(ms))
+    sv = {k: w.get(k) for k in ('piStyle', 'piLabelMode', 'piClock', 'piAnimIn', 'piAnimOut', 'piAlign', 'piLang', 'piDuration', 'piProgress', 'piProgressPx', 'piProgressLook', 'piProgressColor', 'piCountdown')}
+    check('style and settings saved', sv == {'piStyle': 'ledsign', 'piLabelMode': 'time', 'piClock': 'datetime', 'piAnimIn': 'zoom', 'piAnimOut': 'blur', 'piAlign': 'center', 'piLang': 'en', 'piDuration': 20, 'piProgress': False, 'piProgressPx': 2, 'piProgressLook': 'gaming', 'piProgressColor': '#00ff88', 'piCountdown': 'ring'}, str(sv))
+    # ── ▶ puts the message on a real-time OBS page at once ──
+    o = ctx.new_page(); o.goto(B + '/overlay.html'); o.wait_for_timeout(4000)
+    cp.click('#piMsgList [data-pi-row="2"] [data-pi-act="test"]'); cp.wait_for_timeout(500)
+    check('▶ plays the message in the editor preview', cp.evaluate("(()=>{const b=document.querySelector('#widget-a .pi-live');return b?b.dataset.mid:null})()") == 'm4')
+    t = layout_widget('a').get('piTest') or {}
+    check('▶ saves a test request for that message', t.get('id') == 'm4' and t.get('at'), str(t))
+    try:
+        o.wait_for_function("(()=>{const b=document.querySelector('.composer-widget[data-id=\"a\"] .pi-live');return b&&b.dataset.mid==='m4'&&!b.dataset.leaving})()", timeout=15000)
+        ok = True
+    except Exception: ok = False
+    a = o.evaluate(READ, 'a')
+    check('OBS page shows the ▶ message within seconds, with the new settings', ok and 'pi-s-ledsign' in a['cls'] and a['label'] and ':' in a['label'] and abs(a['dl'] - a['dr']) <= 2 and a['ring'] and a['prog'] is None, str(a))
+    check('no page errors', not errors, '; '.join(errors[:3]))
+    br.close()
+srv.shutdown()
+print('ALL PASS' if all(res) else 'SOME FAILED'); os._exit(0 if all(res) else 1)
