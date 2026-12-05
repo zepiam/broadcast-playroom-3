@@ -4960,3 +4960,34 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - every earlier change is still there;
   - no failure file; owner data untouched (0 changed).
 - Test folder for the owner to delete: C:\p3u27.
+
+## 2026-12-05 14:05 — MASK background picture from the PC, with zoom and X / Y (v3.126 work, unreleased)
+- Owner asked: whatever style is chosen, the user can browse a picture from the PC as the MASK background, with a zoom slider and X / Y sliders to place it.
+- Version bumped to 3.126 before tests (package.json, version.json "version", updater.py, copy_dist_assets.py, index.html). The build passed.
+- src/composer_studio.js:
+  - New setting fields: mkBgOpts() reads maskBgImg, maskBgW, maskBgH, maskBgZoom (100–400), maskBgX and maskBgY (0–1000, default 500). Only a file imported into the app is accepted (/playroom-media/<sha256>.<ext>). Any other address is ignored.
+  - mkSvg draws the picture as an <image> inside the frame clip, so the game and camera holes stay see-through.
+    - The picture covers the frame. Zoom scales it from there, and X / Y move it across the part that sticks out.
+    - The picture replaces the style's patterns, moving ones too. The frame lines, label and icons stay.
+    - Style tiles keep the style's own look.
+  - New card "🌄 ภาพพื้นหลัง":
+    - "📂 เลือกภาพจากเครื่อง" opens a file picker and uploads through the existing /api/playroom/import. The picture's real size is read so the zoom and X / Y sums are right.
+    - Also: "🗑 ลบภาพ", a zoom slider, X / Y sliders and a ↺ reset. When no picture is set, a short hint shows instead.
+    - The "slow moving patterns" switch hides while a picture is set.
+    - Errors show in the Composer notice (new red edge, .comp-toast-err).
+- src/i18n_en.js: English for all the new texts.
+- tests/verify_mask.py:
+  - The test's media folder is moved to its temp folder (launch_dev.playroom_media.root), so test pictures never go into the owner's playroom_uploads. The owner's folder had 4 files before and after.
+  - save() retries for up to 2 s if Windows briefly locks layout.json. One run hit WinError 5 there.
+  - New checks:
+    - picture placement for 3 zoom / X / Y settings (exact x, y, width, height), with holes see-through and the right half of the picture showing in the panel;
+    - moving patterns gone while the label stays;
+    - 4 outside or unsafe addresses ignored;
+    - 7 cards;
+    - Composer: browse a file through a real file chooser (stored, size kept, shown on the canvas); the sliders are saved; remove goes back to the style.
+- Verified (BP3_TEST_ISOLATE=1), owner layout unchanged (cmp):
+  - verify_mask ALL PASS (378 checks);
+  - verify_i18n_coverage ALL PASS;
+  - verify_composer_toolbar: one run failed once on "chat menu adds a chat" (the save had not landed within its 2.8 s wait; this code was not touched), then ALL PASS on 2 re-runs.
+  - Pictures: scratchpad bg_obs.png (OBS) and bg_editor.png (settings).
+- Not done: release v3.126 (only on the owner's word).

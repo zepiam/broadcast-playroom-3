@@ -1,39 +1,39 @@
 {
-  "version": "3.125",
-  "latest_version": "3.125",
+  "version": "3.126",
+  "latest_version": "3.126",
   "release_date": "2026-12-05",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.125\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.125:\n- MASK: สไตล์ใหม่ 60 แบบ รวมเป็น 84 แบบ 14 หน้า หลายแบบมีลวดลายขยับช้าๆ และมีสวิตช์ปิดให้หยุดนิ่งได้\n- MASK: ป้ายชื่อไม่ล้นเข้าจอเกมทุกสไตล์ ข้อความยาวถึง 80 ตัวอักษรเลื่อนวิ่งช้าๆ หรือย่อให้พอดีกรอบ\n- MASK: แก้คำในป้ายของแต่ละสไตล์ได้ และเลือกสีไอคอนแยกทีละอันได้\n- หน้า Composer: กดลิงก์ OBS แล้วมีแจ้งเตือนว่าคัดลอกแล้ว พร้อมปุ่มเด้งให้เห็นว่ากดติด\n",
+  "changelog": "# Broadcast Playroom v3.126\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.126:\n- MASK: อัปโหลดรูปจากเครื่องมาเป็นพื้นหลังได้ทุกสไตล์ ปรับซูมและเลื่อนตำแหน่ง X Y ได้ เส้นกรอบ ป้ายข้อความ และไอคอนยังอยู่เหมือนเดิม\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.125-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.125/patch-v3.125-lite.zip",
-      "sha256": "8d145da0058684254826bdbe5984effa5ddeedc7b4e8a6bd723b43889b1b4163",
-      "size": 45446180,
+      "file": "patch-v3.126-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.126/patch-v3.126-lite.zip",
+      "sha256": "a7887c024b9ee2a9a285b3184b45a78794e3a075b28bf2d65759373588da402f",
+      "size": 45448349,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.125-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.126-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.125-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.125/patch-v3.125-full.zip",
-      "sha256": "8d145da0058684254826bdbe5984effa5ddeedc7b4e8a6bd723b43889b1b4163",
-      "size": 45446180,
+      "file": "patch-v3.126-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.126/patch-v3.126-full.zip",
+      "sha256": "a7887c024b9ee2a9a285b3184b45a78794e3a075b28bf2d65759373588da402f",
+      "size": 45448349,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.125-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.126-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.125-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.125/patch-v3.125-lite.zip",
-    "sha256": "8d145da0058684254826bdbe5984effa5ddeedc7b4e8a6bd723b43889b1b4163",
-    "size": 45446180
+    "file": "patch-v3.126-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.126/patch-v3.126-lite.zip",
+    "sha256": "a7887c024b9ee2a9a285b3184b45a78794e3a075b28bf2d65759373588da402f",
+    "size": 45448349
   },
   "full": {
-    "file": "patch-v3.125-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.125/patch-v3.125-full.zip",
-    "sha256": "8d145da0058684254826bdbe5984effa5ddeedc7b4e8a6bd723b43889b1b4163",
-    "size": 45446180
+    "file": "patch-v3.126-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.126/patch-v3.126-full.zip",
+    "sha256": "a7887c024b9ee2a9a285b3184b45a78794e3a075b28bf2d65759373588da402f",
+    "size": 45448349
   }
 }

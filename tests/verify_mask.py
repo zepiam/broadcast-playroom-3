@@ -9,7 +9,7 @@ the folding cards (one open at a time, short enough to need no long scroll), the
 the caption box, its side buttons and the text look controls (two font groups incl. gaming fonts),
 the selects, tones and reset saved to the layout, the slot numbers, and a new MASK going to the bottom layer.
 usage: python tests/verify_mask.py"""
-import io, json, math, os, re, sys, tempfile, threading, urllib.request
+import io, json, math, os, re, sys, tempfile, threading, time, urllib.request
 from pathlib import Path
 sys.dont_write_bytecode = True; sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT)); os.chdir(ROOT)
@@ -20,6 +20,9 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 tmp = Path(tempfile.mkdtemp(prefix='bp3-mask-'))
 launch_dev.LAYOUT_FILE = str(tmp / 'layout.json'); launch_dev._LAYOUT_CACHE = None
+launch_dev.playroom_media.root = tmp / 'media'   # test pictures never go into the owner's playroom_uploads
+BGPNG = tmp / 'bg test.png'   # 800 × 400: top half red, bottom half blue
+_im = Image.new('RGB', (800, 400), (220, 30, 30)); _im.paste((30, 30, 220), (0, 200, 800, 400)); _im.save(BGPNG)
 src = (ROOT / 'src' / 'composer_studio.js').read_text(encoding='utf-8')
 blk = src[src.index('const MK_STYLES = ['):src.index('];', src.index('const MK_STYLES = ['))]
 STYLES = [s for s, _ in re.findall(r"\['([a-z]+)', '([^']+)'\]", blk)]
@@ -46,8 +49,13 @@ res, errors = [], []
 def check(name, ok, detail=''):
     res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if detail else ''), flush=True)
 def save(widgets):
-    launch_dev._LAYOUT_CACHE = None
-    launch_dev.save_layout({'activePageId': 'p', 'pages': [{'id': 'p', 'name': 'p', 'widgets': widgets}]})
+    for k in range(20):   # Windows can hold the file for a moment while the page reads it: try again
+        try:
+            launch_dev._LAYOUT_CACHE = None
+            launch_dev.save_layout({'activePageId': 'p', 'pages': [{'id': 'p', 'name': 'p', 'widgets': widgets}]}); return
+        except PermissionError:
+            if k == 19: raise
+            time.sleep(0.1)
 def layout_widgets():
     return json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())['pages'][0]['widgets']
 GREEN = "(()=>{const s=document.createElement('style');s.textContent='html,body{background:#00ff00!important}';document.head.append(s)})()"
@@ -258,6 +266,26 @@ with sync_playwright() as p:
            'maskIcons': {'chat': {'x': 100, 'y': 500, 'color': '#00ff00', 'text': 'แชท'}, 'youtube': {'x': 900, 'y': 100, 'text': 'YT'}, 'heart': {'x': 500, 'y': 500, 'color': 'nope'}}}])
     o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-icon')", timeout=15000); o.wait_for_timeout(250)
     icf = o.evaluate("Object.fromEntries([...document.querySelectorAll('.mk-icon')].map(g=>[g.dataset.mkIcon,[g.querySelector('path').getAttribute('fill'),g.querySelector('text')&&g.querySelector('text').getAttribute('fill')]]))")
+    # the owner's own background picture: fills the frame, zoom and X / Y move it, holes stay see-through, patterns give way
+    req = urllib.request.Request(B + '/api/playroom/import', data=BGPNG.read_bytes(), headers={'Content-Type': 'application/octet-stream', 'X-Filename': 'bg%20test.png'})
+    bgu = json.loads(urllib.request.urlopen(req).read())['url']
+    check("the picture is stored in the test media folder, not the owner's", (tmp / 'media' / bgu.split('/')[-1]).is_file(), bgu)
+    BGA = "(()=>{const i=document.querySelector('.mk-bg-img');return i&&['x','y','width','height'].map(k=>Math.round(+i.getAttribute(k)))})()"
+    for zoom, bx, by, want, px in ((100, 500, 500, [-120, 0, 2160, 1080], None), (200, 0, 1000, [0, -1080, 4320, 2160], (30, 30, 220)), (200, 1000, 0, [-2400, 0, 4320, 2160], (220, 30, 30))):
+        save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'isFullScreen': True, 'maskStyle': 'aurora', 'maskBgImg': bgu, 'maskBgW': 800, 'maskBgH': 400, 'maskBgZoom': zoom, 'maskBgX': bx, 'maskBgY': by}])
+        o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(700)
+        o.evaluate(GREEN); o.wait_for_timeout(150)
+        img = Image.open(io.BytesIO(o.screenshot())).convert('RGB'); g, pn, c = geo()
+        got = o.evaluate(BGA); gk, gd = hole_ok(img, g); ck, cd = hole_ok(img, c)
+        pv = img.getpixel((pn['x'] + pn['w'] // 2, pn['y'] + int(pn['h'] * 0.3)))
+        near = px is None or all(abs(a - b) < 40 for a, b in zip(pv, px))
+        check(f'background picture zoom {zoom}% X {bx / 10:.0f}% Y {by / 10:.0f}%: placed right, holes see-through, picture shows in the panel', got == want and gk and ck and near, f'{got} want {want} {gd} {cd} {pv}')
+    mv = o.evaluate("[document.querySelectorAll('.mk-anim').length, !!document.querySelector('.mk-top'), document.querySelectorAll('.mk-badge').length]")
+    check('with a picture the moving patterns are gone; the label stays', mv[0] == 0 and mv[2] == 1, str(mv))
+    for bad in ('https://example.com/x.png', 'javascript:alert(1)', '/playroom-media/../launch_dev.py', '"><script>'):
+        save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'aurora', 'maskBgImg': bad}])
+        o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(200)
+        check(f'a picture address from outside the app is ignored: {bad[:24]}', o.evaluate("!document.querySelector('.mk-bg-img') && document.querySelectorAll('.mk-anim').length > 0"))
     check("each icon in its own colour (its caption too); icons without one use the shared colour; a bad colour is ignored",
           icf.get('chat', [None])[0] == '#00ff00' and icf['chat'][1] == '#00ff00' and icf.get('youtube') == ['#ff0000', '#ff0000'] and icf.get('heart', [None])[0] == '#ff0000', str(icf))
     o.close()
@@ -274,7 +302,7 @@ with sync_playwright() as p:
     def opn(key):   # the settings cards fold; open the one the next step uses
         cp.evaluate("k=>{const s=document.querySelector('[data-mk-sec=\"'+k+'\"]');if(!s.classList.contains('open'))s.querySelector('[data-mk-acc]').click()}", key); cp.wait_for_timeout(200)
     acc = cp.evaluate("(()=>{const s=[...document.querySelectorAll('.mk-sec')];return {n:s.length,open:s.filter(x=>x.classList.contains('open')).map(x=>x.dataset.mkSec)}})()")
-    check('settings in 6 folding cards, the style card open first', acc == {'n': 6, 'open': ['style']}, str(acc))
+    check('settings in 7 folding cards, the style card open first', acc == {'n': 7, 'open': ['style']}, str(acc))
     opn('icons')
     acc = cp.evaluate("(()=>{const s=[...document.querySelectorAll('.mk-sec')];return s.filter(x=>x.classList.contains('open')).map(x=>x.dataset.mkSec)})()")
     tall = cp.evaluate("(()=>{const s=[...document.querySelectorAll('.mk-sec')];return Math.round(s[s.length-1].getBoundingClientRect().bottom-s[0].getBoundingClientRect().top)})()")
@@ -312,6 +340,24 @@ with sync_playwright() as p:
     cp.click('#mkPager [data-mk-goto="0"]'); cp.wait_for_timeout(300)
     cp.click('[data-mk-style="neon"]'); cp.wait_for_timeout(600)
     check('a style without moving patterns: no switch', cp.evaluate("!document.getElementById('mkAnim')"))
+    # background picture in the Composer: browse a file, zoom, X / Y, saved; remove goes back to the style
+    opn('bg')
+    hint = cp.evaluate("[!!document.getElementById('mkBgPick'), !document.getElementById('mkBgZoom'), (document.querySelector('[data-mk-sec=\"bg\"] .mk-acc-sum')||{}).textContent]")
+    with cp.expect_file_chooser() as fc: cp.click('#mkBgPick')
+    fc.value.set_files(str(BGPNG)); cp.wait_for_timeout(3200)
+    kw = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    ok_pick = str(kw.get('maskBgImg', '')).startswith('/playroom-media/') and kw.get('maskBgW') == 800 and kw.get('maskBgH') == 400 and kw.get('maskBgZoom') == 100
+    check('browse a picture: stored, its size kept, zoom 100%, shown on the editor canvas', hint[0] and hint[1] and ok_pick and cp.evaluate("!!document.querySelector('#composerCanvasStage .mk-bg-img')"), str((hint, {k: v for k, v in kw.items() if k.startswith('maskBg')})))
+    for sid, val in (('mkBgZoom', 250), ('mkBgX', 0), ('mkBgY', 1000)):
+        cp.evaluate("([i,v])=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}", [sid, val])
+    cp.wait_for_timeout(2800)
+    kw = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    zv = cp.evaluate("document.getElementById('mkBgZoomVal').textContent")
+    check('zoom and X / Y sliders are saved', kw.get('maskBgZoom') == 250 and kw.get('maskBgX') == 0 and kw.get('maskBgY') == 1000 and zv == '250%', str((zv, {k: v for k, v in kw.items() if k.startswith('maskBg')})))
+    cp.click('#mkBgClear'); cp.wait_for_timeout(2800)
+    kw = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    check("remove picture: back to the style's own background", not any(k.startswith('maskBg') for k in kw) and cp.evaluate("!document.querySelector('#composerCanvasStage .mk-bg-img')"), str([k for k in kw if k.startswith('maskBg')]))
+    opn('style')
     cp.click('#mkPager [data-mk-goto="0"]'); cp.wait_for_timeout(300)
     sp = cp.evaluate("[...document.querySelectorAll('.mk-space code')].map(c=>c.textContent.replace(/\\s+/g,' '))")
     check('slot numbers shown', len(sp) == 4 and sp[0] == 'x 28 y 28 · 1440 × 810' and sp[1] == 'x 1514 y 674 · 360 × 360', str(sp))

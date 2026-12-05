@@ -2639,6 +2639,12 @@
   };
   const MK_TONES = [['#22d3ee', '#e040fb'], ['#3b82f6', '#06b6d4'], ['#22c55e', '#a3e635'], ['#fb923c', '#f43f5e'], ['#8b5cf6', '#ec4899'],
     ['#f5c542', '#d97706'], ['#ef4444', '#f97316'], ['#f9a8d4', '#a5b4fc'], ['#14b8a6', '#0ea5e9'], ['#e5e7eb', '#9ca3af']];
+  // the owner's own background picture: only a file imported into the app (/playroom-media/<sha256>.<ext>)
+  function mkBgOpts(w) {
+    const url = /^\/playroom-media\/[a-f0-9]{64}\.[a-z0-9]+$/.test(String(w.maskBgImg || '')) ? w.maskBgImg : '';
+    const num = (v, lo, hi, d) => { const n = Number(v); return v === '' || v == null || !Number.isFinite(n) ? d : Math.max(lo, Math.min(hi, n)); };
+    return { url, iw: num(w.maskBgW, 0, 100000, 0), ih: num(w.maskBgH, 0, 100000, 0), zoom: num(w.maskBgZoom, 100, 400, 100), x: num(w.maskBgX, 0, 1000, 500), y: num(w.maskBgY, 0, 1000, 500) };
+  }
   function mkOpts(w) {
     const style = MK_STYLES.some(s => s[0] === w.maskStyle) ? w.maskStyle : 'techwhite';
     const d = MK_DEFAULT_TONE[style];
@@ -2653,6 +2659,7 @@
       a1: dgSafeColor(w.maskA1, d[0]), a2: dgSafeColor(w.maskA2, d[1]), base: dgSafeColor(w.maskBase, d[2]),
       iconColor: dgSafeColor(w.maskIconColor, dgSafeColor(w.maskA1, d[0])),
       bts: mkTextStyle(w, 'maskBadge', '', ''),
+      bg: mkBgOpts(w),
       its: { ...mkTextStyle(w, 'maskIT', 'Kanit', dgSafeColor(w.maskIconColor, dgSafeColor(w.maskA1, d[0]))), size: Math.max(10, Math.min(120, Number(w.maskITSize) || 28)) }
     };
   }
@@ -3692,6 +3699,12 @@
       const own = (str) => str.replace(/<text\b([^>]*\bdata-mkw\b[^>]*)>/g, (m, at) => `<text${set.reduce((x, k) => x.replace(new RegExp('\\s' + k + '="[^"]*"', 'g'), ''), at)}${bfx.a}>`);
       deco = own(deco); lines = own(lines);
     }
+    // the owner's picture fills the frame (cover), zoomed and moved with the sliders. Style tiles keep the style's own look.
+    let bgImg = '';
+    if (o.bg.url && W >= 400) {
+      const iw = o.bg.iw || W, ih = o.bg.ih || H, sc = Math.max(W / iw, H / ih) * o.bg.zoom / 100, dw = iw * sc, dh = ih * sc;
+      bgImg = `<image class="mk-bg-img" href="${o.bg.url}" x="${mkR((W - dw) * o.bg.x / 1000)}" y="${mkR((H - dh) * o.bg.y / 1000)}" width="${mkR(dw)}" height="${mkR(dh)}" preserveAspectRatio="${o.bg.iw ? 'none' : 'xMidYMid slice'}"/>`;
+    }
     let guide = '';
     if (editor) {   // labels for the spaces: editor only
       const lab = (r, t, dashed) => (dashed ? `<rect x="${mkR(r.x)}" y="${mkR(r.y)}" width="${mkR(r.w)}" height="${mkR(r.h)}" rx="${mkR(10 * s)}" fill="none" stroke="${p.ink}" stroke-opacity=".45" stroke-width="${mkR(2 * s)}" stroke-dasharray="${mkR(10 * s)} ${mkR(8 * s)}"/>` : '')
@@ -3703,8 +3716,8 @@
       + mkIconsSvg(o, W, H, s, ifx) + guide;
     const base = open('mk-svg') + `<defs>${p.defs}${bfx.def}${ifx.def}<clipPath id="${id}c"><path d="${frame}" clip-rule="evenodd"/></clipPath></defs>`
       + `<path d="${frame}" fill-rule="evenodd" fill="${p.fill}"/>`
-      + `<g clip-path="url(#${id}c)">${deco}${lines}</g>`;
-    if (!p.anims.length) return base + top + `</svg>`;
+      + `<g clip-path="url(#${id}c)">${bgImg || deco}${lines}</g>`;
+    if (!p.anims.length || bgImg) return base + top + `</svg>`;   // the owner's picture replaces the style's patterns, moving ones too
     // moving layers sit between the frame and the label / icons. Style tiles and "patterns still" draw them standing still.
     const still = W < 400 || w.maskAnim === false;
     const pc = (v, t) => (v / t * 100).toFixed(3) + '%';
@@ -3800,7 +3813,7 @@
         </div>`;
     return sec('style', '🖼 สไตล์หน้ากาก', piEsc(styleName), `<div class="pi-style-grid mk-style-grid" id="mkStyleGrid">${tiles}</div>
             <div class="pi-pager" id="mkPager">${Array.from({ length: pages }, (_, p) => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-mk-goto="${p}">${p + 1}</button>`).join('')}</div>
-            ${mkStyleParts(o.style, o, g0, 'x').anims.length ? `<div class="comp-field-row"><span class="comp-field-label">ลวดลายขยับช้าๆ</span><label class="cwc-switch" title="ปิดไว้ ลวดลายจะหยุดนิ่ง"><input type="checkbox" id="mkAnim" ${w.maskAnim !== false ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>` : ''}`)
+            ${mkStyleParts(o.style, o, g0, 'x').anims.length && !o.bg.url ? `<div class="comp-field-row"><span class="comp-field-label">ลวดลายขยับช้าๆ</span><label class="cwc-switch" title="ปิดไว้ ลวดลายจะหยุดนิ่ง"><input type="checkbox" id="mkAnim" ${w.maskAnim !== false ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>` : ''}`)
       + sec('layout', '📐 การจัดวาง', `${o.side === 'left' ? 'ซ้าย' : 'ขวา'} · ${o.game} · ${o.camOn ? o.cam : 'ไม่มีกล้อง'}`, `
             <div class="mk-grid2">
               <label class="mk-mini"><span>แผงด้านข้าง</span><select class="cwc-select" id="mkSide">${opt([['right', 'ด้านขวา'], ['left', 'ด้านซ้าย']], o.side)}</select></label>
@@ -3834,6 +3847,11 @@
                 <div class="mk-seg" id="mkIconPos">${MK_TEXT_POS.map(([v, n]) => `<button type="button" class="mk-seg-btn${(o.icons[ed[0]].pos || 'right') === v ? ' active' : ''}" data-mk-pos="${v}">${n}</button>`).join('')}</div></div>` : ''}</div>
             ${picked.some(([k]) => String(o.icons[k].text || '').trim()) ? `<button type="button" class="mk-sub${MK_UI.txt ? ' open' : ''}" id="mkTTxtBtn"><span>🔤 รูปแบบข้อความไอคอน</span><span class="mk-acc-arrow">▾</span></button>
             <div id="mkTTxtWrap" style="${MK_UI.txt ? '' : 'display:none;'}">${mkTextCtl('mkT', o.its, o.its.color, '', `<div class="mk-row"><span class="mk-lab">ขนาด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkTSize" min="10" max="120" value="${o.its.size}"><span class="cwc-slider-val">${o.its.size}px</span></div></div>`)}</div>` : ''}` : '<div class="pi-hint">กดไอคอนเพื่อใส่ลงในหน้ากาก กดซ้ำเพื่อเอาออก</div>'}`)
+      + sec('bg', '🌄 ภาพพื้นหลัง', o.bg.url ? 'ภาพของคุณ' : 'ตามสไตล์', `
+            <div class="mk-row"><button type="button" class="mk-small-btn mk-bg-pick" id="mkBgPick">📂 เลือกภาพจากเครื่อง</button>${o.bg.url ? `<button type="button" class="mk-small-btn" id="mkBgClear" title="กลับไปใช้พื้นหลังของสไตล์">🗑 ลบภาพ</button>` : ''}</div>
+            ${o.bg.url ? `<div class="mk-row"><span class="mk-lab">ซูม</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkBgZoom" min="100" max="400" value="${Math.round(o.bg.zoom)}"><span class="cwc-slider-val" id="mkBgZoomVal">${Math.round(o.bg.zoom)}%</span></div>
+              <button type="button" class="mk-small-btn" id="mkBgReset" title="ซูมและตำแหน่งตั้งต้น">↺</button></div>
+            ${mkXY('mkBgX', 'mkBgY', o.bg.x, o.bg.y)}` : `<div class="pi-hint">ภาพจะแทนพื้นหลังของสไตล์ เส้นกรอบ ป้ายข้อความ และไอคอนยังอยู่เหมือนเดิม</div>`}`)
       + sec('tone', '🎨 โทนสี', `<span class="mk-dot" style="background:${o.a1}"></span><span class="mk-dot" style="background:${o.a2}"></span><span class="mk-dot" style="background:${o.base}"></span>`, `
             <div class="mk-tones" id="mkTones">${sw}</div>
             <div class="mk-row mk-colors">
@@ -3871,6 +3889,33 @@
     $('mkBadgeText')?.addEventListener('input', (e) => { w.maskBadgeText = e.target.value.slice(0, 80); live(); });
     $('mkBadgeMarquee')?.addEventListener('change', (e) => { w.maskBadgeMarquee = !!e.target.checked; commit(false); });
     $('mkAnim')?.addEventListener('change', (e) => { w.maskAnim = !!e.target.checked; commit(false); });
+    // background picture: pick a file, import it into the app, keep its size for the zoom / X / Y sums
+    $('mkBgPick')?.addEventListener('click', (ev) => {
+      const doc = ev.currentTarget.ownerDocument, en = !!(window.BP3I18N && window.BP3I18N.lang === 'en');
+      const picker = doc.createElement('input'); picker.type = 'file'; picker.accept = 'image/*'; picker.hidden = true; doc.body.append(picker);
+      picker.onchange = async () => {
+        try {
+          const file = picker.files[0]; if (!file) return;
+          if (!file.type.startsWith('image/')) throw Error(en ? 'Please choose a picture file' : 'กรุณาเลือกไฟล์รูปภาพ');
+          const res = await fetch('/api/playroom/import', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name) }, body: file });
+          const out = await res.json();
+          if (!res.ok || !out.url) throw Error(out.error || (en ? 'Could not load the picture' : 'โหลดภาพไม่สำเร็จ'));
+          const size = await new Promise((ok) => { const im = new Image(); im.onload = () => ok([im.naturalWidth, im.naturalHeight]); im.onerror = () => ok([0, 0]); im.src = out.url; });
+          if (!size[0]) throw Error(en ? 'This picture cannot be shown' : 'ภาพนี้แสดงผลไม่ได้');
+          Object.assign(w, { maskBgImg: out.url, maskBgW: size[0], maskBgH: size[1], maskBgZoom: 100, maskBgX: 500, maskBgY: 500 });
+          commit(true);
+        } catch (err) { compToast(err.message, '', 'err'); } finally { picker.remove(); }
+      };
+      picker.click();
+    });
+    $('mkBgClear')?.addEventListener('click', () => { ['maskBgImg', 'maskBgW', 'maskBgH', 'maskBgZoom', 'maskBgX', 'maskBgY'].forEach(k => delete w[k]); commit(true); });
+    $('mkBgReset')?.addEventListener('click', () => { Object.assign(w, { maskBgZoom: 100, maskBgX: 500, maskBgY: 500 }); commit(true); });
+    $('mkBgZoom')?.addEventListener('input', (e) => { w.maskBgZoom = Number(e.target.value); const v = $('mkBgZoomVal'); if (v) v.textContent = e.target.value + '%'; live(); });
+    $('mkBgZoom')?.addEventListener('change', () => save());
+    [['mkBgX', 'maskBgX'], ['mkBgY', 'maskBgY']].forEach(([id, key]) => {
+      $(id)?.addEventListener('input', (e) => { w[key] = Number(e.target.value); showVal(e.target); live(); });
+      $(id)?.addEventListener('change', () => save());
+    });
     document.querySelectorAll('[data-mk-word]').forEach(inp => {
       inp.addEventListener('input', () => { w.maskWords = { ...(w.maskWords || {}), [inp.dataset.mkWord]: inp.value.slice(0, 30) }; const r = document.querySelector(`[data-mk-word-reset="${inp.dataset.mkWord}"]`); if (r) r.disabled = false; live(); });
       inp.addEventListener('change', () => save());
