@@ -5153,3 +5153,19 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_media_widgets 12/12, verify_webcam_widgets 7/7, verify_widget_parity 47/47, verify_widget_additions 9/9, all with 0 JS errors.
   - These four need an output folder argument; the first run without one stopped at argv. They were run again with scratchpad folders.
 - Not done: release v3.130 (owner said not to release yet).
+
+## 2026-12-06 — v3.130 released and verified
+- Owner said: release (Composer: a deleted widget's settings close, for every widget; page switch closes settings of a widget not on that page).
+- publish_release_v3130.py (copied from v3129: VERSION 3.130, PREV_TAG v3.129, new Thai changelog):
+  - build safety gate and smoke gate passed;
+  - changed-files gate OK (1 runtime .py: updater.py);
+  - lite and full patches 45,451,754 bytes, SHA-256 gate passed;
+  - uploaded to HF; private-data guard clean (composer_layout.json left out);
+  - commit 5ba7810 (includes the new tests/verify_composer_delete_settings.py), tag v3.130 pushed, GitHub release created, jsDelivr purged.
+- Download check: version.json on GitHub and HF both say 3.130 with the same SHA-256. The lite and full zips from both hosts match in size and SHA-256.
+- Real update test (scratchpad update_check_v3130.py, System32-first PATH, port 8801 free before and after, test install C:\p3u32), 35 checks, ALL PASS:
+  - installed v3.108 found v3.130, downloaded and checked the patch, restarted as v3.130;
+  - the pages have closeWidgetSettingsPanel and both new calls;
+  - every earlier change (v3.129, v3.128 and older) is still there;
+  - no failure file; owner data untouched (0 changed).
+- Test folder for the owner to delete: C:\p3u32.
