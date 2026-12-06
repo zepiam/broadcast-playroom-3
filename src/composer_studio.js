@@ -5782,10 +5782,10 @@
     const idx = page.widgets.findIndex(w => w.id === id);
     if (idx !== -1) {
       const removed = page.widgets.splice(idx, 1)[0];
-      if (state.selectedWidgetId === id) {
-        state.selectedWidgetId = null;
-        renderWidgetCustomizerPanel(null);
-      }
+      const body = document.getElementById('composerCustomizerBody');
+      const showingIt = body && body.dataset.widgetId === String(id);
+      if (state.selectedWidgetId === id) state.selectedWidgetId = null;
+      if (showingIt) closeWidgetSettingsPanel();   // its settings go with it (any widget type)
       renderCanvasWidgets();
       renderLayersList();
       updateTransformInspector();
@@ -5795,6 +5795,16 @@
         window.showToast(`ลบ${removed.title}เรียบร้อยแล้ว`);
       }
     }
+  }
+
+  // left settings panel back to how it starts: closed and empty (a Popup Info still bar on OBS stops with it)
+  function closeWidgetSettingsPanel() {
+    const body = document.getElementById('composerCustomizerBody');
+    if (body) { body.innerHTML = ''; delete body.dataset.widgetId; }
+    const leftPanel = document.getElementById('composerSidebarLeft');
+    const expandBtn = document.getElementById('btnExpandCustPanel');
+    if (leftPanel) leftPanel.classList.add('collapsed');
+    if (expandBtn) expandBtn.classList.remove('visible');
   }
 
   // Delete selected widget
@@ -6244,7 +6254,7 @@
     const page = getActivePage();
     if (!page) return;
     const w = page.widgets.find(x => x.id === id);
-    if (!w) return;
+    if (!w) { closeWidgetSettingsPanel(); return; }   // deleted, or on another page: no settings left behind
 
     const iconEl = document.getElementById('compCustIcon');
     const titleEl = document.getElementById('compCustTitle');

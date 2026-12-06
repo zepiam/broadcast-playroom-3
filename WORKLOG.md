@@ -5131,3 +5131,25 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - every earlier change (v3.128 Popup Info, POPUP_INFO in overlay_events.py) is still there;
   - no failure file; owner data untouched (0 changed).
 - Test folder for the owner to delete: C:\p3u31.
+
+## 2026-12-06 — v3.130 Composer: a deleted widget's settings close (every widget type) (not released)
+- Owner reported (screenshot): Popup Info deleted with the Del key, but its settings stayed open on the left. Owner asked for this to apply to every widget.
+- Cause: deleteWidget called renderWidgetCustomizerPanel(null), which returns at once when it finds no widget, so the old panel stayed. switchPage had the same no-op call, so settings of a widget on the old page stayed open after a page switch.
+- Fix (src/composer_studio.js):
+  - new closeWidgetSettingsPanel() returns the left panel to how it starts: closed, body emptied, widget id cleared, expand button hidden. Emptying it also removes #piMsgList, so the Popup Info still bar on OBS stops.
+  - deleteWidget closes the panel when it was showing the deleted widget (Del key, context menu or any other delete). Deleting a different widget keeps the open settings.
+  - renderWidgetCustomizerPanel closes the panel when the widget is not on the active page. This covers deleted widgets and page switches.
+- Version bumped to 3.130 (package.json, version.json "version", updater.py, copy_dist_assets.py, index.html). The build passed (safety and smoke gates).
+- New test tests/verify_composer_delete_settings.py:
+  - Popup Info deleted with the Del key;
+  - event_list, goal_bar, mask, text, clock, viewer and image deleted through deleteWidget;
+  - deleting a different widget keeps the open settings;
+  - a page switch closes the settings;
+  - settings still open normally afterwards.
+  - On the old v3.129 build it FAILED 9 checks, the same as the owner's screenshot. On the new build: ALL PASS (15).
+- Other tests (BP3_TEST_ISOLATE=1), owner layout unchanged (cmp):
+  - ALL PASS: verify_popup_info, verify_event_list, verify_composer_toolbar, verify_composer_layers_lock, verify_mask, verify_goal, verify_text_widget_font_shake.
+  - verify_composer_demos: PASS.
+  - verify_media_widgets 12/12, verify_webcam_widgets 7/7, verify_widget_parity 47/47, verify_widget_additions 9/9, all with 0 JS errors.
+  - These four need an output folder argument; the first run without one stopped at argv. They were run again with scratchpad folders.
+- Not done: release v3.130 (owner said not to release yet).
