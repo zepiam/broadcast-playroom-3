@@ -5229,4 +5229,10 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - New tests/verify_truemoney_dialog.py: ALL PASS (13): layout checks, paste of a gift link inside other text, other copied text never pasted, 403 for another site and for no origin, no clipboard permission, English with no Thai left, no page errors. The send button is never pressed (it would redeem a real gift); the clipboard is put back after the test.
 - Note: while checking the clipboard helper by hand (before the test saved and restored the clipboard) the owner's clipboard was overwritten once with test text.
 - Owner layout unchanged (cmp).
-- Not done: release v3.134 (waiting for the owner).
+- Released later the same day (see next entry).
+
+## 2026-12-08 — v3.134 released and verified
+- Owner said: release (new TrueMoney gift window with a paste button).
+- publish_release_v3134.py: changed-files gate OK (runtime .py launch_dev.py and updater.py in the patch), SHA-256 gate passed, HF upload, private-data guard clean, commit 75b999d, tag v3.134, GitHub release, jsDelivr purged.
+- Real update test (scratchpad update_check_v3134.py, System32-first PATH, port 8801 free, test install C:\p3u36): v3.108 updated itself to v3.134; the installed pages have the new window, paste button and styles; the installed backend refuses /api/supporters/paste-voucher without the app origin (403); earlier checks still there; no failure file; owner data untouched. ALL PASS.
+- Test folder for the owner to delete: C:\p3u36.
