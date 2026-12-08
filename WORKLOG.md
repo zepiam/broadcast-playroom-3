@@ -5201,3 +5201,14 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - publish_release_v3132.py: changed-files gate OK (1 runtime .py: updater.py), SHA-256 gate passed, HF upload, private-data guard clean, commit f63eca5, tag v3.132, GitHub release, jsDelivr purged. The build printed a parse5 "nested-comment" notice; the gates still passed.
 - Real update test (scratchpad update_check_v3132.py, System32-first PATH, port 8801 free, test install C:\p3u34): v3.108 updated itself to v3.132; new title and notranslate present in the installed page and rail button; earlier checks still there; no failure file; owner data untouched. ALL PASS.
 - Test folders for the owner to delete: C:\p3u33, C:\p3u34.
+
+## 2026-12-08 — v3.133 built, NOT released: Discord Style Editor becomes a built-in plugin (off by default)
+- Owner: the tool is not really part of the program, so make it a bonus plugin, OFF by default; when switched on its button shows on the left icon bar of the main page; right-click the button > turn off plugin hides it; it comes back only by switching it on in Plugins.
+- plugin_manager.py: new built-in plugin "discord-style-editor" (no permissions, no files on disk, listed like the cursor example; a real folder with the same id would override it). _plg_builtin_demo_item takes a manifest; /api/plugins/ui now also returns "tools" (built-in tools that are on) next to the cursor.
+- src/index.html: btnRailDiscordStyle hidden by default and shown only when /api/plugins/ui lists "discord-style" (refreshed on focus, after the Plugins page loads, and through the bp3_plugin_ui channel); right-click on it opens a menu "Discord Style Editor / ปิดปลั๊กอิน" that switches the plugin off and refreshes the button and the Plugins page.
+- English: "ปิดปลั๊กอิน" = Turn off plugin, and the plugin description.
+- Version bumped to 3.133 before the tests; build gates passed.
+- New tests/verify_discord_plugin.py (own temp plugins folder, never the owner's): ALL PASS (17): off by default and no button; switch on in Settings > Plugins shows it and it opens the tool; survives reload; right-click > turn off plugin saves off, hides the button, Plugins page shows off, stays hidden after reload; another main window follows; English menu text; no page errors.
+- Also ALL PASS: verify_discord_voice_style, verify_i18n_coverage, verify_composer_toolbar; owner layout unchanged (cmp).
+- Note for the owner: people who already had v3.131/v3.132 lose the button after this update until they switch the plugin on.
+- Not done: release v3.133 (waiting for the owner).

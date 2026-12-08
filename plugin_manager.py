@@ -267,22 +267,26 @@ def _plg_scan(self):
         except Exception as e:
             item["reason"] = "อ่าน plugin.json ไม่ได้: %s" % e
         out.append(item)
-    try:
-        if not any(i["id"] == "demo-cursor" for i in out):
-            out.append(_plg_builtin_demo_item(state, safe))
-    except Exception:
-        pass
+    for _m in (_PLUGIN_DEMO_MANIFEST, _PLUGIN_DSE_MANIFEST):
+        try:
+            if not any(i["id"] == _m["id"] for i in out):
+                out.append(_plg_builtin_demo_item(state, safe, _m))
+        except Exception:
+            pass
     return out
 
 
-def _plg_builtin_demo_item(state, safe):
-    """Built-in example plugin: always listed, needs no files on disk. A real folder with the same id overrides it."""
-    m = _PLUGIN_DEMO_MANIFEST
+def _plg_builtin_demo_item(state, safe, m=None):
+    """Built-in plugin (the cursor example, or a tool that ships with the program): always listed, off until the
+    user switches it on, needs no files on disk. A real folder with the same id overrides it."""
+    m = m or _PLUGIN_DEMO_MANIFEST
     item = {
         "id": m["id"], "name": m["name"], "version": m["version"], "author": m["author"],
         "description": m["description"], "permissions": list(m["permissions"]), "widget": "",
-        "status": "disabled", "reason": "", "enabled": False, "errors": 0, "cursor": True, "builtin": True,
+        "status": "disabled", "reason": "", "enabled": False, "errors": 0, "cursor": bool(m.get("cursor")), "builtin": True,
     }
+    if m.get("tool"):
+        item["tool"] = m["tool"]
     ps = state.get("plugins", {}).get(m["id"], {})
     item["errors"] = int(ps.get("errors", 0) or 0)
     if ps.get("enabled"):
@@ -334,24 +338,36 @@ def _plg_cursor_css_bytes(data, m):
 
 
 def _plg_ui(self):
-    """What the main window may apply on behalf of enabled plugins (cursor only)."""
+    """What the main window may apply on behalf of enabled plugins: the cursor, and which built-in tools
+    show their button (a tool that is off has no button)."""
+    out = {"tools": []}
     try:
-        for it in _plg_scan(self):
+        items = _plg_scan(self)
+    except Exception:
+        return out
+    try:
+        out["tools"] = [it["tool"] for it in items if it["status"] == "enabled" and it.get("builtin") and it.get("tool")]
+    except Exception:
+        pass
+    try:
+        for it in items:
             if it["status"] == "enabled" and it.get("cursor") and it.get("builtin"):
                 import base64
                 css = _plg_cursor_css_bytes(base64.b64decode(PLUGIN_DEMO_CURSOR_B64), _PLUGIN_DEMO_MANIFEST)
                 if css:
-                    return {"cursor_css": css, "plugin": it["id"]}
+                    out.update({"cursor_css": css, "plugin": it["id"]})
+                    break
                 continue
             if it["status"] == "enabled" and it.get("cursor"):
                 with open(self.plugins_dir / it["id"] / "plugin.json", "r", encoding="utf-8") as f:
                     m = json.load(f)
                 css = _plg_cursor_css(self.plugins_dir / it["id"], m)
                 if css:
-                    return {"cursor_css": css, "plugin": it["id"]}
+                    out.update({"cursor_css": css, "plugin": it["id"]})
+                    break
     except Exception:
         pass
-    return {}
+    return out
 
 
 PLUGIN_DEMO_CURSOR_B64 = "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAE80lEQVR42u2XS2wVVRzGv//M3F5Lb1sqUJCF0SiiRKILg8QFBYkGwiugECIJCMpKghgTcYEiggmPhQsg0ajEuFDbRstTJT4qpkgIIkEDKkEEQguFAm1vH7f33pmfi5lbSmsboCgbv+TkTM5kzv873/m/RpIEOIoAmPqJ3B5wqRiah/S1b85wKbAacMyMroRuEC7IpJKZUuGC8FluX4yLAfDZCgyI1twbV6DClSRaa3bS8vV+yRGsdPoiUAKcD0n43wOl0bp3A/I7gAsUc+6lS9QtbAOGRGtOXwQu45MlxBFSjLgeEqGBChcpun+mUD8G6kcDzJIkJIMKNyJzxSdobAwJNLXDxq/SEYmztLaOjTaLXYcCBcAkWrbv48/8gOP5AS3bfgQmAQX//FGOQCoL41YGLPkgS1saoJXW1LTelAAsGkXAXFKHPuX8G7XUlcHxAjiicBxPQF0Z1L9WS/vP24BFwCDAnG47SrcnpJpjrha/G6j20gANiG+npf15M8v2kK4TTZ6kgfJbB8tvyJdSV782JKWk4HKh1FYsqURqzeupQHsGpq4NmLAKxq6AyWt9Dv3lA9CWWtHpZCt7D1NgIDCFlq3dr2A6MKi3PHA1soGUuE1qbnO09EPT7l+yyo+vpiOzycwCW2VB9+QVqjPbNbNGM9ulghlrlBhtKrzXVDB9g5ltN7OLVMx2AS+nZO8e7gdS3JP8wPR6uafaixktmvACPkN1rm6BmbUBrpn5ZoYkv0tWNUk14rFLCpoKJO0FXM/MtzmVfhQofSiQQ4DkOKEam3fHtObzjBw9reHDv+RsstTM/O7OaWaBVCkza1LR3IMqnPerSQ2VkvzTzBPEBa4UKuBcQ1yFREoSUtWBmJZsySrNOA1LVNOUGhE5ZzclZ5tJUv6jO5SYuENmwZGTisnTGh2WJzM/8kw515HipCGF0k8nPC3clNWFllEqiv9AOj02ItE1V/jI1CKVVyU7KnWWOW8O0GeK6y7doXJd4BmdYZB6hGEPFzXJotHWITUkw/XDpzzNWJdVzR/D5LrfkMlMNbNMTgkzQwRWaHZ+Vm38jKQEUkyBJClPUpG80P+8Po0n26V4LLyC+WXS3aXhO8+R2jOe2jsCoQJ53g5gsZm9D5iZobCqmmOWRNqiaj7SSJ1Qk57SA5bMmelJIHfiiy3SovG+Tjc42nXIlM5Kkx6SpIykWJja5UjRuaT3gKGS1gGBmQVhdGCqlqvxQnXaoPuVVTWexsuXWTfnMQtPm2xHyyajBWWujtRJe45KVQcCPTvRUXHecjU0fyEzV7E8X0XxqM5IkhJXIqFLGpygbORHmxSGbC+1oDUNT76VZefBKPt1vA3sY9XWgHuWpvl4P8Be3Wx0EkimfI6eAQhIZ1+MEss8TjbBw69kmbbejyrlE1Hdj0Vz57jRHu5KQwIXSWUmh+vVHpAPnGJFJdyzNM23vwfAd917yf42kcWR8d9obh6VK7+5sAJe5XQzPPhyhvmbcyqM6W/r1pXAMKAcGNy19nfW+2SyFGhi+ScB9y3LcLQeoOpmEoh17em6t1rRvJlTjTByWYbn3gkAHxjZXxJOFDaZ3GmvDqGQg8ykDm3UncVZzRxjGlrcIR9H0pqb8R9xTQ1nNG+jK3x/T9SO2b9KJNeKkck8DhzH99cDj+i/BmAcOxbXrUYUos6tMm76HzcRfwM1V/kA2LyNcwAAAABJRU5ErkJggg=="
@@ -365,6 +381,18 @@ _PLUGIN_DEMO_MANIFEST = {
     "permissions": ["ui_cursor"],
     "cursor": "cursor.png",
     "cursor_hotspot": [2, 1],
+}
+
+
+_PLUGIN_DSE_MANIFEST = {
+    "id": "discord-style-editor",
+    "name": "Discord Style Editor",
+    "version": "1.0.0",
+    "author": "Broadcast Playroom",
+    "description": "ตกแต่งหน้าจอแสดงคนที่กำลังพูดในห้องเสียง Discord แล้วก๊อปโค้ด CSS ไปวางใน OBS เปิดแล้วจะมีปุ่มบนแถบไอคอนด้านซ้ายของหน้าแรก",
+    "api_version": 1,
+    "permissions": [],
+    "tool": "discord-style",
 }
 
 

@@ -3986,6 +3986,8 @@ window.BP3_I18N_EN = {
 "ระหว่างตั้งค่า แถบจะแสดงนิ่งๆ บนจอ OBS ให้เห็นทุกการเปลี่ยนแปลง": "While you edit, the bar stays still on the OBS screen so you see every change",
 "✅ ส่งขึ้นจอแล้ว": "✅ Sent to the screen",
 "ขนาดทั้งอัน": "Whole size",
+"ปิดปลั๊กอิน": "Turn off plugin",
+"ตกแต่งหน้าจอแสดงคนที่กำลังพูดในห้องเสียง Discord แล้วก๊อปโค้ด CSS ไปวางใน OBS เปิดแล้วจะมีปุ่มบนแถบไอคอนด้านซ้ายของหน้าแรก": "Style the screen that shows who is talking in a Discord voice channel, then copy the CSS into OBS. When on, its button appears on the icon bar on the left of the main page.",
 "คลื่นเสียง": "Sound wave",
 "เด้งเบาๆ": "Soft hop",
 "ไฟ RGB": "RGB lights",
