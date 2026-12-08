@@ -607,7 +607,7 @@ button.plat-edit-link:hover {
 
 
 
-  <title>Broadcast Playroom v3.133</title>
+  <title>Broadcast Playroom v3.134</title>
 
 
 
@@ -639,19 +639,11 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./styles.css?v=3.133">
+  <link rel="stylesheet" href="./styles.css?v=3.134">
 
 
 
-  <link rel="stylesheet" href="./ui_readability.css?v=3.133">
-
-
-
-
-
-
-
-  <link rel="stylesheet" href="./modal.css?v=3.133">
+  <link rel="stylesheet" href="./ui_readability.css?v=3.134">
 
 
 
@@ -659,7 +651,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./widget_customizer.css?v=3.133">
+  <link rel="stylesheet" href="./modal.css?v=3.134">
 
 
 
@@ -667,7 +659,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_studio.css?v=3.133">
+  <link rel="stylesheet" href="./widget_customizer.css?v=3.134">
 
 
 
@@ -675,7 +667,15 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.133">
+  <link rel="stylesheet" href="./composer_studio.css?v=3.134">
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.134">
 
 
 
@@ -1015,7 +1015,7 @@ button.plat-edit-link:hover {
 
 <script id="bp3-version-check">
 (function(){
-  const BUNDLE_VERSION = "3.133";
+  const BUNDLE_VERSION = "3.134";
   async function checkVersion(attempt){
     attempt = attempt || 0;
     try {
@@ -1327,7 +1327,7 @@ SOFTWARE.
     <div class="desktop-titlebar-left">
       <img src="./assets/bp-icon-64.png" class="desktop-titlebar-icon" style="width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex-shrink:0;display:inline-block;" alt="BP3" onerror="this.onerror=null;this.src='./assets/bp-full-icon.png'">
       <span class="desktop-titlebar-title">Broadcast Playroom</span>
-      <span class="desktop-titlebar-tag">v3.133</span>
+      <span class="desktop-titlebar-tag">v3.134</span>
     </div>
     <div class="desktop-titlebar-controls" id="appWindowControls">
       <button type="button" class="app-win-btn win-min" title="ย่อหน้าต่าง" onclick="windowFrameAction('minimize')">
@@ -15830,19 +15830,19 @@ SOFTWARE.
 
 
 
-          <dialog id="supportVoucherDialog" class="support-dialog"><div class="support-dialog-head"><h3>🍊 ส่งซองของขวัญ TrueMoney</h3><button type="button" onclick="SupportersUI.close('voucher')" aria-label="ปิด">✕</button></div>
+          <dialog id="supportVoucherDialog" class="support-dialog support-dialog-tm"><div class="support-dialog-head tm-head"><span class="tm-logo" aria-hidden="true">🍊</span><div class="tm-title"><h3>ส่งซองทรูมันนี่</h3><p>ระบบตรวจและรับเงินอัตโนมัติ ส่งแล้วขึ้นรายชื่อผู้สนับสนุนทันที</p></div><button type="button" class="tm-close" onclick="SupportersUI.close('voucher')" aria-label="ปิด">✕</button></div>
 
 
 
-            <form id="supportVoucherForm"><p>สร้างซองส่งให้คนเดียว แล้วนำลิงก์ซองมาวางที่นี่</p><label>ลิงก์ซองของขวัญ<input class="modal-input" id="supportVoucherUrl" required placeholder="https://gift.truemoney.com/campaign/?v=..."></label><p>📌 กรุณาตรวจสอบลิงก์ซองให้ถูกต้องก่อนส่ง</p><button type="submit" class="btn-topbar-action primary">ส่งซองของขวัญ TrueMoney</button></form>
+            <form id="supportVoucherForm" class="tm-form"><ol class="tm-steps"><li><span class="tm-num">1</span><span>เปิดแอป TrueMoney แล้วกดเมนู <b>ส่งซองทรูมันนี่</b></span></li><li><span class="tm-num">2</span><span>เลือก <b>ส่งให้คนเดียว</b> แล้วกรอกยอดที่ต้องการส่ง</span></li><li><span class="tm-num">3</span><span>สร้างซองแล้วนำลิงก์ซองของขวัญมาวางในช่องด้านล่างนี้</span></li></ol><label class="tm-label" for="supportVoucherUrl">ลิงก์ซองทรูมันนี่ <span class="tm-req">*</span></label><div class="tm-input-row"><input class="modal-input tm-input" id="supportVoucherUrl" required autocomplete="off" spellcheck="false" placeholder="https://gift.truemoney.com/campaign/?v=..."><button type="button" class="tm-paste" id="supportVoucherPaste">📋 วาง</button></div><button type="submit" class="tm-submit">ส่งซองของขวัญ TrueMoney</button><p class="tm-hint">📌 กรุณาตรวจสอบลิงก์ซองให้ถูกต้องก่อนส่ง</p></form>
 
 
 
-            <form id="supportVoucherComplete" hidden><img class="support-thanks" src="./assets/supporters-kit/supporter_thankyou.png" alt="ขอบคุณ"><p id="supportVoucherAmount"></p><label>ชื่อของคุณ / นามแฝง<input class="modal-input" id="supportVoucherName" required></label><label>โปรโมตช่อง / ลิงก์ (ไม่บังคับ)<div class="support-channel-row"><img class="support-selected-platform" id="supportVoucherPlatformIcon" alt="" hidden><select class="voice-select-box" id="supportVoucherPlatform"></select><input class="modal-input" id="supportVoucherLink" type="url" placeholder="https://..."></div></label><label>ข้อความส่งถึงเรา (ไม่บังคับ)<textarea class="modal-input" id="supportVoucherMessage" maxlength="200"></textarea></label><button type="submit" class="btn-topbar-action primary">บันทึกข้อมูลผู้สนับสนุน</button></form>
+            <form id="supportVoucherComplete" class="tm-form" hidden><img class="support-thanks" src="./assets/supporters-kit/supporter_thankyou.png" alt="ขอบคุณ"><p id="supportVoucherAmount"></p><label>ชื่อของคุณ / นามแฝง<input class="modal-input" id="supportVoucherName" required></label><label>โปรโมตช่อง / ลิงก์ (ไม่บังคับ)<div class="support-channel-row"><img class="support-selected-platform" id="supportVoucherPlatformIcon" alt="" hidden><select class="voice-select-box" id="supportVoucherPlatform"></select><input class="modal-input" id="supportVoucherLink" type="url" placeholder="https://..."></div></label><label>ข้อความส่งถึงเรา (ไม่บังคับ)<textarea class="modal-input" id="supportVoucherMessage" maxlength="200"></textarea></label><button type="submit" class="btn-topbar-action primary">บันทึกข้อมูลผู้สนับสนุน</button></form>
 
 
 
-            <p id="supportVoucherStatus" role="status"></p>
+            <p id="supportVoucherStatus" class="tm-status" role="status"></p>
 
 
 

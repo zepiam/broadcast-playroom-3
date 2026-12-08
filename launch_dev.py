@@ -2678,6 +2678,43 @@ class _CountingWriter:
     def __getattr__(self, name):
         return getattr(self._raw, name)
 
+def _read_clipboard_text():
+    """Plain text on the Windows clipboard, or '' (never raises)."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
+        u32.GetClipboardData.restype = wintypes.HANDLE
+        k32.GlobalLock.argtypes = [wintypes.HGLOBAL]; k32.GlobalLock.restype = wintypes.LPVOID
+        k32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+        for _ in range(5):
+            if u32.OpenClipboard(None):
+                break
+            time.sleep(0.03)
+        else:
+            return ''
+        try:
+            h = u32.GetClipboardData(13)  # CF_UNICODETEXT
+            if not h:
+                return ''
+            ptr = k32.GlobalLock(h)
+            if not ptr:
+                return ''
+            try:
+                return ctypes.wstring_at(ptr)[:4000]
+            finally:
+                k32.GlobalUnlock(h)
+        finally:
+            u32.CloseClipboard()
+    except Exception:
+        return ''
+
+
+def _truemoney_link_from_clipboard():
+    m = _ask_re.search(r'https://gift\.truemoney\.com/campaign/?\?v=[A-Za-z0-9]+', _read_clipboard_text() or '')
+    return m.group(0) if m else ''
+
+
 class QuietHandler(SimpleHTTPRequestHandler):
 
 
@@ -8212,6 +8249,17 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 
+        if path == '/api/supporters/paste-voucher':
+            # the support page's paste button: read the clipboard here so the browser shows no permission bubble.
+            # Only the app's own page may ask, and only a TrueMoney gift link is ever returned (nothing else from the clipboard).
+            try:
+                origin=self.headers.get('Origin','');parsed_origin=urllib.parse.urlparse(origin)
+                if parsed_origin.scheme!='http' or parsed_origin.hostname not in ('localhost','127.0.0.1') or parsed_origin.port!=self.server.server_port:
+                    self.send_json({'ok':False,'error':'Invalid origin'},403);return
+                self.send_json({'ok':True,'link':_truemoney_link_from_clipboard()})
+            except Exception:
+                self.send_json({'ok':False,'link':''})
+            return
         if path == '/api/supporters/action':
 
 

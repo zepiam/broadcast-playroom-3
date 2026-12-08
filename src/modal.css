@@ -762,3 +762,36 @@ html:not([lang="en"]) [data-i18n-only="en"] { display:none !important; }
   height: 38px !important;
   min-height: 38px !important;
 }
+
+/* TrueMoney gift dialog (v3.134) */
+.support-dialog.support-dialog-tm { width:min(520px,calc(100vw - 32px)); padding:0; border:1px solid #2b3a52; border-radius:14px; background:#141b29; color:#e8edf5; box-shadow:0 18px 48px rgba(0,0,0,.55); }
+.support-dialog-tm .tm-head { display:flex; align-items:center; gap:14px; margin:0; padding:18px 18px 16px 20px; border-bottom:1px solid #243149; background:linear-gradient(180deg,#1a2335,#141b29); }
+.support-dialog-tm .tm-logo { width:44px; height:44px; flex:none; display:grid; place-items:center; font-size:26px; border-radius:12px; background:linear-gradient(145deg,#ffb347,#ff7a00); box-shadow:0 4px 14px rgba(255,122,0,.35); }
+.support-dialog-tm .tm-title { flex:1; min-width:0; }
+.support-dialog-tm .tm-title h3 { margin:0; font-size:19px; font-weight:800; color:#fff; }
+.support-dialog-tm .tm-title p { margin:3px 0 0; font-size:12.5px; color:#93a3bb; }
+.support-dialog-tm .tm-close { width:34px; height:34px; flex:none; display:grid; place-items:center; border:1px solid #33435e; border-radius:9px; background:#1b2436; color:#c7d2e2; font-size:15px; cursor:pointer; transition:background .15s,color .15s; }
+.support-dialog-tm .tm-close:hover { background:#26324a; color:#fff; }
+.support-dialog-tm .tm-form { display:grid; gap:12px; padding:18px 20px 8px; }
+.support-dialog-tm .tm-steps { list-style:none; margin:0 0 6px; padding:14px 16px; display:grid; gap:12px; border:1px solid #2a3850; border-radius:10px; background:#18212f; }
+.support-dialog-tm .tm-steps li { display:flex; align-items:center; gap:12px; font-size:14px; color:#dbe3ee; line-height:1.45; }
+.support-dialog-tm .tm-steps b { color:#ffb347; font-weight:700; }
+.support-dialog-tm .tm-num { width:24px; height:24px; flex:none; display:grid; place-items:center; border-radius:6px; background:rgba(255,140,26,.16); border:1px solid rgba(255,140,26,.45); color:#ffa94d; font-size:12.5px; font-weight:800; }
+.support-dialog-tm .tm-label { display:block; font-size:13px; font-weight:600; color:#b9c5d6; }
+.support-dialog-tm .tm-req { color:#ff5c5c; }
+.support-dialog-tm .tm-input-row { display:flex; gap:10px; }
+.support-dialog-tm .tm-input { flex:1; min-width:0; width:auto; height:46px; padding:0 14px; border:1px solid #2f3e57; border-radius:9px; background:#0f1520; color:#f1f5f9; font-size:14px; box-sizing:border-box; }
+.support-dialog-tm .tm-input:focus { outline:none; border-color:#ff8c1a; box-shadow:0 0 0 3px rgba(255,140,26,.18); }
+.support-dialog-tm .tm-input::placeholder { color:#5d6d85; }
+.support-dialog-tm .tm-paste { flex:none; min-width:80px; height:46px; padding:0 14px; border:1px solid #2f6f86; border-radius:9px; background:#132634; color:#4fd1ec; font-size:14px; font-weight:700; cursor:pointer; transition:background .15s; }
+.support-dialog-tm .tm-paste:hover { background:#18324a; }
+.support-dialog-tm .tm-submit { margin-top:4px; height:50px; border:0; border-radius:10px; background:linear-gradient(90deg,#ff8a1f,#f06212); color:#fff; font-size:16px; font-weight:800; cursor:pointer; box-shadow:0 6px 18px rgba(240,98,18,.32); transition:filter .15s; }
+.support-dialog-tm .tm-submit:hover { filter:brightness(1.08); }
+.support-dialog-tm .tm-submit:disabled { filter:grayscale(.5) brightness(.8); cursor:wait; }
+.support-dialog-tm .tm-hint { margin:0 0 4px; text-align:center; font-size:12.5px; color:#8392a8; }
+.support-dialog-tm #supportVoucherComplete label { display:grid; gap:6px; font-size:13px; font-weight:600; color:#b9c5d6; }
+.support-dialog-tm #supportVoucherComplete .modal-input,.support-dialog-tm #supportVoucherComplete select { border-radius:9px; }
+.support-dialog-tm #supportVoucherComplete button[type="submit"] { height:48px; border:0; border-radius:10px; background:linear-gradient(90deg,#ff8a1f,#f06212); color:#fff; font-size:15px; font-weight:800; cursor:pointer; }
+.support-dialog-tm #supportVoucherAmount { margin:0; text-align:center; color:#6ee7b7; font-weight:700; }
+.support-dialog-tm .tm-status { margin:0; padding:0 20px 16px; text-align:center; font-size:13px; color:#fbbf24; }
+.support-dialog-tm .tm-status:empty { display:none; }

@@ -5218,3 +5218,15 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - publish_release_v3133.py: changed-files gate OK (2 runtime .py: updater.py, plugin_manager.py, both in the patch), SHA-256 gate passed, HF upload, private-data guard clean, commit bc7762e, tag v3.133, GitHub release, jsDelivr purged.
 - Real update test (scratchpad update_check_v3133.py, System32-first PATH, port 8801 free, test install C:\p3u35): v3.108 updated itself to v3.133; the installed backend lists discord-style-editor as off, /api/plugins/ui gives no tools, the button is hidden and the right-click menu code is there; earlier checks still there; no failure file; owner data untouched. ALL PASS.
 - Test folder for the owner to delete: C:\p3u35.
+
+## 2026-12-08 — v3.134 built, NOT released: new look for the TrueMoney gift window (Support page)
+- Owner sent a reference design and asked for a nicer TrueMoney window on the Support page.
+- src/index.html (#supportVoucherDialog): header with an orange logo tile, title "ส่งซองทรูมันนี่" and a subtitle; 3 numbered steps in a box; "ลิงก์ซองทรูมันนี่ *" label; link box with a "📋 วาง" paste button on the same row; big orange gradient send button; hint under it; status line hidden while empty. The second step (name / channel / message after a gift is received) keeps its fields, restyled to match. No animations.
+- src/modal.css: .support-dialog-tm styles (scoped to this window only).
+- Paste button: src/supporters_ui.js calls the new POST /api/supporters/paste-voucher in launch_dev.py, which reads the Windows clipboard itself (ctypes) and returns ONLY a TrueMoney gift link found in it (nothing else); refused (403) unless the request comes from the app's own page origin. So the browser never shows a clipboard permission bubble, and other websites cannot read the clipboard through it.
+- English for the 11 new strings; verify_i18n_coverage ALL PASS.
+- Version bumped to 3.134 before the tests; build gates passed.
+- New tests/verify_truemoney_dialog.py: ALL PASS (13): layout checks, paste of a gift link inside other text, other copied text never pasted, 403 for another site and for no origin, no clipboard permission, English with no Thai left, no page errors. The send button is never pressed (it would redeem a real gift); the clipboard is put back after the test.
+- Note: while checking the clipboard helper by hand (before the test saved and restored the clipboard) the owner's clipboard was overwritten once with test text.
+- Owner layout unchanged (cmp).
+- Not done: release v3.134 (waiting for the owner).
