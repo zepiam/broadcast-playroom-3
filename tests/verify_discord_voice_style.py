@@ -1,4 +1,4 @@
-"""Discord Voice Style (bonus tool): the page builds a CSS for the Discord StreamKit voice overlay that the streamer pastes into an OBS Browser Source.
+"""Discord Style Editor (bonus tool): the page builds a CSS for the Discord StreamKit voice overlay that the streamer pastes into an OBS Browser Source.
 The CSS is tested against a copy of StreamKit's own page: the same class names, the same default rules and the same inline style on the name
 (so a win over the original styling is proven, not assumed). Checks:
 - every theme and a matrix of layouts / positions / name places on a 1920 x 1080 screen: sizes, colours, nothing off screen, nothing overlapping
@@ -72,7 +72,7 @@ with sync_playwright() as p:
         return css.count('{') == css.count('}') and 'NaN' not in css and 'undefined' not in css and 'Infinity' not in css
 
     # ---- 1. the page itself loads from the real server
-    check('page is served and has no errors', tool.title() == 'Discord Voice Style' and not errors, str(errors[:2]))
+    check('page is served and has no errors', tool.title() == 'Discord Style Editor' and not errors, str(errors[:2]))
     ids = tool.evaluate("BP3DVS.presets.map(p=>p.id)")
     check('18 ready-made themes', len(ids) == 18 and tool.locator('#themes .theme').count() == 18, str(len(ids)))
 
@@ -325,11 +325,14 @@ with sync_playwright() as p:
 
     # ---- 13. the button in the app
     app = ctx.new_page(); app.goto(B + '/index.html'); app.wait_for_function("typeof openToolWindow==='function'"); app.wait_for_timeout(1500)
-    check('the app has the button on its rail', app.evaluate("!!document.getElementById('btnRailDiscordStyle')") and 'Discord Voice' in (app.get_attribute('#btnRailDiscordStyle', 'title') or ''))
+    check('the app has the button on its rail', app.evaluate("!!document.getElementById('btnRailDiscordStyle')") and 'Discord Style Editor' in (app.get_attribute('#btnRailDiscordStyle', 'title') or ''))
     with app.expect_popup() as info: app.evaluate("document.getElementById('btnRailDiscordStyle').click()")
     pop = info.value; pop.wait_for_load_state('domcontentloaded'); pop.wait_for_timeout(800)
     check('the button opens the tool in its own window', pop.url.endswith('/discord_voice_style.html'), pop.url)
     pop.close()
+    tool.bring_to_front()
+    nt = tool.evaluate("({m:!!document.querySelector('meta[name=google][content=notranslate]'),h:document.documentElement.getAttribute('translate'),b:document.body.getAttribute('translate'),f:BP3DVS.views().V1.frame.contentDocument.documentElement.getAttribute('translate')})")
+    check('the browser is told not to offer page translation (page and preview frames)', nt == {'m': True, 'h': 'no', 'b': 'no', 'f': 'no'}, str(nt))
     check('no page errors', not errors, '; '.join(errors[:3]))
     br.close()
 srv.shutdown()

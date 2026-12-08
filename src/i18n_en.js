@@ -4136,7 +4136,6 @@ window.BP3_I18N_EN = {
 "ใช้แล้ว": "Applied",
 "กำลังพูด": "Talking",
 "รอ": "Waiting",
-"ตกแต่ง Discord Voice": "Style Discord Voice",
 "วิดเจ็ต Popup Info": "Popup Info widget",
 "เพิ่ม Popup Info": "Add Popup Info",
 "ตัวเลขดิจิทัล": "Digital numbers",

@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Discord Voice Style</title>
+<meta name="google" content="notranslate">
+<meta name="googlebot" content="notranslate">
+<meta http-equiv="Content-Language" content="th">
+<title>Discord Style Editor</title>
 <script src="./i18n.js"></script>
 <style>
 :root{--bg:#17181d;--card:#1f2027;--card2:#262833;--line:rgba(255,255,255,.12);--text:#f2f3f5;--muted:#9aa0aa;--accent:#c9a7ff;--accent2:#8b5cf6;--ok:#6ee7b7}
@@ -58,9 +61,9 @@ ol.steps a{color:var(--accent)}
 .cmp{display:flex;flex-direction:column;gap:6px}
 </style>
 </head>
-<body>
+<body translate="no" class="notranslate">
 <div class="wrap">
-  <h1>Discord Voice Style</h1>
+  <h1>Discord Style Editor</h1>
   <p class="sub">ตกแต่งหน้าจอแสดงคนที่กำลังพูดในห้องเสียง Discord แล้วก๊อปโค้ด CSS ไปวางใน OBS ได้เลย ไม่ต้องใช้บอทและไม่ต้องตั้งค่าเซิร์ฟเวอร์</p>
   <div class="grid">
     <div class="col sticky">
@@ -280,7 +283,7 @@ ol.steps a{color:var(--accent)}
       return `left:50%;margin-left:${r1(-w / 2 + dx)}px;top:${r1(half - h / 2 + dy)}px;`;
     };
 
-    L.push('/* BP3 Discord Voice Style */');
+    L.push('/* BP3 Discord Style Editor */');
     if (FONTS.indexOf(font) >= 0) L.splice(0, 0, `@import url('https://fonts.googleapis.com/css2?family=${font.replace(/ /g, '+')}:wght@400;500;600;700;800&display=swap');`);
     L.push('html, body { background: transparent !important; margin: 0 !important; overflow: hidden !important; }');
 
@@ -455,7 +458,7 @@ ol.steps a{color:var(--accent)}
   function makeView(frameId, stageId, vw, vh) {
     const frame = $(frameId), stage = $(stageId);
     const view = { frame, stage, vw, vh, people: [], speaking: new Set() };
-    frame.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style id="base">${BASE}</style><style id="gen"></style></head><body><div class="voice_container"><ul class="voice_states" id="ul"></ul></div></body></html>`;
+    frame.srcdoc = `<!DOCTYPE html><html translate="no" class="notranslate"><head><meta charset="utf-8"><meta name="google" content="notranslate"><style id="base">${BASE}</style><style id="gen"></style></head><body><div class="voice_container"><ul class="voice_states" id="ul"></ul></div></body></html>`;
     view.ready = new Promise((res) => frame.addEventListener('load', () => res(), { once: true }));
     view.fit = () => {
       const w = stage.clientWidth || 600, k = w / view.vw;

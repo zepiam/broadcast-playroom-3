@@ -5180,3 +5180,17 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Test note: the page redraws on animation frames, so the test brings its tab to the front.
 - Build (npm run build) passed with safety and smoke gates at version 3.131.
 - Not done: release v3.131 (owner decides). Not tested: with real Discord StreamKit in OBS (needs the owner's Discord).
+
+## 2026-12-08 — v3.131 released and verified
+- Owner asked for the rail button to use the Discord logo, not a microphone: btnRailDiscordStyle now uses the Discord logo path already used by the footer link; title without emoji. Then said release.
+- publish_release_v3131.py (VERSION 3.131, PREV_TAG v3.130, Thai changelog): build gates passed, changed-files gate OK, SHA-256 gate passed, uploaded to HF, private-data guard clean (composer_layout.json left out), commit 61b8b72, tag v3.131 pushed, GitHub release created, jsDelivr purged. Patch size about 45.5 MB.
+- Real update test (scratchpad update_check_v3131.py, System32-first PATH, port 8801 free, test install C:\p3u33): installed v3.108 found v3.131, downloaded, restarted as v3.131; the page discord_voice_style.html and the rail button are in the installed app; all earlier-version checks still there; no failure file; owner data untouched. ALL PASS.
+- Not checked: the tool against the real Discord StreamKit in OBS.
+- Test folder for the owner to delete: C:\p3u33.
+
+## 2026-12-08 — after v3.131: no translate prompt, renamed to Discord Style Editor (NOT released)
+- Owner showed the browser's "Translate page from Thai?" bubble on the tool window (the rule: never in the program). Fix in src/discord_voice_style.html: meta google/googlebot notranslate, Content-Language th, translate="no" and class notranslate on body and on the preview frames. New check in tests/verify_discord_voice_style.py.
+- Owner asked for the name Discord Style Editor instead of Discord Voice Style: window title, heading, CSS comment, rail button title (now just "Discord Style Editor", the Thai/English dictionary entry for the old title removed). Test updated.
+- Build gates passed; verify_discord_voice_style ALL PASS; verify_i18n_coverage ALL PASS.
+- Other pages (composer, dock, overlay, legacy_*) also lack the notranslate meta; not changed (not asked).
+- Not released: these changes need v3.132; waiting for the owner's word.
