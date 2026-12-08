@@ -5193,4 +5193,11 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Owner asked for the name Discord Style Editor instead of Discord Voice Style: window title, heading, CSS comment, rail button title (now just "Discord Style Editor", the Thai/English dictionary entry for the old title removed). Test updated.
 - Build gates passed; verify_discord_voice_style ALL PASS; verify_i18n_coverage ALL PASS.
 - Other pages (composer, dock, overlay, legacy_*) also lack the notranslate meta; not changed (not asked).
-- Not released: these changes need v3.132; waiting for the owner's word.
+- Released later the same day as v3.132 (see next entry).
+
+## 2026-12-08 — v3.132 released and verified
+- Owner said: release (Discord Style Editor name, no browser translate prompt).
+- Version bumped to 3.132 first (package.json, version.json, updater.py, copy_dist_assets.py, index.html), then build (gates passed), then tests: verify_discord_voice_style ALL PASS, verify_i18n_coverage ALL PASS, verify_composer_toolbar ALL PASS; owner layout unchanged (cmp).
+- publish_release_v3132.py: changed-files gate OK (1 runtime .py: updater.py), SHA-256 gate passed, HF upload, private-data guard clean, commit f63eca5, tag v3.132, GitHub release, jsDelivr purged. The build printed a parse5 "nested-comment" notice; the gates still passed.
+- Real update test (scratchpad update_check_v3132.py, System32-first PATH, port 8801 free, test install C:\p3u34): v3.108 updated itself to v3.132; new title and notranslate present in the installed page and rail button; earlier checks still there; no failure file; owner data untouched. ALL PASS.
+- Test folders for the owner to delete: C:\p3u33, C:\p3u34.
