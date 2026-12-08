@@ -5211,4 +5211,10 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - New tests/verify_discord_plugin.py (own temp plugins folder, never the owner's): ALL PASS (17): off by default and no button; switch on in Settings > Plugins shows it and it opens the tool; survives reload; right-click > turn off plugin saves off, hides the button, Plugins page shows off, stays hidden after reload; another main window follows; English menu text; no page errors.
 - Also ALL PASS: verify_discord_voice_style, verify_i18n_coverage, verify_composer_toolbar; owner layout unchanged (cmp).
 - Note for the owner: people who already had v3.131/v3.132 lose the button after this update until they switch the plugin on.
-- Not done: release v3.133 (waiting for the owner).
+- Released later the same day (see next entry).
+
+## 2026-12-08 — v3.133 released and verified
+- Owner said: release (Discord Style Editor as a built-in plugin, off by default).
+- publish_release_v3133.py: changed-files gate OK (2 runtime .py: updater.py, plugin_manager.py, both in the patch), SHA-256 gate passed, HF upload, private-data guard clean, commit bc7762e, tag v3.133, GitHub release, jsDelivr purged.
+- Real update test (scratchpad update_check_v3133.py, System32-first PATH, port 8801 free, test install C:\p3u35): v3.108 updated itself to v3.133; the installed backend lists discord-style-editor as off, /api/plugins/ui gives no tools, the button is hidden and the right-click menu code is there; earlier checks still there; no failure file; owner data untouched. ALL PASS.
+- Test folder for the owner to delete: C:\p3u35.
