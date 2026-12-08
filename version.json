@@ -1,39 +1,39 @@
 {
-  "version": "3.130",
-  "latest_version": "3.130",
-  "release_date": "2026-12-05",
+  "version": "3.131",
+  "latest_version": "3.131",
+  "release_date": "2026-12-08",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.130\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.130:\n- Widget Composer: ลบ widget แล้วช่องตั้งค่าด้านซ้ายของ widget นั้นปิดไปด้วย ใช้ได้กับทุก widget\n- Widget Composer: เปลี่ยนหน้าแล้วช่องตั้งค่าของ widget จากหน้าก่อนไม่ค้างอยู่\n",
+  "changelog": "# Broadcast Playroom v3.131\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.131:\n- ใหม่: เครื่องมือตกแต่ง Discord Voice แถมในโปรแกรม ตกแต่งหน้าจอแสดงคนที่กำลังพูดในห้องเสียง Discord แล้วก๊อปโค้ด CSS ไปวางใน OBS ได้เลย ไม่ต้องใช้บอท\n- มีธีมสำเร็จรูป 18 ธีม ท่าเด้ง โยก สั่นตามเสียง แท่งคลื่นเสียง กรอบและวงรอบไอคอนหลายแบบ อนุภาค และป้ายชื่อที่เปลี่ยนตอนพูด\n- เปิดได้จากปุ่มบนแถบเมนูด้านข้าง มีภาษาอังกฤษครบ\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.130-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.130/patch-v3.130-lite.zip",
-      "sha256": "b9292397c12a88093c9790de2f6339ee76d94a7d06e16c8586219594da974fc4",
-      "size": 45451754,
+      "file": "patch-v3.131-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.131/patch-v3.131-lite.zip",
+      "sha256": "d2b485ffa63f5da618bc9cd885bdf5560e19066da9f27c5ae36c9a60e46e8c20",
+      "size": 45474150,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.130-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.131-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.130-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.130/patch-v3.130-full.zip",
-      "sha256": "b9292397c12a88093c9790de2f6339ee76d94a7d06e16c8586219594da974fc4",
-      "size": 45451754,
+      "file": "patch-v3.131-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.131/patch-v3.131-full.zip",
+      "sha256": "d2b485ffa63f5da618bc9cd885bdf5560e19066da9f27c5ae36c9a60e46e8c20",
+      "size": 45474150,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.130-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.131-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.130-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.130/patch-v3.130-lite.zip",
-    "sha256": "b9292397c12a88093c9790de2f6339ee76d94a7d06e16c8586219594da974fc4",
-    "size": 45451754
+    "file": "patch-v3.131-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.131/patch-v3.131-lite.zip",
+    "sha256": "d2b485ffa63f5da618bc9cd885bdf5560e19066da9f27c5ae36c9a60e46e8c20",
+    "size": 45474150
   },
   "full": {
-    "file": "patch-v3.130-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.130/patch-v3.130-full.zip",
-    "sha256": "b9292397c12a88093c9790de2f6339ee76d94a7d06e16c8586219594da974fc4",
-    "size": 45451754
+    "file": "patch-v3.131-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.131/patch-v3.131-full.zip",
+    "sha256": "d2b485ffa63f5da618bc9cd885bdf5560e19066da9f27c5ae36c9a60e46e8c20",
+    "size": 45474150
   }
 }

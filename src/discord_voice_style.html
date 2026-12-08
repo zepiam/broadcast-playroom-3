@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="th" class="notranslate" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discord Voice Style</title>
+<script src="./i18n.js"></script>
+<style>
+:root{--bg:#17181d;--card:#1f2027;--card2:#262833;--line:rgba(255,255,255,.12);--text:#f2f3f5;--muted:#9aa0aa;--accent:#c9a7ff;--accent2:#8b5cf6;--ok:#6ee7b7}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Kanit','Noto Sans Thai','Segoe UI',sans-serif;font-size:14px}
+body{min-height:100vh}
+.wrap{max-width:1500px;margin:0 auto;padding:18px 22px 40px}
+h1{margin:0 0 2px;font-size:22px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:13px;line-height:1.5}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:1050px){.grid{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.col.sticky{position:sticky;top:12px}
+@media (max-width:1050px){.col.sticky{position:static}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h2{margin:0 0 12px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card h2 .num{color:var(--accent);font-size:12px;letter-spacing:.06em}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px 16px;align-items:center;margin-bottom:10px}
+.row.off{opacity:.38;pointer-events:none}
+.row label{font-size:13px;color:#dfe1e6}
+.row .ctl{display:flex;align-items:center;gap:10px;min-width:0}
+.row .ctl input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.row .val{min-width:46px;text-align:right;color:var(--accent);font-size:12.5px}
+select,textarea,button,input{font:inherit}
+select{width:100%;background:#15161b;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+input[type=color]{width:46px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.btn{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 13px;cursor:pointer;font-weight:600;font-size:13px}
+.btn:hover{background:#30323f}
+.btn.pri{background:var(--accent);color:#241338;border-color:var(--accent)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn[aria-pressed=true]{background:#3b2a63;border-color:var(--accent);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.theme{display:flex;align-items:center;gap:9px;background:#15161b;border:1px solid var(--line);border-radius:10px;padding:9px 11px;cursor:pointer;color:var(--text);text-align:left;font-weight:600}
+.theme:hover{border-color:var(--accent)}
+.theme.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:#241d36}
+.theme i{width:11px;height:11px;border-radius:50%;flex:none}
+.stagebox{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.stagebox iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:transparent}
+.bg-checker{background:repeating-conic-gradient(#3a3b42 0 25%,#2b2c33 0 50%) 0 0/20px 20px}
+.bg-dark{background:#0d0e12}
+.bg-light{background:#e9ebef}
+.bg-game{background:linear-gradient(135deg,#1c3b5a,#5a2a63 55%,#d9743a)}
+.bg-green{background:#00b140}
+.note{color:var(--muted);font-size:12px;line-height:1.55;margin:8px 0 0}
+.hr{height:1px;background:var(--line);margin:12px 0}
+textarea{width:100%;min-height:170px;background:#101116;color:#d6dbe6;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:Consolas,'Cascadia Mono',monospace;font-size:12px;line-height:1.5;resize:vertical}
+ol.steps{margin:0 0 6px;padding-left:20px;color:#dfe1e6;line-height:1.65;font-size:13px}
+ol.steps a{color:var(--accent)}
+.sizeinfo{color:var(--muted);font-size:12px;margin-left:auto}
+.cmp{display:flex;flex-direction:column;gap:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Discord Voice Style</h1>
+  <p class="sub">ตกแต่งหน้าจอแสดงคนที่กำลังพูดในห้องเสียง Discord แล้วก๊อปโค้ด CSS ไปวางใน OBS ได้เลย ไม่ต้องใช้บอทและไม่ต้องตั้งค่าเซิร์ฟเวอร์</p>
+  <div class="grid">
+    <div class="col sticky">
+      <div class="card">
+        <h2>พรีวิว <span class="sizeinfo" id="sizeInfo"></span></h2>
+        <div class="stagebox bg-checker" id="stage"><iframe id="prev" title="preview"></iframe></div>
+        <div class="btns">
+          <button class="btn" id="bAuto" aria-pressed="false">เล่นอัตโนมัติ</button>
+          <button class="btn" id="bNext">สลับคนพูด</button>
+          <button class="btn" id="bAll">ทุกคนพูด</button>
+          <button class="btn" id="bNone">เงียบทั้งหมด</button>
+        </div>
+        <div class="btns">
+          <select id="pBg" style="width:auto"><option value="checker">พื้นหลังโปร่งใส</option><option value="dark">พื้นหลังมืด</option><option value="light">พื้นหลังสว่าง</option><option value="game">พื้นหลังฉากเกม</option><option value="green">พื้นหลังกรีนสกรีน</option></select>
+          <select id="pCount" style="width:auto"></select>
+          <select id="pRes" style="width:auto"><option value="1920x1080">จอ 1920 x 1080</option><option value="1280x720">จอ 1280 x 720</option><option value="2560x1440">จอ 2560 x 1440</option></select>
+        </div>
+        <p class="note">คนที่ 1 คือตัวเอง และคนที่ 3 ปิดไมค์ ไว้ให้ลองตัวเลือกด้านขวา</p>
+      </div>
+      <div class="card">
+        <h2>เทียบตอนพูดกับตอนรอ</h2>
+        <div class="stagebox bg-dark" id="stage2"><iframe id="prev2" title="compare"></iframe></div>
+      </div>
+      <div class="card">
+        <h2>โค้ด CSS สำหรับ OBS</h2>
+        <ol class="steps">
+          <li>ที่หน้า StreamKit เลือก Voice Widget แล้วกด Install for OBS เลือกเซิร์ฟเวอร์และห้องเสียง จากนั้นก๊อป URL <a href="https://streamkit.discord.com/overlay" target="_blank" rel="noopener">เปิดหน้า StreamKit</a></li>
+          <li>ใน OBS เพิ่ม Browser Source วาง URL ที่ก๊อปมา ตั้งความกว้างความสูงตามขนาดจอที่เลือกด้านบน</li>
+          <li>ที่ช่อง Custom CSS ลบของเดิมทั้งหมด แล้ววางโค้ดด้านล่างนี้</li>
+        </ol>
+        <textarea id="css" readonly spellcheck="false"></textarea>
+        <div class="btns">
+          <button class="btn pri" id="bCopy">ก๊อปโค้ด CSS</button>
+          <button class="btn" id="bSave">ดาวน์โหลดเป็นไฟล์</button>
+        </div>
+        <p class="note">ต้องเปิดแอป Discord บนคอมเครื่องเดียวกันไว้ ถ้า Discord เปลี่ยนโครงหน้า StreamKit โค้ดนี้อาจต้องปรับตาม</p>
+        <div class="hr"></div>
+        <h2 style="margin-bottom:8px">โค้ดสไตล์ของฉัน</h2>
+        <textarea id="code" style="min-height:64px" spellcheck="false" placeholder="BP3DV1:"></textarea>
+        <div class="btns">
+          <button class="btn" id="bCodeCopy">ก๊อปโค้ดสไตล์</button>
+          <button class="btn" id="bCodeLoad">ใช้โค้ดสไตล์ที่วาง</button>
+          <button class="btn" id="bReset">คืนค่าเริ่มต้น</button>
+        </div>
+      </div>
+    </div>
+    <div class="col" id="settings"></div>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const KEY = 'bp3_dvs_v1';
+
+  // ---------- fonts (the same list as the Composer) ----------
+  const GAMING = ['Orbitron', 'Audiowide', 'Russo One', 'Bungee', 'Bungee Inline', 'Black Ops One', 'Teko', 'Rajdhani', 'Exo 2', 'Oxanium', 'Michroma', 'Silkscreen', 'VT323', 'Righteous', 'Turret Road'];
+  const FONTS = ['Kanit', 'Noto Sans Thai Looped', 'Sarabun', 'Prompt', 'Mitr', 'Chonburi', 'Mali', 'Bai Jamjuree', 'Krub', 'Taviraj', 'Pattaya', 'Itim', 'Pridi', 'Athiti', 'Chakra Petch', 'Kavivanar', 'Charmonman', 'Sriracha', 'KoHo', 'Fahkwang', 'Roboto', 'Inter', 'Outfit', 'Fredoka', 'Bebas Neue', 'Montserrat', 'Poppins', 'Open Sans', 'Press Start 2P'].concat(GAMING);
+
+  // ---------- settings ----------
+  const DEF = {
+    theme: 'y2k',
+    // layout
+    dir: 'row', pos: 'tl', size: 100, gap: 14, margin: 24, cols: 4, shape: 'circle', border: 3, cardOp: 0, cardPad: 0, cardRadius: 18, cardColor: '#241b3a',
+    // colour and name
+    glow: '#ff8ad1', ring: '#e0c8ff', nameColor: '#ffffff', nameBg: '#241b3a', nameBgOp: 80, nameRadius: 14, font: 'Mali', fontSize: 16, fontWeight: '700',
+    nameShadow: 0, nameShadowColor: '#000000', strokeW: 0, strokeColor: '#000000', nameMax: 200, namePos: 'below', nameGap: 8,
+    // speaking
+    speakScale: 106, glowSize: 22, sonar: 'sonar', frame: 'glow', start: 'pop', keep: 'pulse', speed: 1.4, nameSpeak: 'none',
+    bars: 'none', barN: 4, barW: 6, barH: 70, barSpeed: 0.9,
+    pk: 'mix', pBurst: 9, pKeep: 6, pSize: 22, spread: 230, pcSame: false, pc1: '#ff8ad1', pc2: '#ffffff',
+    // idle and others
+    idleOp: 100, idleGray: 0, idleScale: 94, mute: 'dim', onlySpeak: false, hideMe: false, join: 'pop', fade: 250
+  };
+
+  const PRESETS = [
+    { id: 'y2k', name: 'Y2K ชมพู', c: '#ff8ad1', set: {} },
+    { id: 'neon', name: 'ม่วงนีออน', c: '#a78bfa', set: { glow: '#a78bfa', ring: '#6d5bd0', nameColor: '#f3ecff', nameBg: '#1b1236', nameBgOp: 85, font: 'Chakra Petch', fontWeight: '700', pk: 'sparkles', pc1: '#c4b5fd', pc2: '#ffffff', start: 'jelly', keep: 'sway', sonar: 'spin', frame: 'neon', shape: 'squircle', glowSize: 24, nameRadius: 8, nameSpeak: 'color' } },
+    { id: 'mint', name: 'มิ้นต์ป๊อป', c: '#6ee7b7', set: { glow: '#34d399', ring: '#c9f7e4', nameColor: '#0f3d2e', nameBg: '#ecfff6', nameBgOp: 92, font: 'Mali', pk: 'bubbles', pc1: '#34d399', pc2: '#a7f3d0', start: 'bounce', keep: 'hop', shape: 'circle', nameRadius: 16, nameSpeak: 'pop' } },
+    { id: 'dark', name: 'ดาร์กโหมด', c: '#e5e7eb', set: { glow: '#ffffff', ring: '#4b4d55', nameColor: '#f3f4f6', nameBg: '#111214', nameBgOp: 88, font: 'Noto Sans Thai Looped', fontWeight: '600', pk: 'none', start: 'pop', keep: 'voice', sonar: 'none', frame: 'glow', glowSize: 14, shape: 'circle', nameRadius: 10, bars: 'bottom', barN: 5, barW: 5, barH: 80, barSpeed: 0.8 } },
+    { id: 'pastel', name: 'ฟ้าพาสเทล', c: '#8ec5ff', set: { glow: '#8ec5ff', ring: '#d6e9ff', nameColor: '#27456b', nameBg: '#f2f8ff', nameBgOp: 92, font: 'Prompt', fontWeight: '600', pk: 'stars', pc1: '#8ec5ff', pc2: '#ffffff', start: 'pop', keep: 'sway', shape: 'circle', nameRadius: 14, nameSpeak: 'both' } },
+    { id: 'minimal', name: 'มินิมอล', c: '#f5efe0', set: { glow: '#f5efe0', ring: '#ffffff', nameColor: '#ffffff', nameBg: '#000000', nameBgOp: 45, font: 'Sarabun', fontWeight: '600', pk: 'none', start: 'pop', keep: 'nod', sonar: 'none', frame: 'solid', glowSize: 12, shape: 'squircle', nameRadius: 6, border: 2 } },
+    { id: 'sakura', name: 'ซากุระ', c: '#ffb7c5', set: { glow: '#ffb7c5', ring: '#ffe4ea', nameColor: '#6b2740', nameBg: '#fff2f5', nameBgOp: 92, font: 'Sarabun', fontWeight: '700', pk: 'sakura', pc1: '#ffb7c5', pc2: '#ff8fab', start: 'swing', keep: 'sway', shape: 'circle', nameRadius: 16 } },
+    { id: 'gamer', name: 'เกมเมอร์', c: '#39ff88', set: { glow: '#39ff88', ring: '#1f7a4c', nameColor: '#eafff3', nameBg: '#06150d', nameBgOp: 90, font: 'Chakra Petch', fontWeight: '700', pk: 'sparkles', pc1: '#39ff88', pc2: '#b8ffd6', start: 'flip', keep: 'shake', shape: 'rounded', nameRadius: 4, glowSize: 28, sonar: 'double', frame: 'neon', nameSpeak: 'color' } },
+    { id: 'fire', name: 'ไฟลุก', c: '#ff7a1a', set: { glow: '#ff7a1a', ring: '#7a2d10', nameColor: '#fff1e0', nameBg: '#2a0f06', nameBgOp: 88, font: 'Bai Jamjuree', fontWeight: '700', pk: 'sparkles', pc1: '#ff7a1a', pc2: '#ffd24a', start: 'tada', keep: 'heartbeat', shape: 'circle', glowSize: 34, nameRadius: 8 } },
+    { id: 'ocean', name: 'ทะเลลึก', c: '#38bdf8', set: { glow: '#38bdf8', ring: '#164e63', nameColor: '#e0f7ff', nameBg: '#06222e', nameBgOp: 88, font: 'Prompt', fontWeight: '600', pk: 'bubbles', pc1: '#7dd3fc', pc2: '#e0f7ff', start: 'drop', keep: 'bob', shape: 'blob', nameRadius: 14 } },
+    { id: 'gold', name: 'ทองหรู', c: '#fbbf24', set: { glow: '#fbbf24', ring: '#78521a', nameColor: '#fff4d6', nameBg: '#1d1406', nameBgOp: 90, font: 'Taviraj', fontWeight: '600', pk: 'stars', pc1: '#fbbf24', pc2: '#fff1b8', start: 'pop', keep: 'pulse', shape: 'circle', nameRadius: 4, glowSize: 26, sonar: 'double' } },
+    { id: 'candy', name: 'ลูกกวาด', c: '#ff6bb5', set: { glow: '#ff6bb5', ring: '#ffd1ec', nameColor: '#ffffff', nameBg: '#ff6bb5', nameBgOp: 92, font: 'Itim', fontWeight: '700', pk: 'hearts', pc1: '#ff6bb5', pc2: '#ffd1ec', start: 'jelly', keep: 'rubber', shape: 'squircle', nameRadius: 18, nameSpeak: 'pop' } },
+    { id: 'night', name: 'คืนดาว', c: '#c4b5fd', set: { glow: '#c4b5fd', ring: '#3b2d6b', nameColor: '#efeaff', nameBg: '#120d27', nameBgOp: 85, font: 'Mitr', fontWeight: '500', pk: 'snow', pc1: '#c4b5fd', pc2: '#ffffff', start: 'spin', keep: 'breathe', shape: 'circle', nameRadius: 12 } },
+    { id: 'wave', name: 'คลื่นเสียง', c: '#4ade80', set: { glow: '#4ade80', ring: '#14532d', nameColor: '#eafff1', nameBg: '#06170c', nameBgOp: 85, font: 'Chakra Petch', fontWeight: '700', pk: 'none', start: 'pop', keep: 'voice', sonar: 'none', frame: 'neon', glowSize: 18, shape: 'circle', nameRadius: 8, bars: 'sides', barN: 4, barW: 6, barH: 80, barSpeed: 0.9, speed: 0.9 } },
+    { id: 'hop', name: 'เด้งเบาๆ', c: '#fcd34d', set: { glow: '#fcd34d', ring: '#ffffff', nameColor: '#5b4300', nameBg: '#ffffff', nameBgOp: 94, font: 'Mali', fontWeight: '700', pk: 'none', start: 'none', keep: 'hop', sonar: 'none', frame: 'solid', shape: 'circle', nameRadius: 16, nameSpeak: 'pop', speed: 0.9 } },
+    { id: 'cartoon', name: 'การ์ตูนป๊อป', c: '#ff5d73', set: { glow: '#ff5d73', ring: '#222222', nameColor: '#222222', nameBg: '#ffffff', nameBgOp: 100, font: 'Mali', fontWeight: '800', pk: 'none', start: 'jelly', keep: 'rubber', sonar: 'none', frame: 'sticker', border: 5, shape: 'squircle', nameRadius: 10, nameSpeak: 'both' } },
+    { id: 'rgb', name: 'ไฟ RGB', c: '#00e5ff', set: { glow: '#00e5ff', ring: '#2b2f3a', nameColor: '#ffffff', nameBg: '#0b0d12', nameBgOp: 88, font: 'Chakra Petch', fontWeight: '700', pk: 'none', pc1: '#ff00e5', pc2: '#ffe600', start: 'pop', keep: 'breathe', sonar: 'spin', frame: 'solid', shape: 'rounded', nameRadius: 6 } },
+    { id: 'chill', name: 'โยกสบายๆ', c: '#c4a3ff', set: { glow: '#c4a3ff', ring: '#efe5ff', nameColor: '#3a2466', nameBg: '#f6f0ff', nameBgOp: 92, font: 'Sarabun', fontWeight: '700', pk: 'notes', pc1: '#c4a3ff', pc2: '#8b5cf6', start: 'swing', keep: 'sway', sonar: 'none', frame: 'glow', shape: 'circle', nameRadius: 14, nameSpeak: 'color', speed: 2 } }
+  ];
+  const THEME_KEYS = ['glow', 'ring', 'nameColor', 'nameBg', 'nameBgOp', 'nameRadius', 'font', 'fontWeight', 'pk', 'pc1', 'pc2', 'pcSame', 'start', 'keep', 'sonar', 'glowSize', 'shape', 'border', 'speed', 'speakScale', 'pBurst', 'pKeep', 'pSize', 'spread', 'frame', 'nameSpeak', 'bars', 'barN', 'barW', 'barH', 'barSpeed'];
+
+  let S = load();
+  function load() {
+    try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && typeof j === 'object') return Object.assign({}, DEF, j); } catch (e) { /* first run */ }
+    return Object.assign({}, DEF);
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full */ } }
+
+  // ---------- controls ----------
+  const POS = [['tl', 'ซ้ายบน'], ['tc', 'กลางบน'], ['tr', 'ขวาบน'], ['ml', 'ซ้ายกลาง'], ['mc', 'กลางจอ'], ['mr', 'ขวากลาง'], ['bl', 'ซ้ายล่าง'], ['bc', 'กลางล่าง'], ['br', 'ขวาล่าง']];
+  const SECTIONS = [
+    { n: '01', title: 'ธีมสำเร็จรูป', themes: true },
+    { n: '02', title: 'เลย์เอาต์', rows: [
+      { k: 'dir', t: 'sel', l: 'การเรียง', o: [['row', 'แนวนอน'], ['column', 'แนวตั้ง'], ['grid', 'ตาราง']] },
+      { k: 'pos', t: 'sel', l: 'ตำแหน่งบนจอ', o: POS },
+      { k: 'size', t: 'rng', l: 'ขนาดไอคอน', min: 40, max: 300, step: 2, u: 'px' },
+      { k: 'gap', t: 'rng', l: 'ระยะห่างระหว่างคน', min: 0, max: 120, step: 1, u: 'px' },
+      { k: 'margin', t: 'rng', l: 'ระยะห่างจากขอบจอ', min: 0, max: 200, step: 1, u: 'px' },
+      { k: 'cols', t: 'rng', l: 'จำนวนคอลัมน์ในตาราง', min: 1, max: 10, step: 1, u: '', show: (s) => s.dir === 'grid' },
+      { k: 'shape', t: 'sel', l: 'รูปทรงไอคอน', o: [['circle', 'วงกลม'], ['squircle', 'สี่เหลี่ยมโค้งมาก'], ['rounded', 'สี่เหลี่ยมมุมมน'], ['square', 'สี่เหลี่ยม'], ['leaf', 'ใบไม้'], ['blob', 'ก้อนเจลลี่']] },
+      { k: 'border', t: 'rng', l: 'ความหนาเส้นขอบ', min: 0, max: 14, step: 1, u: 'px' },
+      { k: 'cardOp', t: 'rng', l: 'ความทึบพื้นการ์ด', min: 0, max: 100, step: 1, u: '%' },
+      { k: 'cardColor', t: 'col', l: 'สีพื้นการ์ด', show: (s) => s.cardOp > 0 },
+      { k: 'cardPad', t: 'rng', l: 'ระยะขอบในการ์ด', min: 0, max: 40, step: 1, u: 'px' },
+      { k: 'cardRadius', t: 'rng', l: 'ความมนของการ์ด', min: 0, max: 60, step: 1, u: 'px', show: (s) => s.cardOp > 0 }
+    ] },
+    { n: '03', title: 'สีและชื่อ', rows: [
+      { k: 'glow', t: 'col', l: 'สีเรืองแสงตอนพูด' },
+      { k: 'ring', t: 'col', l: 'สีขอบตอนไม่พูด' },
+      { k: 'namePos', t: 'sel', l: 'ตำแหน่งชื่อ', o: [['below', 'ใต้ไอคอน'], ['above', 'เหนือไอคอน'], ['right', 'ขวาไอคอน'], ['left', 'ซ้ายไอคอน'], ['over', 'ทับขอบล่างไอคอน'], ['hidden', 'ซ่อนชื่อ']] },
+      { k: 'nameGap', t: 'rng', l: 'ระยะชื่อกับไอคอน', min: 0, max: 40, step: 1, u: 'px', show: (s) => s.namePos !== 'hidden' && s.namePos !== 'over' },
+      { k: 'font', t: 'font', l: 'ฟอนต์' },
+      { k: 'fontSize', t: 'rng', l: 'ขนาดตัวอักษร', min: 8, max: 48, step: 1, u: 'px' },
+      { k: 'fontWeight', t: 'sel', l: 'ความหนาตัวอักษร', o: [['400', 'บาง'], ['500', 'ปานกลาง'], ['600', 'หนาเล็กน้อย'], ['700', 'หนา'], ['800', 'หนามาก']] },
+      { k: 'nameColor', t: 'col', l: 'สีตัวอักษร' },
+      { k: 'nameShadow', t: 'rng', l: 'เงาตัวอักษร', min: 0, max: 12, step: 1, u: 'px' },
+      { k: 'nameShadowColor', t: 'col', l: 'สีเงาตัวอักษร', show: (s) => s.nameShadow > 0 },
+      { k: 'strokeW', t: 'rng', l: 'ขอบตัวอักษร', min: 0, max: 6, step: 0.5, u: 'px' },
+      { k: 'strokeColor', t: 'col', l: 'สีขอบตัวอักษร', show: (s) => s.strokeW > 0 },
+      { k: 'nameBg', t: 'col', l: 'สีพื้นป้ายชื่อ' },
+      { k: 'nameBgOp', t: 'rng', l: 'ความทึบพื้นป้ายชื่อ', min: 0, max: 100, step: 1, u: '%' },
+      { k: 'nameRadius', t: 'rng', l: 'ความมนป้ายชื่อ', min: 0, max: 30, step: 1, u: 'px' },
+      { k: 'nameMax', t: 'rng', l: 'ความกว้างป้ายชื่อสูงสุด', min: 60, max: 400, step: 2, u: 'px' }
+    ] },
+    { n: '04', title: 'เอฟเฟกต์ตอนพูด', rows: [
+      { k: 'speakScale', t: 'rng', l: 'ขนาดไอคอนตอนพูด', min: 100, max: 140, step: 1, u: '%' },
+      { k: 'glowSize', t: 'rng', l: 'ความฟุ้งของแสง', min: 0, max: 60, step: 1, u: 'px' },
+      { k: 'frame', t: 'sel', l: 'กรอบไอคอนตอนพูด', o: [['glow', 'เรืองแสง'], ['solid', 'ขอบสีทึบ'], ['sticker', 'เงาแข็งแบบสติกเกอร์'], ['neon', 'นีออนสองชั้น']] },
+      { k: 'sonar', t: 'sel', l: 'วงรอบไอคอน', o: [['none', 'ไม่มี'], ['sonar', 'วงคลื่นหนึ่งชั้น'], ['double', 'วงคลื่นสองชั้น'], ['spin', 'วงสีหมุน']] },
+      { k: 'start', t: 'sel', l: 'ท่าตอนเริ่มพูด', o: [['none', 'ไม่มี'], ['pop', 'เด้ง'], ['jelly', 'เจลลี่'], ['bounce', 'กระโดด'], ['drop', 'หล่นลงมา'], ['spin', 'หมุนเข้า'], ['swing', 'โยก'], ['flip', 'พลิก'], ['tada', 'ตื่นเต้น']] },
+      { k: 'keep', t: 'sel', l: 'ท่าระหว่างพูด', o: [['none', 'นิ่ง'], ['pulse', 'เต้นตามจังหวะ'], ['breathe', 'หายใจ'], ['bob', 'ลอยขึ้นลง'], ['hop', 'กระเด้งเบาๆ'], ['sway', 'โยกเอียงตัว'], ['wobble', 'โยกซ้ายขวา'], ['shake', 'สั่น'], ['voice', 'สั่นตามเสียงพูด'], ['rubber', 'ยางยืด'], ['nod', 'พยักหน้า'], ['heartbeat', 'หัวใจเต้น']] },
+      { k: 'speed', t: 'rng', l: 'ความช้าของท่าระหว่างพูด', min: 0.6, max: 3, step: 0.1, u: ' วิ', show: (s) => s.keep !== 'none' },
+      { k: 'nameSpeak', t: 'sel', l: 'ป้ายชื่อตอนพูด', o: [['none', 'ไม่เปลี่ยน'], ['color', 'เปลี่ยนสีป้าย'], ['pop', 'ป้ายขยายขึ้น'], ['both', 'เปลี่ยนสีและขยาย']] }
+    ] },
+    { n: '05', title: 'คลื่นเสียงและอนุภาค', rows: [
+      { k: 'bars', t: 'sel', l: 'แท่งคลื่นเสียง', o: [['none', 'ไม่มี'], ['sides', 'สองข้างไอคอน'], ['bottom', 'ขอบล่างไอคอน']] },
+      { k: 'barN', t: 'rng', l: 'จำนวนแท่ง', min: 2, max: 7, step: 1, u: '', show: (s) => s.bars !== 'none' },
+      { k: 'barW', t: 'rng', l: 'ความกว้างแท่ง', min: 3, max: 16, step: 1, u: 'px', show: (s) => s.bars !== 'none' },
+      { k: 'barH', t: 'rng', l: 'ความสูงแท่งสูงสุด', min: 20, max: 100, step: 1, u: '%', show: (s) => s.bars !== 'none' },
+      { k: 'barSpeed', t: 'rng', l: 'ความช้าของแท่งคลื่นเสียง', min: 0.4, max: 2, step: 0.1, u: ' วิ', show: (s) => s.bars !== 'none' },
+      { k: 'pk', t: 'sel', l: 'อนุภาครอบไอคอน', o: [['none', 'ไม่มี'], ['hearts', 'หัวใจ'], ['sparkles', 'ประกาย'], ['stars', 'ดาว'], ['bubbles', 'ฟอง'], ['notes', 'โน้ตเพลง'], ['sakura', 'ซากุระ'], ['snow', 'เกล็ดหิมะ'], ['mix', 'หัวใจและประกาย']] },
+      { k: 'pBurst', t: 'rng', l: 'จำนวนที่พุ่งตอนเริ่มพูด', min: 0, max: 14, step: 1, u: '', show: (s) => s.pk !== 'none' },
+      { k: 'pKeep', t: 'rng', l: 'จำนวนที่ลอยระหว่างพูด', min: 0, max: 10, step: 1, u: '', show: (s) => s.pk !== 'none' },
+      { k: 'pSize', t: 'rng', l: 'ขนาดอนุภาค', min: 8, max: 48, step: 1, u: 'px', show: (s) => s.pk !== 'none' },
+      { k: 'spread', t: 'rng', l: 'ระยะพุ่งออก', min: 150, max: 320, step: 5, u: '%', show: (s) => s.pk !== 'none' },
+      { k: 'pcSame', t: 'chk', l: 'ใช้สีเรืองแสงเป็นสีอนุภาค', show: (s) => s.pk !== 'none' },
+      { k: 'pc1', t: 'col', l: 'สีอนุภาคที่ 1', show: (s) => s.pk !== 'none' && !s.pcSame },
+      { k: 'pc2', t: 'col', l: 'สีอนุภาคที่ 2', show: (s) => s.pk !== 'none' && !s.pcSame }
+    ] },
+    { n: '06', title: 'ตอนไม่พูดและอื่นๆ', rows: [
+      { k: 'idleOp', t: 'rng', l: 'ความทึบตอนไม่พูด', min: 20, max: 100, step: 1, u: '%' },
+      { k: 'idleGray', t: 'rng', l: 'ความหม่นตอนไม่พูด', min: 0, max: 100, step: 1, u: '%' },
+      { k: 'idleScale', t: 'rng', l: 'ขนาดตอนไม่พูด', min: 70, max: 100, step: 1, u: '%' },
+      { k: 'fade', t: 'rng', l: 'ความนุ่มนวลตอนเปลี่ยนสถานะ', min: 0, max: 600, step: 10, u: ' ms' },
+      { k: 'join', t: 'sel', l: 'ท่าตอนคนเข้าห้อง', o: [['none', 'ไม่มี'], ['fade', 'ค่อยๆ ปรากฏ'], ['pop', 'เด้งขึ้น'], ['slide', 'เลื่อนขึ้น']] },
+      { k: 'mute', t: 'sel', l: 'คนที่ปิดไมค์', o: [['normal', 'แสดงปกติ'], ['dim', 'จางลง'], ['hide', 'ซ่อน']] },
+      { k: 'onlySpeak', t: 'chk', l: 'แสดงเฉพาะคนที่กำลังพูด' },
+      { k: 'hideMe', t: 'chk', l: 'ซ่อนตัวเอง' }
+    ] }
+  ];
+
+  // ---------- CSS generator ----------
+  const hex = (h) => { h = String(h || '#000000').replace('#', ''); if (h.length === 3) h = h.replace(/./g, (c) => c + c); const n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const rgba = (h, a) => { const c = hex(h); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (Math.round(a * 1000) / 1000) + ')'; };
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const r3 = (n) => Math.round(n * 1000) / 1000;
+  const SHAPE = { circle: '50%', squircle: '32%', rounded: '18%', square: '6%', leaf: '50% 10% 50% 10%', blob: '58% 42% 36% 64% / 52% 38% 62% 48%' };
+  const HPOS = { l: 'flex-start', c: 'center', r: 'flex-end' };
+  const VPOS = { t: 'flex-start', m: 'center', b: 'flex-end' };
+  const SVG = {
+    heart: (c) => `<path fill='${c}' d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/>`,
+    sparkle: (c) => `<path fill='${c}' d='M12 0C12.8 7 17 11.2 24 12 17 12.8 12.8 17 12 24 11.2 17 7 12.8 0 12 7 11.2 11.2 7 12 0z'/>`,
+    star: (c) => `<path fill='${c}' d='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'/>`,
+    bubble: (c) => `<circle cx='12' cy='12' r='9' fill='${c}' fill-opacity='.2' stroke='${c}' stroke-width='2'/><circle cx='8.6' cy='8.6' r='2.1' fill='#fff' fill-opacity='.85'/>`,
+    note: (c) => `<path fill='${c}' d='M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z'/>`,
+    sakura: (c) => `<g fill='${c}'>` + [0, 72, 144, 216, 288].map((a) => `<ellipse cx='12' cy='6.2' rx='3.3' ry='5' transform='rotate(${a} 12 12)'/>`).join('') + `</g><circle cx='12' cy='12' r='1.8' fill='#fff' fill-opacity='.9'/>`,
+    snow: (c) => `<g stroke='${c}' stroke-width='2' stroke-linecap='round'><path d='M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7'/></g>`
+  };
+  const KINDS = { hearts: ['heart'], sparkles: ['sparkle'], stars: ['star'], bubbles: ['bubble'], notes: ['note'], sakura: ['sakura'], snow: ['snow'], mix: ['heart', 'sparkle'] };
+  const svgUri = (shape, color) => 'url("data:image/svg+xml,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>${SVG[shape](color)}</svg>`) + '")';
+  const frac = (x) => x - Math.floor(x);
+
+  function gen(s, o) {
+    o = o || {};
+    const dir = o.dir || s.dir, pos = o.pos || s.pos, gap = o.gap != null ? o.gap : s.gap, margin = o.margin != null ? o.margin : s.margin;
+    const sz = +s.size, pad = +s.cardPad, k = r3(s.speakScale / 100), fade = +s.fade / 1000;
+    const L = [];
+    const font = s.font, np = s.namePos;
+    const sh = SHAPE[s.shape] || '50%';
+    const C = '.voice_container .voice_states .voice_state';
+    const A = C + ' .voice_avatar';
+    const U = C + ' .voice_username';
+    const SP = C + '.wrapper_speaking';
+    const half = pad + sz / 2;
+    // a box of w x h centred on the icon (dx, dy move it, dy downwards), whichever side the name is on
+    const anchor = (w, h, dx, dy) => {
+      dx = dx || 0; dy = dy || 0;
+      if (np === 'right') return `left:${r1(half - w / 2 + dx)}px;top:50%;margin-top:${r1(-h / 2 + dy)}px;`;
+      if (np === 'left') return `right:${r1(half - w / 2 - dx)}px;top:50%;margin-top:${r1(-h / 2 + dy)}px;`;
+      if (np === 'above') return `left:50%;margin-left:${r1(-w / 2 + dx)}px;bottom:${r1(half - h / 2 - dy)}px;`;
+      return `left:50%;margin-left:${r1(-w / 2 + dx)}px;top:${r1(half - h / 2 + dy)}px;`;
+    };
+
+    L.push('/* BP3 Discord Voice Style */');
+    if (FONTS.indexOf(font) >= 0) L.splice(0, 0, `@import url('https://fonts.googleapis.com/css2?family=${font.replace(/ /g, '+')}:wght@400;500;600;700;800&display=swap');`);
+    L.push('html, body { background: transparent !important; margin: 0 !important; overflow: hidden !important; }');
+
+    // particles: the images are variables, the layers pick from them
+    const kind = s.pk, shapes = KINDS[kind];
+    const cols = s.pcSame ? [s.glow, '#ffffff'] : [s.pc1, s.pc2];
+    const rootVars = [];
+    if (shapes) for (let i = 0; i < 4; i++) rootVars.push(`--bp3-p${i}: ${svgUri(shapes[i % shapes.length], cols[Math.floor(i / shapes.length) % 2])};`);
+    L.push(`.voice_container { position: fixed !important; top: ${margin}px !important; left: ${margin}px !important; right: ${margin}px !important; bottom: ${margin}px !important; margin: 0 !important; padding: 0 !important; display: flex !important; justify-content: ${HPOS[pos[1]]} !important; align-items: ${VPOS[pos[0]]} !important; font-family: '${font}', 'Noto Sans Thai', sans-serif !important; ${rootVars.join(' ')} }`);
+
+    const h = HPOS[pos[1]];
+    let ul = `list-style: none !important; margin: 0 !important; padding: 0 !important; gap: ${gap}px !important; max-width: 100% !important; `;
+    if (dir === 'grid') ul += `display: grid !important; grid-template-columns: repeat(${s.cols}, max-content) !important; justify-content: ${h} !important; justify-items: center !important; `;
+    else if (dir === 'column') ul += `display: flex !important; flex-direction: column !important; align-items: ${h} !important; `;
+    else ul += `display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; justify-content: ${h} !important; align-items: flex-start !important; `;
+    L.push(`.voice_container .voice_states { ${ul}}`);
+
+    // one card per person
+    const flexDir = np === 'right' ? 'row' : np === 'left' ? 'row-reverse' : 'column';
+    const liGap = np === 'hidden' || np === 'over' ? 0 : s.nameGap;
+    const joinAnim = s.join === 'none' ? '' : `animation: bp3dv-join-${s.join} .5s ease-out backwards; `;
+    L.push(`${C} { position: relative !important; isolation: isolate; height: auto !important; margin: 0 !important; display: flex !important; flex-direction: ${np === 'above' ? 'column-reverse' : flexDir} !important; align-items: center !important; justify-content: center !important; gap: ${liGap}px !important; padding: ${pad}px !important; border-radius: ${s.cardOp > 0 ? s.cardRadius : 0}px !important; background: ${s.cardOp > 0 ? rgba(s.cardColor, s.cardOp / 100) : 'none'} !important; transition: opacity ${fade}s, filter ${fade}s; ${joinAnim}}`);
+
+    L.push(`${A} { float: none !important; margin: 0 !important; width: ${sz}px !important; height: ${sz}px !important; box-sizing: border-box !important; object-fit: cover !important; border: ${s.border}px solid ${s.ring} !important; border-radius: ${sh} !important; box-shadow: none !important; transform: scale(${r3(s.idleScale / 100)}); transition: transform ${fade}s, border-color ${fade}s, box-shadow ${fade}s; }`);
+    // the name
+    L.push(`${U} { position: static !important; display: block !important; padding: 0 !important; margin: ${np === 'over' ? `${-Math.round(s.fontSize * 1.9)}px 0 0` : '0'} !important; ${np === 'over' ? 'z-index: 2; ' : ''}text-align: center !important; max-width: ${s.nameMax}px !important; }`);
+    const stroke = s.strokeW > 0 ? `-webkit-text-stroke: ${s.strokeW}px ${s.strokeColor} !important; paint-order: stroke fill !important;` : '-webkit-text-stroke: 0 !important;';
+    L.push(`${U} span { display: ${np === 'hidden' ? 'none' : 'inline-block'} !important; max-width: ${s.nameMax}px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; vertical-align: top; box-sizing: border-box !important; font-family: '${font}', 'Noto Sans Thai', sans-serif !important; font-size: ${s.fontSize}px !important; font-weight: ${s.fontWeight} !important; line-height: 1.35 !important; color: ${s.nameColor} !important; background-color: ${rgba(s.nameBg, s.nameBgOp / 100)} !important; border-radius: ${s.nameRadius}px !important; padding: ${Math.round(s.fontSize * 0.25)}px ${Math.round(s.fontSize * 0.7)}px !important; box-shadow: none !important; text-shadow: ${s.nameShadow > 0 ? `0 1px ${s.nameShadow}px ${s.nameShadowColor}` : 'none'} !important; ${stroke} }`);
+
+    // idle, muted, hidden
+    if (s.idleOp < 100 || s.idleGray > 0) L.push(`${C}:not(.wrapper_speaking) { opacity: ${Math.round(s.idleOp) / 100}; filter: grayscale(${s.idleGray}%); }`);
+    if (s.mute === 'dim') L.push(`${C}.self_mute:not(.wrapper_speaking), ${C}.mute:not(.wrapper_speaking) { opacity: ${Math.round(s.idleOp * 0.5) / 100}; }`);
+    if (s.mute === 'hide') L.push(`${C}.self_mute, ${C}.mute { display: none !important; }`);
+    if (s.onlySpeak) L.push(`${C}:not(.wrapper_speaking) { display: none !important; }`);
+    if (s.hideMe) L.push(`${C}.is_widget_owner { display: none !important; }`);
+
+    // speaking: only these rules move, so nothing animates while it is quiet
+    const sec = (n) => r1(n);
+    const startKF = {
+      pop: `0% { transform: scale(${r3(s.idleScale / 100)}); } 40% { transform: scale(${r3(k * 1.2)}); } 70% { transform: scale(${r3(k * 0.96)}); } 100% { transform: scale(${k}); }`,
+      jelly: `0% { transform: scale(${r3(s.idleScale / 100)}); } 25% { transform: scale(${r3(k * 1.25)}, ${r3(k * 0.78)}); } 45% { transform: scale(${r3(k * 0.85)}, ${r3(k * 1.18)}); } 65% { transform: scale(${r3(k * 1.1)}, ${r3(k * 0.94)}); } 100% { transform: scale(${k}); }`,
+      bounce: `0% { transform: translateY(0) scale(${r3(s.idleScale / 100)}); } 30% { transform: translateY(-22%) scale(${k}); } 55% { transform: translateY(0) scale(${k}); } 72% { transform: translateY(-8%) scale(${k}); } 100% { transform: translateY(0) scale(${k}); }`,
+      drop: `0% { transform: translateY(-60%) scale(${k}); opacity: 0; } 55% { transform: translateY(6%) scale(${k}); opacity: 1; } 78% { transform: translateY(-3%) scale(${k}); } 100% { transform: translateY(0) scale(${k}); }`,
+      spin: `0% { transform: rotate(-300deg) scale(${r3(k * 0.4)}); } 100% { transform: rotate(0deg) scale(${k}); }`,
+      swing: `0% { transform: rotate(0deg) scale(${k}); } 25% { transform: rotate(-14deg) scale(${k}); } 55% { transform: rotate(10deg) scale(${k}); } 80% { transform: rotate(-4deg) scale(${k}); } 100% { transform: rotate(0deg) scale(${k}); }`,
+      flip: `0% { transform: perspective(500px) rotateY(-180deg) scale(${r3(s.idleScale / 100)}); } 100% { transform: perspective(500px) rotateY(0deg) scale(${k}); }`,
+      tada: `0% { transform: scale(${r3(s.idleScale / 100)}); } 10%, 20% { transform: scale(${r3(k * 0.9)}) rotate(-4deg); } 30%, 50%, 70% { transform: scale(${r3(k * 1.12)}) rotate(4deg); } 40%, 60% { transform: scale(${r3(k * 1.12)}) rotate(-4deg); } 100% { transform: scale(${k}) rotate(0deg); }`
+    };
+    const startDur = { pop: 0.55, jelly: 0.8, bounce: 0.75, drop: 0.6, spin: 0.7, swing: 0.8, flip: 0.7, tada: 1 }[s.start] || 0;
+    const kd = r1(s.speed * ({ breathe: 1.6, hop: 0.8, shake: 0.4, voice: 1, rubber: 1.3, nod: 1.2, sway: 1.8 }[s.keep] || 1));
+    const keepTf = s.keep === 'voice' || s.keep === 'shake' ? 'linear' : 'ease-in-out';
+    const keepKF = {
+      pulse: `0%, 100% { transform: scale(${k}); } 50% { transform: scale(${r3(k * 1.07)}); }`,
+      breathe: `0%, 100% { transform: scale(${k}); } 50% { transform: scale(${r3(k * 1.035)}); }`,
+      bob: `0%, 100% { transform: translateY(0) scale(${k}); } 50% { transform: translateY(-6%) scale(${k}); }`,
+      wobble: `0%, 100% { transform: rotate(-4deg) scale(${k}); } 50% { transform: rotate(4deg) scale(${k}); }`,
+      heartbeat: `0%, 70%, 100% { transform: scale(${k}); } 14%, 42% { transform: scale(${r3(k * 1.12)}); } 28% { transform: scale(${k}); }`,
+      // a small hop: up fast, down soft, a tiny second bounce
+      hop: `0%, 100% { transform: translateY(0) scale(${k}); animation-timing-function: ease-out; } 30% { transform: translateY(-9%) scale(${k}); animation-timing-function: ease-in; } 58% { transform: translateY(0) scale(${k}); animation-timing-function: ease-out; } 74% { transform: translateY(-2.5%) scale(${k}); animation-timing-function: ease-in; }`,
+      sway: `0%, 100% { transform: translateX(-2.5%) rotate(-6deg) scale(${k}); } 50% { transform: translateX(2.5%) rotate(6deg) scale(${k}); }`,
+      shake: `0%, 100% { transform: translateX(0) scale(${k}); } 12% { transform: translateX(-2.6%) rotate(-1.5deg) scale(${k}); } 25% { transform: translateX(2.6%) rotate(1.5deg) scale(${k}); } 38% { transform: translateX(-2.2%) rotate(-1deg) scale(${k}); } 50% { transform: translateX(2.2%) rotate(1deg) scale(${k}); } 62% { transform: translateX(-1.4%) scale(${k}); } 75% { transform: translateX(1.4%) scale(${k}); } 88% { transform: translateX(-.6%) scale(${k}); }`,
+      // irregular, like a voice: the size follows made-up loudness
+      voice: `0% { transform: scale(${k}); } 7% { transform: scale(${r3(k * 1.07)}); } 15% { transform: scale(${r3(k * 1.015)}); } 23% { transform: scale(${r3(k * 1.11)}); } 31% { transform: scale(${r3(k * 1.03)}); } 40% { transform: scale(${r3(k * 1.085)}); } 49% { transform: scale(${r3(k * 1.0)}); } 58% { transform: scale(${r3(k * 1.095)}); } 67% { transform: scale(${r3(k * 1.04)}); } 77% { transform: scale(${r3(k * 1.06)}); } 86% { transform: scale(${r3(k * 1.12)}); } 94% { transform: scale(${r3(k * 1.02)}); } 100% { transform: scale(${k}); }`,
+      rubber: `0%, 100% { transform: scale(${k}, ${k}); } 22% { transform: scale(${r3(k * 1.12)}, ${r3(k * 0.9)}); } 38% { transform: scale(${r3(k * 0.92)}, ${r3(k * 1.1)}); } 54% { transform: scale(${r3(k * 1.05)}, ${r3(k * 0.97)}); } 70% { transform: scale(${r3(k * 0.99)}, ${r3(k * 1.02)}); }`,
+      nod: `0%, 100% { transform: translateY(0) rotate(0deg) scale(${k}); } 28% { transform: translateY(5%) rotate(-3deg) scale(${k}); } 58% { transform: translateY(-2%) rotate(2deg) scale(${k}); }`
+    };
+    const anims = [];
+    if (s.start !== 'none') anims.push(`bp3dv-start ${startDur}s ease-out 1`);
+    if (s.keep !== 'none') anims.push(`bp3dv-keep ${kd}s ${keepTf} ${startDur}s infinite`);
+    const G = +s.glowSize, st = Math.max(3, Math.round(sz * 0.05));
+    const frameCss = {
+      glow: G > 0 ? `border-color: ${s.glow} !important; box-shadow: 0 0 ${G}px ${s.glow}, 0 0 ${G * 2}px ${rgba(s.glow, 0.5)} !important;` : `border-color: ${s.glow} !important;`,
+      solid: `border-color: ${s.glow} !important; box-shadow: none !important;`,
+      sticker: `border-color: ${s.glow} !important; box-shadow: ${st}px ${st}px 0 ${s.glow} !important;`,
+      neon: `border-color: #ffffff !important; box-shadow: 0 0 ${r1(G * 0.3 + 3)}px #ffffff, 0 0 ${G + 4}px ${s.glow}, 0 0 ${G * 2 + 8}px ${s.glow} !important;`
+    }[s.frame] || '';
+    L.push(`${SP} .voice_avatar { ${frameCss} transform: scale(${k}); ${anims.length ? 'animation: ' + anims.join(', ') + ';' : ''} }`);
+    // the name plate reacts too
+    if (s.nameSpeak !== 'none') {
+      const lum = (c) => { const v = hex(c).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const ink = lum(s.glow) > 0.45 ? '#111111' : '#ffffff';
+      const col = s.nameSpeak === 'color' || s.nameSpeak === 'both', pop = s.nameSpeak === 'pop' || s.nameSpeak === 'both';
+      L.push(`${SP} .voice_username span { ${col ? `background-color: ${s.glow} !important; color: ${ink} !important; text-shadow: none !important; ` : ''}${pop ? 'transform: scale(1.1); ' : ''}}`);
+      L.push(`${U} span { transition: background-color ${fade}s, color ${fade}s, transform ${fade}s; }`);
+    }
+    const kf = [];
+    if (s.start !== 'none') kf.push(`@keyframes bp3dv-start { ${startKF[s.start]} }`);
+    if (s.keep !== 'none') kf.push(`@keyframes bp3dv-keep { ${keepKF[s.keep]} }`);
+    // wave rings behind the icon
+    if (s.sonar === 'sonar' || s.sonar === 'double') {
+      const ringBase = `content: ""; position: absolute; z-index: -1; pointer-events: none; box-sizing: border-box; width: ${sz}px; height: ${sz}px; border-radius: ${sh}; border: 2px solid ${s.glow}; ${s.sonar === 'double' ? `outline: 2px solid ${rgba(s.glow, 0.5)}; outline-offset: ${Math.max(5, Math.round(sz * 0.08))}px; ` : ''}${anchor(sz, sz)}`;
+      L.push(`${SP}::before { ${ringBase} animation: bp3dv-sonar ${r1(Math.max(1, s.speed * 1.1))}s ease-out infinite; }`);
+      kf.push('@keyframes bp3dv-sonar { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.55); opacity: 0; } }');
+    }
+    if (s.sonar === 'spin') {
+      // a ring of turning colours: a gradient whose angle is animated, cut to a ring by a mask
+      const e = Math.max(4, Math.round(sz * 0.045)), gp2 = 3, c2 = s.pcSame ? '#ffffff' : s.pc1, c3 = s.pcSame ? s.glow : s.pc2;
+      L.unshift(`@property --bp3-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }`);
+      L.push(`${SP}::before { content: ""; position: absolute; z-index: -1; pointer-events: none; box-sizing: border-box; width: ${sz + 2 * (e + gp2)}px; height: ${sz + 2 * (e + gp2)}px; border-radius: ${sh}; padding: ${e}px; background: conic-gradient(from var(--bp3-a), ${s.glow}, ${c2}, ${c3}, ${s.glow}); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; ${anchor(sz + 2 * (e + gp2), sz + 2 * (e + gp2))} animation: bp3dv-spin ${r1(Math.max(1.2, s.speed * 1.6))}s linear infinite; }`);
+      kf.push('@keyframes bp3dv-spin { to { --bp3-a: 360deg; } }');
+    }
+    // sound bars: little columns whose heights jump about, drawn as gradient layers of one box
+    if (s.bars !== 'none') {
+      const n = +s.barN, bw = +s.barW, gp = Math.max(2, Math.round(bw * 0.6)), side = s.bars === 'sides';
+      const grp = n * (bw + gp), edge = Math.max(6, Math.round(sz * 0.05));
+      const W = side ? sz + 2 * (grp + edge) : grp - gp, H = side ? sz : Math.round(sz * 0.3);
+      const dy = side ? 0 : Math.round(sz / 2 - H / 2 - sz * 0.07);
+      const layers = side ? n * 2 : n;
+      const xOf = (j) => { if (!side) return j * (bw + gp); return j < n ? j * (bw + gp) : W - (j - n + 1) * (bw + gp) + gp; };
+      const hOf = (j, st) => { const m = j % n; const v = Math.abs(Math.sin((m + 1) * 12.9898 + st * 78.233 + (side && j >= n ? 0 : 0))); return Math.round(18 + (s.barH - 18) * v); };
+      const yPos = side ? '50%' : '100%';
+      const img = Array.from({ length: layers }, () => `linear-gradient(${s.glow}, ${s.glow})`).join(', ');
+      const posList = Array.from({ length: layers }, (_, j) => `${xOf(j)}px ${yPos}`).join(', ');
+      const sizeAt = (st) => Array.from({ length: layers }, (_, j) => `${bw}px ${hOf(j, st)}%`).join(', ');
+      L.push(`${SP} .voice_username::after { content: ""; position: absolute; pointer-events: none; width: ${W}px; height: ${H}px; ${anchor(W, H, 0, dy)} background-repeat: no-repeat; background-image: ${img}; background-position: ${posList}; background-size: ${sizeAt(0)}; animation: bp3dv-bars ${r1(s.barSpeed)}s linear infinite; }`);
+      kf.push(`@keyframes bp3dv-bars { ${Array.from({ length: 9 }, (_, st) => `${r1(st * 100 / 8)}% { background-size: ${sizeAt(st % 8)}; }`).join(' ')} }`);
+    }
+
+    // particles
+    if (shapes) {
+      const bs = Math.round(sz * s.spread / 100);
+      const nB = +s.pBurst, nK = +s.pKeep;
+      // particles keep to the side away from the name: an arc of 260 degrees opposite to where the name sits
+      const NAMEDIR = { below: 90, over: 90, above: -90, right: 0, left: 180 };
+      const arcAt = (t) => { const d = NAMEDIR[np]; return d == null ? t * 360 * Math.PI / 180 : (d + 50 + t * 260) * Math.PI / 180; };
+      const sizeOf = (i) => r1(s.pSize * (0.7 + 0.6 * frac(i * 0.37 + 0.1)));
+      const imgs = (n) => Array.from({ length: n }, (_, i) => `var(--bp3-p${i % 4})`).join(', ');
+      const list = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(', ');
+      const box = `content: ""; position: absolute; pointer-events: none; width: ${bs}px; height: ${bs}px; ${anchor(bs, bs)} background-repeat: no-repeat;`;
+      if (nB > 0) {
+        const ang = (i) => arcAt((i + 0.5) / nB);
+        const at = (i, rad) => `${r1(50 + 50 * rad * Math.cos(ang(i)))}% ${r1(50 + 50 * rad * Math.sin(ang(i)))}%`;
+        L.push(`${SP}::after { ${box} background-image: ${imgs(nB)}; background-position: ${list(nB, () => '50% 50%')}; background-size: ${list(nB, () => '0 0')}; animation: bp3dv-burst .95s ease-out both; }`);
+        kf.push(`@keyframes bp3dv-burst { 0% { background-position: ${list(nB, () => '50% 50%')}; background-size: ${list(nB, () => '0 0')}; opacity: 1; } 22% { background-position: ${list(nB, (i) => at(i, 0.62))}; background-size: ${list(nB, (i) => `${sizeOf(i)}px ${sizeOf(i)}px`)}; opacity: 1; } 100% { background-position: ${list(nB, (i) => at(i, 1))}; background-size: ${list(nB, (i) => `${r1(sizeOf(i) * 0.55)}px ${r1(sizeOf(i) * 0.55)}px`)}; opacity: 0; } }`);
+      }
+      if (nK > 0) {
+        const ia = (i) => arcAt(frac(i * 0.618 + 0.13));
+        const bx = (i) => 50 + (31 + 14 * frac(i * 0.382 + 0.2)) * Math.cos(ia(i));
+        const by = (i) => 50 + (31 + 14 * frac(i * 0.382 + 0.2)) * Math.sin(ia(i));
+        const off = (i) => (i * 5) % 12;
+        const stepAt = (st) => {
+          const pos = list(nK, (i) => { const j = (st + off(i)) % 12; return `${r1(bx(i))}% ${r1(by(i) - 16 * j / 11)}%`; });
+          const siz = list(nK, (i) => { const j = (st + off(i)) % 12; const v = r1(sizeOf(i) * Math.sin(Math.PI * j / 11)); return `${v}px ${v}px`; });
+          return `background-position: ${pos}; background-size: ${siz};`;
+        };
+        L.push(`${SP} .voice_username::before { ${box} background-image: ${imgs(nK)}; ${stepAt(0)} animation: bp3dv-amb ${r1(Math.max(1.6, s.speed * 2))}s linear infinite; }`);
+        kf.push(`@keyframes bp3dv-amb { ${Array.from({ length: 13 }, (_, st) => `${r1(st * 100 / 12)}% { ${stepAt(st % 12)} }`).join(' ')} }`);
+      }
+    }
+    // join animations
+    if (s.join === 'fade') kf.push('@keyframes bp3dv-join-fade { from { opacity: 0; } }');
+    if (s.join === 'pop') kf.push('@keyframes bp3dv-join-pop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }');
+    if (s.join === 'slide') kf.push('@keyframes bp3dv-join-slide { from { opacity: 0; transform: translateY(18px); } }');
+    L.push(kf.join('\n'));
+    return L.join('\n');
+  }
+
+  // ---------- preview ----------
+  const NAMES = ['MIRA', 'ซาโตรุ', 'Long Display Name Test', 'YUKI', 'Nova', 'ฮานะจัง', 'Kai', 'Rin'];
+  const AVBG = ['#ff9ccf', '#9b8ede', '#7fb8d9', '#e3b46a', '#8fd6a6', '#f08a8a', '#79c2c9', '#c6a0e8'];
+  const avatar = (bg) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='${bg}'/><ellipse cx='50' cy='98' rx='34' ry='27' fill='#fff'/><circle cx='50' cy='42' r='22' fill='#fff'/><path d='M40 40q3-3 6 0M54 40q3-3 6 0M43 50q7 6 14 0' stroke='#555' fill='none' stroke-width='2.5' stroke-linecap='round'/></svg>`);
+  // what StreamKit itself draws before our CSS: the same rules, one class each
+  const BASE = `body{margin:0;background:transparent;font-family:'Noto Sans Thai','Segoe UI',sans-serif}
+.voice_container{color:#fff;font-size:16px;font-weight:600;line-height:19px}
+.voice_states{list-style-type:none;padding-left:15px}
+.voice_state{height:50px;margin-bottom:8px}
+.voice_avatar{border:3px solid transparent;border-radius:50%;float:left;height:50px;margin-right:8px;width:50px}
+.voice_avatar.sp{border-color:#3ba55c}
+.voice_username{padding-top:18px}
+.voice_username span{background-color:#202225;border-radius:3px;padding:4px 6px}`;
+
+  function makeView(frameId, stageId, vw, vh) {
+    const frame = $(frameId), stage = $(stageId);
+    const view = { frame, stage, vw, vh, people: [], speaking: new Set() };
+    frame.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style id="base">${BASE}</style><style id="gen"></style></head><body><div class="voice_container"><ul class="voice_states" id="ul"></ul></div></body></html>`;
+    view.ready = new Promise((res) => frame.addEventListener('load', () => res(), { once: true }));
+    view.fit = () => {
+      const w = stage.clientWidth || 600, k = w / view.vw;
+      frame.style.width = view.vw + 'px'; frame.style.height = view.vh + 'px'; frame.style.transform = 'scale(' + k + ')';
+      stage.style.height = Math.round(view.vh * k) + 'px';
+    };
+    view.setSize = (w, h) => { view.vw = w; view.vh = h; view.fit(); };
+    view.render = (css) => {
+      const d = frame.contentDocument; if (!d || !d.getElementById('gen')) return;
+      if (css != null) d.getElementById('gen').textContent = css;
+      const ul = d.getElementById('ul'); if (!ul) return;
+      const want = view.people;
+      // keep the same nodes so a change of style does not replay the entrance
+      const have = ul.children;
+      while (have.length > want.length) ul.removeChild(ul.lastChild);
+      want.forEach((p, i) => {
+        let li = have[i];
+        if (!li) {
+          li = d.createElement('li'); li.dataset.userid = 'u' + i;
+          li.innerHTML = `<img class="voice_avatar" alt=""><div class="voice_username"><span></span></div>`;
+          ul.appendChild(li);
+        }
+        const img = li.firstChild, sp = li.querySelector('span');
+        if (img.getAttribute('src') !== p.av) img.setAttribute('src', p.av);
+        if (sp.textContent !== p.name) sp.textContent = p.name;
+        sp.setAttribute('style', 'font-size:14px;color:#fff;background-color:rgba(30,33,36,0.95)');
+        const on = view.speaking.has(i);
+        li.className = 'voice_state' + (on ? ' wrapper_speaking' : '') + (p.mute ? ' self_mute' : '') + (p.owner ? ' is_widget_owner' : '');
+        img.className = 'voice_avatar' + (on ? ' sp' : '');
+      });
+    };
+    return view;
+  }
+
+  const T = (x) => (window.BP3I18N && window.BP3I18N.t ? window.BP3I18N.t(x) : x);
+  let V1, V2;
+  let count = 4, res = [1920, 1080];
+  function people(n) { return Array.from({ length: n }, (_, i) => ({ name: NAMES[i % NAMES.length], av: avatar(AVBG[i % AVBG.length]), owner: i === 0, mute: i === 2 })); }
+
+  let timer = 0;
+  function autoStep() {
+    if (document.hidden) return;
+    const n = V1.people.length; if (!n) return;
+    const next = new Set();
+    next.add(Math.floor(Math.random() * n));
+    if (n > 2 && Math.random() < 0.3) next.add(Math.floor(Math.random() * n));
+    V1.speaking = next; V1.render();
+  }
+  function setAuto(on) {
+    $('bAuto').setAttribute('aria-pressed', on ? 'true' : 'false');
+    clearInterval(timer); timer = 0;
+    if (on) { autoStep(); timer = setInterval(autoStep, 2200); }
+  }
+  let cursor = 0;
+
+  // ---------- rendering the page ----------
+  let raf = 0;
+  function refresh(now) {
+    save();
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const css = gen(S);
+      $('css').value = css;
+      $('sizeInfo').textContent = Math.round(css.length / 100) / 10 + ' KB';
+      V1.render(css);
+      V2.render(gen(S, { dir: 'row', pos: 'mc', gap: 70, margin: 0 }));
+      updateVisibility();
+    });
+  }
+  function updateVisibility() {
+    document.querySelectorAll('[data-k]').forEach((row) => {
+      const spec = row._spec; if (!spec || !spec.show) return;
+      row.classList.toggle('off', !spec.show(S));
+    });
+  }
+  function buildSettings() {
+    const host = $('settings');
+    SECTIONS.forEach((sec) => {
+      const card = document.createElement('div'); card.className = 'card';
+      card.innerHTML = `<h2><span class="num">${sec.n}</span>${sec.title}</h2>`;
+      if (sec.themes) {
+        const g = document.createElement('div'); g.className = 'themes'; g.id = 'themes';
+        PRESETS.forEach((p) => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'theme'; b.dataset.id = p.id;
+          b.innerHTML = `<i style="background:${p.c}"></i><span>${p.name}</span>`;
+          b.addEventListener('click', () => applyTheme(p.id));
+          g.appendChild(b);
+        });
+        card.appendChild(g);
+      } else {
+        sec.rows.forEach((r) => card.appendChild(buildRow(r)));
+      }
+      host.appendChild(card);
+    });
+  }
+  function buildRow(r) {
+    const row = document.createElement('div'); row.className = 'row'; row.dataset.k = r.k; row._spec = r;
+    const lab = document.createElement('label'); lab.textContent = r.l; row.appendChild(lab);
+    const ctl = document.createElement('div'); ctl.className = 'ctl';
+    let el;
+    if (r.t === 'rng') {
+      el = document.createElement('input'); el.type = 'range'; el.min = r.min; el.max = r.max; el.step = r.step;
+      const val = document.createElement('span'); val.className = 'val';
+      const show = () => { val.textContent = S[r.k] + r.u; };
+      el.addEventListener('input', () => { S[r.k] = Number(el.value); S.theme = 'custom'; show(); markTheme(); refresh(); });
+      el._sync = () => { el.value = S[r.k]; show(); };
+      ctl.appendChild(el); ctl.appendChild(val);
+    } else if (r.t === 'sel' || r.t === 'font') {
+      el = document.createElement('select');
+      (r.t === 'font' ? FONTS.map((f) => [f, f]) : r.o).forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; el.appendChild(op); });
+      el.addEventListener('change', () => { S[r.k] = el.value; S.theme = 'custom'; markTheme(); refresh(); });
+      el._sync = () => { el.value = String(S[r.k]); };
+      ctl.appendChild(el);
+    } else if (r.t === 'col') {
+      el = document.createElement('input'); el.type = 'color';
+      el.addEventListener('input', () => { S[r.k] = el.value; S.theme = 'custom'; markTheme(); refresh(); });
+      el._sync = () => { el.value = S[r.k]; };
+      ctl.appendChild(el);
+    } else {
+      el = document.createElement('input'); el.type = 'checkbox';
+      el.addEventListener('change', () => { S[r.k] = el.checked; S.theme = 'custom'; markTheme(); refresh(); });
+      el._sync = () => { el.checked = !!S[r.k]; };
+      ctl.appendChild(el);
+    }
+    el.id = 'c_' + r.k;
+    row.appendChild(ctl);
+    return row;
+  }
+  function syncControls() { document.querySelectorAll('[id^="c_"]').forEach((el) => el._sync && el._sync()); markTheme(); }
+  function markTheme() { document.querySelectorAll('#themes .theme').forEach((b) => b.classList.toggle('on', b.dataset.id === S.theme)); }
+  function applyTheme(id) {
+    const p = PRESETS.find((x) => x.id === id); if (!p) return;
+    const base = Object.assign({}, DEF); const next = Object.assign({}, S);
+    THEME_KEYS.forEach((key) => { next[key] = base[key]; });
+    Object.assign(next, p.set); next.theme = id;
+    S = next; syncControls(); refresh();
+    V1.speaking = V1.speaking.size ? V1.speaking : new Set([0]); V1.render();
+  }
+
+  // ---------- buttons ----------
+  function copyText(text, btn, done) {
+    const ok = () => { if (!btn) return; const old = btn.textContent; btn.textContent = done; setTimeout(() => { btn.textContent = old; }, 1400); };
+    try { navigator.clipboard.writeText(text).then(ok, fallback); } catch (e) { fallback(); }
+    function fallback() { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) { /* blocked */ } t.remove(); }
+  }
+  function toCode() { return 'BP3DV1:' + btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
+  function fromCode(text) {
+    const t = String(text || '').trim(); if (t.indexOf('BP3DV1:') !== 0) return null;
+    try { const j = JSON.parse(decodeURIComponent(escape(atob(t.slice(7))))); return j && typeof j === 'object' ? Object.assign({}, DEF, j) : null; } catch (e) { return null; }
+  }
+  function bindButtons() {
+    $('bAuto').addEventListener('click', () => setAuto($('bAuto').getAttribute('aria-pressed') !== 'true'));
+    $('bNext').addEventListener('click', () => { setAuto(false); cursor = (cursor + 1) % Math.max(1, V1.people.length); V1.speaking = new Set([cursor]); V1.render(); });
+    $('bAll').addEventListener('click', () => { setAuto(false); V1.speaking = new Set(V1.people.map((_, i) => i)); V1.render(); });
+    $('bNone').addEventListener('click', () => { setAuto(false); V1.speaking = new Set(); V1.render(); });
+    $('pBg').addEventListener('change', () => { $('stage').className = 'stagebox bg-' + $('pBg').value; });
+    $('pCount').addEventListener('change', () => { count = Number($('pCount').value); V1.people = people(count); V1.speaking = new Set([...V1.speaking].filter((i) => i < count)); V1.render(); });
+    $('pRes').addEventListener('change', () => { const p = $('pRes').value.split('x'); res = [Number(p[0]), Number(p[1])]; V1.setSize(res[0], res[1]); });
+    $('bCopy').addEventListener('click', (e) => copyText($('css').value, e.currentTarget, 'ก๊อปแล้ว'));
+    $('bSave').addEventListener('click', () => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([$('css').value], { type: 'text/css' })); a.download = 'discord-voice-style.css';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    });
+    $('bCodeCopy').addEventListener('click', (e) => { const c = toCode(); $('code').value = c; copyText(c, e.currentTarget, 'ก๊อปแล้ว'); });
+    $('bCodeLoad').addEventListener('click', (e) => {
+      const j = fromCode($('code').value), b = e.currentTarget, old = b.textContent;
+      if (!j) { b.textContent = 'โค้ดไม่ถูกต้อง'; setTimeout(() => { b.textContent = old; }, 1600); return; }
+      S = j; syncControls(); refresh(); b.textContent = 'ใช้แล้ว'; setTimeout(() => { b.textContent = old; }, 1400);
+    });
+    $('bReset').addEventListener('click', () => { S = Object.assign({}, DEF); syncControls(); refresh(); });
+    window.addEventListener('resize', () => { V1.fit(); V2.fit(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { clearInterval(timer); timer = 0; } else if ($('bAuto').getAttribute('aria-pressed') === 'true' && !timer) timer = setInterval(autoStep, 2200); });
+  }
+
+  function start() {
+    buildSettings();
+    for (let i = 1; i <= 8; i++) { const o = document.createElement('option'); o.value = i; o.textContent = i + ' คน'; $('pCount').appendChild(o); }
+    $('pCount').value = String(count);
+    V1 = makeView('prev', 'stage', res[0], res[1]);
+    V2 = makeView('prev2', 'stage2', 640, 300);
+    V1.people = people(count); V1.speaking = new Set([0]);
+    const cmpPeople = () => [{ name: T('กำลังพูด'), av: avatar(AVBG[0]) }, { name: T('รอ'), av: avatar(AVBG[1]) }];
+    V2.people = cmpPeople(); V2.speaking = new Set([0]);
+    // the preview frames are separate documents, so their sample words follow the language here
+    const relabel = () => { V2.people = cmpPeople(); V2.render(); };
+    if (window.BP3I18N && window.BP3I18N.onChange) window.BP3I18N.onChange(() => setTimeout(relabel, 50));
+    setTimeout(relabel, 900);
+    bindButtons(); syncControls(); V1.fit(); V2.fit();
+    Promise.all([V1.ready, V2.ready]).then(() => { refresh(); });
+    window.BP3DVS = { get: () => S, set: (o) => { S = Object.assign({}, S, o); syncControls(); refresh(); }, gen, views: () => ({ V1, V2 }), defaults: DEF, presets: PRESETS };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+</body>
+</html>

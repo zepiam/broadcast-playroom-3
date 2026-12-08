@@ -5169,3 +5169,14 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - every earlier change (v3.129, v3.128 and older) is still there;
   - no failure file; owner data untouched (0 changed).
 - Test folder for the owner to delete: C:\p3u32.
+
+## 2026-12-08 — v3.131 built, NOT released: Discord Voice Style (bonus tool)
+- Owner asked for a bonus tool in the program that styles the Discord StreamKit voice overlay (who is talking) and produces CSS to paste into an OBS Browser Source "Custom CSS" box. The bot idea was dropped (risk; see Desktop discord.md). Owner then asked for more variety: soft hop, sway, soundwave-style shake.
+- New src/discord_voice_style.html (single page, opened from the new rail button btnRailDiscordStyle in index.html; added to copy_dist_assets.py dist assets). Settings in 6 sections: layout, colour and name, talking effects, motion, sound bars and particles, quiet/mute/join. 18 ready-made themes (5 are motion-focused: sound wave, soft hop, cartoon pop, RGB lights, easy sway).
+- Variety: 9 start motions (pop, jelly, jump, drop, spin, swing, flip, excited); 12 talking motions (pulse, breathe, float, soft hop, sway, wobble, shake, voice-like shake, rubber, nod, heartbeat); 4 frames (glow, solid, sticker, double neon); rings (sonar, double, spinning colour ring); name plate reaction (colour, grow); sound-wave bars at the sides or bottom; 8 particle kinds.
+- Bugs found by the test and fixed in the page: name "above" was reversed twice (ended below); icon size when talking was rounded to one decimal (106% became 110%; keyframe scales now 3 decimals); quiet opacity rounded to one decimal; spinning ring was hidden behind the frame (now a gap and thicker).
+- Preview iframes (virtual 1920x1080), style code (BP3DV1:...), copy and download, saved between visits. English for every string added to src/i18n_en.js (151 entries); verify_i18n_coverage ALL PASS.
+- New tests/verify_discord_voice_style.py (mock of StreamKit's real CSS and DOM): ALL PASS. Covers every theme against StreamKit styling, 54 layouts, name places, shapes, mute/idle, nothing moves while quiet, every talking and start motion, bars, spin ring, frames, name plate, 18 themes quiet check, 250 random settings, controls, buttons, copy/download/code, English, rail button.
+- Test note: the page redraws on animation frames, so the test brings its tab to the front.
+- Build (npm run build) passed with safety and smoke gates at version 3.131.
+- Not done: release v3.131 (owner decides). Not tested: with real Discord StreamKit in OBS (needs the owner's Discord).
