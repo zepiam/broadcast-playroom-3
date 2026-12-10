@@ -5236,3 +5236,105 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - publish_release_v3134.py: changed-files gate OK (runtime .py launch_dev.py and updater.py in the patch), SHA-256 gate passed, HF upload, private-data guard clean, commit 75b999d, tag v3.134, GitHub release, jsDelivr purged.
 - Real update test (scratchpad update_check_v3134.py, System32-first PATH, port 8801 free, test install C:\p3u36): v3.108 updated itself to v3.134; the installed pages have the new window, paste button and styles; the installed backend refuses /api/supporters/paste-voucher without the app origin (403); earlier checks still there; no failure file; owner data untouched. ALL PASS.
 - Test folder for the owner to delete: C:\p3u36.
+
+## 2026-12-11 — v3.135 built, not released: Input Display widget (keys, mouse, game controller)
+- Owner asked (with a reference image) for an OBS widget showing which keyboard keys (FPS keys) and mouse buttons are pressed: lit while held, flickering on fast taps, plus game controllers; later: the mouse needs a circle with a line from the middle pointing where the mouse moves.
+- New runtime module input_monitor.py (no extra packages, ctypes only). It runs only while a page listens and stops within about a second when the last one leaves.
+  - Keyboard and mouse: Raw Input on a hidden message-only window (RIDEV_INPUTSINK, works while a game has focus). No low-level hooks, so a slow reader can't lag the PC's input. A 700 ms check clears keys released while Windows missed it.
+  - Controllers: XInput first, then the Windows joystick API (winmm) with the DualShock 4 / DualSense button order for PlayStation pads.
+  - GET /api/input/stream (server-sent events, launch_dev.py route): refuses other websites (Origin / Sec-Fetch-Site, 403). Each page only gets the keys its widgets show, and nothing is written to disk.
+  - **Release note:** input_monitor.py must be added to CORE_FILES in publish_release_v3135.py.
+- src/composer_studio.js: new widget type input_display, registered at every point (icon, render, names, defaults 640x240, settings, bind). src/dock.html gets its icon and label; src/index.html gets the add-button in the decoration group.
+  - Layouts: FPS, FPS full, WASD, arrows, mouse only, game controller (auto / Xbox / PlayStation drawing).
+  - Mouse: side buttons X1/X2, left/right/middle, wheel up/down flash, direction circle with a line and dot that lean the way the mouse moves and settle back (frames only while moving).
+  - Styles: dark, light, glass, outline; 9 colour swatches plus a colour picker; background opacity.
+  - Settings hint covers privacy and the anti-cheat / Administrator limits.
+- src/composer_widget_themes.css: Input Display styles. Nothing animates while idle.
+- English for every new string; verify_i18n_coverage ALL PASS.
+- Research for the owner: games with kernel anti-cheat such as nProtect GameGuard hide input from every outside program while the game has focus. Reports for Vanguard / EAC are unconfirmed. Games run as Administrator need the app run as Administrator too.
+- Version bumped to 3.135 before the tests; build gates passed.
+- New tests/verify_input_display.py: ALL PASS (31). It fakes input inside its own server and never reads the owner's input. The real Windows reader's start and stop is checked separately without feeding it keys.
+- Regression: verify_goal, verify_composer_delete_settings, verify_discord_plugin ALL PASS.
+- A screenshot of all layouts and styles was checked by eye. Pressed labels on glass/outline lost their dark outline; fixed and re-tested.
+- During development a manual check sent one Shift tap and a 1-pixel mouse nudge through SendInput to confirm Raw Input sees real input. The test does not do this.
+- Owner layout unchanged (cmp).
+- Not tested yet: a real game, a real Xbox or PlayStation pad, the installed app. Not released; waiting for the owner's word.
+
+## 2026-12-11 — v3.135 (not released): Input Display gets 16 themes, own colours, shapes, press looks, fonts; pads redrawn
+- Owner asked: more colour/style choices for the keyboard and mouse ("อยากได้ให้เลือกหลายๆแบบ"). From the first picture: the pad's d-pad and sticks spilled out of the controller body, and the owner wants to pick an Xbox or a PlayStation layout.
+- src/composer_studio.js (Input Display block rewritten):
+  - 16 themes: dark, light, glass, outline, neon, cyber, mechanical, retro, carbon, gold, ocean, sunset, pastel, mint, ice, minimal. The look is passed to the widget as CSS variables.
+  - Settings get a theme card with a preview tile per theme. Each tile is a small picture of this widget in that theme, with its shape, press look and font.
+  - New "colours and shape" card:
+    - key shape: square, rounded, round;
+    - when pressed: theme, fill, glow, coloured edge, sink with a 3D depth;
+    - font: 14 English gaming fonts, with label size scaled per font so SHIFT and SPACE fit;
+    - 9 swatches plus own colours for pressed, pressed text, key, text, border, mouse/pad body and background;
+    - ↺ back to the theme colours, and background opacity.
+  - Picking a theme resets the own colours.
+  - Layout list now has "จอย Xbox", "จอย PlayStation" and "จอยตามที่ต่อ" directly. Saved as idLayout 'pad' + idPad, so older widgets still load.
+  - Pads redrawn in a new body shape with every part inside it: Xbox has the left stick high and the d-pad low; PlayStation has the d-pad high, both sticks low and the touchpad. The d-pad has one cross-shaped base, and stick travel scales with stick size.
+- src/composer_widget_themes.css: Input Display CSS now uses the variables. The glow is drawn only on pressed keys; no idle animation.
+- English for the new strings; verify_i18n_coverage ALL PASS.
+- tests/verify_input_display.py now has 36 checks, ALL PASS. New checks:
+  - every pad part, sticks at full tilt included, is inside the body (SVG isPointInFill) for both Xbox and PlayStation;
+  - 16 theme tiles;
+  - the layout list;
+  - theme, shape, press look, font and own colour saved and shown;
+  - ↺ reset;
+  - 3 folding cards in English.
+- Build gates passed. Owner layout unchanged (cmp). Example pictures of all layouts, themes and options were checked by eye.
+- Still not tested: a real game, a real pad, the installed app. Not released.
+
+## 2026-12-11 — v3.135 (not released): Input Display key editor page ("จัดปุ่มเอง")
+- Owner asked for a page like Alert Settings for the widget, to take off unused keys and arrange keys freely.
+- New src/input_layout_editor.html, opened from the widget's settings with "🧩 เปิดหน้าจัดปุ่มเอง". It talks to the Composer window that opened it through window.BP3InputDisplay (get / preset / box / preview / set), and every change goes into the widget right away. Saved by the Composer, so OBS follows.
+  - Left: add keys (A–Z, 0–9, special keys, arrows, F1–F12, single mouse buttons and wheel); keys already placed are marked and clicking one selects it. There is also a button to add the whole mouse with its direction circle.
+  - Middle: the widget in its real theme. Click to select, drag to move, drag the corner to resize; the grid snap moves by 4 units.
+  - Keys: Delete removes, arrow keys nudge (Shift for 1 unit), Ctrl+Z / Ctrl+Y undo and redo.
+  - Right: the key it follows (keys already used are disabled), own text on the key, width and height, "ถอดปุ่มนี้ออก". With the mouse selected: size 30–300% and remove.
+  - Top: start again from FPS / FPS full / WASD / arrows / empty (asks first), grid snap, undo, redo, done.
+  - Opened without the Composer, it says to open it from there.
+- src/composer_studio.js:
+  - new layout "จัดเอง" (idLayout 'custom', w.idCustom = {keys:[{k,l,x,y,w,h}], mouse:{x,y,s}|null}, cleaned on every read);
+  - the first open starts from what the widget showed;
+  - key text scales with key size;
+  - the stream asks for mouse input when the own layout has the mouse or mouse buttons;
+  - the editor frame keeps the widget background at its real size.
+- copy_dist_assets.py ships input_layout_editor.html; verify_i18n_coverage covers the page; English added (ALL PASS).
+- tests/verify_input_display.py now has 49 checks, ALL PASS. The editor checks cover:
+  - opening from the settings, starting from the shown keys, the add list;
+  - Delete removes a key from the widget and canvas;
+  - drag move +40 and corner resize to 120x80;
+  - adding a key with Thai text, undo and redo;
+  - the mouse block at 150%;
+  - own-layout keys and mouse lighting up;
+  - the OBS page drawing the own layout;
+  - starting again from WASD;
+  - English;
+  - Done closes the page; the page opened alone shows the message.
+- Regression: verify_goal and verify_composer_delete_settings ALL PASS. Build gates passed. Owner layout unchanged (cmp). Screenshots of the editor checked by eye.
+- Not done: controllers can't be rearranged yet (pads keep their drawing). Still not tested in a real game or the installed app. Not released.
+
+## 2026-12-11 — v3.135 (not released): left-rail button for the Input Display key editor
+- Owner picked a mouse icon for a left-rail button that opens the key editor.
+- src/index.html:
+  - new rail button `btnRailInputDisplay` (`data-item-id="input-display"`, mouse outline icon, title "🖱 จัดปุ่ม Input Display") placed after the alerts bell. A saved rail order puts it next to its default neighbour.
+  - `window.openInputLayoutEditor()` opens the editor first, so the browser allows it, and opens the Composer too if it is not open.
+- src/composer_studio.js: BP3InputDisplay gains:
+  - `list()`: the Input Display widgets on the open Composer page;
+  - `begin(id)`: the same "start an own layout from what it shows" step the settings button does.
+- src/input_layout_editor.html: without ?w it finds the Composer, as its opener or the main window's Composer window, then:
+  - one widget: opens it straight away;
+  - several widgets: asks which one;
+  - no widget yet: says how to add one and keeps checking every second.
+  The page opened on its own still shows the old message.
+- English added for the two new texts; verify_i18n_coverage ALL PASS.
+- tests/verify_input_display.py: 54 checks, ALL PASS. 5 new checks:
+  - the rail button shows;
+  - one widget opens straight away with no second Composer;
+  - two widgets ask which one and arrange the chosen one;
+  - Composer closed: the button opens it and the editor finds the widgets;
+  - English title.
+- Regression: verify_goal and verify_composer_delete_settings ALL PASS. Build gates passed. Owner layout unchanged (cmp). Rail and chooser screenshots checked by eye.
+- Not released, not committed.

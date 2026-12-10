@@ -45,6 +45,7 @@ files_to_copy = [
     'overlay.html',
     'dock.html',
     'discord_voice_style.html',
+    'input_layout_editor.html',
     'emergency_repair.html',
     'favicon.ico',
     'favicon.png',
@@ -78,11 +79,11 @@ print("Dist assets synchronized successfully!")
 
 # Read package version
 pkg_json_path = os.path.join(project_dir, 'package.json')
-pkg_ver = "3.134"
+pkg_ver = "3.135"
 if os.path.exists(pkg_json_path):
     try:
         with open(pkg_json_path, 'r', encoding='utf-8') as f:
-            pkg_ver = json.load(f).get('version', '3.134')
+            pkg_ver = json.load(f).get('version', '3.135')
     except Exception:
         pass
 

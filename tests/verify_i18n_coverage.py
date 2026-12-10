@@ -6,7 +6,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True; sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 ROOT = Path(__file__).resolve().parents[1]; os.chdir(ROOT)
 APP = ['src/index.html'] + sorted({'src/' + l.split('src="./')[1].split('"')[0].split('?')[0] for l in open('src/index.html', encoding='utf-8') if 'src="./' in l and '.js' in l})
-OBS = ['src/composer.html', 'src/discord_voice_style.html', 'src/overlay.html', 'src/dock.html', 'src/legacy_chat.html', 'src/legacy_game_chat.html', 'src/legacy_viewer.html',
+OBS = ['src/composer.html', 'src/discord_voice_style.html', 'src/input_layout_editor.html', 'src/overlay.html', 'src/dock.html', 'src/legacy_chat.html', 'src/legacy_game_chat.html', 'src/legacy_viewer.html',
        'src/live_overlay.js', 'src/legacy_ask.js', 'src/legacy_avatar.js', 'src/legacy_emotes.js', 'src/legacy_goal.js', 'src/legacy_image.js',
        'src/legacy_replie.js', 'src/legacy_text.js', 'src/legacy_video.js', 'src/now_playing_renderer.js', 'src/viewer_connections.js',
        'src/widget_patch.js', 'src/chat_content.js', 'src/event_alert.js', 'src/randomizer_visual.js', 'src/legacy_giveaway.js']

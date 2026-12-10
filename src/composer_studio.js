@@ -1472,6 +1472,7 @@
       event_list: '📋',
       mask: '🎭',
       goal_bar: '🎯',
+      input_display: '⌨️',
       emote_party: '🎉',
       event_alert: '🔔',
       ask: '🗳️',
@@ -4355,6 +4356,433 @@
     });
     $('glResetTone')?.addEventListener('click', () => { delete w.goalA1; delete w.goalA2; delete w.goalTrack; commit(true); });
   }
+  // ══ Input Display (type input_display, v3.135) ══
+  // Shows which keys, mouse buttons and controller buttons are down right now: a pressed key lights up while held,
+  // so tapping fast flickers. The mouse has a circle with a line from the middle that points where the mouse moves.
+  // The app reads the input (/api/input/stream, server-sent events, only the keys a widget shows). Nothing moves
+  // and nothing redraws while no key is touched.
+  const ID_U = 60, ID_G = 8;
+  const ID_LAYOUTS = [['fps', 'FPS'], ['fps_plus', 'FPS เต็ม'], ['wasd', 'WASD'], ['arrows', 'ลูกศร'], ['mouse', 'เมาส์อย่างเดียว'], ['custom', 'จัดเอง'],
+    ['pad:xbox', 'จอย Xbox'], ['pad:ps', 'จอย PlayStation'], ['pad:auto', 'จอยตามที่ต่อ']];
+  const ID_PADS = [['auto', 'ตามจอยที่ต่อ'], ['xbox', 'Xbox'], ['ps', 'PlayStation']];
+  const ID_SHAPES = [['square', 'เหลี่ยม'], ['rounded', 'มน'], ['round', 'กลม']];
+  const ID_PRESS = [['theme', 'ตามธีม'], ['fill', 'เติมสี'], ['glow', 'เรืองแสง'], ['outline', 'ขอบสี'], ['sink', 'ยุบลง']];
+  const ID_FONTS = ['Kanit', 'Orbitron', 'Russo One', 'Bungee', 'Audiowide', 'Black Ops One', 'Rajdhani', 'Teko', 'Oxanium', 'Chakra Petch', 'Press Start 2P', 'Silkscreen', 'Bebas Neue', 'Fredoka'];
+  const ID_ACCENTS = ['#22d3ee', '#1f6feb', '#a78bfa', '#f472b6', '#4ade80', '#facc15', '#fb923c', '#ef4444', '#ffffff'];
+  // themes: background (+ its see-through amount), key, border, text, mouse body, mouse circle, pressed colour and
+  // pressed text, the press look (fill / glow / sink) and whether labels get a dark outline to read on any scene
+  const ID_THEMES = [
+    ['dark', 'มืด', { bg: '#0f121c', bga: 0.82, cap: '#262c3c', edge: 'rgba(255,255,255,.14)', txt: '#e5e7eb', body: '#1e2332', ring: 'rgba(255,255,255,.28)', acc: '#22d3ee', acct: '#0b0f17' }],
+    ['light', 'สว่าง', { bg: '#f4f6fa', bga: 0.85, cap: '#ffffff', edge: 'rgba(15,23,42,.18)', txt: '#1f2937', body: '#e8ebf2', ring: 'rgba(15,23,42,.3)', acc: '#1f6feb', acct: '#ffffff' }],
+    ['glass', 'โปร่งแสง', { bg: '#141824', bga: 0.35, cap: 'rgba(255,255,255,.1)', edge: 'rgba(255,255,255,.35)', txt: '#ffffff', body: 'rgba(255,255,255,.07)', ring: 'rgba(255,255,255,.4)', acc: '#22d3ee', acct: '#0b0f17', ts: 1 }],
+    ['outline', 'เส้นขอบ', { bg: '#000000', bga: 0.25, cap: 'transparent', edge: 'rgba(255,255,255,.85)', txt: '#ffffff', body: 'transparent', ring: 'rgba(255,255,255,.7)', acc: '#22d3ee', acct: '#0b0f17', ts: 1 }],
+    ['neon', 'นีออน', { bg: '#05060a', bga: 0.88, cap: '#0b0d14', edge: '#22d3ee', txt: '#67e8f9', body: '#0b0d14', ring: 'rgba(34,211,238,.5)', acc: '#22d3ee', acct: '#001018', fx: 'glow' }],
+    ['cyber', 'ไซเบอร์', { bg: '#12061f', bga: 0.88, cap: '#1d0b33', edge: '#ff2bd6', txt: '#ffd1f7', body: '#1d0b33', ring: 'rgba(255,43,214,.5)', acc: '#fde047', acct: '#1d0b33', fx: 'glow' }],
+    ['mecha', 'เมคคานิคอล', { bg: '#111318', bga: 0.9, cap: '#2a2e37', edge: '#3a3f4b', txt: '#f1f5f9', body: '#23262e', ring: 'rgba(255,255,255,.25)', acc: '#4ade80', acct: '#04210f', fx: 'sink', dep: '#0b0c10' }],
+    ['retro', 'เรโทร', { bg: '#e9dfc7', bga: 0.92, cap: '#f7f0dc', edge: '#b3a384', txt: '#4a3b2a', body: '#efe4c8', ring: '#9c8a6a', acc: '#f97316', acct: '#ffffff', fx: 'sink', dep: '#a8977a' }],
+    ['carbon', 'คาร์บอน', { bg: '#0a0a0a', bga: 0.92, cap: '#1a1a1a', edge: '#333333', txt: '#d4d4d4', body: '#141414', ring: 'rgba(255,255,255,.2)', acc: '#ef4444', acct: '#ffffff', fx: 'sink', dep: '#000000' }],
+    ['gold', 'ทองคำ', { bg: '#0b0905', bga: 0.9, cap: '#17130a', edge: '#d4a64a', txt: '#f5d98b', body: '#17130a', ring: 'rgba(212,166,74,.6)', acc: '#f5c542', acct: '#1a1405', fx: 'glow' }],
+    ['ocean', 'มหาสมุทร', { bg: '#061a2e', bga: 0.88, cap: '#0c2a47', edge: 'rgba(56,189,248,.4)', txt: '#bae6fd', body: '#0c2a47', ring: 'rgba(56,189,248,.5)', acc: '#38bdf8', acct: '#03243d' }],
+    ['sunset', 'พระอาทิตย์ตก', { bg: '#2a0f1f', bga: 0.88, cap: '#3d1630', edge: 'rgba(251,146,60,.5)', txt: '#fed7aa', body: '#3d1630', ring: 'rgba(251,146,60,.5)', acc: '#fb923c', acct: '#2a0f1f', fx: 'glow' }],
+    ['pastel', 'พาสเทล', { bg: '#fdf2f8', bga: 0.88, cap: '#ffffff', edge: '#f9a8d4', txt: '#9d4c7c', body: '#fce7f3', ring: '#f9a8d4', acc: '#f472b6', acct: '#ffffff' }],
+    ['mint', 'มินต์', { bg: '#ecfdf5', bga: 0.88, cap: '#ffffff', edge: '#6ee7b7', txt: '#047857', body: '#d1fae5', ring: '#6ee7b7', acc: '#10b981', acct: '#ffffff' }],
+    ['ice', 'น้ำแข็ง', { bg: '#e0f2fe', bga: 0.45, cap: 'rgba(255,255,255,.6)', edge: '#7dd3fc', txt: '#0c4a6e', body: 'rgba(255,255,255,.45)', ring: '#38bdf8', acc: '#0ea5e9', acct: '#ffffff' }],
+    ['minimal', 'มินิมอล', { bg: '#000000', bga: 0, cap: 'rgba(0,0,0,.25)', edge: 'transparent', txt: '#ffffff', body: 'rgba(0,0,0,.25)', ring: 'rgba(255,255,255,.55)', acc: '#ffffff', acct: '#000000', ts: 1 }]
+  ];
+  const ID_THEME = Object.fromEntries(ID_THEMES.map(t => [t[0], t[2]]));
+  // rows of [label, key, width in key units]; a null key is an empty gap
+  const ID_ROWS = {
+    fps: [[['TAB', 'TAB', 1.5], ['Q', 'Q', 1], ['W', 'W', 1], ['E', 'E', 1], ['R', 'R', 1]],
+          [['SHIFT', 'SHIFT', 1.5], ['A', 'A', 1], ['S', 'S', 1], ['D', 'D', 1], ['F', 'F', 1]],
+          [['CTRL', 'CTRL', 1.5], ['SPACE', 'SPACE', 3], ['V', 'V', 1]]],
+    fps_plus: [[['ESC', 'ESC', 1], ['1', '1', 1], ['2', '2', 1], ['3', '3', 1], ['4', '4', 1], ['5', '5', 1], ['6', '6', 1]],
+          [['TAB', 'TAB', 1.5], ['Q', 'Q', 1], ['W', 'W', 1], ['E', 'E', 1], ['R', 'R', 1], ['T', 'T', 1]],
+          [['CAPS', 'CAPS', 1.75], ['A', 'A', 1], ['S', 'S', 1], ['D', 'D', 1], ['F', 'F', 1], ['G', 'G', 1]],
+          [['SHIFT', 'SHIFT', 2.25], ['Z', 'Z', 1], ['X', 'X', 1], ['C', 'C', 1], ['V', 'V', 1], ['B', 'B', 1]],
+          [['CTRL', 'CTRL', 1.25], ['ALT', 'ALT', 1.25], ['SPACE', 'SPACE', 3], ['M', 'M', 1]]],
+    wasd: [[[null, null, 1], ['W', 'W', 1], [null, null, 1]],
+          [['A', 'A', 1], ['S', 'S', 1], ['D', 'D', 1]],
+          [['SPACE', 'SPACE', 3]]],
+    arrows: [[[null, null, 4.2], ['↑', 'UP', 1]],
+          [['SPACE', 'SPACE', 3], [null, null, 0.2], ['←', 'LEFT', 1], ['↓', 'DOWN', 1], ['→', 'RIGHT', 1]]]
+  };
+  const ID = { st: { k: [], m: [], p: null }, es: null, sig: '', mv: [0, 0], raf: 0, wheelT: {} }, ID_REG = new Map();
+  const idCol = (c, fb) => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : fb);
+  function idOpts(w) {
+    const layout = ['fps', 'fps_plus', 'wasd', 'arrows', 'mouse', 'pad', 'custom'].includes(w.idLayout) ? w.idLayout : 'fps';
+    const theme = ID_THEME[w.idStyle] ? w.idStyle : 'dark', t = ID_THEME[theme];
+    const op = Math.min(100, Math.max(0, Number.isFinite(Number(w.idBgOp)) && w.idBgOp !== '' && w.idBgOp != null ? Number(w.idBgOp) : 100));
+    const press = ID_PRESS.some(x => x[0] === w.idPress) && w.idPress !== 'theme' ? w.idPress : (t.fx || 'fill');
+    return {
+      layout, theme, t, press, mouse: w.idMouse !== false, line: w.idLine !== false,
+      pad: ID_PADS.some(x => x[0] === w.idPad) ? w.idPad : 'auto',
+      shape: ID_SHAPES.some(x => x[0] === w.idShape) ? w.idShape : 'rounded',
+      font: ID_FONTS.includes(w.idFont) ? w.idFont : 'Kanit',
+      bgOp: op,
+      bg: idCol(w.idBg, t.bg), bga: (w.idBg && !t.bga ? 0.85 : t.bga) * op / 100,
+      cap: idCol(w.idCap, t.cap), edge: idCol(w.idEdge, t.edge), txt: idCol(w.idTxt, t.txt), body: idCol(w.idBody, t.body),
+      ring: t.ring, acc: idCol(w.idAcc, t.acc), acct: idCol(w.idAccTxt, t.acct), dep: t.dep || 'rgba(0,0,0,.45)', ts: !!t.ts
+    };
+  }
+  const idKw = (wu) => wu * ID_U + (wu - 1) * ID_G;
+  // wide fonts get smaller labels so SHIFT / SPACE still fit their keys
+  const ID_FONT_SCALE = { 'Press Start 2P': 0.6, 'Silkscreen': 0.78, 'Bungee': 0.84, 'Audiowide': 0.86, 'Orbitron': 0.86, 'Black Ops One': 0.9, 'Russo One': 0.92, 'Oxanium': 0.95, 'Teko': 1.15, 'Bebas Neue': 1.12, 'Rajdhani': 1.05 };
+  const ID_RX = { square: 4, rounded: 10, round: 24 };
+  function idKey(c, x, y, wpx, hpx, label, key, size) {
+    const on = key && c.down.has(key) ? ' on' : '', rx = Math.min(ID_RX[c.o.shape], wpx / 2, hpx / 2);
+    label = piEsc(String(label));
+    const len = [...String(label)].length;
+    const fs = Math.max(8, Math.round((len > 3 ? 17 : len > 1 ? 19 : 26) * (ID_FONT_SCALE[c.o.font] || 1) * (size || 1)));
+    return `<g class="id-k${on}" data-k="${key || ''}"><rect class="id-dep" x="${x}" y="${y + 5}" width="${wpx}" height="${hpx}" rx="${rx}"/><rect class="id-cap" x="${x}" y="${y}" width="${wpx}" height="${hpx}" rx="${rx}"/><text class="id-lab" x="${x + wpx / 2}" y="${y + hpx / 2}" font-size="${fs}">${label}</text></g>`;
+  }
+  // keyboard block: returns [svg, width, height]
+  function idKeyboard(c, layout) {
+    const rows = ID_ROWS[layout]; if (!rows) return ['', 0, 0];
+    let out = '', maxW = 0;
+    rows.forEach((row, r) => {
+      let x = 0; const y = r * (ID_U + ID_G);
+      row.forEach(([label, key, wu]) => {
+        const wpx = idKw(wu);
+        if (key) out += idKey(c, x, y, wpx, ID_U, label, key);
+        x += wpx + ID_G;
+      });
+      maxW = Math.max(maxW, x - ID_G);
+    });
+    return [out, maxW, rows.length * (ID_U + ID_G) - ID_G + 5];
+  }
+  // mouse: two side buttons, then the body with left / right buttons, the wheel and the movement circle
+  function idMouse(c, x0, h) {
+    const o = c.o, sideW = 34, bw = 150, bh = Math.max(200, h), x = x0 + sideW + 10, y = (h - bh) / 2;
+    const cx = x + bw / 2, top = y + bh * 0.42, wheelW = 26;
+    const on = (k) => (c.down.has(k) ? ' on' : '');
+    const body = `M${x} ${y + bw / 2} A${bw / 2} ${bw / 2} 0 0 1 ${x + bw} ${y + bw / 2} L${x + bw} ${y + bh - bw / 2} A${bw / 2} ${bw / 2} 0 0 1 ${x} ${y + bh - bw / 2} Z`;
+    const lb = `M${x} ${top} L${x} ${y + bw / 2} A${bw / 2} ${bw / 2} 0 0 1 ${cx - 2} ${y} L${cx - 2} ${top} Z`;
+    const rb = `M${x + bw} ${top} L${x + bw} ${y + bw / 2} A${bw / 2} ${bw / 2} 0 0 0 ${cx + 2} ${y} L${cx + 2} ${top} Z`;
+    const wy = y + 22, wh = top - y - 36, seg = wh / 3;
+    const cr = Math.min(bw * 0.36, (y + bh - top) * 0.36), ccy = top + (y + bh - top) / 2;
+    const p = c.move || [0, 0];
+    const side = (k, lab, yy) => `<g class="id-k${on(k)}" data-k="${k}"><rect class="id-cap" x="${x0}" y="${yy}" width="${sideW}" height="54" rx="9"/><text class="id-lab" x="${x0 + sideW / 2}" y="${yy + 27}" font-size="${Math.round(15 * Math.min(1, ID_FONT_SCALE[o.font] || 1))}">${lab}</text></g>`;
+    return [`<g class="id-mouse">
+      ${side('M5', 'X2', h / 2 - 60)}${side('M4', 'X1', h / 2 + 6)}
+      <path class="id-body" d="${body}"/>
+      <g class="id-k${on('M1')}" data-k="M1"><path class="id-cap id-mb" d="${lb}"/></g>
+      <g class="id-k${on('M2')}" data-k="M2"><path class="id-cap id-mb" d="${rb}"/></g>
+      <g class="id-k id-wheel" data-k="WU"><rect class="id-cap" x="${cx - wheelW / 2}" y="${wy}" width="${wheelW}" height="${seg}" rx="8"/><path class="id-arrow" d="M${cx - 6} ${wy + seg / 2 + 3} L${cx} ${wy + seg / 2 - 4} L${cx + 6} ${wy + seg / 2 + 3}"/></g>
+      <g class="id-k${on('M3')}" data-k="M3"><rect class="id-cap" x="${cx - wheelW / 2}" y="${wy + seg}" width="${wheelW}" height="${seg}" rx="6"/><path class="id-arrow" d="M${cx - 6} ${wy + seg * 1.5 - 4} H${cx + 6} M${cx - 6} ${wy + seg * 1.5} H${cx + 6} M${cx - 6} ${wy + seg * 1.5 + 4} H${cx + 6}"/></g>
+      <g class="id-k id-wheel" data-k="WD"><rect class="id-cap" x="${cx - wheelW / 2}" y="${wy + seg * 2}" width="${wheelW}" height="${seg}" rx="8"/><path class="id-arrow" d="M${cx - 6} ${wy + seg * 2.5 - 3} L${cx} ${wy + seg * 2.5 + 4} L${cx + 6} ${wy + seg * 2.5 - 3}"/></g>
+      <g class="id-move${c.move ? ' moving' : ''}" data-cx="${cx}" data-cy="${ccy}" data-r="${cr}">
+        <circle class="id-ring" cx="${cx}" cy="${ccy}" r="${cr}"/>
+        <circle class="id-ring id-ring2" cx="${cx}" cy="${ccy}" r="${cr * 0.55}"/>
+        <path class="id-cross" d="M${cx - cr} ${ccy} H${cx + cr} M${cx} ${ccy - cr} V${ccy + cr}"/>
+        ${o.line ? `<line class="id-line" x1="${cx}" y1="${ccy}" x2="${cx + p[0] * cr}" y2="${ccy + p[1] * cr}"/>` : ''}
+        <circle class="id-dot" cx="${cx + p[0] * cr}" cy="${ccy + p[1] * cr}" r="${Math.max(5, cr * 0.13)}"/>
+      </g>
+    </g>`, sideW + 10 + bw, Math.max(h, bh)];
+  }
+  // controller, drawn in a 520 x 340 box. Every part sits inside the body: Xbox has the left stick high and the
+  // d-pad low; PlayStation has the d-pad high and both sticks low with the touchpad between the halves
+  const ID_PAD_BODY = 'M122 72 C84 72 58 92 47 130 C30 190 20 258 31 298 C42 334 94 340 120 312 C142 288 160 268 192 266 L328 266 C360 268 378 288 400 312 C426 340 478 334 489 298 C500 258 490 190 473 130 C462 92 436 72 398 72 Z';
+  function idPad(c, kind) {
+    const ps = kind === 'ps', p = c.pad, b = new Set((p && p.b) || []);
+    const on = (k) => (b.has(k) ? ' on' : '');
+    const btn = (k, cx, cy, r, lab) => `<g class="id-k${on(k)}" data-pk="${k}"><circle class="id-cap" cx="${cx}" cy="${cy}" r="${r}"/>${lab ? `<text class="id-lab" x="${cx}" y="${cy}" font-size="${r * 0.95}">${lab}</text>` : ''}</g>`;
+    const rect = (k, x, y, w, h, rx, lab, fs) => `<g class="id-k${on(k)}" data-pk="${k}"><rect class="id-cap" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>${lab ? `<text class="id-lab" x="${x + w / 2}" y="${y + h / 2}" font-size="${fs || 12}">${lab}</text>` : ''}</g>`;
+    const tv = (k) => (p ? Math.max(0, Math.min(1, Number(p[k]) || 0)) : 0);
+    const trig = (k, x, lab) => `<g class="id-trig${tv(k) > 0.05 ? ' on' : ''}" data-pt="${k}"><rect class="id-cap" x="${x}" y="8" width="70" height="34" rx="9"/><rect class="id-fill" x="${x}" y="8" width="${Math.round(70 * tv(k))}" height="34" rx="9"/><text class="id-lab" x="${x + 35}" y="25" font-size="14">${lab}</text></g>`;
+    const stick = (k, cx, cy, r) => {
+      const t = r * 0.42, sx = p ? (Number(p[k + 'x']) || 0) * t : 0, sy = p ? (Number(p[k + 'y']) || 0) * t : 0, pk = k === 'l' ? 'LS' : 'RS';
+      return `<g class="id-stick" data-ps="${k}" data-t="${t}"><circle class="id-cap id-stick-base" cx="${cx}" cy="${cy}" r="${r}"/><g class="id-k${on(pk)}" data-pk="${pk}"><circle class="id-cap id-stick-top" cx="${cx}" cy="${cy}" r="${r * 0.56}" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})"/></g></g>`;
+    };
+    const dpad = (cx, cy) => {
+      const a = 13, l = 27;   // arm half-width and length: the cross spans 2 * (a + l) = 80
+      const e = a + 3, f = a + l + 3;   // one cross-shaped base under the four arms
+      return `<path class="id-dpad-base" d="M${cx - e} ${cy - f} H${cx + e} V${cy - e} H${cx + f} V${cy + e} H${cx + e} V${cy + f} H${cx - e} V${cy + e} H${cx - f} V${cy - e} H${cx - e} Z"/>`
+        + rect('UP', cx - a, cy - a - l, 2 * a, l, 5) + rect('DOWN', cx - a, cy + a, 2 * a, l, 5) + rect('LEFT', cx - a - l, cy - a, l, 2 * a, 5) + rect('RIGHT', cx + a, cy - a, l, 2 * a, 5);
+    };
+    const face = (cx, cy) => ps
+      ? btn('Y', cx, cy - 33, 16, '△') + btn('B', cx + 33, cy, 16, '○') + btn('A', cx, cy + 33, 16, '✕') + btn('X', cx - 33, cy, 16, '□')
+      : btn('Y', cx, cy - 33, 16, 'Y') + btn('B', cx + 33, cy, 16, 'B') + btn('A', cx, cy + 33, 16, 'A') + btn('X', cx - 33, cy, 16, 'X');
+    const parts = ps
+      ? dpad(128, 152) + face(392, 152) + stick('l', 196, 222, 34) + stick('r', 324, 222, 34)
+        + rect('PAD', 204, 88, 112, 62, 12) + rect('BACK', 176, 96, 16, 30, 7) + rect('START', 328, 96, 16, 30, 7) + btn('HOME', 260, 178, 12, '')
+      : stick('l', 132, 142, 36) + dpad(196, 214) + face(388, 142) + stick('r', 324, 214, 34)
+        + btn('BACK', 230, 140, 11, '') + btn('START', 290, 140, 11, '') + btn('HOME', 260, 102, 16, '');
+    const bump = (k, x, lab) => rect(k, x, 52, 90, 16, 8, lab, 11);
+    return `<g class="id-pad">${trig('lt', 95, ps ? 'L2' : 'LT')}${trig('rt', 355, ps ? 'R2' : 'RT')}${bump('LB', 85, ps ? 'L1' : 'LB')}${bump('RB', 345, ps ? 'R1' : 'RB')}<path class="id-body" d="${ID_PAD_BODY}"/>${parts}</g>`;
+  }
+  // ── own layout ("จัดเอง"): keys anywhere at any size, plus the mouse block, made in input_layout_editor.html ──
+  // w.idCustom = { keys: [{ k, l, x, y, w, h }], mouse: { x, y, s } | null }; coordinates in the same units as the presets
+  const ID_KEY_NAMES = ['ESC', 'TAB', 'CAPS', 'SHIFT', 'CTRL', 'ALT', 'SPACE', 'ENTER', 'BACK', 'UP', 'DOWN', 'LEFT', 'RIGHT',
+    ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...'1234567890', ...Array.from({ length: 12 }, (_, i) => 'F' + (i + 1)), 'M1', 'M2', 'M3', 'M4', 'M5', 'WU', 'WD'];
+  const ID_KEY_LABEL = { UP: '↑', DOWN: '↓', LEFT: '←', RIGHT: '→', M1: 'L', M2: 'R', M3: 'M', M4: 'X1', M5: 'X2', WU: '▲', WD: '▼', BACK: '⌫' };
+  const idClean = (cu) => {
+    const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : d; };
+    const keys = (Array.isArray(cu && cu.keys) ? cu.keys : []).filter(k => k && ID_KEY_NAMES.includes(k.k)).slice(0, 120)
+      .map(k => ({ k: k.k, l: String(k.l == null ? (ID_KEY_LABEL[k.k] || k.k) : k.l).slice(0, 12), x: num(k.x, -4000, 4000, 0), y: num(k.y, -4000, 4000, 0), w: num(k.w, 20, 1200, 60), h: num(k.h, 20, 600, 60) }));
+    const m = cu && cu.mouse;
+    return { keys, mouse: m ? { x: num(m.x, -4000, 4000, 0), y: num(m.y, -4000, 4000, 0), s: Math.min(3, Math.max(0.3, Number(m.s) || 1)) } : null };
+  };
+  // a preset turned into an own layout, so the editor can start from what the widget shows now
+  function idPresetCustom(layout, withMouse) {
+    const keys = [], rows = ID_ROWS[layout] || [];
+    rows.forEach((row, r) => { let x = 0; row.forEach(([label, key, wu]) => { const wpx = idKw(wu); if (key) keys.push({ k: key, l: label, x, y: r * (ID_U + ID_G), w: wpx, h: ID_U }); x += wpx + ID_G; }); });
+    const W = keys.reduce((a, k) => Math.max(a, k.x + k.w), 0), H = keys.reduce((a, k) => Math.max(a, k.y + k.h), 0);
+    return idClean({ keys, mouse: withMouse || layout === 'mouse' ? { x: W ? W + 18 : 0, y: Math.round(Math.min(0, (H - 200) / 2)), s: 1 } : null });
+  }
+  const ID_MOUSE_W = 194, ID_MOUSE_H = 200;
+  function idCustomBox(cu) {
+    const r = [];
+    cu.keys.forEach(k => r.push([k.x, k.y, k.x + k.w, k.y + k.h + 5]));
+    if (cu.mouse) r.push([cu.mouse.x, cu.mouse.y, cu.mouse.x + ID_MOUSE_W * cu.mouse.s, cu.mouse.y + ID_MOUSE_H * cu.mouse.s]);
+    if (!r.length) return [0, 0, 200, 120];
+    const x0 = Math.min(...r.map(b => b[0])), y0 = Math.min(...r.map(b => b[1]));
+    return [x0, y0, Math.max(...r.map(b => b[2])) - x0, Math.max(...r.map(b => b[3])) - y0];
+  }
+  function idCustomInner(c, cu) {
+    let out = '';
+    cu.keys.forEach(k => { out += idKey(c, k.x, k.y, k.w, k.h, k.l, k.k, Math.max(0.5, Math.min(2.2, Math.min(k.w, k.h) / ID_U))); });
+    if (cu.mouse) out += `<g transform="translate(${cu.mouse.x} ${cu.mouse.y}) scale(${cu.mouse.s})">${idMouse(c, 0, ID_MOUSE_H)[0]}</g>`;
+    return out;
+  }
+  const idCustomUsesMouse = (cu) => !!cu.mouse || cu.keys.some(k => /^(M\d|WU|WD)$/.test(k.k));
+  function idSvg(w, demo, vbOverride) {
+    const o = idOpts(w);
+    const c = demo ? { o, down: new Set(demo.down), pad: demo.pad, move: demo.move } : { o, down: new Set([...ID.st.k, ...ID.st.m]), pad: ID.st.p };
+    const layout = demo && demo.layout ? demo.layout : o.layout;
+    let inner = '', W = 0, H = 0;
+    if (layout === 'custom') {
+      const cu = idClean(w.idCustom), b = idCustomBox(cu), P = 14, v = vbOverride || [b[0] - P, b[1] - P, b[2] + P * 2, b[3] + P * 2];   // the background is the widget's real size, also inside the editor's bigger frame
+      return `<svg class="id-svg" viewBox="${v.join(' ')}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><rect class="id-bg" x="${b[0] - P}" y="${b[1] - P}" width="${b[2] + P * 2}" height="${b[3] + P * 2}" rx="18"/>${idCustomInner(c, cu)}</svg>`;
+    }
+    if (layout === 'pad') {
+      const kind = o.pad === 'auto' ? ((c.pad && c.pad.kind) || 'xbox') : o.pad;
+      inner = idPad(c, kind); W = 520; H = 340;
+    } else {
+      const kb = layout === 'mouse' ? ['', 0, 0] : idKeyboard(c, layout);
+      inner = kb[0]; W = kb[1]; H = kb[2];
+      if (layout === 'mouse' || o.mouse || (demo && demo.layout)) {
+        const mh = Math.max(H, 200), x0 = W ? W + 18 : 0;
+        if (H < mh) { inner = `<g transform="translate(0 ${(mh - H) / 2})">${inner}</g>`; H = mh; }
+        const m = idMouse(c, x0, H); inner += m[0]; W = x0 + m[1];
+      }
+    }
+    const P = 14;
+    return `<svg class="id-svg" viewBox="${-P} ${-P} ${W + P * 2} ${H + P * 2}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><rect class="id-bg" x="${-P}" y="${-P}" width="${W + P * 2}" height="${H + P * 2}" rx="18"/>${inner}</svg>`;
+  }
+  // the look goes on the host as CSS variables, so every theme and every own colour needs no extra CSS
+  function idHostAttrs(o) {
+    const v = { '--id-bg': o.bg, '--id-bga': o.bga.toFixed(3), '--id-cap': o.cap, '--id-edge': o.edge, '--id-txt': o.txt, '--id-body': o.body, '--id-ring': o.ring,
+      '--id-acc': o.acc, '--id-acct': o.acct, '--id-dep': o.dep, '--id-font': `'${o.font}', 'Kanit', 'Segoe UI', sans-serif` };
+    const cls = `id-s-${o.theme} id-p-${o.press}${o.ts ? ' id-ts' : ''}${o.press === 'sink' ? ' id-depth' : ''}`;
+    return [cls, Object.entries(v).map(([k, x]) => `${k}:${x}`).join(';').replace(/"/g, '&quot;')];
+  }
+  function idRender(w) {
+    const o = idOpts(w);
+    ID_REG.set(String(w.id), w);
+    ensureWebFont(o.font);
+    setTimeout(idConnect, 0);
+    const [cls, style] = idHostAttrs(o);
+    return `<div class="composer-widget-inner widget-type-input-display id-host ${cls}${o.layout === 'pad' && !ID.st.p ? ' id-nopad' : ''}" data-id-w="${piEsc(String(w.id))}" data-id-layout="${o.layout}" data-id-mouse="${o.layout === 'custom' ? (idCustomUsesMouse(idClean(w.idCustom)) ? 1 : 0) : o.layout === 'mouse' || (o.mouse && o.layout !== 'pad') ? 1 : 0}" style="${style}">${idSvg(w)}</div>`;
+  }
+  // bridge for the layout editor window (same app, opened from this widget's settings)
+  window.BP3InputDisplay = {
+    keyNames: ID_KEY_NAMES.slice(), keyLabels: { ...ID_KEY_LABEL }, mouseSize: [ID_MOUSE_W, ID_MOUSE_H],
+    // the Input Display widgets on the Composer page open now (for the rail button, which knows no widget yet)
+    list() {
+      const out = [];
+      ID_REG.forEach((w, id) => {
+        let h = null; try { h = document.querySelector(`#composerCanvasStage .id-host[data-id-w="${CSS.escape(id)}"]`); } catch (_) {}
+        if (h && w.type === 'input_display') out.push({ id, title: String(w.title || 'Input Display'), layout: idOpts(w).layout });
+      });
+      return out;
+    },
+    // what the settings button does before opening the page: an own layout that starts from what it shows now
+    begin(id) {
+      const w = ID_REG.get(String(id)); if (!w) return false;
+      if (!w.idCustom || !idClean(w.idCustom).keys.length && !w.idCustom.mouse) {
+        const o = idOpts(w);
+        w.idCustom = idPresetCustom(o.layout === 'custom' || o.layout === 'pad' ? 'fps' : o.layout, o.layout === 'mouse' || (o.mouse && o.layout !== 'pad'));
+      }
+      if (w.idLayout !== 'custom') { w.idLayout = 'custom'; try { renderCanvasWidgets(); saveState(); } catch (_) {} }
+      return true;
+    },
+    get(id) { const w = ID_REG.get(String(id)); return w ? JSON.parse(JSON.stringify({ id: w.id, title: w.title, idCustom: idClean(w.idCustom), idFont: idOpts(w).font })) : null; },
+    preset(name, withMouse) { return name === 'empty' ? { keys: [], mouse: null } : idPresetCustom(name, withMouse); },
+    box(cu) { return idCustomBox(idClean(cu)); },
+    // the widget drawn with a draft layout, in a fixed frame so it does not jump while things are dragged
+    preview(id, cu, vb) {
+      const w = ID_REG.get(String(id)); if (!w) return '';
+      const tw = { ...w, idLayout: 'custom', idCustom: idClean(cu) }, [cls, style] = idHostAttrs(idOpts(tw));
+      return `<div class="widget-type-input-display id-host-demo ${cls}" style="${style}">${idSvg(tw, { down: [] }, vb)}</div>`;
+    },
+    set(id, cu) {
+      const w = ID_REG.get(String(id)); if (!w) return false;
+      w.idCustom = idClean(cu); w.idLayout = 'custom';
+      try { renderCanvasWidgets(); } catch (_) {}
+      try { saveState(); } catch (_) {}
+      try { if (document.querySelector('[data-id-sec]')) renderWidgetCustomizerPanel(w.id); } catch (_) {}
+      return true;
+    }
+  };
+  function idOpenEditor(w) {
+    if (!w.idCustom || !idClean(w.idCustom).keys.length && !w.idCustom.mouse) {
+      const o = idOpts(w);
+      w.idCustom = idPresetCustom(o.layout === 'custom' || o.layout === 'pad' ? 'fps' : o.layout, o.layout === 'mouse' || (o.mouse && o.layout !== 'pad'));
+    }
+    w.idLayout = 'custom';
+    try { renderCanvasWidgets(); saveState(); } catch (_) {}
+    const win = window.open('/input_layout_editor.html?w=' + encodeURIComponent(String(w.id)), 'bp3_input_layout', 'width=1360,height=880,menubar=no,toolbar=no,status=no,resizable=yes');
+    try { win && win.focus(); } catch (_) {}
+  }
+  // one stream per page, asking only for the keys the widgets on this page show
+  function idConnect() {
+    const hosts = [...document.querySelectorAll('.id-host')];
+    const keys = new Set(); let mouse = false, pad = false;
+    hosts.forEach(h => {
+      h.querySelectorAll('[data-k]').forEach(g => { const k = g.dataset.k; if (k && !/^(M\d|WU|WD)$/.test(k)) keys.add(k); });
+      if (h.dataset.idMouse === '1') mouse = true;
+      if (h.dataset.idLayout === 'pad') pad = true;
+    });
+    const sig = hosts.length ? [...keys].sort().join(',') + '|' + mouse + '|' + pad : '';
+    if (sig === ID.sig) return;
+    ID.sig = sig;
+    if (ID.es) { try { ID.es.close(); } catch (_) {} ID.es = null; }
+    if (!sig || typeof EventSource === 'undefined' || !/^https?:$/.test(location.protocol)) return;
+    const es = new EventSource(`/api/input/stream?keys=${encodeURIComponent([...keys].join(','))}&mouse=${mouse ? 1 : 0}&pad=${pad ? 1 : 0}`);
+    es.onmessage = (e) => { try { idApply(JSON.parse(e.data)); } catch (_) {} };
+    ID.es = es;
+  }
+  setInterval(idConnect, 3000);
+  function idApply(d) {
+    const st = { k: d.k || [], m: d.m || [], p: d.p === undefined ? ID.st.p : d.p };
+    const kindChanged = (st.p && st.p.kind) !== (ID.st.p && ID.st.p.kind);
+    ID.st = st;
+    const down = new Set([...st.k, ...st.m]);
+    // a different kind of pad was plugged in: redraw the pads that follow it (Xbox and PlayStation look different)
+    if (kindChanged) document.querySelectorAll('.id-host[data-id-layout="pad"]').forEach(h => { const w = ID_REG.get(h.dataset.idW); if (w && idOpts(w).pad === 'auto') h.innerHTML = idSvg(w); });
+    document.querySelectorAll('.id-host').forEach(h => {
+      h.querySelectorAll('g.id-k[data-k]').forEach(g => { const k = g.dataset.k; if (k === 'WU' || k === 'WD') return; g.classList.toggle('on', down.has(k)); });
+      if (h.dataset.idLayout === 'pad') {
+        const p = st.p, b = new Set((p && p.b) || []);
+        h.classList.toggle('id-nopad', !p);
+        h.querySelectorAll('g[data-pk]').forEach(g => g.classList.toggle('on', b.has(g.dataset.pk)));
+        h.querySelectorAll('g[data-pt]').forEach(g => { const v = p ? Number(p[g.dataset.pt]) || 0 : 0; const f = g.querySelector('.id-fill'); if (f) f.setAttribute('width', String(Math.round(70 * v))); g.classList.toggle('on', v > 0.05); });
+        h.querySelectorAll('g[data-ps]').forEach(g => { const s = g.dataset.ps, x = p ? Number(p[s + 'x']) || 0 : 0, y = p ? Number(p[s + 'y']) || 0 : 0; const t = g.querySelector('.id-stick-top'), tr = Number(g.dataset.t) || 16; if (t) t.setAttribute('transform', `translate(${(x * tr).toFixed(1)} ${(y * tr).toFixed(1)})`); });
+      }
+    });
+    if (d.w) {
+      const k = d.w > 0 ? 'WU' : 'WD';
+      document.querySelectorAll(`.id-host g.id-k[data-k="${k}"]`).forEach(g => g.classList.add('on'));
+      clearTimeout(ID.wheelT[k]);
+      ID.wheelT[k] = setTimeout(() => document.querySelectorAll(`.id-host g.id-k[data-k="${k}"]`).forEach(g => g.classList.remove('on')), 140);
+    }
+    if (d.mv) { ID.mv[0] += d.mv[0]; ID.mv[1] += d.mv[1]; if (!ID.raf) { ID.t = 0; ID.raf = requestAnimationFrame(idMoveTick); } }
+  }
+  // the dot and its line lean the way the mouse moves, then settle back to the middle; no frames once it is still
+  function idMoveTick(now) {
+    ID.raf = 0;
+    const t = now || performance.now(), dt = Math.min(100, ID.t ? t - ID.t : 16); ID.t = t;
+    const [vx, vy] = ID.mv, len = Math.hypot(vx, vy);
+    document.querySelectorAll('.id-host .id-move').forEach(g => {
+      const cx = Number(g.dataset.cx), cy = Number(g.dataset.cy), r = Number(g.dataset.r) * 0.8;
+      const k = len ? Math.tanh(len / 40) * r / len : 0, x = cx + vx * k, y = cy + vy * k;
+      const dot = g.querySelector('.id-dot'), ln = g.querySelector('.id-line');
+      if (dot) { dot.setAttribute('cx', x.toFixed(1)); dot.setAttribute('cy', y.toFixed(1)); }
+      if (ln) { ln.setAttribute('x2', x.toFixed(1)); ln.setAttribute('y2', y.toFixed(1)); }
+      g.classList.toggle('moving', len > 0.5);
+    });
+    const keep = Math.exp(-dt / 200);   // the lean fades over about half a second once the mouse stops
+    ID.mv = [vx * keep, vy * keep];
+    if (len > 0.5) ID.raf = requestAnimationFrame(idMoveTick);
+    else { ID.mv = [0, 0]; ID.t = 0; if (len) ID.raf = requestAnimationFrame(idMoveTick); }
+  }
+  const ID_UI = { open: 'layout' };
+  const ID_DEMO_KB = { layout: 'wasd', down: ['W', 'M1'], move: [0.55, -0.4] };
+  const ID_DEMO_PAD = { layout: 'pad', down: [], pad: { kind: 'xbox', b: ['A', 'RB'], lt: 0, rt: 0.7, lx: 0.6, ly: -0.4, rx: 0, ry: 0 } };
+  function idSettingsHtml(w) {
+    const o = idOpts(w), E = piEsc;
+    const seg = (id, list, cur) => `<div class="mk-seg id-seg" id="${id}">${list.map(([v, n]) => `<button type="button" class="mk-seg-btn${cur === v ? ' active' : ''}" data-id-v="${v}">${n}</button>`).join('')}</div>`;
+    const chk = (id, on, label) => `<label class="mk-chk"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span>${label}</span></label>`;
+    const layoutVal = o.layout === 'pad' ? 'pad:' + o.pad : o.layout;
+    const layoutName = (ID_LAYOUTS.find(x => x[0] === layoutVal) || [, ''])[1];
+    const themeName = (ID_THEMES.find(x => x[0] === o.theme) || [, ''])[1];
+    const demo = o.layout === 'pad' ? { ...ID_DEMO_PAD, pad: { ...ID_DEMO_PAD.pad, kind: o.pad === 'ps' ? 'ps' : 'xbox' } } : ID_DEMO_KB;
+    // each tile shows the theme with this widget's own shape, press look and font, and the theme's own colours
+    const tiles = ID_THEMES.map(([id, name]) => {
+      const tw = { ...w, idStyle: id, idAcc: undefined, idAccTxt: undefined, idCap: undefined, idTxt: undefined, idEdge: undefined, idBody: undefined, idBg: undefined, idBgOp: 100 };
+      const [cls, style] = idHostAttrs(idOpts(tw));
+      return `<button type="button" class="pi-style-tile id-theme-tile${o.theme === id ? ' active' : ''}" data-id-theme="${id}" title="${name}">
+                <span class="id-tile-stage"><span class="widget-type-input-display id-host-demo ${cls}" style="${style}">${idSvg(tw, demo)}</span></span>
+                <span class="pi-tile-name">${name}</span>
+              </button>`;
+    }).join('');
+    const sw = ID_ACCENTS.map(c => `<button type="button" class="mk-tone${o.acc.toLowerCase() === c ? ' active' : ''}" data-id-acc="${c}" style="background:${c}" title="${c}"></button>`).join('');
+    const hex = (c, fb) => (/^#[0-9a-f]{6}$/i.test(c) ? c : fb);
+    const pick = (id, label, val, fb) => `<label class="mk-mini"><span>${label}</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="${id}" value="${hex(val, fb)}"></div></label>`;
+    const fonts = ID_FONTS.map(f => `<option value="${f}" ${o.font === f ? 'selected' : ''} style="font-family:'${f}'">${f}</option>`).join('');
+    const sec = (key, title, sum, body) => `
+        <div class="comp-card-section mk-sec${ID_UI.open === key ? ' open' : ''}" data-id-sec="${key}">
+          <button type="button" class="comp-card-header mk-acc" data-id-acc-sec="${key}"><span class="comp-card-title">${title}</span><span class="mk-acc-sum">${sum}</span><span class="mk-acc-arrow">▾</span></button>
+          <div class="comp-card-body">${body}</div>
+        </div>`;
+    return sec('layout', '⌨️ ปุ่มที่แสดง', E(layoutName), `
+            ${seg('idLayout', ID_LAYOUTS, layoutVal)}
+            ${o.layout === 'pad' ? '' : `<button type="button" class="mk-small-btn id-open-editor" id="idOpenEditor">🧩 เปิดหน้าจัดปุ่มเอง</button>`}
+            ${o.layout === 'pad' || o.layout === 'mouse' || o.layout === 'custom' ? '' : `<div class="mk-row">${chk('idMouse', o.mouse, 'แสดงเมาส์')}</div>`}
+            ${o.layout !== 'pad' ? `<div class="mk-row">${chk('idLine', o.line, 'วงกลมทิศทางเมาส์มีเส้นชี้')}</div>` : ''}
+            <div class="pi-hint">ปุ่มติดสีตอนกดค้าง กดรัวก็กระพริบตาม ส่งเฉพาะปุ่มที่อยู่บน widget และไม่บันทึกสิ่งที่พิมพ์ เกมที่มีระบบกันโกงบางเกมอาจไม่ให้โปรแกรมเห็นปุ่มขณะเล่น ถ้าเกมเปิดแบบ Administrator ให้เปิดโปรแกรมนี้แบบ Administrator ด้วย</div>`)
+      + sec('theme', '🖼 ธีม', E(themeName), `<div class="pi-style-grid id-theme-grid" id="idThemes">${tiles}</div>`)
+      + sec('look', '🎨 สีและรูปทรง', `<span class="mk-dot" style="background:${o.acc}"></span><span class="mk-dot" style="background:${o.cap}"></span>`, `
+            <div class="mk-row"><span class="mk-lab">ทรงปุ่ม</span>${seg('idShape', ID_SHAPES, o.shape)}</div>
+            <div class="mk-row"><span class="mk-lab">ตอนกด</span>${seg('idPress', ID_PRESS, ID_PRESS.some(x => x[0] === w.idPress) ? w.idPress : 'theme')}</div>
+            <div class="mk-row"><span class="mk-lab">ฟอนต์</span><select class="cwc-select" id="idFont">${fonts}</select></div>
+            <div class="mk-tones" id="idAccs">${sw}</div>
+            <div class="mk-row mk-colors id-colors">
+              ${pick('idAcc', 'สีตอนกด', o.acc, '#22d3ee')}${pick('idAccTxt', 'ตัวอักษรตอนกด', o.acct, '#0b0f17')}
+              ${pick('idCap', 'สีปุ่ม', o.cap, '#262c3c')}${pick('idTxt', 'สีตัวอักษร', o.txt, '#e5e7eb')}
+              ${pick('idEdge', 'สีขอบ', o.edge, '#3a3f4b')}${pick('idBody', 'สีตัวเมาส์และจอย', o.body, '#1e2332')}
+              ${pick('idBg', 'สีพื้นหลัง', o.bg, '#0f121c')}
+              <button type="button" class="mk-small-btn" id="idResetCol" title="ใช้สีของธีม">↺</button>
+            </div>
+            <div class="mk-row"><span class="mk-lab">ความทึบพื้นหลัง</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="idBgOp" min="0" max="100" value="${o.bgOp}"><span class="cwc-slider-val">${o.bgOp}%</span></div></div>`);
+  }
+  const ID_COLS = [['idAcc', 'idAcc'], ['idAccTxt', 'idAccTxt'], ['idCap', 'idCap'], ['idTxt', 'idTxt'], ['idEdge', 'idEdge'], ['idBody', 'idBody'], ['idBg', 'idBg']];
+  function idBindSettings(w, redraw, save) {
+    const commit = (panel) => { redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
+    let raf = 0; const live = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
+    document.querySelectorAll('[data-id-acc-sec]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.idAccSec; ID_UI.open = ID_UI.open === k ? '' : k;
+      document.querySelectorAll('.mk-sec[data-id-sec]').forEach(x => x.classList.toggle('open', x.dataset.idSec === ID_UI.open));
+    }));
+    document.querySelectorAll('#idLayout [data-id-v]').forEach(b => b.addEventListener('click', () => {
+      const [lay, pad] = b.dataset.idV.split(':');
+      if (lay === 'custom' && !w.idCustom) { idOpenEditor(w); renderWidgetCustomizerPanel(w.id); return; }   // nothing made yet: start from what it shows now
+      w.idLayout = lay; if (pad) w.idPad = pad; commit(true);
+    }));
+    document.getElementById('idOpenEditor')?.addEventListener('click', () => { idOpenEditor(w); renderWidgetCustomizerPanel(w.id); });
+    [['idShape', 'idShape', true], ['idPress', 'idPress', false]].forEach(([id, key, panel]) => {
+      document.querySelectorAll(`#${id} [data-id-v]`).forEach(b => b.addEventListener('click', () => {
+        w[key] = b.dataset.idV; document.querySelectorAll(`#${id} .mk-seg-btn`).forEach(x => x.classList.toggle('active', x === b)); commit(panel);
+      }));
+    });
+    document.querySelectorAll('#idThemes [data-id-theme]').forEach(b => b.addEventListener('click', () => {
+      if (w.idStyle !== b.dataset.idTheme) { w.idStyle = b.dataset.idTheme; ID_COLS.forEach(([, k]) => delete w[k]); }   // colours follow the new theme
+      commit(true);
+    }));
+    document.getElementById('idFont')?.addEventListener('change', (e) => { w.idFont = e.target.value; commit(true); });
+    document.getElementById('idMouse')?.addEventListener('change', (e) => { w.idMouse = e.target.checked; commit(false); });
+    document.getElementById('idLine')?.addEventListener('change', (e) => { w.idLine = e.target.checked; commit(false); });
+    document.querySelectorAll('#idAccs [data-id-acc]').forEach(b => b.addEventListener('click', () => { w.idAcc = b.dataset.idAcc; commit(true); }));
+    ID_COLS.forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      el?.addEventListener('input', (e) => { w[key] = e.target.value; live(); });
+      el?.addEventListener('change', () => commit(true));
+    });
+    document.getElementById('idResetCol')?.addEventListener('click', () => { ID_COLS.forEach(([, k]) => delete w[k]); commit(true); });
+    const op = document.getElementById('idBgOp');
+    op?.addEventListener('input', (e) => { w.idBgOp = Number(e.target.value); const v = e.target.parentElement.querySelector('.cwc-slider-val'); if (v) v.textContent = e.target.value + '%'; live(); });
+    op?.addEventListener('change', () => save());
+  }
   function updateClockWidget(el,w,now=new Date()){
     if(!w)return;
           const hasStyle = (w.clockMode || (w.clockStyle && w.clockStyle !== 'none' ? 'style' : 'theme')) === 'style';
@@ -4742,6 +5170,7 @@
     if (w.type === 'event_list') return renderEventList(w);
     if (w.type === 'mask') return renderMask(w);
     if (w.type === 'goal_bar') return glRender(w);
+    if (w.type === 'input_display') return idRender(w);
 
     if (w.type === 'clock') {
       const now = new Date();
@@ -5559,6 +5988,7 @@
         event_list: 'Event List',
         mask: 'MASK',
         goal_bar: 'Goal',
+        input_display: 'Input Display',
         emote_party: 'ปาร์ตี้อีโมทลอย',
         event_alert: 'แจ้งเตือนอีเวนต์'
       };
@@ -5621,6 +6051,7 @@
       alert: { title: 'เบราว์เซอร์ URL', width: 400, height: 300, alertUrl: 'https://overlay.example.com' },
       now_playing: { title: 'เพลงที่กำลังเล่น', width: 340, height: 75, songTitle: '', artist: '', npSource: 'auto', np_source: 'auto' },
       mask: { title: 'MASK', width: 1920, height: 1080, isFullScreen: true, maskStyle: 'techwhite', maskSide: 'right', maskGame: '16:9', maskCam: '1:1' },
+      input_display: { title: 'Input Display', width: 640, height: 240, idLayout: 'fps', idStyle: 'dark' },
       goal_bar: { title: 'Goal', width: 640, height: 120, goalKind: 'donate', goalStyle: 'neon', goalShadow: true, goalShadowB: 4 },
       event_list: { title: 'Event List', width: 520, height: 320, elMode: 'recent', elCount: 5, elStyle: 'glass', elLayout: 'vertical', elShow: 'always', elTitleOn: true, elTitle: 'ขอบคุณผู้สนับสนุน' },
       popup_info: { title: 'Popup Info', width: 1100, height: 64, piMessages: PI_DEFAULT_MESSAGES(), piStyle: 'pop', piLabelMode: 'text', piClock: 'time', piDuration: 15, piAnimIn: 'slide-up', piAnimOut: 'slide-down', piAlign: 'left', piStartAll: true, piProgress: true },
@@ -6296,6 +6727,7 @@
         event_list: 'วิดเจ็ต Event List',
         mask: 'วิดเจ็ต MASK หน้ากากจอ',
         goal_bar: 'วิดเจ็ต Goal เป้าหมาย',
+        input_display: 'วิดเจ็ต Input Display',
         emote_party: 'วิดเจ็ตปาร์ตี้อีโมทลอย',
         event_alert: 'วิดเจ็ตแจ้งเตือนอีเวนต์'
       };
@@ -7458,6 +7890,8 @@
       specificHtml = mkSettingsHtml(w);
     } else if (w.type === 'goal_bar') {
       specificHtml = glSettingsHtml(w);
+    } else if (w.type === 'input_display') {
+      specificHtml = idSettingsHtml(w);
     } else if (w.type === 'now_playing') {
       specificHtml = `<div class="comp-card-section"><div class="comp-card-header"><span class="comp-card-title">🎵 แหล่งเพลงและรูปแบบ</span></div><div class="comp-card-body"><div class="comp-field-row"><label class="comp-field-label" for="compNpSource">จับเพลงจาก</label><select class="cwc-select" id="compNpSource"><option value="auto" ${(w.npSource || 'auto') === 'auto' ? 'selected' : ''}>ทุกแหล่งที่กำลังเล่น</option><option value="spotify" ${(w.npSource || 'auto') === 'spotify' ? 'selected' : ''}>Spotify เท่านั้น</option><option value="ytmusic" ${(w.npSource || 'auto') === 'ytmusic' ? 'selected' : ''}>YouTube Music เท่านั้น</option><option value="desktop_player" ${(w.npSource || 'auto') === 'desktop_player' ? 'selected' : ''}>เครื่องเล่นมีเดียในคอมพิวเตอร์</option></select></div><div class="comp-field-row"><label class="comp-field-label" for="compNpTheme">ธีม</label><select class="cwc-select" id="compNpTheme"><option value="custom" ${(w.npTheme || 'custom') === 'custom' ? 'selected' : ''}>กำหนดเอง</option><option value="spotify" ${(w.npTheme || 'custom') === 'spotify' ? 'selected' : ''}>Spotify (เขียวเข้ม)</option><option value="applemusic" ${(w.npTheme || 'custom') === 'applemusic' ? 'selected' : ''}>Apple Music (แดงชมพู)</option><option value="ytmusic" ${(w.npTheme || 'custom') === 'ytmusic' ? 'selected' : ''}>YouTube Music (ดำ/แดง)</option><option value="neon" ${(w.npTheme || 'custom') === 'neon' ? 'selected' : ''}>Neon (นีออนม่วง)</option><option value="glass" ${(w.npTheme || 'custom') === 'glass' ? 'selected' : ''}>Glass (กระจกโปร่ง)</option><option value="dark" ${(w.npTheme || 'custom') === 'dark' ? 'selected' : ''}>Dark (ดำล้วน)</option><option value="light" ${(w.npTheme || 'custom') === 'light' ? 'selected' : ''}>Light (ขาวสะอาด)</option><option value="retro" ${(w.npTheme || 'custom') === 'retro' ? 'selected' : ''}>Retro (ส้มย้อนยุค)</option><option value="ocean" ${(w.npTheme || 'custom') === 'ocean' ? 'selected' : ''}>Ocean (ฟ้าทะเล)</option><option value="sunset" ${(w.npTheme || 'custom') === 'sunset' ? 'selected' : ''}>Sunset (ส้มชมพวก)</option><option value="cyberpunk" ${(w.npTheme || 'custom') === 'cyberpunk' ? 'selected' : ''}>Cyberpunk (ฟ้า/ม่วงนีออน)</option><option value="aurora" ${(w.npTheme || 'custom') === 'aurora' ? 'selected' : ''}>Aurora (เขียวออโรร่า)</option><option value="lava" ${(w.npTheme || 'custom') === 'lava' ? 'selected' : ''}>Lava (แดงภูเขาไฟ)</option><option value="mint" ${(w.npTheme || 'custom') === 'mint' ? 'selected' : ''}>Mint (เขียวมิ้นต์)</option><option value="lavender" ${(w.npTheme || 'custom') === 'lavender' ? 'selected' : ''}>Lavender (ม่วงลาเวนเดอร์)</option><option value="crimson" ${(w.npTheme || 'custom') === 'crimson' ? 'selected' : ''}>Crimson (แดงเข้ม)</option><option value="gold" ${(w.npTheme || 'custom') === 'gold' ? 'selected' : ''}>Gold (ทอง)</option><option value="deepocean" ${(w.npTheme || 'custom') === 'deepocean' ? 'selected' : ''}>Deep Ocean (น้ำเงินลึก)</option><option value="forest" ${(w.npTheme || 'custom') === 'forest' ? 'selected' : ''}>Forest (เขียวป่า)</option><option value="bubblegum" ${(w.npTheme || 'custom') === 'bubblegum' ? 'selected' : ''}>Bubblegum (ชมพูหวาน)</option></select></div><div class="comp-field-row"><label class="comp-field-label" for="compNpStyle">ลวดลาย</label><select class="cwc-select" id="compNpStyle"><option value="flat" ${(w.npStyle || 'flat') === 'flat' ? 'selected' : ''}>Flat (เรียบ)</option><option value="metal" ${(w.npStyle || 'flat') === 'metal' ? 'selected' : ''}>Metal (เหล็กด้าน)</option><option value="neon" ${(w.npStyle || 'flat') === 'neon' ? 'selected' : ''}>Neon Glow (เรืองแสง)</option><option value="crt" ${(w.npStyle || 'flat') === 'crt' ? 'selected' : ''}>CRT (สแกนไลน์)</option><option value="pixel" ${(w.npStyle || 'flat') === 'pixel' ? 'selected' : ''}>Pixel (พิกเซลเกม)</option><option value="glass" ${(w.npStyle || 'flat') === 'glass' ? 'selected' : ''}>Glass (กระจกเบลอ)</option><option value="vinyl" ${(w.npStyle || 'flat') === 'vinyl' ? 'selected' : ''}>Vinyl (แผ่นเสียง)</option><option value="carbon" ${(w.npStyle || 'flat') === 'carbon' ? 'selected' : ''}>Carbon (เส้นทแยง)</option><option value="holo" ${(w.npStyle || 'flat') === 'holo' ? 'selected' : ''}>Holographic (สายรุ้ง)</option><option value="wood" ${(w.npStyle || 'flat') === 'wood' ? 'selected' : ''}>Wood (ไม้ลาย)</option><option value="cassette" ${(w.npStyle || 'flat') === 'cassette' ? 'selected' : ''}>Cassette (เทปคาสเซ็ท)</option><option value="circuit" ${(w.npStyle || 'flat') === 'circuit' ? 'selected' : ''}>Circuit Board (วงจรอิเล็กทรอนิกส์)</option><option value="camo" ${(w.npStyle || 'flat') === 'camo' ? 'selected' : ''}>Camouflage (ลายพราง)</option><option value="diamond" ${(w.npStyle || 'flat') === 'diamond' ? 'selected' : ''}>Diamond Plate (เหล็กเพชร)</option><option value="marble" ${(w.npStyle || 'flat') === 'marble' ? 'selected' : ''}>Marble (หินอ่อน)</option><option value="stripes" ${(w.npStyle || 'flat') === 'stripes' ? 'selected' : ''}>Stripes (ลายทาง)</option><option value="dots" ${(w.npStyle || 'flat') === 'dots' ? 'selected' : ''}>Dots (จุด)</option><option value="mesh" ${(w.npStyle || 'flat') === 'mesh' ? 'selected' : ''}>Gradient Mesh (ไล่เฉด)</option><option value="fire" ${(w.npStyle || 'flat') === 'fire' ? 'selected' : ''}>Fire (เปลวเพลิง)</option><option value="ice" ${(w.npStyle || 'flat') === 'ice' ? 'selected' : ''}>Ice (น้ำแข็ง)</option><option value="rainbow" ${(w.npStyle || 'flat') === 'rainbow' ? 'selected' : ''}>Rainbow (สายรุ้งเคลื่อนไหว)</option></select></div></div></div>        <!-- การ์ด 3: ฟอนต์และสี -->
         <div class="comp-card-section">
@@ -8281,6 +8715,8 @@
       mkBindSettings(w, renderCanvasWidgets, saveState);
     } else if (w.type === 'goal_bar') {
       glBindSettings(w, renderCanvasWidgets, saveState);
+    } else if (w.type === 'input_display') {
+      idBindSettings(w, renderCanvasWidgets, saveState);
     } else if (w.type === 'now_playing') {
       // 1. Source
       const selNpSource = document.getElementById('compNpSource');

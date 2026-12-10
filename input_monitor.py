@@ -1,0 +1,390 @@
+"""Input Display widget backend (v3.135): which keys, mouse buttons and controller buttons are down right now.
+
+How it reads (Windows only, no extra packages):
+- keyboard and mouse: Raw Input on a hidden message-only window (RIDEV_INPUTSINK, so it works while a game has focus).
+  Raw Input is queued by Windows; a slow reader never slows the PC's own keyboard or mouse (a low-level hook could).
+- controller: XInput (Xbox and XInput pads), else the generic Windows joystick API (winmm) for other pads such as
+  PlayStation controllers, read with the usual DualShock 4 / DualSense button order.
+
+Privacy: it only runs while a page is listening (the widget is on screen), it never writes anything to disk, and each
+listener only gets the keys it asked for (the widget's own keys). The stream endpoint refuses other websites.
+"""
+import ctypes
+import json
+import queue
+import select
+import socket
+import threading
+import time
+
+# key names the widget may ask for -> Windows virtual-key codes
+VK = {'ESC': 0x1B, 'TAB': 0x09, 'CAPS': 0x14, 'SHIFT': 0x10, 'CTRL': 0x11, 'ALT': 0x12, 'SPACE': 0x20, 'ENTER': 0x0D,
+      'BACK': 0x08, 'UP': 0x26, 'DOWN': 0x28, 'LEFT': 0x25, 'RIGHT': 0x27}
+for _c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789':
+    VK[_c] = ord(_c)
+for _i in range(1, 13):
+    VK['F%d' % _i] = 0x6F + _i
+VK_NAME = {v: k for k, v in VK.items()}
+VK_ALIAS = {0xA0: 0x10, 0xA1: 0x10, 0xA2: 0x11, 0xA3: 0x11, 0xA4: 0x12, 0xA5: 0x12}
+MOUSE_NAMES = ('M1', 'M2', 'M3', 'M4', 'M5')
+MOUSE_VK = {'M1': 0x01, 'M2': 0x02, 'M3': 0x04, 'M4': 0x05, 'M5': 0x06}
+PAD_NAMES = ('A', 'B', 'X', 'Y', 'LB', 'RB', 'BACK', 'START', 'LS', 'RS', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'HOME', 'PAD')
+
+
+class _Listener:
+    def __init__(self, keys, mouse, pad):
+        self.keys = set(k for k in keys if k in VK)
+        self.mouse = bool(mouse)
+        self.pad = bool(pad)
+        self.q = queue.Queue(maxsize=200)
+
+
+class InputMonitor:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.listeners = set()
+        self.down = set()          # key names held
+        self.mdown = set()         # mouse buttons held
+        self.wheel = 0             # +1 / -1 for the latest wheel turn (sent once)
+        self.move = [0.0, 0.0]     # mouse movement since the last send
+        self.pad = None            # {'kind','b':[names],'lt','rt','lx','ly','rx','ry'} or None
+        self._kb_thread = None
+        self._pad_thread = None
+        self._stop = threading.Event()
+        self._hwnd = None
+        self._dirty = threading.Event()
+        self._send_thread = None
+        self.error = ''
+
+    # ---- listeners
+    def subscribe(self, keys, mouse=True, pad=False):
+        lst = _Listener(keys, mouse, pad)
+        with self.lock:
+            self.listeners.add(lst)
+            self._ensure_running()
+        lst.q.put_nowait(self._snapshot(lst, move=False))
+        return lst
+
+    def unsubscribe(self, lst):
+        with self.lock:
+            self.listeners.discard(lst)
+            if not self.listeners:
+                self._stop_all()
+
+    def _snapshot(self, lst, move=True):
+        d = {'k': sorted(self.down & lst.keys)}
+        if lst.mouse:
+            d['m'] = sorted(self.mdown)
+            if self.wheel:
+                d['w'] = self.wheel
+            if move and (self.move[0] or self.move[1]):
+                d['mv'] = [round(self.move[0], 1), round(self.move[1], 1)]
+        if lst.pad:
+            d['p'] = self.pad
+        return d
+
+    def _push(self):
+        self._dirty.set()
+
+    def _sender(self):
+        # at most ~60 updates a second to each page; each update is the whole small state
+        last = None
+        while not self._stop.is_set():
+            if not self._dirty.wait(0.5):
+                continue
+            self._dirty.clear()
+            with self.lock:
+                outs = [(l, self._snapshot(l)) for l in self.listeners]
+                self.wheel = 0
+                self.move = [0.0, 0.0]
+            for l, d in outs:
+                try:
+                    l.q.put_nowait(d)
+                except queue.Full:
+                    try:
+                        l.q.get_nowait(); l.q.put_nowait(d)
+                    except Exception:
+                        pass
+            time.sleep(1 / 60)
+
+    def _ensure_running(self):
+        if self._kb_thread and self._kb_thread.is_alive():
+            if any(l.pad for l in self.listeners) and not (self._pad_thread and self._pad_thread.is_alive()):
+                self._pad_thread = threading.Thread(target=self._pad_loop, name='input-pad', daemon=True); self._pad_thread.start()
+            return
+        self._stop.clear()
+        self.down.clear(); self.mdown.clear(); self.pad = None
+        self._kb_thread = threading.Thread(target=self._raw_loop, name='input-raw', daemon=True); self._kb_thread.start()
+        self._send_thread = threading.Thread(target=self._sender, name='input-send', daemon=True); self._send_thread.start()
+        if any(l.pad for l in self.listeners):
+            self._pad_thread = threading.Thread(target=self._pad_loop, name='input-pad', daemon=True); self._pad_thread.start()
+
+    def _stop_all(self):
+        self._stop.set(); self._dirty.set()
+        try:
+            if self._hwnd:
+                ctypes.windll.user32.PostMessageW(self._hwnd, 0x0012, 0, 0)  # WM_QUIT to the raw-input thread
+        except Exception:
+            pass
+
+    # ---- keyboard and mouse: Raw Input
+    def _raw_loop(self):
+        try:
+            self._raw_loop_inner()
+        except Exception as e:
+            self.error = 'raw input: %s' % e
+
+    def _raw_loop_inner(self):
+        from ctypes import wintypes
+        u32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
+        WNDPROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+        u32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+        u32.DefWindowProcW.restype = ctypes.c_ssize_t
+
+        class WNDCLASSEXW(ctypes.Structure):
+            _fields_ = [('cbSize', wintypes.UINT), ('style', wintypes.UINT), ('lpfnWndProc', WNDPROC), ('cbClsExtra', ctypes.c_int),
+                        ('cbWndExtra', ctypes.c_int), ('hInstance', wintypes.HINSTANCE), ('hIcon', wintypes.HICON), ('hCursor', wintypes.HANDLE),
+                        ('hbrBackground', wintypes.HBRUSH), ('lpszMenuName', wintypes.LPCWSTR), ('lpszClassName', wintypes.LPCWSTR), ('hIconSm', wintypes.HICON)]
+
+        class RAWINPUTDEVICE(ctypes.Structure):
+            _fields_ = [('usUsagePage', wintypes.USHORT), ('usUsage', wintypes.USHORT), ('dwFlags', wintypes.DWORD), ('hwndTarget', wintypes.HWND)]
+
+        class RAWINPUTHEADER(ctypes.Structure):
+            _fields_ = [('dwType', wintypes.DWORD), ('dwSize', wintypes.DWORD), ('hDevice', wintypes.HANDLE), ('wParam', wintypes.WPARAM)]
+
+        class RAWMOUSE(ctypes.Structure):
+            _fields_ = [('usFlags', wintypes.USHORT), ('usButtonFlags', wintypes.USHORT), ('usButtonData', wintypes.USHORT),
+                        ('ulRawButtons', wintypes.ULONG), ('lLastX', wintypes.LONG), ('lLastY', wintypes.LONG), ('ulExtraInformation', wintypes.ULONG)]
+            # usFlags is followed by a 4-byte aligned union in the C header; account for the padding below
+
+        class RAWMOUSE_C(ctypes.Structure):
+            _fields_ = [('usFlags', wintypes.USHORT), ('_pad', wintypes.USHORT), ('usButtonFlags', wintypes.USHORT), ('usButtonData', wintypes.USHORT),
+                        ('ulRawButtons', wintypes.ULONG), ('lLastX', wintypes.LONG), ('lLastY', wintypes.LONG), ('ulExtraInformation', wintypes.ULONG)]
+
+        class RAWKEYBOARD(ctypes.Structure):
+            _fields_ = [('MakeCode', wintypes.USHORT), ('Flags', wintypes.USHORT), ('Reserved', wintypes.USHORT), ('VKey', wintypes.USHORT),
+                        ('Message', wintypes.UINT), ('ExtraInformation', wintypes.ULONG)]
+
+        u32.GetRawInputData.argtypes = [wintypes.HANDLE, wintypes.UINT, ctypes.c_void_p, ctypes.POINTER(wintypes.UINT), wintypes.UINT]
+        u32.GetRawInputData.restype = wintypes.UINT
+        u32.CreateWindowExW.restype = wintypes.HWND
+        u32.CreateWindowExW.argtypes = [wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                        wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID]
+        u32.GetAsyncKeyState.argtypes = [ctypes.c_int]; u32.GetAsyncKeyState.restype = ctypes.c_short
+        hdr_size = ctypes.sizeof(RAWINPUTHEADER)
+        buf = ctypes.create_string_buffer(256)
+        MB = {0x0001: ('M1', 1), 0x0002: ('M1', 0), 0x0004: ('M2', 1), 0x0008: ('M2', 0), 0x0010: ('M3', 1), 0x0020: ('M3', 0),
+              0x0040: ('M4', 1), 0x0080: ('M4', 0), 0x0100: ('M5', 1), 0x0200: ('M5', 0)}
+
+        def on_input(lparam):
+            size = wintypes.UINT(256)
+            got = u32.GetRawInputData(lparam, 0x10000003, buf, ctypes.byref(size), hdr_size)  # RID_INPUT
+            if got in (0, 0xFFFFFFFF):
+                return
+            h = RAWINPUTHEADER.from_buffer_copy(buf.raw[:hdr_size])
+            changed = False
+            if h.dwType == 1:  # keyboard
+                kb = RAWKEYBOARD.from_buffer_copy(buf.raw[hdr_size:hdr_size + ctypes.sizeof(RAWKEYBOARD)])
+                vk = VK_ALIAS.get(kb.VKey, kb.VKey)
+                name = VK_NAME.get(vk)
+                if name:
+                    up = bool(kb.Flags & 1)
+                    with self.lock:
+                        if up and name in self.down:
+                            self.down.discard(name); changed = True
+                        elif not up and name not in self.down:
+                            self.down.add(name); changed = True
+            elif h.dwType == 0:  # mouse
+                m = RAWMOUSE_C.from_buffer_copy(buf.raw[hdr_size:hdr_size + ctypes.sizeof(RAWMOUSE_C)])
+                f = m.usButtonFlags
+                with self.lock:
+                    for bit, (name, on) in MB.items():
+                        if f & bit:
+                            (self.mdown.add if on else self.mdown.discard)(name); changed = True
+                    if f & 0x0400:  # wheel
+                        delta = ctypes.c_short(m.usButtonData).value
+                        if delta:
+                            self.wheel = 1 if delta > 0 else -1; changed = True
+                    if not (m.usFlags & 1) and (m.lLastX or m.lLastY):  # relative movement only
+                        self.move[0] += m.lLastX; self.move[1] += m.lLastY; changed = True
+            if changed:
+                self._push()
+
+        def wndproc(hwnd, msg, wparam, lparam):
+            if msg == 0x00FF:  # WM_INPUT
+                try:
+                    on_input(lparam)
+                except Exception:
+                    pass
+            return u32.DefWindowProcW(hwnd, msg, wparam, lparam)
+
+        proc = WNDPROC(wndproc)
+        hinst = k32.GetModuleHandleW(None)
+        cls = WNDCLASSEXW(); cls.cbSize = ctypes.sizeof(WNDCLASSEXW); cls.lpfnWndProc = proc; cls.hInstance = hinst
+        cls.lpszClassName = 'BP3InputDisplay%d' % threading.get_ident()
+        u32.RegisterClassExW(ctypes.byref(cls))
+        hwnd = u32.CreateWindowExW(0, cls.lpszClassName, 'BP3 input', 0, 0, 0, 0, 0, wintypes.HWND(-3), None, hinst, None)  # HWND_MESSAGE
+        if not hwnd:
+            self.error = 'no window'; return
+        self._hwnd = hwnd
+        devs = (RAWINPUTDEVICE * 2)()
+        devs[0].usUsagePage, devs[0].usUsage, devs[0].dwFlags, devs[0].hwndTarget = 1, 6, 0x100, hwnd  # keyboard, RIDEV_INPUTSINK
+        devs[1].usUsagePage, devs[1].usUsage, devs[1].dwFlags, devs[1].hwndTarget = 1, 2, 0x100, hwnd  # mouse
+        if not u32.RegisterRawInputDevices(devs, 2, ctypes.sizeof(RAWINPUTDEVICE)):
+            self.error = 'RegisterRawInputDevices failed'
+        # a key let go while Windows was busy elsewhere must not stay lit: check the held ones now and then
+        u32.SetTimer(hwnd, 1, 700, None)
+        msg = wintypes.MSG()
+        while not self._stop.is_set():
+            r = u32.GetMessageW(ctypes.byref(msg), None, 0, 0)
+            if r in (0, -1):
+                break
+            if msg.message == 0x0113:  # WM_TIMER
+                with self.lock:
+                    stale = [n for n in self.down if not (u32.GetAsyncKeyState(VK[n]) & 0x8000)]
+                    mstale = [n for n in self.mdown if not (u32.GetAsyncKeyState(MOUSE_VK[n]) & 0x8000)]
+                    for n in stale: self.down.discard(n)
+                    for n in mstale: self.mdown.discard(n)
+                if stale or mstale:
+                    self._push()
+                continue
+            u32.TranslateMessage(ctypes.byref(msg)); u32.DispatchMessageW(ctypes.byref(msg))
+        try:
+            devs[0].dwFlags = devs[1].dwFlags = 0x1; devs[0].hwndTarget = devs[1].hwndTarget = None  # RIDEV_REMOVE
+            u32.RegisterRawInputDevices(devs, 2, ctypes.sizeof(RAWINPUTDEVICE))
+            u32.KillTimer(hwnd, 1); u32.DestroyWindow(hwnd); u32.UnregisterClassW(cls.lpszClassName, hinst)
+        except Exception:
+            pass
+        self._hwnd = None
+        with self.lock:
+            self.down.clear(); self.mdown.clear()
+
+    # ---- controller
+    def _pad_loop(self):
+        from ctypes import wintypes
+        xi = None
+        for dll in ('xinput1_4.dll', 'xinput1_3.dll', 'xinput9_1_0.dll'):
+            try:
+                xi = ctypes.WinDLL(dll); break
+            except OSError:
+                continue
+
+        class XGAMEPAD(ctypes.Structure):
+            _fields_ = [('wButtons', wintypes.WORD), ('bLeftTrigger', ctypes.c_ubyte), ('bRightTrigger', ctypes.c_ubyte),
+                        ('sThumbLX', ctypes.c_short), ('sThumbLY', ctypes.c_short), ('sThumbRX', ctypes.c_short), ('sThumbRY', ctypes.c_short)]
+
+        class XSTATE(ctypes.Structure):
+            _fields_ = [('dwPacketNumber', wintypes.DWORD), ('Gamepad', XGAMEPAD)]
+
+        class JOYINFOEX(ctypes.Structure):
+            _fields_ = [('dwSize', wintypes.DWORD), ('dwFlags', wintypes.DWORD), ('dwXpos', wintypes.DWORD), ('dwYpos', wintypes.DWORD),
+                        ('dwZpos', wintypes.DWORD), ('dwRpos', wintypes.DWORD), ('dwUpos', wintypes.DWORD), ('dwVpos', wintypes.DWORD),
+                        ('dwButtons', wintypes.DWORD), ('dwButtonNumber', wintypes.DWORD), ('dwPOV', wintypes.DWORD), ('dwReserved1', wintypes.DWORD), ('dwReserved2', wintypes.DWORD)]
+        try:
+            winmm = ctypes.WinDLL('winmm.dll')
+        except OSError:
+            winmm = None
+        XB = [(0x1000, 'A'), (0x2000, 'B'), (0x4000, 'X'), (0x8000, 'Y'), (0x0100, 'LB'), (0x0200, 'RB'), (0x0020, 'BACK'), (0x0010, 'START'),
+              (0x0040, 'LS'), (0x0080, 'RS'), (0x0001, 'UP'), (0x0002, 'DOWN'), (0x0004, 'LEFT'), (0x0008, 'RIGHT')]
+        # DualShock 4 / DualSense through the Windows joystick API: 1 square 2 cross 3 circle 4 triangle 5 L1 6 R1 7 L2 8 R2
+        # 9 share/create 10 options 11 L3 12 R3 13 PS 14 touchpad. Named with the Xbox positions (cross = A, circle = B ...)
+        PSB = [(1, 'X'), (2, 'A'), (3, 'B'), (4, 'Y'), (5, 'LB'), (6, 'RB'), (9, 'BACK'), (10, 'START'), (11, 'LS'), (12, 'RS'), (13, 'HOME'), (14, 'PAD')]
+        xslot, jid, next_scan, last = None, None, 0.0, None
+        st = XSTATE(); ji = JOYINFOEX(); ji.dwSize = ctypes.sizeof(JOYINFOEX); ji.dwFlags = 0xFF  # JOY_RETURNALL
+        norm = lambda v: max(-1.0, min(1.0, v / 32767.0))
+        while not self._stop.is_set() and any(l.pad for l in list(self.listeners)):
+            now = time.time(); cur = None
+            if xslot is None and jid is None and now >= next_scan:
+                next_scan = now + 2.0   # an empty XInput slot is slow to ask: look for a new pad only every 2 s
+                if xi:
+                    for i in range(4):
+                        if xi.XInputGetState(i, ctypes.byref(st)) == 0:
+                            xslot = i; break
+                if xslot is None and winmm:
+                    for i in range(16):
+                        if winmm.joyGetPosEx(i, ctypes.byref(ji)) == 0:
+                            jid = i; break
+            if xslot is not None:
+                if xi.XInputGetState(xslot, ctypes.byref(st)) == 0:
+                    g = st.Gamepad
+                    cur = {'kind': 'xbox', 'b': [n for bit, n in XB if g.wButtons & bit], 'lt': round(g.bLeftTrigger / 255, 2), 'rt': round(g.bRightTrigger / 255, 2),
+                           'lx': round(norm(g.sThumbLX), 2), 'ly': round(-norm(g.sThumbLY), 2), 'rx': round(norm(g.sThumbRX), 2), 'ry': round(-norm(g.sThumbRY), 2)}
+                else:
+                    xslot = None
+            elif jid is not None:
+                if winmm.joyGetPosEx(jid, ctypes.byref(ji)) == 0:
+                    b = ji.dwButtons
+                    names = [n for i, n in PSB if b & (1 << (i - 1))]
+                    pov = ji.dwPOV
+                    if pov != 0xFFFF and pov <= 36000:
+                        a = pov / 100.0
+                        if a >= 315 or a <= 45: names.append('UP')
+                        if 45 <= a <= 135: names.append('RIGHT')
+                        if 135 <= a <= 225: names.append('DOWN')
+                        if 225 <= a <= 315: names.append('LEFT')
+                    ax = lambda v: max(-1.0, min(1.0, (v - 32767.5) / 32767.5))
+                    lt = (ji.dwUpos / 65535.0) if (b & (1 << 6)) or ji.dwUpos > 2000 else 0.0
+                    rt = (ji.dwVpos / 65535.0) if (b & (1 << 7)) or ji.dwVpos > 2000 else 0.0
+                    cur = {'kind': 'ps', 'b': names, 'lt': round(lt, 2), 'rt': round(rt, 2), 'lx': round(ax(ji.dwXpos), 2), 'ly': round(ax(ji.dwYpos), 2),
+                           'rx': round(ax(ji.dwZpos), 2), 'ry': round(ax(ji.dwRpos), 2)}
+                else:
+                    jid = None
+            # small stick wobble is not news: send only real changes
+            if cur is not None:
+                for k in ('lx', 'ly', 'rx', 'ry'):
+                    if abs(cur[k]) < 0.08: cur[k] = 0.0
+            if cur != last:
+                with self.lock:
+                    self.pad = cur
+                last = cur
+                self._push()
+            time.sleep(1 / 60)
+        with self.lock:
+            self.pad = None
+
+
+monitor = InputMonitor()
+
+
+def sse_handler(handler, query):
+    """GET /api/input/stream?keys=W,A,S,D&mouse=1&pad=0 : server-sent events with the input state.
+    Called by the app's request handler; refuses other websites (this would otherwise be a keylogger for them)."""
+    import urllib.parse
+    origin = handler.headers.get('Origin', '')
+    site = handler.headers.get('Sec-Fetch-Site', '')
+    if origin:
+        o = urllib.parse.urlparse(origin)
+        if o.scheme != 'http' or o.hostname not in ('localhost', '127.0.0.1') or o.port != handler.server.server_port:
+            handler.send_response(403); handler.end_headers(); return
+    if site and site not in ('same-origin', 'none'):
+        handler.send_response(403); handler.end_headers(); return
+    q = urllib.parse.parse_qs(query or '')
+    keys = [k.strip().upper() for k in (q.get('keys', [''])[0]).split(',') if k.strip()][:80]
+    mouse = q.get('mouse', ['1'])[0] == '1'
+    pad = q.get('pad', ['0'])[0] == '1'
+    handler.send_response(200)
+    handler.send_header('Content-Type', 'text/event-stream')
+    handler.send_header('Cache-Control', 'no-store')
+    handler.end_headers()
+    lst = monitor.subscribe(keys, mouse, pad)
+    try:
+        handler.connection.settimeout(5)
+        last_ping = time.time()
+        while True:
+            try:
+                d = lst.q.get(timeout=1.0)
+                handler.wfile.write(b'data: ' + json.dumps(d, separators=(',', ':')).encode('utf-8') + b'\n\n'); handler.wfile.flush()
+            except queue.Empty:
+                # the page went away (OBS scene switched, widget removed): stop within a second, not at the next write
+                try:
+                    r, _, _ = select.select([handler.connection], [], [], 0)
+                    if r and not handler.connection.recv(1, socket.MSG_PEEK):
+                        break
+                except (OSError, ValueError):
+                    break
+                if time.time() - last_ping > 10:
+                    handler.wfile.write(b': ping\n\n'); handler.wfile.flush(); last_ping = time.time()
+    except Exception:
+        pass
+    finally:
+        monitor.unsubscribe(lst)

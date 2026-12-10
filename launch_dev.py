@@ -4284,6 +4284,15 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 
+        if path=='/api/input/stream':
+            # Input Display widget: keys / mouse / controller state as server-sent events (refuses other websites)
+            try:
+                import input_monitor
+                input_monitor.sse_handler(self, parsed.query)
+            except Exception:
+                try: self.send_json({'error':'input display unavailable'},500)
+                except Exception: pass
+            return
         if path=='/api/app-presence':
 
 

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="th" class="notranslate" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<meta name="googlebot" content="notranslate">
+<meta http-equiv="Content-Language" content="th">
+<title>จัดปุ่ม Input Display</title>
+<script src="./i18n.js"></script>
+<link rel="stylesheet" href="./composer_widget_themes.css">
+<style>
+:root{--bg:#17181d;--card:#1f2027;--card2:#262833;--line:rgba(255,255,255,.12);--text:#f2f3f5;--muted:#9aa0aa;--accent:#38bdf8;--danger:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Kanit','Noto Sans Thai','Segoe UI',sans-serif;font-size:14px;height:100%}
+button,input,select{font:inherit}
+.app{display:grid;grid-template-columns:270px minmax(0,1fr) 270px;grid-template-rows:auto minmax(0,1fr);gap:14px;height:100vh;padding:14px}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{margin:0 12px 0 0;font-size:19px;font-weight:700}
+.top .sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:0;overflow:auto}
+.card h2{margin:0 0 10px;font-size:14px;font-weight:700}
+.grp{margin-bottom:12px}
+.grp .lab{font-size:12px;color:var(--muted);margin:0 0 6px}
+.keys{display:flex;flex-wrap:wrap;gap:5px}
+.kb{min-width:34px;height:32px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer;font-weight:600;font-size:12.5px}
+.kb:hover{border-color:var(--accent)}
+.kb.used{background:rgba(56,189,248,.18);border-color:rgba(56,189,248,.55);color:#bae6fd}
+.btn{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:13px}
+.btn:hover{background:#30323f}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--accent);color:#04202e;border-color:var(--accent)}
+.btn.del{color:#fecaca;border-color:rgba(248,113,113,.45)}
+.btn.wide{width:100%;margin-top:6px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg .btn{padding:6px 10px}
+.stage-wrap{display:flex;flex-direction:column;gap:10px;min-height:0}
+.stage{position:relative;flex:1;min-height:0;border-radius:14px;border:1px solid var(--line);background:#2b3a4c;background-image:linear-gradient(45deg,rgba(255,255,255,.04) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.04) 75%),linear-gradient(45deg,rgba(255,255,255,.04) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.04) 75%);background-size:28px 28px;background-position:0 0,14px 14px;overflow:hidden}
+.stage > .prev, .stage > svg.ov{position:absolute;inset:16px;width:calc(100% - 32px);height:calc(100% - 32px)}
+.stage .prev > div{width:100%;height:100%}
+svg.ov{touch-action:none;user-select:none}
+svg.ov .hit{fill:transparent;cursor:move}
+svg.ov .hit:hover{fill:rgba(255,255,255,.07)}
+svg.ov .sel{fill:none;stroke:#fde047;stroke-width:2.5;stroke-dasharray:7 5;pointer-events:none}
+svg.ov .hd{fill:#fde047;stroke:#3a2f00;stroke-width:1.5;cursor:nwse-resize}
+.hint{color:var(--muted);font-size:12.5px;line-height:1.6;margin:0}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.field label{font-size:12.5px;color:#dfe1e6}
+.field input[type=text],.field input[type=number],.field select{width:100%;background:#15161b;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.field input[type=range]{width:100%;accent-color:var(--accent)}
+.status{font-size:12.5px;color:#6ee7b7;min-height:18px}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px;color:#dfe1e6;cursor:pointer}
+.chk input{width:17px;height:17px;accent-color:var(--accent)}
+.lost{grid-column:1/-1;display:flex;align-items:center;justify-content:center}
+.lost .card{max-width:520px;text-align:center;font-size:15px;line-height:1.7}
+@media (max-width:1100px){.app{grid-template-columns:230px minmax(0,1fr);height:auto}.props{grid-column:1/-1}}
+</style>
+</head>
+<body translate="no" class="notranslate">
+<div class="app" id="app">
+  <div class="top">
+    <h1>🧩 จัดปุ่ม Input Display</h1>
+    <span class="hint">เริ่มใหม่จากชุด</span>
+    <div class="seg" id="presets">
+      <button type="button" class="btn" data-preset="fps">FPS</button>
+      <button type="button" class="btn" data-preset="fps_plus">FPS เต็ม</button>
+      <button type="button" class="btn" data-preset="wasd">WASD</button>
+      <button type="button" class="btn" data-preset="arrows">ลูกศร</button>
+      <button type="button" class="btn" data-preset="empty">ว่างเปล่า</button>
+    </div>
+    <span class="sp"></span>
+    <label class="chk"><input type="checkbox" id="snap" checked><span>ชิดตาราง</span></label>
+    <button type="button" class="btn" id="undo" title="Ctrl+Z">↶ ย้อนกลับ</button>
+    <button type="button" class="btn" id="redo" title="Ctrl+Y">↷ ทำซ้ำ</button>
+    <button type="button" class="btn pri" id="done">✓ เสร็จแล้ว</button>
+  </div>
+  <div class="card" id="palette">
+    <h2>➕ เพิ่มปุ่ม</h2>
+    <p class="hint" style="margin-bottom:10px">คลิกเพื่อเพิ่มปุ่มลงบนภาพ ปุ่มที่มีอยู่แล้วเป็นสีฟ้า คลิกเพื่อเลือกปุ่มนั้น</p>
+    <div id="groups"></div>
+  </div>
+  <div class="stage-wrap">
+    <div class="stage" id="stage"><div class="prev" id="prev"></div><svg class="ov" id="ov" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg></div>
+    <div class="status" id="status"></div>
+  </div>
+  <div class="card props" id="props"></div>
+</div>
+<script>
+(function () {
+  const T = (x) => (window.BP3I18N && window.BP3I18N.t ? window.BP3I18N.t(x) : x);
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const LAYOUT_NAMES = { fps: 'FPS', fps_plus: 'FPS เต็ม', wasd: 'WASD', arrows: 'ลูกศร', mouse: 'เมาส์อย่างเดียว', custom: 'จัดเอง', pad: 'จอยเกม' };
+  let wid = new URLSearchParams(location.search).get('w') || '', HOST = null;
+  // the Composer window: the one that opened this page, or (from the rail button) the main window's Composer,
+  // as its own window or docked in the main window
+  const hosts = () => {
+    const out = [];
+    try { const o = window.opener; if (o && !o.closed) { const p = o._popoutWindows && o._popoutWindows.composer; if (p && !p.closed) out.push(p); out.push(o); } } catch (_) {}
+    return out.filter(h => { try { return !!h.BP3InputDisplay; } catch (_) { return false; } });
+  };
+  const api = () => { try { return HOST && !HOST.closed && HOST.BP3InputDisplay; } catch (_) { return null; } };
+  function waitCard(html) { $('app').innerHTML = '<div class="lost"><div class="card" id="pick">' + html + '</div></div>'; }
+  function choose() {
+    if (wid) { const h = hosts().find(x => { try { return x.BP3InputDisplay.get(wid); } catch (_) { return false; } }); if (h) { HOST = h; return main(); } }
+    let all = [];
+    hosts().forEach(h => { try { h.BP3InputDisplay.list().forEach(it => { if (!all.some(a => a.id === it.id)) all.push({ ...it, h }); }); } catch (_) {} });
+    if (all.length === 1) { HOST = all[0].h; wid = all[0].id; HOST.BP3InputDisplay.begin(wid); return main(); }
+    if (all.length > 1) {
+      waitCard('<p style="margin:0 0 12px">' + esc(T('เลือก widget Input Display ที่จะจัดปุ่ม')) + '</p>' + all.map((it, i) => '<button type="button" class="btn wide" data-pick="' + i + '">⌨️ ' + esc(it.title) + ' · ' + esc(T(LAYOUT_NAMES[it.layout] || it.layout)) + ' · #' + (i + 1) + '</button>').join(''));
+      document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => { const it = all[Number(b.dataset.pick)]; HOST = it.h; wid = it.id; HOST.BP3InputDisplay.begin(wid); main(); }));
+      return;
+    }
+    if (!window.opener || window.opener.closed) { waitCard(esc(T('เปิดหน้านี้จากปุ่ม 🧩 เปิดหน้าจัดปุ่มเอง ในการตั้งค่า widget Input Display ของ Composer ครับ')) + '<br><br>' + esc(T('ถ้าปิด Composer ไปแล้ว ให้เปิด Composer แล้วกดปุ่มนั้นอีกครั้ง'))); return; }
+    waitCard(esc(T('ยังไม่เจอ widget Input Display ในหน้าที่เปิดอยู่ของ Composer เพิ่มได้ที่ปุ่ม ⌨️ Input Display ในกลุ่มตกแต่ง แล้วหน้านี้จะเปิดให้เอง')));
+    setTimeout(choose, 1000);   // the Composer may still be opening, or the widget not added yet
+  }
+  const appHtml = $('app').innerHTML;
+  choose();
+  function main() {
+  $('app').innerHTML = appHtml;
+  const A = api(), start = A && A.get(wid);
+  if (!A || !start) { wid = ''; return choose(); }
+  if (start.idFont && start.idFont !== 'Kanit') {
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + start.idFont.replace(/ /g, '+') + ':wght@400;700&display=swap'; document.head.appendChild(l);
+  }
+  const NAMES = A.keyNames, LABELS = A.keyLabels, [MW, MH] = A.mouseSize;
+  const GROUPS = [['ตัวอักษร A–Z', [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']], ['ตัวเลข 0–9', [...'1234567890']], ['ปุ่มพิเศษ', ['ESC', 'TAB', 'CAPS', 'SHIFT', 'CTRL', 'ALT', 'SPACE', 'ENTER', 'BACK']],
+    ['ลูกศร', ['UP', 'DOWN', 'LEFT', 'RIGHT']], ['F1–F12', Array.from({ length: 12 }, (_, i) => 'F' + (i + 1))], ['ปุ่มเมาส์แยก', ['M1', 'M2', 'M3', 'M4', 'M5', 'WU', 'WD']]];
+  const MOUSE_NAMES = { M1: 'คลิกซ้าย', M2: 'คลิกขวา', M3: 'คลิกกลาง', M4: 'ปุ่มข้าง X1', M5: 'ปุ่มข้าง X2', WU: 'ล้อขึ้น', WD: 'ล้อลง' };
+  const WIDE = { SPACE: 196, SHIFT: 94, CTRL: 94, TAB: 94, CAPS: 94, ENTER: 94, BACK: 94, ALT: 76 };
+  const keyText = (k) => MOUSE_NAMES[k] ? T(MOUSE_NAMES[k]) : (LABELS[k] && k.length > 1 ? LABELS[k] + ' ' + k : k);
+  let cu = start.idCustom, sel = null, undo = [], redo = [], vb = null, drag = null, saveT = 0;
+  const snap = (v) => ($('snap').checked ? Math.round(v / 4) * 4 : Math.round(v));   // used on distances, so keys keep their places on the grid
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  function frame() {
+    const b = A.box(cu), m = 100;
+    let w = Math.max(b[2] + m * 2, 640), h = Math.max(b[3] + m * 2, 340);
+    vb = [b[0] + b[2] / 2 - w / 2, b[1] + b[3] / 2 - h / 2, w, h];
+  }
+  function remember() { undo.push(copy(cu)); if (undo.length > 100) undo.shift(); redo = []; }
+  // every change goes straight into the widget (the Composer saves it and OBS follows)
+  function commit(now) {
+    clearTimeout(saveT);
+    const go = () => { const a = api(); if (a && a.set(wid, cu)) say(T('บันทึกลง widget แล้ว')); else say(T('ส่งไปที่ Composer ไม่ได้ เปิด Composer ไว้ด้วยนะครับ'), true); };
+    if (now) go(); else saveT = setTimeout(go, 250);
+  }
+  function say(t, bad) { const s = $('status'); s.textContent = t; s.style.color = bad ? '#fca5a5' : '#6ee7b7'; }
+  function draw() {
+    const a = api(); if (!a) return;
+    $('prev').innerHTML = a.preview(wid, cu, vb);
+    const ov = $('ov'); ov.setAttribute('viewBox', vb.join(' '));
+    let s = '';
+    cu.keys.forEach((k, i) => { s += `<rect class="hit" data-i="${i}" x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="8"/>`; });
+    if (cu.mouse) s += `<rect class="hit" data-i="mouse" x="${cu.mouse.x}" y="${cu.mouse.y}" width="${MW * cu.mouse.s}" height="${MH * cu.mouse.s}" rx="12"/>`;
+    const b = sel === 'mouse' && cu.mouse ? [cu.mouse.x, cu.mouse.y, MW * cu.mouse.s, MH * cu.mouse.s] : (sel != null && cu.keys[sel] ? [cu.keys[sel].x, cu.keys[sel].y, cu.keys[sel].w, cu.keys[sel].h] : null);
+    if (b) s += `<rect class="sel" x="${b[0] - 4}" y="${b[1] - 4}" width="${b[2] + 8}" height="${b[3] + 8}" rx="10"/><rect class="hd" data-h="1" x="${b[0] + b[2] - 7}" y="${b[1] + b[3] - 7}" width="14" height="14" rx="3"/>`;
+    ov.innerHTML = s;
+  }
+  function palette() {
+    const used = new Set(cu.keys.map(k => k.k));
+    $('groups').innerHTML = GROUPS.map(([name, list]) => `<div class="grp"><p class="lab">${esc(T(name))}</p><div class="keys">${list.map(k => `<button type="button" class="kb${used.has(k) ? ' used' : ''}" data-add="${k}" title="${esc(keyText(k))}">${esc(MOUSE_NAMES[k] ? T(MOUSE_NAMES[k]) : (LABELS[k] || k))}</button>`).join('')}</div></div>`).join('')
+      + `<div class="grp"><p class="lab">${esc(T('เมาส์'))}</p><button type="button" class="btn wide" id="mouseToggle">${cu.mouse ? '🖱 ' + esc(T('เลือกตัวเมาส์')) : '➕ ' + esc(T('เพิ่มตัวเมาส์พร้อมวงกลมทิศทาง'))}</button></div>`;
+  }
+  function props() {
+    const p = $('props');
+    if (sel === 'mouse' && cu.mouse) {
+      p.innerHTML = `<h2>🖱 ${esc(T('ตัวเมาส์'))}</h2>
+        <div class="field"><label>${esc(T('ขนาด'))} <b id="msv">${Math.round(cu.mouse.s * 100)}%</b></label><input type="range" id="ms" min="30" max="300" value="${Math.round(cu.mouse.s * 100)}"></div>
+        <p class="hint">${esc(T('ปุ่มของเมาส์ วงกลมทิศทาง และเส้นชี้ ใช้สีและธีมเดียวกับ widget'))}</p>
+        <button type="button" class="btn del wide" id="rm">🗑 ${esc(T('เอาตัวเมาส์ออก'))}</button>`;
+      $('ms').addEventListener('pointerdown', remember);
+      $('ms').addEventListener('input', (e) => { cu.mouse.s = Number(e.target.value) / 100; $('msv').textContent = e.target.value + '%'; draw(); commit(); });
+    } else if (sel != null && cu.keys[sel]) {
+      const k = cu.keys[sel], used = new Set(cu.keys.map(x => x.k));
+      p.innerHTML = `<h2>⌨️ ${esc(T('ปุ่มที่เลือก'))}</h2>
+        <div class="field"><label>${esc(T('ปุ่มที่จับ'))}</label><select id="pk">${NAMES.map(n => `<option value="${n}" ${n === k.k ? 'selected' : ''} ${used.has(n) && n !== k.k ? 'disabled' : ''}>${esc(keyText(n))}</option>`).join('')}</select></div>
+        <div class="field"><label>${esc(T('ข้อความบนปุ่ม'))}</label><input type="text" id="pl" maxlength="12" value="${esc(k.l)}" data-i18n-own></div>
+        <div class="two"><div class="field"><label>${esc(T('กว้าง'))}</label><input type="number" id="pw" min="20" max="1200" value="${k.w}"></div><div class="field"><label>${esc(T('สูง'))}</label><input type="number" id="ph" min="20" max="600" value="${k.h}"></div></div>
+        <button type="button" class="btn del wide" id="rm">🗑 ${esc(T('ถอดปุ่มนี้ออก'))}</button>`;
+      $('pk').addEventListener('change', (e) => { remember(); const was = LABELS[k.k] || k.k; if (k.l === was || k.l === k.k) k.l = LABELS[e.target.value] || e.target.value; k.k = e.target.value; refresh(); commit(true); });
+      $('pl').addEventListener('focus', remember);
+      $('pl').addEventListener('input', (e) => { k.l = e.target.value; draw(); commit(); });
+      [['pw', 'w', 20, 1200], ['ph', 'h', 20, 600]].forEach(([id, f, lo, hi]) => {
+        $(id).addEventListener('focus', remember);
+        $(id).addEventListener('input', (e) => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= lo && n <= hi) { k[f] = Math.round(n); draw(); commit(); } });
+      });
+    } else {
+      p.innerHTML = `<h2>ℹ️ ${esc(T('วิธีใช้'))}</h2><p class="hint">${esc(T('คลิกปุ่มบนภาพเพื่อเลือก ลากเพื่อย้าย ลากมุมขวาล่างเพื่อปรับขนาด กด Delete เพื่อถอดปุ่มออก ลูกศรบนคีย์บอร์ดขยับทีละนิด Ctrl+Z ย้อนกลับ'))}</p>
+        <p class="hint" style="margin-top:10px">${esc(T('ทุกอย่างบันทึกลง widget ทันที สี ธีม และฟอนต์ ปรับในการตั้งค่า widget ใน Composer'))}</p>`;
+      return;
+    }
+    $('rm').addEventListener('click', removeSel);
+  }
+  function refresh() { frame(); draw(); palette(); props(); $('undo').disabled = !undo.length; $('redo').disabled = !redo.length; }
+  function removeSel() {
+    if (sel == null) return;
+    remember();
+    if (sel === 'mouse') cu.mouse = null; else cu.keys.splice(sel, 1);
+    sel = null; refresh(); commit(true);
+  }
+  function add(k) {
+    const i = cu.keys.findIndex(x => x.k === k);
+    if (i >= 0) { sel = i; refresh(); return; }
+    remember();
+    const b = cu.keys.length || cu.mouse ? A.box(cu) : [0, 0, 0, -8];
+    cu.keys.push({ k, l: LABELS[k] || k, x: b[0], y: b[1] + b[3] + 8, w: WIDE[k] || 60, h: 60 });
+    sel = cu.keys.length - 1; refresh(); commit(true);
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-add]'); if (a) { add(a.dataset.add); return; }
+    if (e.target.closest('#mouseToggle')) {
+      if (!cu.mouse) { remember(); const b = cu.keys.length ? A.box(cu) : [0, 0, -18, 0]; cu.mouse = { x: b[0] + b[2] + 18, y: b[1], s: 1 }; commit(true); }
+      sel = 'mouse'; refresh();
+    }
+    const p = e.target.closest('[data-preset]');
+    if (p) {
+      if ((cu.keys.length || cu.mouse) && !confirm(T('เริ่มใหม่จากชุดนี้ใช่ไหมครับ ปุ่มที่จัดไว้จะถูกแทนที่ เปลี่ยนใจก็กดย้อนกลับได้'))) return;
+      remember(); cu = A.preset(p.dataset.preset, p.dataset.preset !== 'empty'); sel = null; refresh(); commit(true);
+    }
+  });
+  $('undo').addEventListener('click', () => { if (!undo.length) return; redo.push(copy(cu)); cu = undo.pop(); sel = null; refresh(); commit(true); });
+  $('redo').addEventListener('click', () => { if (!redo.length) return; undo.push(copy(cu)); cu = redo.pop(); sel = null; refresh(); commit(true); });
+  $('done').addEventListener('click', () => { commit(true); window.close(); });
+  // dragging: move a key or the mouse, or resize from the corner handle; the frame stays put while dragging
+  const pt = (e) => { const ov = $('ov'), q = ov.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; return q.matrixTransform(ov.getScreenCTM().inverse()); };
+  $('ov').addEventListener('pointerdown', (e) => {
+    const t = e.target, p0 = pt(e);
+    if (t.dataset.h && sel != null) {
+      const it = sel === 'mouse' ? cu.mouse : cu.keys[sel];
+      drag = { mode: 'size', p0, before: copy(cu), w0: sel === 'mouse' ? it.s : it.w, h0: it.h };
+    } else if (t.dataset.i != null) {
+      sel = t.dataset.i === 'mouse' ? 'mouse' : Number(t.dataset.i);
+      const it = sel === 'mouse' ? cu.mouse : cu.keys[sel];
+      drag = { mode: 'move', p0, before: copy(cu), x0: it.x, y0: it.y };
+      draw(); props();
+    } else { sel = null; draw(); props(); return; }
+    $('ov').setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  $('ov').addEventListener('pointermove', (e) => {
+    if (!drag || sel == null) return;
+    const p = pt(e), dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
+    if (sel === 'mouse') {
+      if (drag.mode === 'move') { cu.mouse.x = drag.x0 + snap(dx); cu.mouse.y = drag.y0 + snap(dy); }
+      else cu.mouse.s = Math.min(3, Math.max(0.3, Math.round((drag.w0 + dx / MW) * 20) / 20));
+    } else {
+      const k = cu.keys[sel];
+      if (drag.mode === 'move') { k.x = drag.x0 + snap(dx); k.y = drag.y0 + snap(dy); }
+      else { k.w = Math.min(1200, Math.max(20, drag.w0 + snap(dx))); k.h = Math.min(600, Math.max(20, drag.h0 + snap(dy))); }
+    }
+    drag.moved = true; draw();
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    if (drag.moved) { undo.push(drag.before); redo = []; commit(true); }
+    drag = null; refresh();
+  };
+  $('ov').addEventListener('pointerup', endDrag);
+  $('ov').addEventListener('pointercancel', endDrag);
+  document.addEventListener('keydown', (e) => {
+    const typing = /^(INPUT|SELECT|TEXTAREA)$/.test((e.target.tagName || '')) && e.target.type !== 'checkbox' && e.target.type !== 'range';
+    if ((e.ctrlKey || e.metaKey) && !typing && e.key.toLowerCase() === 'z') { e.preventDefault(); $(e.shiftKey ? 'redo' : 'undo').click(); return; }
+    if ((e.ctrlKey || e.metaKey) && !typing && e.key.toLowerCase() === 'y') { e.preventDefault(); $('redo').click(); return; }
+    if (typing || sel == null) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSel(); return; }
+    const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (mv) {
+      e.preventDefault(); remember();
+      const it = sel === 'mouse' ? cu.mouse : cu.keys[sel], st = e.shiftKey ? 1 : 4;
+      it.x += mv[0] * st; it.y += mv[1] * st; draw(); commit();
+    }
+  });
+  window.addEventListener('beforeunload', () => { if (saveT) commit(true); });
+  if (window.BP3I18N && window.BP3I18N.onChange) window.BP3I18N.onChange(() => setTimeout(refresh, 50));
+  refresh();
+  }
+})();
+</script>
+</body>
+</html>

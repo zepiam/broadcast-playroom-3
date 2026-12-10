@@ -1588,3 +1588,43 @@
 .gl-now { font-size: 12px; color: #e2e8f0; justify-content: space-between; }
 .gl-reset { padding: 0 8px; white-space: nowrap; }
 .gl-unit { max-width: 70px; flex: none !important; }
+
+/* ═══ Input Display (input_display): keys, mouse and controller lit while held ═══
+   Colours come from the widget as CSS variables (16 themes + own colours). Nothing animates while idle: a key only
+   changes when it is pressed or let go; the glow is drawn only on pressed keys. */
+.widget-type-input-display { width: 100%; height: 100%; contain: layout style paint; --id-bg: #0f121c; --id-bga: .82; --id-cap: #262c3c; --id-edge: rgba(255,255,255,.14);
+  --id-txt: #e5e7eb; --id-body: #1e2332; --id-ring: rgba(255,255,255,.28); --id-acc: #22d3ee; --id-acct: #0b0f17; --id-dep: rgba(0,0,0,.45); --id-font: 'Kanit', 'Segoe UI', sans-serif; }
+.widget-type-input-display .id-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.widget-type-input-display .id-bg { fill: var(--id-bg); fill-opacity: var(--id-bga); }
+.widget-type-input-display .id-cap { fill: var(--id-cap); stroke: var(--id-edge); stroke-width: 2; transition: fill .06s linear, stroke .06s linear, transform .05s linear; }
+.widget-type-input-display .id-dep { display: none; fill: var(--id-dep); }
+.widget-type-input-display.id-depth .id-dep { display: inline; }
+.widget-type-input-display .id-body { fill: var(--id-body); stroke: var(--id-edge); stroke-width: 2; }
+.widget-type-input-display .id-dpad-base { fill: var(--id-dep); opacity: .5; }
+.widget-type-input-display .id-lab { fill: var(--id-txt); font-family: var(--id-font); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; transition: transform .05s linear; }
+.widget-type-input-display.id-ts .id-lab { paint-order: stroke; stroke: rgba(0,0,0,.55); stroke-width: 3px; }
+.widget-type-input-display .id-arrow { fill: none; stroke: var(--id-txt); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.widget-type-input-display .id-k.on .id-cap { fill: var(--id-acc); stroke: var(--id-acc); }
+.widget-type-input-display .id-k.on .id-lab, .widget-type-input-display .id-trig.on .id-lab { fill: var(--id-acct); stroke: none; }
+.widget-type-input-display .id-k.on .id-arrow { stroke: var(--id-acct); opacity: 1; }
+.widget-type-input-display.id-p-glow .id-k.on .id-cap { filter: drop-shadow(0 0 7px var(--id-acc)); }
+.widget-type-input-display.id-p-outline .id-k.on .id-cap { fill: var(--id-cap); stroke: var(--id-acc); stroke-width: 4; }
+.widget-type-input-display.id-p-outline .id-k.on .id-lab { fill: var(--id-acc); }
+.widget-type-input-display.id-p-outline .id-k.on .id-arrow { stroke: var(--id-acc); }
+.widget-type-input-display.id-p-sink .id-k.on > .id-cap:not(.id-mb):not(.id-stick-top), .widget-type-input-display.id-p-sink .id-k.on > .id-lab { transform: translateY(4px); }
+.widget-type-input-display .id-ring { fill: none; stroke: var(--id-ring); stroke-width: 2.5; }
+.widget-type-input-display .id-ring2 { stroke-dasharray: 4 5; stroke-width: 1.5; }
+.widget-type-input-display .id-cross { stroke: var(--id-ring); stroke-width: 1; opacity: .6; }
+.widget-type-input-display .id-line { stroke: var(--id-acc); stroke-width: 4; stroke-linecap: round; }
+.widget-type-input-display .id-dot { fill: var(--id-txt); }
+.widget-type-input-display .id-move.moving .id-dot { fill: var(--id-acc); }
+.widget-type-input-display .id-fill { fill: var(--id-acc); pointer-events: none; }
+.widget-type-input-display .id-stick-top { transition: transform .05s linear; }
+.widget-type-input-display.id-nopad .id-pad { opacity: .45; }
+/* theme tiles in the settings */
+.id-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.id-theme-tile .id-tile-stage { display: block; height: 74px; padding: 4px; }
+.id-theme-tile .id-host-demo { display: block; width: 100%; height: 100%; }
+.id-seg { flex-wrap: wrap; }
+.id-colors .mk-mini span { white-space: nowrap; }
+.id-open-editor { width: 100%; margin: 8px 0 4px; padding: 8px 10px; font-weight: 700; }
