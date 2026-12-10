@@ -1,39 +1,39 @@
 {
-  "version": "3.135",
-  "latest_version": "3.135",
+  "version": "3.136",
+  "latest_version": "3.136",
   "release_date": "2026-12-08",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.135\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.135:\n- Composer: widget ใหม่ Input Display โชว์ปุ่มคีย์บอร์ด ปุ่มเมาส์ ทิศทางการขยับเมาส์ และจอยเกมที่กดอยู่บนจอสตรีม\n- เลือกชุดปุ่มได้ FPS, FPS เต็ม, WASD, ลูกศร, เมาส์อย่างเดียว, จอย Xbox, จอย PlayStation หรือตามจอยที่เสียบอยู่\n- ปรับแต่งได้ 16 ธีม ทรงปุ่ม แบบตอนกด ฟอนต์ และสีเอง\n- หน้าจัดปุ่มเอง: เพิ่ม ถอด ย้าย ปรับขนาด และเขียนข้อความบนปุ่มได้ตามใจ เปิดจากการตั้งค่า widget หรือปุ่มเมาส์ที่แถบซ้าย\n- บางเกมที่มีระบบกันโกงอาจกันการอ่านปุ่ม และเกมที่รันแบบ Administrator ต้องเปิดโปรแกรมแบบ Administrator ด้วย\n",
+  "changelog": "# Broadcast Playroom v3.136\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.136:\n- Input Display: เลือกได้ว่า widget จะแสดงจอยตัวไหน หรือให้แสดงตัวที่กดล่าสุดเอง เสียบหลายตัวก็แยกกันได้\n- ตั้งชื่อจอยแต่ละตัวเองได้ กดปุ่มบนจอยแล้วแถวของตัวนั้นจะติดสี ช่วยให้รู้ว่าตัวไหนเป็นตัวไหน\n- เพิ่มแบบจอยอาร์เคดสำหรับเกมไฟต์ติ้ง คันโยกโยกตามทิศ ปุ่ม 8 ปุ่ม ชื่อปุ่มเปลี่ยนตามจอย Xbox หรือ PlayStation\n- ปุ่มจัดปุ่ม Input Display ที่แถบซ้าย จะขึ้นเฉพาะตอนที่ Composer มี widget Input Display อยู่\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.135-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.135/patch-v3.135-lite.zip",
-      "sha256": "9f7a0bc89f413f7d75dab8c7e5c86d37afcb45ee65258735938b4371db29a3fd",
-      "size": 45518591,
+      "file": "patch-v3.136-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.136/patch-v3.136-lite.zip",
+      "sha256": "ab1b8ae6948b7a8f3b62b75ec3262f01f0862cffa378e9186609e814aeae1383",
+      "size": 45524732,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.135-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.136-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.135-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.135/patch-v3.135-full.zip",
-      "sha256": "9f7a0bc89f413f7d75dab8c7e5c86d37afcb45ee65258735938b4371db29a3fd",
-      "size": 45518591,
+      "file": "patch-v3.136-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.136/patch-v3.136-full.zip",
+      "sha256": "ab1b8ae6948b7a8f3b62b75ec3262f01f0862cffa378e9186609e814aeae1383",
+      "size": 45524732,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.135-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.136-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.135-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.135/patch-v3.135-lite.zip",
-    "sha256": "9f7a0bc89f413f7d75dab8c7e5c86d37afcb45ee65258735938b4371db29a3fd",
-    "size": 45518591
+    "file": "patch-v3.136-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.136/patch-v3.136-lite.zip",
+    "sha256": "ab1b8ae6948b7a8f3b62b75ec3262f01f0862cffa378e9186609e814aeae1383",
+    "size": 45524732
   },
   "full": {
-    "file": "patch-v3.135-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.135/patch-v3.135-full.zip",
-    "sha256": "9f7a0bc89f413f7d75dab8c7e5c86d37afcb45ee65258735938b4371db29a3fd",
-    "size": 45518591
+    "file": "patch-v3.136-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.136/patch-v3.136-full.zip",
+    "sha256": "ab1b8ae6948b7a8f3b62b75ec3262f01f0862cffa378e9186609e814aeae1383",
+    "size": 45524732
   }
 }

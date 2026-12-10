@@ -35,9 +35,15 @@ def ensure():
     if not (M._send_thread and M._send_thread.is_alive()):
         M._stop.clear(); M._send_thread = threading.Thread(target=M._sender, daemon=True); M._send_thread.start()
 M._ensure_running = ensure
-def fake(keys=(), mouse=(), wheel=0, move=None, pad=None):
+PSID = 'j:054c:09cc'
+def fake(keys=(), mouse=(), wheel=0, move=None, pad=None, pads=None, last=None):
+    if pads is None:   # one pad, as the first Xbox slot
+        pads = {'x0': pad} if pad else {}; last = 'x0' if pad else None
+    names = {'x0': 'Xbox Controller 1', 'x1': 'Xbox Controller 2', PSID: 'Wireless Controller'}
     with M.lock:
-        M.down = set(keys); M.mdown = set(mouse); M.wheel = wheel; M.pad = pad
+        M.down = set(keys); M.mdown = set(mouse); M.wheel = wheel
+        M.pads = pads; M.pad_last = last; M.pad = pads.get(last) if last else None
+        M.pad_list = [{'id': k, 'name': names.get(k, k), 'kind': v['kind']} for k, v in pads.items()]
         if move: M.move = [float(move[0]), float(move[1])]
     M._push()
 
@@ -84,8 +90,8 @@ with sync_playwright() as p:
     # ── OBS page ──
     save([W('f', 0), W('w', 190, idLayout='wasd', idMouse=False, idStyle='light', idAcc='#ef4444'), W('m', 380, idLayout='mouse', idLine=False, idStyle='glass'),
           W('x', 570, idLayout='pad', idPad='xbox'), W('a', 760, idLayout='pad'), W('p', 950, idLayout='pad', idPad='ps', idStyle='outline'),
-          W('r', 950, idLayout='arrows', idMouse=False), W('u', 950, idLayout='fps_plus')])
-    o = ctx.new_page(); o.goto(B + '/overlay.html'); o.wait_for_function("document.querySelectorAll('.id-host').length===8", timeout=15000)
+          W('r', 950, idLayout='arrows', idMouse=False), W('u', 950, idLayout='fps_plus'), W('k', 1140, idLayout='pad', idPad='arcade'), W('d', 1140, idLayout='pad', idPadDev=PSID)])
+    o = ctx.new_page(); o.goto(B + '/overlay.html'); o.wait_for_function("document.querySelectorAll('.id-host').length===10", timeout=15000)
     t0 = time.time()
     while not M.listeners and time.time() - t0 < 8: time.sleep(0.2)
     time.sleep(0.5)
@@ -145,13 +151,32 @@ with sync_playwright() as p:
         const tr=e.dataset.pk==='LS'||e.dataset.pk==='RS'?Number(e.closest('.id-stick').dataset.t):0;
         [[b.x-tr,b.y-tr],[b.x+b.width+tr,b.y-tr],[b.x-tr,b.y+b.height+tr],[b.x+b.width+tr,b.y+b.height+tr]].forEach(([x,y])=>{const pt=h.querySelector('svg').createSVGPoint();pt.x=x;pt.y=y;if(!body.isPointInFill(pt))out.push(k)})});
       return [...new Set(out)]}"""
-    check('Xbox and PlayStation pads: d-pad, sticks and buttons all stay inside the body', o.evaluate(INSIDE, 'x') == [] and o.evaluate(INSIDE, 'p') == [], f"{o.evaluate(INSIDE, 'x')} {o.evaluate(INSIDE, 'p')}")
+    check('Xbox, PlayStation and arcade pads: every part stays inside the body', o.evaluate(INSIDE, 'x') == [] and o.evaluate(INSIDE, 'p') == [] and o.evaluate(INSIDE, 'k') == [], f"{o.evaluate(INSIDE, 'x')} {o.evaluate(INSIDE, 'p')} {o.evaluate(INSIDE, 'k')}")
     auto_x = o.evaluate("document.querySelector('.id-host[data-id-w=\"a\"]').textContent")
     fake(pad={**XPAD, 'kind': 'ps', 'b': ['A', 'PAD']}); o.wait_for_function("document.querySelector('.id-host[data-id-w=\"a\"]').textContent.includes('✕')", timeout=3000)
     o.wait_for_timeout(200)
     auto = o.evaluate("[...document.querySelectorAll('.id-host[data-id-w=\"a\"] g[data-pk].on')].map(g=>g.dataset.pk).sort()")
     fixed = o.evaluate("document.querySelector('.id-host[data-id-w=\"x\"]').textContent.includes('✕')")
     check('a pad set to follow the connected one turns into a PlayStation pad, keeping the pressed buttons; a fixed Xbox pad stays', '✕' not in auto_x and auto == ['A', 'PAD'] and not fixed, str(auto))
+    # two pads plugged in: "auto" follows the one used last, a widget set to one pad stays on it
+    PSPAD = {'kind': 'ps', 'b': ['B'], 'lt': 0.0, 'rt': 0.0, 'lx': 0.0, 'ly': 0.0, 'rx': 0.0, 'ry': 0.0}
+    ON = "id=>[...document.querySelectorAll('.id-host[data-id-w=\"'+id+'\"] g[data-pk].on')].map(g=>g.dataset.pk).sort()"
+    TX = "id=>document.querySelector('.id-host[data-id-w=\"'+id+'\"]').textContent"
+    fake(pads={'x0': {**XPAD, 'b': ['A']}, PSID: PSPAD}, last='x0'); o.wait_for_timeout(500)
+    two_a = [o.evaluate(ON, 'a'), '✕' in o.evaluate(TX, 'a'), o.evaluate(ON, 'd'), '○' in o.evaluate(TX, 'd')]
+    fake(pads={'x0': {**XPAD, 'b': []}, PSID: PSPAD}, last=PSID); o.wait_for_timeout(500)
+    two_b = [o.evaluate(ON, 'a'), '✕' in o.evaluate(TX, 'a'), o.evaluate(ON, 'd')]
+    check('two pads: auto shows the one used last, a widget set to one pad stays on it', two_a == [['A'], False, ['B'], True] and two_b == [['B'], True, ['B']], f'{two_a} {two_b}')
+    fake(pads={'x0': XPAD}, last='x0'); o.wait_for_timeout(500)
+    check('the chosen pad unplugged: that widget dims, the others go on', o.evaluate("document.querySelector('.id-host[data-id-w=\"d\"]').classList.contains('id-nopad')") and not o.evaluate("document.querySelector('.id-host[data-id-w=\"a\"]').classList.contains('id-nopad')"))
+    # arcade stick: lever follows the d-pad, 8 buttons, RT / LT light as buttons
+    fake(pads={'x0': {'kind': 'xbox', 'b': ['RIGHT', 'DOWN', 'X'], 'lt': 0.0, 'rt': 1.0, 'lx': 0.0, 'ly': 0.0, 'rx': 0.0, 'ry': 0.0}}, last='x0'); o.wait_for_timeout(500)
+    ar = o.evaluate("""(()=>{const h=document.querySelector('.id-host[data-id-w="k"]');return {on:[...h.querySelectorAll('g[data-pk].on,g[data-pb].on')].map(g=>g.dataset.pk||g.dataset.pb).sort(),
+      ball:h.querySelector('.id-ball').getAttribute('transform'),lever:h.querySelector('[data-lv]').classList.contains('on'),btns:h.querySelectorAll('.id-arcade circle.id-cap:not(.id-stick-base):not(.id-ball)').length,text:h.textContent}})()""")
+    fake(pads={PSID: {**PSPAD, 'b': ['LEFT']}}, last=PSID); o.wait_for_timeout(500)
+    ar2 = o.evaluate("(()=>{const h=document.querySelector('.id-host[data-id-w=\"k\"]');return [h.querySelector('.id-ball').getAttribute('transform'),h.textContent]})()")
+    check('arcade stick: lever leans with the d-pad, buttons and RT light, names follow the pad', ar['on'] == ['X', 'rt'] and ar['ball'] == 'translate(25.5 25.5)' and ar['lever'] and ar['btns'] == 11
+          and 'RB' in ar['text'] and ar2[0] == 'translate(-36.0 0.0)' and '□' in ar2[1] and 'R1' in ar2[1], f'{ar} {ar2}')
     fake(pad=None); o.wait_for_timeout(500)
     check('no pad connected: the pad drawing dims', o.evaluate("document.querySelector('.id-host[data-id-w=\"x\"]').classList.contains('id-nopad')"))
     anim = o.evaluate("document.getAnimations().filter(a=>a.effect&&a.effect.target&&a.effect.target.closest&&a.effect.target.closest('.id-host')).length")
@@ -167,9 +192,13 @@ with sync_playwright() as p:
     app = ctx.new_page(); app.goto(B + '/index.html'); app.wait_for_function("typeof openToolWindow==='function'"); app.wait_for_timeout(1500)
     with app.expect_popup() as info: app.evaluate("openToolWindow('composer')")
     cp = info.value; cp.wait_for_load_state('domcontentloaded'); cp.set_viewport_size({'width': 1500, 'height': 1000}); cp.wait_for_timeout(2500)
+    rail0 = app.evaluate("getComputedStyle(document.getElementById('btnRailInputDisplay')).display")
+    check('no Input Display widget yet: no rail button', rail0 == 'none', rail0)
     grp = cp.evaluate("(()=>{const b=document.querySelector('.btn-add-widget[data-widget-type=\"input_display\"]');return b&&[b.closest('.comp-wgroup').querySelector('.comp-wgroup-lab').textContent,b.textContent.trim()]})()")
     check('Input Display button in the decoration group', grp and grp[0] == 'ตกแต่ง' and 'Input Display' in grp[1], str(grp))
     cp.click('.btn-add-widget[data-widget-type="input_display"]'); cp.wait_for_timeout(2500)
+    app.wait_for_timeout(500); rail1 = app.evaluate("getComputedStyle(document.getElementById('btnRailInputDisplay')).display")
+    check('widget added: the rail button shows straight away', rail1 != 'none', rail1)
     w = [x for x in layout_widgets() if x['type'] == 'input_display']
     check('a new widget: FPS keys, dark, 640 x 240', len(w) == 1 and w[0].get('idLayout') == 'fps' and w[0].get('idStyle') == 'dark' and w[0]['width'] == 640 and w[0]['height'] == 240, str(w))
     wid = w[0]['id']
@@ -177,7 +206,7 @@ with sync_playwright() as p:
     acc = cp.evaluate("[...document.querySelectorAll('.mk-sec[data-id-sec]')].map(x=>[x.dataset.idSec,x.classList.contains('open')])")
     check('3 folding cards, the keys card open first', acc == [['layout', True], ['theme', False], ['look', False]], str(acc))
     lay = cp.evaluate("[...document.querySelectorAll('#idLayout [data-id-v]')].map(b=>b.dataset.idV)")
-    check('layout list: keyboards, mouse, own layout, Xbox pad, PlayStation pad, connected pad', lay == ['fps', 'fps_plus', 'wasd', 'arrows', 'mouse', 'custom', 'pad:xbox', 'pad:ps', 'pad:auto'], str(lay))
+    check('layout list: keyboards, mouse, own layout, Xbox pad, PlayStation pad, connected pad', lay == ['fps', 'fps_plus', 'wasd', 'arrows', 'mouse', 'custom', 'pad:xbox', 'pad:ps', 'pad:arcade', 'pad:auto'], str(lay))
     fake(keys=['W']); cp.wait_for_function(f"document.querySelector('#widget-{wid} g[data-k=\"W\"]').classList.contains('on')", timeout=4000); fake()
     check('the canvas lights up too', True)
     cp.locator('label:has(#idLine)').click(); cp.wait_for_timeout(300)
@@ -211,6 +240,23 @@ with sync_playwright() as p:
     check('every setting saved', w.get('idMouse') is False and w.get('idLine') is False and w.get('idLayout') == 'pad' and w.get('idPad') == 'ps' and w.get('idStyle') == 'glass' and w.get('idAcc') == '#facc15' and w.get('idBgOp') == 40 and has_pad_seg, str(w))
     cv = cp.evaluate(f"(()=>{{const h=document.querySelector('#widget-{wid} .id-host');return [h.className,h.style.getPropertyValue('--id-acc'),h.textContent.includes('△')]}})()")
     check('the canvas follows: PlayStation pad, glass style, yellow', 'id-s-glass' in cv[0] and cv[1] == '#facc15' and cv[2], str(cv))
+    # pick a pad and name it
+    opn('layout')
+    nop = cp.evaluate("[document.querySelectorAll('#idPadDev option').length, document.querySelectorAll('[data-pad-name]').length]")
+    fake(pads={'x0': XPAD, PSID: {'kind': 'ps', 'b': [], 'lt': 0.0, 'rt': 0.0, 'lx': 0.0, 'ly': 0.0, 'rx': 0.0, 'ry': 0.0}}, last=PSID)
+    cp.wait_for_function("document.querySelectorAll('[data-pad-name]').length===2", timeout=5000); cp.wait_for_timeout(300)
+    lit = cp.evaluate("[...document.querySelectorAll('[data-pad-row].active')].map(r=>r.dataset.padRow)")
+    cp.fill(f'[data-pad-name="{PSID}"]', 'จอยน้องแมว'); cp.dispatch_event(f'[data-pad-name="{PSID}"]', 'change'); cp.wait_for_timeout(200)
+    opts = cp.evaluate("[...document.querySelectorAll('#idPadDev option')].map(o=>o.textContent)")
+    cp.select_option('#idPadDev', PSID); cp.wait_for_timeout(600)
+    wp = [x for x in layout_widgets() if x['id'] == wid][0]
+    kept = cp.evaluate("[document.querySelector('#idPadDev').value, JSON.parse(localStorage.getItem('bp3_pad_names')||'{}')]")
+    check('settings: no pad yet says so; two pads listed, the one pressed lights up, rename it and pick it', nop == [1, 0] and lit == [PSID] and opts == ['อัตโนมัติ: ตัวที่กดล่าสุด', 'Xbox Controller 1', 'จอยน้องแมว']
+          and wp.get('idPadDev') == PSID and kept[0] == PSID and kept[1].get(PSID) == 'จอยน้องแมว', f'{nop} {lit} {opts} {wp.get("idPadDev")} {kept}')
+    cp.click('#idLayout [data-id-v="pad:arcade"]'); cp.wait_for_timeout(500)
+    arc = cp.evaluate(f"!!document.querySelector('#widget-{wid} .id-arcade') && [...document.querySelectorAll('#idThemes [data-id-theme] svg')].every(s=>s.querySelector('.id-arcade'))")
+    check('arcade stick picked: canvas and theme tiles draw it', arc and [x for x in layout_widgets() if x['id'] == wid][0].get('idPad') == 'arcade')
+    cp.select_option('#idPadDev', ''); cp.wait_for_timeout(400); fake()
     # ── own layout: the key editor page ──
     opn('layout') if False else None
     cp.evaluate("(()=>{const s=document.querySelector('[data-id-sec=\"layout\"]');if(!s.classList.contains('open'))s.querySelector('[data-id-acc-sec]').click()})()"); cp.wait_for_timeout(200)
@@ -313,6 +359,14 @@ with sync_playwright() as p:
         try: eds[0].wait_for_selector('[data-pick]', timeout=8000); ok = True
         except Exception: pass
     check('Composer closed: the rail button opens it too, and the editor finds its widgets', ok and len(cps) == 1, f'{len(eds)} {len(cps)}')
+    if cps:
+        cps[0].wait_for_timeout(1500)
+        cps[0].evaluate("(()=>{const l=JSON.parse(localStorage.getItem('bp_composer_studio_v3_full')||'{}');for(const pg of (l.pages||[]))for(const w of pg.widgets||[])if(w.type==='input_display')ComposerStudio.deleteWidget(w.id)})()")
+        cps[0].wait_for_timeout(1500)
+    rail2 = app.evaluate("getComputedStyle(document.getElementById('btnRailInputDisplay')).display")
+    app.reload(); app.wait_for_function("typeof openToolWindow==='function'"); app.wait_for_timeout(2000)
+    rail3 = app.evaluate("getComputedStyle(document.getElementById('btnRailInputDisplay')).display")
+    check('every Input Display widget deleted: the rail button goes away, also after a restart', rail2 == 'none' and rail3 == 'none' and not [x for x in layout_widgets() if x['type'] == 'input_display'], f'{rail2} {rail3}')
     app.evaluate("BP3I18N.setLang('en')"); app.wait_for_timeout(800)
     rt = app.evaluate("document.getElementById('btnRailInputDisplay').title")
     app.evaluate("BP3I18N.setLang('th')")

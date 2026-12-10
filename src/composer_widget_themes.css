@@ -1628,3 +1628,13 @@
 .id-seg { flex-wrap: wrap; }
 .id-colors .mk-mini span { white-space: nowrap; }
 .id-open-editor { width: 100%; margin: 8px 0 4px; padding: 8px 10px; font-weight: 700; }
+
+/* Input Display: arcade stick lever, and the pad list in the settings */
+.widget-type-input-display .id-shaft { stroke: var(--id-edge); stroke-width: 10; stroke-linecap: round; }
+.widget-type-input-display .id-shaft-hole { fill: var(--id-dep); opacity: .6; }
+.widget-type-input-display .id-ball { transition: transform .05s linear; }
+.id-pad-names { margin-top: 6px; }
+.id-pad-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.id-pad-row > .cwc-input { flex: 1; min-width: 0; }
+.id-pad-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: rgba(255,255,255,.18); }
+.id-pad-row.active .id-pad-dot { background: #22d3ee; box-shadow: 0 0 0 3px rgba(34,211,238,.25); }

@@ -5358,3 +5358,45 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - all earlier version checks pass; no update failure file; the owner's data folders are untouched.
 - Not tested: a real game or controller on the installed app.
 - Test folder for the owner to delete: C:\p3u37 (C:\p3u35 and C:\p3u36 from earlier, if still there).
+
+## 2026-12-11 — after v3.135 (not released): the Input Display rail button shows only when the widget is in use
+- Owner: if the Composer has no Input Display widget, the left-rail button must not show.
+- src/index.html:
+  - `btnRailInputDisplay` starts hidden;
+  - it shows only while any Composer page has an `input_display` widget;
+  - it reads the saved layout on start (`/api/composer/layout`) and follows every Composer save (CANVAS_LAYOUT_SAVED on `bp3_system_channel`, plus the storage event), so it appears or disappears as soon as a widget is added or deleted.
+- tests/verify_input_display.py: 57 checks, ALL PASS. New checks:
+  - no widget: hidden;
+  - widget added: shows at once;
+  - every widget deleted: hidden, also after reloading the main window.
+- Regression: verify_goal, verify_composer_delete_settings and verify_i18n_coverage ALL PASS. Build gates passed. Owner layout unchanged (cmp).
+- Not released, not committed. Source version is still 3.135: bump to 3.136 before the release build.
+
+## 2026-12-11 — after v3.135 (not released): pick a controller, name controllers, arcade stick style
+- Owner: with more than one controller plugged in, let the user pick which one (as proposed: auto = the last one used, or a fixed pad per widget). Let users rename pads freely. Add an arcade controller style for fighting-game streamers.
+- input_monitor.py: the pad reader now handles every pad.
+  - **Reading:** it reads every connected pad, XInput slots 0–3 and winmm joysticks 0–15. New pads are scanned every 2 s.
+  - **Names:** Windows' controller name comes from the registry OEMName (VID/PID), falling back to the driver name.
+  - **No double entry:** an Xbox pad that also shows up as a winmm joystick is skipped (VID 045E or an Xbox/XInput name) while XInput sees a pad.
+  - **Ids:** `x0..x3` for Xbox pads, `j:vid:pid` (plus `#n` for identical pads) for the others.
+  - **Kinds:** PlayStation (VID 054C) is 'ps', anything else 'other'.
+  - **Last used:** the pad with a button, trigger or real stick move pressed last becomes the "last used" pad.
+  - **Arcade sticks:** L2 and R2 now count as full when only the button is down, since arcade sticks are digital.
+  - **Stream:** each stream message now also carries `ps` (every pad's state), `pl` (pad list with names) and `pa` (last used). `p` is still the last used pad.
+- src/composer_studio.js:
+  - widget field `idPadDev`: empty = auto, the last one used; or a pad id. A widget set to a pad that is unplugged dims.
+  - Xbox or PlayStation drawing and button names follow the pad each widget shows.
+  - **Settings:** a "จอยที่ใช้" picker, and a "ตั้งชื่อจอย" list with one name box per plugged-in pad. The row of the pad being pressed lights up, so you can tell which is which. Names are kept on this PC in localStorage `bp3_pad_names`. The list redraws when pads are plugged or unplugged.
+  - **Arcade stick:** new layout "จอยอาร์เคด" (idPad 'arcade') with BACK, HOME and START. The lever leans with the d-pad, or the left stick in analog mode, and lights while held. 8 buttons in two curved rows: X Y RB LB / A B RT LT, with PlayStation names □ △ R1 L1 / ✕ ○ R2 L2 when the pad is a PlayStation-type pad. RT and LT light when pulled past half.
+- composer_widget_themes.css: lever shaft and hole, the pad name rows.
+- i18n_en.js: English for the new texts. They live in JS template strings the coverage test does not scan, so they were checked by hand.
+- tests/verify_input_display.py: 62 checks, ALL PASS. New checks:
+  - two pads: auto follows the last used, a fixed widget stays on its pad;
+  - the chosen pad unplugged dims only that widget;
+  - arcade lever, buttons, RT, and Xbox or PlayStation names;
+  - arcade parts stay inside the body;
+  - settings: no pad says so, two pads listed, pressed row lights, rename shows in the picker and is kept, picking saves idPadDev;
+  - arcade drawn on the canvas and theme tiles;
+  - layout list includes pad:arcade.
+- Regression: verify_goal, verify_composer_delete_settings and verify_i18n_coverage ALL PASS. Build gates passed. Owner layout unchanged (cmp). Arcade pictures in 6 themes and the settings card checked by eye; the lever shaft was hidden behind the ball, so the ball was made smaller and the lean longer.
+- Not tested with real controllers: no pad is plugged into this PC; the real reader was only run empty, with no errors. Not released, not committed. Source version is still 3.135: bump to 3.136 before the release build.

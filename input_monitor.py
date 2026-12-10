@@ -3,8 +3,9 @@
 How it reads (Windows only, no extra packages):
 - keyboard and mouse: Raw Input on a hidden message-only window (RIDEV_INPUTSINK, so it works while a game has focus).
   Raw Input is queued by Windows; a slow reader never slows the PC's own keyboard or mouse (a low-level hook could).
-- controller: XInput (Xbox and XInput pads), else the generic Windows joystick API (winmm) for other pads such as
-  PlayStation controllers, read with the usual DualShock 4 / DualSense button order.
+- controllers: every connected pad. XInput for Xbox and XInput pads, the generic Windows joystick API (winmm) for other
+  pads such as PlayStation controllers and arcade sticks, read with the usual DualShock 4 / DualSense button order.
+  Each page gets every pad's state, the pad list with names, and which pad was used last (what "auto" shows).
 
 Privacy: it only runs while a page is listening (the widget is on screen), it never writes anything to disk, and each
 listener only gets the keys it asked for (the widget's own keys). The stream endpoint refuses other websites.
@@ -48,6 +49,9 @@ class InputMonitor:
         self.wheel = 0             # +1 / -1 for the latest wheel turn (sent once)
         self.move = [0.0, 0.0]     # mouse movement since the last send
         self.pad = None            # {'kind','b':[names],'lt','rt','lx','ly','rx','ry'} or None
+        self.pads = {}             # every connected pad: id -> state like self.pad
+        self.pad_list = []         # [{'id','name','kind'}] in a steady order
+        self.pad_last = None       # id of the pad pressed or moved last (what "auto" shows); self.pad is its state
         self._kb_thread = None
         self._pad_thread = None
         self._stop = threading.Event()
@@ -81,6 +85,9 @@ class InputMonitor:
                 d['mv'] = [round(self.move[0], 1), round(self.move[1], 1)]
         if lst.pad:
             d['p'] = self.pad
+            d['ps'] = self.pads
+            d['pl'] = self.pad_list
+            d['pa'] = self.pad_last
         return d
 
     def _push(self):
@@ -113,7 +120,7 @@ class InputMonitor:
                 self._pad_thread = threading.Thread(target=self._pad_loop, name='input-pad', daemon=True); self._pad_thread.start()
             return
         self._stop.clear()
-        self.down.clear(); self.mdown.clear(); self.pad = None
+        self.down.clear(); self.mdown.clear(); self.pad = None; self.pads = {}; self.pad_list = []; self.pad_last = None
         self._kb_thread = threading.Thread(target=self._raw_loop, name='input-raw', daemon=True); self._kb_thread.start()
         self._send_thread = threading.Thread(target=self._sender, name='input-send', daemon=True); self._send_thread.start()
         if any(l.pad for l in self.listeners):
@@ -289,58 +296,120 @@ class InputMonitor:
         # DualShock 4 / DualSense through the Windows joystick API: 1 square 2 cross 3 circle 4 triangle 5 L1 6 R1 7 L2 8 R2
         # 9 share/create 10 options 11 L3 12 R3 13 PS 14 touchpad. Named with the Xbox positions (cross = A, circle = B ...)
         PSB = [(1, 'X'), (2, 'A'), (3, 'B'), (4, 'Y'), (5, 'LB'), (6, 'RB'), (9, 'BACK'), (10, 'START'), (11, 'LS'), (12, 'RS'), (13, 'HOME'), (14, 'PAD')]
-        xslot, jid, next_scan, last = None, None, 0.0, None
+        class JOYCAPSW(ctypes.Structure):
+            _fields_ = [('wMid', wintypes.WORD), ('wPid', wintypes.WORD), ('szPname', ctypes.c_wchar * 32)] + [(n, wintypes.UINT) for n in (
+                'wXmin', 'wXmax', 'wYmin', 'wYmax', 'wZmin', 'wZmax', 'wNumButtons', 'wPeriodMin', 'wPeriodMax', 'wRmin', 'wRmax', 'wUmin', 'wUmax',
+                'wVmin', 'wVmax', 'wCaps', 'wMaxAxes', 'wNumAxes', 'wMaxButtons')] + [('szRegKey', ctypes.c_wchar * 32), ('szOEMVxD', ctypes.c_wchar * 260)]
+
+        def oem_name(vid, pid, fallback):
+            # the name Windows shows in "Set up USB game controllers" (e.g. "Wireless Controller", "8BitDo Arcade Stick")
+            try:
+                import winreg
+                key = r'System\CurrentControlSet\Control\MediaProperties\PrivateProperties\Joystick\OEM\VID_%04X&PID_%04X' % (vid, pid)
+                for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+                    try:
+                        with winreg.OpenKey(root, key) as k:
+                            v = winreg.QueryValueEx(k, 'OEMName')[0]
+                            if v:
+                                return str(v).strip()[:60]
+                    except OSError:
+                        continue
+            except Exception:
+                pass
+            return fallback
+
         st = XSTATE(); ji = JOYINFOEX(); ji.dwSize = ctypes.sizeof(JOYINFOEX); ji.dwFlags = 0xFF  # JOY_RETURNALL
+        caps = JOYCAPSW()
         norm = lambda v: max(-1.0, min(1.0, v / 32767.0))
+        xslots = []          # connected XInput slots
+        joys = []            # connected winmm pads: (joystick number, id, name, kind)
+        next_scan = 0.0
+        last = {}            # id -> last state sent
+
+        def read_x(i):
+            if xi.XInputGetState(i, ctypes.byref(st)) != 0:
+                return None
+            g = st.Gamepad
+            return {'kind': 'xbox', 'b': [n for bit, n in XB if g.wButtons & bit], 'lt': round(g.bLeftTrigger / 255, 2), 'rt': round(g.bRightTrigger / 255, 2),
+                    'lx': round(norm(g.sThumbLX), 2), 'ly': round(-norm(g.sThumbLY), 2), 'rx': round(norm(g.sThumbRX), 2), 'ry': round(-norm(g.sThumbRY), 2)}
+
+        def read_j(n, kind):
+            if winmm.joyGetPosEx(n, ctypes.byref(ji)) != 0:
+                return None
+            b = ji.dwButtons
+            names = [nm for i, nm in PSB if b & (1 << (i - 1))]
+            pov = ji.dwPOV
+            if pov != 0xFFFF and pov <= 36000:
+                a = pov / 100.0
+                if a >= 315 or a <= 45: names.append('UP')
+                if 45 <= a <= 135: names.append('RIGHT')
+                if 135 <= a <= 225: names.append('DOWN')
+                if 225 <= a <= 315: names.append('LEFT')
+            ax = lambda v: max(-1.0, min(1.0, (v - 32767.5) / 32767.5))
+            # L2 / R2: the analog value when the pad has one, else full when the button is down (arcade sticks are digital)
+            lt = max(ji.dwUpos / 65535.0 if ji.dwUpos > 2000 else 0.0, 1.0 if b & (1 << 6) else 0.0)
+            rt = max(ji.dwVpos / 65535.0 if ji.dwVpos > 2000 else 0.0, 1.0 if b & (1 << 7) else 0.0)
+            return {'kind': kind, 'b': names, 'lt': round(lt, 2), 'rt': round(rt, 2), 'lx': round(ax(ji.dwXpos), 2), 'ly': round(ax(ji.dwYpos), 2),
+                    'rx': round(ax(ji.dwZpos), 2), 'ry': round(ax(ji.dwRpos), 2)}
+
+        def busy(s):
+            return bool(s and (s['b'] or s['lt'] > 0.3 or s['rt'] > 0.3 or any(abs(s[k]) > 0.35 for k in ('lx', 'ly', 'rx', 'ry'))))
+
         while not self._stop.is_set() and any(l.pad for l in list(self.listeners)):
-            now = time.time(); cur = None
-            if xslot is None and jid is None and now >= next_scan:
-                next_scan = now + 2.0   # an empty XInput slot is slow to ask: look for a new pad only every 2 s
-                if xi:
-                    for i in range(4):
-                        if xi.XInputGetState(i, ctypes.byref(st)) == 0:
-                            xslot = i; break
-                if xslot is None and winmm:
-                    for i in range(16):
-                        if winmm.joyGetPosEx(i, ctypes.byref(ji)) == 0:
-                            jid = i; break
-            if xslot is not None:
-                if xi.XInputGetState(xslot, ctypes.byref(st)) == 0:
-                    g = st.Gamepad
-                    cur = {'kind': 'xbox', 'b': [n for bit, n in XB if g.wButtons & bit], 'lt': round(g.bLeftTrigger / 255, 2), 'rt': round(g.bRightTrigger / 255, 2),
-                           'lx': round(norm(g.sThumbLX), 2), 'ly': round(-norm(g.sThumbLY), 2), 'rx': round(norm(g.sThumbRX), 2), 'ry': round(-norm(g.sThumbRY), 2)}
+            now = time.time(); changed = False
+            if now >= next_scan:
+                next_scan = now + 2.0   # an empty XInput slot is slow to ask: look for new pads only every 2 s
+                xs = [i for i in range(4) if xi and xi.XInputGetState(i, ctypes.byref(st)) == 0]
+                js, seen = [], {}
+                if winmm:
+                    for n in range(16):
+                        if winmm.joyGetPosEx(n, ctypes.byref(ji)) != 0:
+                            continue
+                        vid = pid = 0; pname = ''
+                        if winmm.joyGetDevCapsW(n, ctypes.byref(caps), ctypes.sizeof(JOYCAPSW)) == 0:
+                            vid, pid, pname = caps.wMid, caps.wPid, caps.szPname
+                        name = oem_name(vid, pid, pname or ('Controller %d' % (n + 1)))
+                        # an Xbox pad shows up here too: XInput already reads it
+                        if xs and (vid == 0x045E or any(t in name.lower() for t in ('xbox', 'xinput', 'x-box'))):
+                            continue
+                        base = 'j:%04x:%04x' % (vid, pid)
+                        seen[base] = seen.get(base, 0) + 1
+                        jid_ = base if seen[base] == 1 else '%s#%d' % (base, seen[base])
+                        js.append((n, jid_, name if seen[base] == 1 else '%s %d' % (name, seen[base]), 'ps' if vid == 0x054C else 'other'))
+                if xs != xslots or [j[1:] for j in js] != [j[1:] for j in joys]:
+                    xslots, joys = xs, js; changed = True
+            cur = {}
+            for i in list(xslots):
+                s_ = read_x(i)
+                if s_ is None:
+                    xslots.remove(i); changed = True
                 else:
-                    xslot = None
-            elif jid is not None:
-                if winmm.joyGetPosEx(jid, ctypes.byref(ji)) == 0:
-                    b = ji.dwButtons
-                    names = [n for i, n in PSB if b & (1 << (i - 1))]
-                    pov = ji.dwPOV
-                    if pov != 0xFFFF and pov <= 36000:
-                        a = pov / 100.0
-                        if a >= 315 or a <= 45: names.append('UP')
-                        if 45 <= a <= 135: names.append('RIGHT')
-                        if 135 <= a <= 225: names.append('DOWN')
-                        if 225 <= a <= 315: names.append('LEFT')
-                    ax = lambda v: max(-1.0, min(1.0, (v - 32767.5) / 32767.5))
-                    lt = (ji.dwUpos / 65535.0) if (b & (1 << 6)) or ji.dwUpos > 2000 else 0.0
-                    rt = (ji.dwVpos / 65535.0) if (b & (1 << 7)) or ji.dwVpos > 2000 else 0.0
-                    cur = {'kind': 'ps', 'b': names, 'lt': round(lt, 2), 'rt': round(rt, 2), 'lx': round(ax(ji.dwXpos), 2), 'ly': round(ax(ji.dwYpos), 2),
-                           'rx': round(ax(ji.dwZpos), 2), 'ry': round(ax(ji.dwRpos), 2)}
+                    cur['x%d' % i] = s_
+            for j in list(joys):
+                s_ = read_j(j[0], j[3])
+                if s_ is None:
+                    joys.remove(j); changed = True
                 else:
-                    jid = None
-            # small stick wobble is not news: send only real changes
-            if cur is not None:
+                    cur[j[1]] = s_
+            for s_ in cur.values():   # small stick wobble is not news: send only real changes
                 for k in ('lx', 'ly', 'rx', 'ry'):
-                    if abs(cur[k]) < 0.08: cur[k] = 0.0
-            if cur != last:
+                    if abs(s_[k]) < 0.08: s_[k] = 0.0
+            plist = [{'id': 'x%d' % i, 'name': 'Xbox Controller %d' % (i + 1), 'kind': 'xbox'} for i in xslots] + [{'id': j[1], 'name': j[2], 'kind': j[3]} for j in joys]
+            pick = self.pad_last if self.pad_last in cur else None
+            for pid_, s_ in cur.items():
+                if s_ != last.get(pid_) and busy(s_):
+                    pick = pid_
+            if pick is None and plist:
+                pick = plist[0]['id']
+            if changed or cur != last or pick != self.pad_last:
                 with self.lock:
-                    self.pad = cur
-                last = cur
+                    self.pads = cur; self.pad_list = plist; self.pad_last = pick
+                    self.pad = cur.get(pick) if pick else None
+                last = {k: dict(v) for k, v in cur.items()}
                 self._push()
             time.sleep(1 / 60)
         with self.lock:
-            self.pad = None
+            self.pad = None; self.pads = {}; self.pad_list = []; self.pad_last = None
 
 
 monitor = InputMonitor()

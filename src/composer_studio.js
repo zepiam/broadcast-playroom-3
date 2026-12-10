@@ -4363,8 +4363,8 @@
   // and nothing redraws while no key is touched.
   const ID_U = 60, ID_G = 8;
   const ID_LAYOUTS = [['fps', 'FPS'], ['fps_plus', 'FPS เต็ม'], ['wasd', 'WASD'], ['arrows', 'ลูกศร'], ['mouse', 'เมาส์อย่างเดียว'], ['custom', 'จัดเอง'],
-    ['pad:xbox', 'จอย Xbox'], ['pad:ps', 'จอย PlayStation'], ['pad:auto', 'จอยตามที่ต่อ']];
-  const ID_PADS = [['auto', 'ตามจอยที่ต่อ'], ['xbox', 'Xbox'], ['ps', 'PlayStation']];
+    ['pad:xbox', 'จอย Xbox'], ['pad:ps', 'จอย PlayStation'], ['pad:arcade', 'จอยอาร์เคด'], ['pad:auto', 'จอยตามที่ต่อ']];
+  const ID_PADS = [['auto', 'ตามจอยที่ต่อ'], ['xbox', 'Xbox'], ['ps', 'PlayStation'], ['arcade', 'อาร์เคด']];
   const ID_SHAPES = [['square', 'เหลี่ยม'], ['rounded', 'มน'], ['round', 'กลม']];
   const ID_PRESS = [['theme', 'ตามธีม'], ['fill', 'เติมสี'], ['glow', 'เรืองแสง'], ['outline', 'ขอบสี'], ['sink', 'ยุบลง']];
   const ID_FONTS = ['Kanit', 'Orbitron', 'Russo One', 'Bungee', 'Audiowide', 'Black Ops One', 'Rajdhani', 'Teko', 'Oxanium', 'Chakra Petch', 'Press Start 2P', 'Silkscreen', 'Bebas Neue', 'Fredoka'];
@@ -4406,7 +4406,7 @@
     arrows: [[[null, null, 4.2], ['↑', 'UP', 1]],
           [['SPACE', 'SPACE', 3], [null, null, 0.2], ['←', 'LEFT', 1], ['↓', 'DOWN', 1], ['→', 'RIGHT', 1]]]
   };
-  const ID = { st: { k: [], m: [], p: null }, es: null, sig: '', mv: [0, 0], raf: 0, wheelT: {} }, ID_REG = new Map();
+  const ID = { st: { k: [], m: [], p: null, ps: {}, pl: [], pa: null }, plSig: '', es: null, sig: '', mv: [0, 0], raf: 0, wheelT: {} }, ID_REG = new Map();
   const idCol = (c, fb) => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : fb);
   function idOpts(w) {
     const layout = ['fps', 'fps_plus', 'wasd', 'arrows', 'mouse', 'pad', 'custom'].includes(w.idLayout) ? w.idLayout : 'fps';
@@ -4415,7 +4415,7 @@
     const press = ID_PRESS.some(x => x[0] === w.idPress) && w.idPress !== 'theme' ? w.idPress : (t.fx || 'fill');
     return {
       layout, theme, t, press, mouse: w.idMouse !== false, line: w.idLine !== false,
-      pad: ID_PADS.some(x => x[0] === w.idPad) ? w.idPad : 'auto',
+      pad: ID_PADS.some(x => x[0] === w.idPad) ? w.idPad : 'auto', padDev: String(w.idPadDev || ''),
       shape: ID_SHAPES.some(x => x[0] === w.idShape) ? w.idShape : 'rounded',
       font: ID_FONTS.includes(w.idFont) ? w.idFont : 'Kanit',
       bgOp: op,
@@ -4481,6 +4481,41 @@
   }
   // controller, drawn in a 520 x 340 box. Every part sits inside the body: Xbox has the left stick high and the
   // d-pad low; PlayStation has the d-pad high and both sticks low with the touchpad between the halves
+  // which pad a widget shows: its chosen one, or the one used last ("auto"); own names for pads are kept on this PC
+  const idPadOf = (w) => { const dev = String((w && w.idPadDev) || ''); return dev ? (ID.st.ps[dev] || null) : ID.st.p; };
+  const idPadNames = () => { try { return JSON.parse(localStorage.getItem('bp3_pad_names') || '{}') || {}; } catch (_) { return {}; } };
+  const idPadName = (id, fallback) => { const n = idPadNames()[id]; return (n && String(n).trim()) || fallback || id; };
+  // what a pad widget draws: body kind, and the button names (Xbox letters or PlayStation symbols)
+  function idPadDraw(o, pad) {
+    const dev = pad && pad.kind ? (pad.kind === 'xbox' ? 'xbox' : 'ps') : 'xbox';
+    return o.pad === 'auto' ? [dev, dev] : o.pad === 'arcade' ? ['arcade', dev] : [o.pad, o.pad];
+  }
+  // arcade stick (fighting games): a lever on the left, 8 buttons in the usual two curved rows
+  function idArcade(c, lab) {
+    const p = c.pad, b = new Set((p && p.b) || []), ps = lab === 'ps';
+    const on = (k) => (b.has(k) ? ' on' : '');
+    const tv = (k) => (p ? Math.max(0, Math.min(1, Number(p[k]) || 0)) : 0);
+    const btn = (k, cx, cy, r, t, attr) => `<g class="id-k${attr ? (tv(attr) > 0.5 ? ' on' : '') : on(k)}" ${attr ? `data-pb="${attr}"` : `data-pk="${k}"`}><circle class="id-cap" cx="${cx}" cy="${cy}" r="${r}"/>${t ? `<text class="id-lab" x="${cx}" y="${cy}" font-size="${t.length > 1 ? r * 0.78 : r * 0.95}">${t}</text>` : ''}</g>`;
+    const [lx, ly] = idLeverXY(p), T = 36, cx = 140, cy = 192, bx = cx + lx * T, by = cy + ly * T, moved = !!(lx || ly);
+    const L = ps ? ['□', '△', 'R1', 'L1', '✕', '○', 'R2', 'L2'] : ['X', 'Y', 'RB', 'LB', 'A', 'B', 'RT', 'LT'];
+    return `<g class="id-pad id-arcade"><rect class="id-body" x="8" y="46" width="504" height="250" rx="30"/>`
+      + btn('BACK', 52, 82, 10, '') + btn('HOME', 84, 82, 10, '') + btn('START', 116, 82, 10, '')
+      + `<g class="id-lever" data-lever="1" data-cx="${cx}" data-cy="${cy}" data-t="${T}"><circle class="id-cap id-stick-base" cx="${cx}" cy="${cy}" r="60"/>`
+      + `<circle class="id-shaft-hole" cx="${cx}" cy="${cy}" r="11"/><line class="id-shaft" x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}"/>`
+      + `<g class="id-k${moved ? ' on' : ''}" data-lv="1"><circle class="id-cap id-stick-top id-ball" cx="${cx}" cy="${cy}" r="25" transform="translate(${(lx * T).toFixed(1)} ${(ly * T).toFixed(1)})"/></g></g>`
+      + btn('X', 282, 170, 25, L[0]) + btn('Y', 342, 152, 25, L[1]) + btn('RB', 404, 152, 25, L[2]) + btn('LB', 464, 160, 25, L[3])
+      + btn('A', 272, 234, 25, L[4]) + btn('B', 332, 216, 25, L[5]) + btn('RT', 394, 216, 25, L[6], 'rt') + btn('LT', 454, 224, 25, L[7], 'lt')
+      + `</g>`;
+  }
+  // the lever follows the d-pad (most sticks) or the left stick (sticks set to analog mode)
+  function idLeverXY(p) {
+    if (!p) return [0, 0];
+    const b = new Set(p.b || []);
+    let x = (b.has('RIGHT') ? 1 : 0) - (b.has('LEFT') ? 1 : 0), y = (b.has('DOWN') ? 1 : 0) - (b.has('UP') ? 1 : 0);
+    if (!x && !y) { x = Number(p.lx) || 0; y = Number(p.ly) || 0; if (Math.hypot(x, y) < 0.3) { x = 0; y = 0; } }
+    const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
+    return [x, y];
+  }
   const ID_PAD_BODY = 'M122 72 C84 72 58 92 47 130 C30 190 20 258 31 298 C42 334 94 340 120 312 C142 288 160 268 192 266 L328 266 C360 268 378 288 400 312 C426 340 478 334 489 298 C500 258 490 190 473 130 C462 92 436 72 398 72 Z';
   function idPad(c, kind) {
     const ps = kind === 'ps', p = c.pad, b = new Set((p && p.b) || []);
@@ -4547,7 +4582,7 @@
   const idCustomUsesMouse = (cu) => !!cu.mouse || cu.keys.some(k => /^(M\d|WU|WD)$/.test(k.k));
   function idSvg(w, demo, vbOverride) {
     const o = idOpts(w);
-    const c = demo ? { o, down: new Set(demo.down), pad: demo.pad, move: demo.move } : { o, down: new Set([...ID.st.k, ...ID.st.m]), pad: ID.st.p };
+    const c = demo ? { o, down: new Set(demo.down), pad: demo.pad, move: demo.move } : { o, down: new Set([...ID.st.k, ...ID.st.m]), pad: idPadOf(w) };
     const layout = demo && demo.layout ? demo.layout : o.layout;
     let inner = '', W = 0, H = 0;
     if (layout === 'custom') {
@@ -4555,8 +4590,8 @@
       return `<svg class="id-svg" viewBox="${v.join(' ')}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><rect class="id-bg" x="${b[0] - P}" y="${b[1] - P}" width="${b[2] + P * 2}" height="${b[3] + P * 2}" rx="18"/>${idCustomInner(c, cu)}</svg>`;
     }
     if (layout === 'pad') {
-      const kind = o.pad === 'auto' ? ((c.pad && c.pad.kind) || 'xbox') : o.pad;
-      inner = idPad(c, kind); W = 520; H = 340;
+      const [kind, lab] = idPadDraw(o, c.pad);
+      inner = kind === 'arcade' ? idArcade(c, lab) : idPad(c, kind); W = 520; H = 340;
     } else {
       const kb = layout === 'mouse' ? ['', 0, 0] : idKeyboard(c, layout);
       inner = kb[0]; W = kb[1]; H = kb[2];
@@ -4582,7 +4617,7 @@
     ensureWebFont(o.font);
     setTimeout(idConnect, 0);
     const [cls, style] = idHostAttrs(o);
-    return `<div class="composer-widget-inner widget-type-input-display id-host ${cls}${o.layout === 'pad' && !ID.st.p ? ' id-nopad' : ''}" data-id-w="${piEsc(String(w.id))}" data-id-layout="${o.layout}" data-id-mouse="${o.layout === 'custom' ? (idCustomUsesMouse(idClean(w.idCustom)) ? 1 : 0) : o.layout === 'mouse' || (o.mouse && o.layout !== 'pad') ? 1 : 0}" style="${style}">${idSvg(w)}</div>`;
+    return `<div class="composer-widget-inner widget-type-input-display id-host ${cls}${o.layout === 'pad' && !idPadOf(w) ? ' id-nopad' : ''}" data-id-w="${piEsc(String(w.id))}" data-id-layout="${o.layout}" data-id-drawn="${o.layout === 'pad' ? idPadDraw(o, idPadOf(w)).join(':') : ''}" data-id-mouse="${o.layout === 'custom' ? (idCustomUsesMouse(idClean(w.idCustom)) ? 1 : 0) : o.layout === 'mouse' || (o.mouse && o.layout !== 'pad') ? 1 : 0}" style="${style}">${idSvg(w)}</div>`;
   }
   // bridge for the layout editor window (same app, opened from this widget's settings)
   window.BP3InputDisplay = {
@@ -4654,19 +4689,31 @@
   }
   setInterval(idConnect, 3000);
   function idApply(d) {
-    const st = { k: d.k || [], m: d.m || [], p: d.p === undefined ? ID.st.p : d.p };
-    const kindChanged = (st.p && st.p.kind) !== (ID.st.p && ID.st.p.kind);
+    const old = ID.st, hasPads = d.p !== undefined;
+    const st = { k: d.k || [], m: d.m || [], p: hasPads ? d.p : old.p, ps: d.ps || (hasPads ? {} : old.ps), pl: d.pl || (hasPads ? [] : old.pl), pa: hasPads ? (d.pa || null) : old.pa };
     ID.st = st;
     const down = new Set([...st.k, ...st.m]);
-    // a different kind of pad was plugged in: redraw the pads that follow it (Xbox and PlayStation look different)
-    if (kindChanged) document.querySelectorAll('.id-host[data-id-layout="pad"]').forEach(h => { const w = ID_REG.get(h.dataset.idW); if (w && idOpts(w).pad === 'auto') h.innerHTML = idSvg(w); });
+    // pads plugged in or out: the open settings list them, so draw them again
+    const plSig = JSON.stringify(st.pl);
+    if (plSig !== ID.plSig) { ID.plSig = plSig; if (ID_UI.wid && document.getElementById('idPadDev')) { try { renderWidgetCustomizerPanel(ID_UI.wid); } catch (_) {} } }
+    document.querySelectorAll('[data-pad-row]').forEach(r => r.classList.toggle('active', r.dataset.padRow === st.pa));
     document.querySelectorAll('.id-host').forEach(h => {
       h.querySelectorAll('g.id-k[data-k]').forEach(g => { const k = g.dataset.k; if (k === 'WU' || k === 'WD') return; g.classList.toggle('on', down.has(k)); });
       if (h.dataset.idLayout === 'pad') {
-        const p = st.p, b = new Set((p && p.b) || []);
+        const w = ID_REG.get(h.dataset.idW), p = w ? idPadOf(w) : st.p, b = new Set((p && p.b) || []);
+        // a different kind of pad in use: Xbox and PlayStation pads look different, so draw it again
+        if (w) { const dr = idPadDraw(idOpts(w), p).join(':'); if (dr !== h.dataset.idDrawn) { h.dataset.idDrawn = dr; h.innerHTML = idSvg(w); } }
         h.classList.toggle('id-nopad', !p);
         h.querySelectorAll('g[data-pk]').forEach(g => g.classList.toggle('on', b.has(g.dataset.pk)));
         h.querySelectorAll('g[data-pt]').forEach(g => { const v = p ? Number(p[g.dataset.pt]) || 0 : 0; const f = g.querySelector('.id-fill'); if (f) f.setAttribute('width', String(Math.round(70 * v))); g.classList.toggle('on', v > 0.05); });
+        h.querySelectorAll('g[data-pb]').forEach(g => g.classList.toggle('on', p ? (Number(p[g.dataset.pb]) || 0) > 0.5 : false));
+        h.querySelectorAll('g[data-lever]').forEach(g => {
+          const [x, y] = idLeverXY(p), T = Number(g.dataset.t) || 36, cx = Number(g.dataset.cx), cy = Number(g.dataset.cy);
+          const ball = g.querySelector('.id-ball'), sh = g.querySelector('.id-shaft'), k = g.querySelector('[data-lv]');
+          if (ball) ball.setAttribute('transform', `translate(${(x * T).toFixed(1)} ${(y * T).toFixed(1)})`);
+          if (sh) { sh.setAttribute('x2', (cx + x * T).toFixed(1)); sh.setAttribute('y2', (cy + y * T).toFixed(1)); }
+          if (k) k.classList.toggle('on', !!(x || y));
+        });
         h.querySelectorAll('g[data-ps]').forEach(g => { const s = g.dataset.ps, x = p ? Number(p[s + 'x']) || 0 : 0, y = p ? Number(p[s + 'y']) || 0 : 0; const t = g.querySelector('.id-stick-top'), tr = Number(g.dataset.t) || 16; if (t) t.setAttribute('transform', `translate(${(x * tr).toFixed(1)} ${(y * tr).toFixed(1)})`); });
       }
     });
@@ -4699,14 +4746,28 @@
   const ID_UI = { open: 'layout' };
   const ID_DEMO_KB = { layout: 'wasd', down: ['W', 'M1'], move: [0.55, -0.4] };
   const ID_DEMO_PAD = { layout: 'pad', down: [], pad: { kind: 'xbox', b: ['A', 'RB'], lt: 0, rt: 0.7, lx: 0.6, ly: -0.4, rx: 0, ry: 0 } };
+  // which pad this widget shows, and own names for the pads plugged in (press a button: its row lights up)
+  function idPadDevHtml(w, o) {
+    const E = piEsc, list = ID.st.pl || [], own = idPadNames();
+    const opts = `<option value="" ${o.padDev ? '' : 'selected'}>อัตโนมัติ: ตัวที่กดล่าสุด</option>`
+      + list.map(d => `<option value="${E(d.id)}" ${o.padDev === d.id ? 'selected' : ''}>${E(idPadName(d.id, d.name))}</option>`).join('')
+      + (o.padDev && !list.some(d => d.id === o.padDev) ? `<option value="${E(o.padDev)}" selected>${E(idPadName(o.padDev, o.padDev))}</option>` : '');
+    const rows = list.map(d => `<label class="id-pad-row${d.id === ID.st.pa ? ' active' : ''}" data-pad-row="${E(d.id)}"><span class="id-pad-dot"></span><input type="text" class="cwc-input" data-pad-name="${E(d.id)}" value="${E(own[d.id] || '')}" placeholder="${E(d.name)}" maxlength="40"></label>`).join('');
+    return `<div class="mk-row"><span class="mk-lab">จอยที่ใช้</span><select class="cwc-select" id="idPadDev">${opts}</select></div>
+            ${o.padDev && !list.some(d => d.id === o.padDev) ? '<div class="pi-hint">จอยที่เลือกไว้ไม่ได้เสียบอยู่</div>' : ''}
+            <div class="id-pad-names"><div class="mk-lab">ตั้งชื่อจอย</div>
+            ${rows || '<div class="pi-hint">ยังไม่เจอจอยที่เสียบอยู่ เสียบจอยแล้วรายชื่อจะขึ้นเอง</div>'}
+            ${rows ? '<div class="pi-hint">กดปุ่มบนจอยตัวไหน แถวของตัวนั้นจะมีจุดติดสี ชื่อที่ตั้งเก็บไว้ในเครื่องนี้</div>' : ''}</div>`;
+  }
   function idSettingsHtml(w) {
     const o = idOpts(w), E = piEsc;
+    ID_UI.wid = w.id;
     const seg = (id, list, cur) => `<div class="mk-seg id-seg" id="${id}">${list.map(([v, n]) => `<button type="button" class="mk-seg-btn${cur === v ? ' active' : ''}" data-id-v="${v}">${n}</button>`).join('')}</div>`;
     const chk = (id, on, label) => `<label class="mk-chk"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span>${label}</span></label>`;
     const layoutVal = o.layout === 'pad' ? 'pad:' + o.pad : o.layout;
     const layoutName = (ID_LAYOUTS.find(x => x[0] === layoutVal) || [, ''])[1];
     const themeName = (ID_THEMES.find(x => x[0] === o.theme) || [, ''])[1];
-    const demo = o.layout === 'pad' ? { ...ID_DEMO_PAD, pad: { ...ID_DEMO_PAD.pad, kind: o.pad === 'ps' ? 'ps' : 'xbox' } } : ID_DEMO_KB;
+    const demo = o.layout === 'pad' ? { ...ID_DEMO_PAD, pad: { ...ID_DEMO_PAD.pad, kind: o.pad === 'ps' ? 'ps' : 'xbox' } } : ID_DEMO_KB;   // arcade tiles use Xbox names
     // each tile shows the theme with this widget's own shape, press look and font, and the theme's own colours
     const tiles = ID_THEMES.map(([id, name]) => {
       const tw = { ...w, idStyle: id, idAcc: undefined, idAccTxt: undefined, idCap: undefined, idTxt: undefined, idEdge: undefined, idBody: undefined, idBg: undefined, idBgOp: 100 };
@@ -4727,7 +4788,7 @@
         </div>`;
     return sec('layout', '⌨️ ปุ่มที่แสดง', E(layoutName), `
             ${seg('idLayout', ID_LAYOUTS, layoutVal)}
-            ${o.layout === 'pad' ? '' : `<button type="button" class="mk-small-btn id-open-editor" id="idOpenEditor">🧩 เปิดหน้าจัดปุ่มเอง</button>`}
+            ${o.layout === 'pad' ? idPadDevHtml(w, o) : `<button type="button" class="mk-small-btn id-open-editor" id="idOpenEditor">🧩 เปิดหน้าจัดปุ่มเอง</button>`}
             ${o.layout === 'pad' || o.layout === 'mouse' || o.layout === 'custom' ? '' : `<div class="mk-row">${chk('idMouse', o.mouse, 'แสดงเมาส์')}</div>`}
             ${o.layout !== 'pad' ? `<div class="mk-row">${chk('idLine', o.line, 'วงกลมทิศทางเมาส์มีเส้นชี้')}</div>` : ''}
             <div class="pi-hint">ปุ่มติดสีตอนกดค้าง กดรัวก็กระพริบตาม ส่งเฉพาะปุ่มที่อยู่บน widget และไม่บันทึกสิ่งที่พิมพ์ เกมที่มีระบบกันโกงบางเกมอาจไม่ให้โปรแกรมเห็นปุ่มขณะเล่น ถ้าเกมเปิดแบบ Administrator ให้เปิดโปรแกรมนี้แบบ Administrator ด้วย</div>`)
@@ -4758,6 +4819,14 @@
       const [lay, pad] = b.dataset.idV.split(':');
       if (lay === 'custom' && !w.idCustom) { idOpenEditor(w); renderWidgetCustomizerPanel(w.id); return; }   // nothing made yet: start from what it shows now
       w.idLayout = lay; if (pad) w.idPad = pad; commit(true);
+    }));
+    document.getElementById('idPadDev')?.addEventListener('change', (e) => { if (e.target.value) w.idPadDev = e.target.value; else delete w.idPadDev; commit(true); });
+    document.querySelectorAll('[data-pad-name]').forEach(inp => inp.addEventListener('change', () => {
+      const all = idPadNames(), v = inp.value.trim().slice(0, 40);
+      if (v) all[inp.dataset.padName] = v; else delete all[inp.dataset.padName];
+      try { localStorage.setItem('bp3_pad_names', JSON.stringify(all)); } catch (_) {}
+      const sel = document.getElementById('idPadDev'), opt = sel && [...sel.options].find(x => x.value === inp.dataset.padName);
+      if (opt) opt.textContent = v || inp.placeholder;
     }));
     document.getElementById('idOpenEditor')?.addEventListener('click', () => { idOpenEditor(w); renderWidgetCustomizerPanel(w.id); });
     [['idShape', 'idShape', true], ['idPress', 'idPress', false]].forEach(([id, key, panel]) => {

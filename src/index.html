@@ -607,7 +607,7 @@ button.plat-edit-link:hover {
 
 
 
-  <title>Broadcast Playroom v3.135</title>
+  <title>Broadcast Playroom v3.136</title>
 
 
 
@@ -639,19 +639,11 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./styles.css?v=3.135">
+  <link rel="stylesheet" href="./styles.css?v=3.136">
 
 
 
-  <link rel="stylesheet" href="./ui_readability.css?v=3.135">
-
-
-
-
-
-
-
-  <link rel="stylesheet" href="./modal.css?v=3.135">
+  <link rel="stylesheet" href="./ui_readability.css?v=3.136">
 
 
 
@@ -659,7 +651,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./widget_customizer.css?v=3.135">
+  <link rel="stylesheet" href="./modal.css?v=3.136">
 
 
 
@@ -667,7 +659,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_studio.css?v=3.135">
+  <link rel="stylesheet" href="./widget_customizer.css?v=3.136">
 
 
 
@@ -675,7 +667,15 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.135">
+  <link rel="stylesheet" href="./composer_studio.css?v=3.136">
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.136">
 
 
 
@@ -1015,7 +1015,7 @@ button.plat-edit-link:hover {
 
 <script id="bp3-version-check">
 (function(){
-  const BUNDLE_VERSION = "3.135";
+  const BUNDLE_VERSION = "3.136";
   async function checkVersion(attempt){
     attempt = attempt || 0;
     try {
@@ -1327,7 +1327,7 @@ SOFTWARE.
     <div class="desktop-titlebar-left">
       <img src="./assets/bp-icon-64.png" class="desktop-titlebar-icon" style="width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex-shrink:0;display:inline-block;" alt="BP3" onerror="this.onerror=null;this.src='./assets/bp-full-icon.png'">
       <span class="desktop-titlebar-title">Broadcast Playroom</span>
-      <span class="desktop-titlebar-tag">v3.135</span>
+      <span class="desktop-titlebar-tag">v3.136</span>
     </div>
     <div class="desktop-titlebar-controls" id="appWindowControls">
       <button type="button" class="app-win-btn win-min" title="ย่อหน้าต่าง" onclick="windowFrameAction('minimize')">
@@ -1980,7 +1980,7 @@ SOFTWARE.
 
                 <button class="rail-icon-btn sortable-item" id="btnRailComposer" data-item-id="composer" draggable="true" title="🎬 Overlay Composer Studio" onclick="handleSortableClick(event, () => openToolWindow('composer'))"><svg class="lci" aria-hidden="true"><use href="#lci-monitor-stop"/></svg></button>
         <button class="rail-icon-btn sortable-item" id="btnRailAlerts" data-item-id="alerts" draggable="true" title="🔔 ตั้งค่าแจ้งเตือน" onclick="handleSortableClick(event, () => openToolWindow('alerts'))"><svg class="lci" aria-hidden="true"><use href="#lci-bell"/></svg></button>
-        <button class="rail-icon-btn sortable-item" id="btnRailInputDisplay" data-item-id="input-display" draggable="true" title="🖱 จัดปุ่ม Input Display" onclick="handleSortableClick(event, openInputLayoutEditor)"><svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg></button>
+        <button class="rail-icon-btn sortable-item" id="btnRailInputDisplay" data-item-id="input-display" draggable="true" style="display:none" title="🖱 จัดปุ่ม Input Display" onclick="handleSortableClick(event, openInputLayoutEditor)"><svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg></button>
 
 
 
@@ -48446,6 +48446,15 @@ savedOrder.forEach(id => {
     window.openToolWindow = openToolWindow;
     // rail button: the Input Display key editor. It opens first (it needs this click to be allowed to open),
     // then the Composer if it is not open yet; the editor finds the Composer and asks which widget to arrange
+    // the rail button shows only while the Composer has an Input Display widget (on any page)
+    (function () {
+      const has = (pages) => Array.isArray(pages) && pages.some(pg => pg && Array.isArray(pg.widgets) && pg.widgets.some(w => w && w.type === 'input_display'));
+      const show = (pages) => { const b = document.getElementById('btnRailInputDisplay'); if (b && Array.isArray(pages)) b.style.display = has(pages) ? '' : 'none'; };
+      const load = () => fetch('/api/composer/layout', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { const l = d && (d.layout || d); if (l) show(l.pages); }).catch(() => {});
+      try { new BroadcastChannel('bp3_system_channel').onmessage = (e) => { const m = e.data; if (m && m.event === 'CANVAS_LAYOUT_SAVED' && m.payload) show(m.payload.pages); }; } catch (_) {}
+      window.addEventListener('storage', (e) => { if (e.key === 'bp_composer_studio_v3_full' && e.newValue) { try { show(JSON.parse(e.newValue).pages); } catch (_) {} } });
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else load();
+    })();
     window.openInputLayoutEditor = function () {
       const ed = window.open('/input_layout_editor.html', 'bp3_input_layout', 'width=1360,height=880,menubar=no,toolbar=no,status=no,resizable=yes');
       try { ed && ed.focus(); } catch (_) {}
