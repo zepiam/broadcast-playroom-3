@@ -5338,3 +5338,23 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - English title.
 - Regression: verify_goal and verify_composer_delete_settings ALL PASS. Build gates passed. Owner layout unchanged (cmp). Rail and chooser screenshots checked by eye.
 - Not released, not committed.
+
+## 2026-12-11 — v3.135 released and verified (Input Display widget and key editor)
+- Owner said "Release เลย".
+- publish_release_v3135.py (copied from v3134):
+  - VERSION 3.135, PREV_TAG v3.134, Thai changelog;
+  - **input_monitor.py added to CORE_FILES**; the changed-files gate passed with 3 runtime .py files.
+- Results:
+  - build safety and smoke gates passed; strict SHA-256 gate passed;
+  - patch-v3.135-lite/full and version.json uploaded to Hugging Face;
+  - GitHub Release v3.135 created;
+  - private-data guard passed, composer_layout.json excluded;
+  - commit 37656b6 and tag pushed; jsDelivr purged.
+- The lite patch holds input_monitor.py, _internal/input_monitor.py and dist/input_layout_editor.html. The release commit holds input_monitor.py, src/input_layout_editor.html and tests/verify_input_display.py.
+- Real update test: scratchpad update_check_v3135.py, System32-first PATH, port 8801 free, test install C:\p3u37. ALL PASS:
+  - v3.108 found v3.135, downloaded it and restarted as v3.135;
+  - the installed /api/input/stream refuses another website (403), which shows input_monitor.py is installed and loaded;
+  - the installed pages have the Input Display widget, the key editor page and the rail button;
+  - all earlier version checks pass; no update failure file; the owner's data folders are untouched.
+- Not tested: a real game or controller on the installed app.
+- Test folder for the owner to delete: C:\p3u37 (C:\p3u35 and C:\p3u36 from earlier, if still there).
