@@ -5400,3 +5400,22 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - layout list includes pad:arcade.
 - Regression: verify_goal, verify_composer_delete_settings and verify_i18n_coverage ALL PASS. Build gates passed. Owner layout unchanged (cmp). Arcade pictures in 6 themes and the settings card checked by eye; the lever shaft was hidden behind the ball, so the ball was made smaller and the lean longer.
 - Not tested with real controllers: no pad is plugged into this PC; the real reader was only run empty, with no errors. Not released, not committed. Source version is still 3.135: bump to 3.136 before the release build.
+
+## 2026-12-11 — v3.136 released and verified (pick and name controllers, arcade stick, rail button only with the widget)
+- Owner said "Release เลย".
+- Version bumped to 3.136 first (package.json, version.json, updater.py, copy_dist_assets.py, src/index.html), then built.
+- Tests rerun on 3.136, all ALL PASS: verify_input_display 62/62, verify_goal, verify_composer_delete_settings, verify_i18n_coverage, verify_discord_plugin. Owner layout unchanged (cmp).
+- publish_release_v3136.py (copied from v3135; PREV_TAG v3.135; Thai changelog). Results:
+  - changed-files gate passed with 2 runtime .py files, input_monitor.py included;
+  - strict SHA-256 gate passed;
+  - patch-v3.136-lite/full and version.json uploaded to Hugging Face;
+  - GitHub Release v3.136 created;
+  - private-data guard passed, composer_layout.json excluded;
+  - commit 66f845c and tag pushed; jsDelivr purged.
+- Real update test: scratchpad update_check_v3136.py, System32-first PATH, port 8801 free, test install C:\p3u38. ALL PASS:
+  - v3.108 found v3.136, downloaded it and restarted as v3.136;
+  - the installed pages have the pad picker, pad names, arcade stick and the hidden-by-default rail button;
+  - the v3.135 checks still pass, including the 403 for other websites;
+  - no update failure file; the owner's data folders are untouched.
+- Not tested: real controllers, since none is plugged into this PC.
+- Test folders for the owner to delete: C:\p3u38, C:\p3u37 (and C:\p3u35, C:\p3u36 if still there).
