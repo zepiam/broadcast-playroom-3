@@ -5621,3 +5621,25 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The owner's real Desktop was not touched.
 - Regression: verify_i18n_coverage, verify_events_panel_memory, verify_discord_plugin ALL PASS. Build gates passed. Owner layout unchanged (cmp).
 - Not released, not committed. Source is still 3.140: bump to 3.141 before the release build.
+
+## 2026-12-11 — v3.141 released and verified (voice files: choose the save folder, Desktop default, date-time names)
+- Owner said "Release เลย".
+- Version bumped to 3.141 first, then built.
+- **Tests on 3.141, all exit 0, no FAIL:**
+  - verify_tts_save 52/52, verify_input_display 63/63, verify_events_panel_memory 5/5;
+  - verify_i18n_coverage, verify_discord_plugin, verify_goal ALL PASS;
+  - verify_event_chat_and_tts 12 passed;
+  - verify_dictionary_preview and verify_blacklist_tts_queue PASS.
+  - Owner layout unchanged (cmp). No [BP3] folder was created on the owner's Desktop.
+- **publish_release_v3141.py** (PREV_TAG v3.140):
+  - changed-files gate passed with 2 runtime .py; strict SHA-256 gate passed;
+  - Hugging Face uploads and GitHub Release v3.141 done;
+  - private-data guard passed, composer_layout.json excluded;
+  - commit 8f1054f (includes the .gitignore line for tts_record.json) and tag pushed; jsDelivr purged.
+- **Real update test:** scratchpad update_check_v3141.py, System32-first PATH, port 8801 free, test install C:\p3u43. ALL PASS:
+  - v3.108 updated to v3.141;
+  - the installed app reports the save folder as C:\Users\Meng-PC\Desktop\[BP3]TTS-Record (default, read only: no folder was created);
+  - the page and the settings box have the change-folder button;
+  - earlier checks pass; no failure file; the owner's data folders are untouched.
+- Not yet tried in the owner's installed app: picking a folder by hand, then saving there.
+- Test folder for the owner to delete: C:\p3u43.
