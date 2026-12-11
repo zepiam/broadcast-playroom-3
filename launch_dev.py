@@ -2523,26 +2523,111 @@ _TTS_AUDIO_CACHE = collections.OrderedDict()
 _TTS_SAVE_LOCK = threading.Lock()
 TTS_SAVE_DIR = None   # tests point this at a temp folder; None = Downloads\Broadcast Playroom TTS
 
-def _tts_save_dir():
-    if TTS_SAVE_DIR:
-        return Path(TTS_SAVE_DIR)
-    base = None
+def _known_folder(guid_text):
     try:
         import ctypes, uuid
-        from ctypes import wintypes
-        fid = uuid.UUID('{374DE290-123F-4565-9164-39C4925E467B}')   # FOLDERID_Downloads (follows a moved Downloads folder)
+        fid = uuid.UUID(guid_text)
         guid = (ctypes.c_byte * 16).from_buffer_copy(fid.bytes_le)
         out = ctypes.c_wchar_p()
         if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(out)) == 0:
-            base = Path(out.value)
+            path = Path(out.value)
             ctypes.windll.ole32.CoTaskMemFree(out)
+            return path
     except Exception:
-        base = None
+        pass
+    return None
+
+def _tts_default_dir():
+    """Desktop\[BP3]TTS-Record (the real Desktop, also when it lives in OneDrive)."""
+    base = _known_folder('{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}')   # FOLDERID_Desktop
     if not base or not base.exists():
-        base = Path.home() / 'Downloads'
+        base = Path.home() / 'Desktop'
         if not base.exists():
             base = Path.home()
-    return base / 'Broadcast Playroom TTS'
+    return base / '[BP3]TTS-Record'
+
+def _tts_settings_file():
+    root = _BP3_TEST_DATA if _BP3_TEST_DATA is not None else Path(os.environ.get('BP3_DATA_DIR', str(DATA_ROOT)))
+    return Path(root) / 'tts_record.json'
+
+def _tts_custom_dir():
+    try:
+        d = json.loads(_tts_settings_file().read_text(encoding='utf-8')).get('folder')
+        return Path(d) if isinstance(d, str) and d.strip() and Path(d).is_absolute() else None
+    except Exception:
+        return None
+
+def _tts_set_custom_dir(folder):
+    f = _tts_settings_file(); f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix('.tmp')
+    tmp.write_text(json.dumps({'folder': str(folder) if folder else ''}, ensure_ascii=False), encoding='utf-8')
+    os.replace(tmp, f)
+
+def _tts_save_dir():
+    if TTS_SAVE_DIR:
+        return Path(TTS_SAVE_DIR)
+    return _tts_custom_dir() or _tts_default_dir()
+
+def _tts_folder_info():
+    custom = None if TTS_SAVE_DIR else _tts_custom_dir()
+    return {'folder': str(_tts_save_dir()), 'default': str(_tts_default_dir()), 'custom': bool(custom)}
+
+_TTS_PICK_LOCK = threading.Lock()
+_TTS_PICK_CS = r"""
+using System; using System.Runtime.InteropServices;
+public static class BP3FolderPick {
+  [ComImport, Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7")] class FileOpenDialogRCW {}
+  [ComImport, Guid("42f85136-db7e-439c-85f1-e4075d135fc8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IFileDialog {
+    [PreserveSig] int Show(IntPtr parent);
+    void SetFileTypes(uint c, IntPtr f); void SetFileTypeIndex(uint i); void GetFileTypeIndex(out uint i);
+    void Advise(IntPtr p, out uint c); void Unadvise(uint c);
+    void SetOptions(uint fos); void GetOptions(out uint fos);
+    void SetDefaultFolder(IShellItem i); void SetFolder(IShellItem i);
+    void GetFolder(out IShellItem i); void GetCurrentSelection(out IShellItem i);
+    void SetFileName([MarshalAs(UnmanagedType.LPWStr)] string n); void GetFileName(out IntPtr n);
+    void SetTitle([MarshalAs(UnmanagedType.LPWStr)] string t); void SetOkButtonLabel([MarshalAs(UnmanagedType.LPWStr)] string t);
+    void SetFileNameLabel([MarshalAs(UnmanagedType.LPWStr)] string t);
+    void GetResult(out IShellItem i);
+  }
+  [ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IShellItem {
+    void BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv); void GetParent(out IShellItem i);
+    void GetDisplayName(uint sigdn, [MarshalAs(UnmanagedType.LPWStr)] out string name);
+  }
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+  static extern void SHCreateItemFromParsingName(string path, IntPtr pbc, ref Guid riid, out IShellItem item);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  public static string Pick(string start, string title) {
+    IFileDialog d = (IFileDialog)new FileOpenDialogRCW();
+    d.SetOptions(0x20 | 0x40 | 0x800);
+    d.SetTitle(title);
+    try { if (!String.IsNullOrEmpty(start) && System.IO.Directory.Exists(start)) { Guid g = typeof(IShellItem).GUID; IShellItem it; SHCreateItemFromParsingName(start, IntPtr.Zero, ref g, out it); d.SetFolder(it); } } catch { }
+    if (d.Show(GetForegroundWindow()) != 0) return "";
+    IShellItem r; d.GetResult(out r); string p; r.GetDisplayName(0x80058000, out p); return p;
+  }
+}
+"""
+
+def _tts_pick_folder(start, title):
+    """Windows' own folder picker (works in Lite and Full: PowerShell is part of Windows). '' when cancelled."""
+    import base64, subprocess
+    def b64(t): return base64.b64encode(t.encode('utf-8')).decode('ascii')
+    ps = ("$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
+          "$d=[Text.Encoding]::UTF8;"
+          "Add-Type -TypeDefinition $d.GetString([Convert]::FromBase64String('%s'));"
+          "$r=[BP3FolderPick]::Pick($d.GetString([Convert]::FromBase64String('%s')),$d.GetString([Convert]::FromBase64String('%s')));"
+          "[Console]::Out.Write('BP3PICK:'+$r)") % (b64(_TTS_PICK_CS), b64(str(start or '')), b64(title))
+    enc = base64.b64encode(ps.encode('utf-16-le')).decode('ascii')
+    exe = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+    if not os.path.exists(exe):
+        exe = 'powershell.exe'
+    out = subprocess.run([exe, '-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc],
+                         capture_output=True, timeout=900, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    text = out.stdout.decode('utf-8', 'replace')
+    if 'BP3PICK:' not in text:
+        raise RuntimeError((out.stderr.decode('utf-8', 'replace') or text)[-300:])
+    return text.split('BP3PICK:', 1)[1].strip()
 
 def _tts_render_voice(text, gender, rate, pitch, volume='+0%'):
     """-> (audio_bytes, mime, voice_info). Raises ValueError with a message for the user."""
@@ -2604,14 +2689,12 @@ def _tts_to_format(audio, fmt):
     return out.getvalue()
 
 def _tts_file_name(text, fmt, folder):
-    import re as _re
-    head = _re.sub(r'[\\/:*?"<>|\x00-\x1f]+', ' ', text).strip()
-    head = _re.sub(r'\s+', ' ', head)[:30].strip(' .') or 'voice'
+    """Date and time only, e.g. 20261211_231502.mp3: editing programs that can't read Thai names open it as is."""
     stamp = time.strftime('%Y%m%d_%H%M%S')
-    name = f'{stamp} {head}.{fmt}'
+    name = f'{stamp}.{fmt}'
     n = 2
-    while (folder / name).exists():
-        name = f'{stamp} {head} ({n}).{fmt}'; n += 1
+    while (folder / name).exists() or (folder / (name + '.part')).exists():
+        name = f'{stamp}_{n}.{fmt}'; n += 1
     return name
 
 
@@ -11026,6 +11109,40 @@ class QuietHandler(SimpleHTTPRequestHandler):
             except (ValueError, OSError) as error:
                 self.send_json({'error': str(error)}, 400)
             return
+        if path == '/api/tts/folder':
+            # where saved voice files go: {action:'get'|'pick'|'reset', lang}
+            _o = self.headers.get('Origin', '')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                req = json.loads(self.rfile.read(size).decode('utf-8')) if 0 < size <= 4096 else {}
+                action = req.get('action') or 'get'
+                if action == 'reset':
+                    _tts_set_custom_dir(None)
+                elif action == 'pick':
+                    if not _TTS_PICK_LOCK.acquire(blocking=False):
+                        self.send_json({'error': 'busy', 'busy': True}, 409); return
+                    try:
+                        title = 'Choose the folder for audio files' if req.get('lang') == 'en' else 'เลือกโฟลเดอร์ที่จะเก็บไฟล์เสียง'
+                        chosen = _tts_pick_folder(str(_tts_save_dir()), title)
+                    finally:
+                        _TTS_PICK_LOCK.release()
+                    if not chosen:
+                        self.send_json(dict(_tts_folder_info(), cancelled=True)); return
+                    p = Path(chosen)
+                    if not p.is_absolute() or not p.is_dir():
+                        raise ValueError('ใช้โฟลเดอร์นี้ไม่ได้ เลือกโฟลเดอร์อื่น')
+                    _tts_set_custom_dir(None if p == _tts_default_dir() else p)
+                elif action != 'get':
+                    raise ValueError('bad action')
+                self.send_json(dict(_tts_folder_info(), ok=True))
+            except ValueError as error:
+                self.send_json({'error': str(error)}, 400)
+            except Exception as error:
+                logging.getLogger('tts_service').exception('TTS folder pick failed')
+                self.send_json({'error': 'เปิดหน้าต่างเลือกโฟลเดอร์ไม่สำเร็จ'}, 500)
+            return
         if path == '/api/tts/save':
             # "type a message and test listen" box: save what it reads as MP3 or WAV
             _o = self.headers.get('Origin', '')
@@ -11052,7 +11169,11 @@ class QuietHandler(SimpleHTTPRequestHandler):
                 audio, _mime, voice = _tts_render_voice(text, gender, rate, pitch)
                 data = _tts_to_format(audio, fmt)
                 with _TTS_SAVE_LOCK:
-                    folder = _tts_save_dir(); folder.mkdir(parents=True, exist_ok=True)
+                    folder = _tts_save_dir()
+                    try:
+                        folder.mkdir(parents=True, exist_ok=True)
+                    except OSError:
+                        raise ValueError('ใช้โฟลเดอร์ที่เลือกไว้ไม่ได้ เลือกโฟลเดอร์ใหม่ หรือกดใช้ค่าเริ่มต้น')
                     name = _tts_file_name(text, fmt, folder)
                     tmp = folder / (name + '.part')
                     tmp.write_bytes(data); os.replace(tmp, folder / name)

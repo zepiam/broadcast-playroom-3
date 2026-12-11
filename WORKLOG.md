@@ -5595,3 +5595,29 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - earlier checks pass; no failure file; the owner's data folders are untouched.
 - Not yet tried in the owner's installed Full app with their own RVC model.
 - Test folder for the owner to delete: C:\p3u42.
+
+## 2026-12-11 — after v3.140 (not released): choose where voice files are saved; date-time file names
+- **Owner:**
+  - add a choice of save folder; default to a folder named [BP3]TTS-Record on the Desktop, which users can move anywhere;
+  - file names should be date and time only, with no message text, because some editing programs can't read Thai names.
+- **launch_dev.py:**
+  - `_tts_default_dir()` gives Desktop\[BP3]TTS-Record. It uses the real Desktop (FOLDERID_Desktop), so it also works when the Desktop is in OneDrive.
+  - The chosen folder is kept in `tts_record.json` in the app data folder; tests use the throw-away test data folder. tts_record.json is added to .gitignore. private_guard.py was not changed: guard rules change only with the owner's approval.
+  - `_tts_pick_folder()` opens Windows' own folder picker (IFileOpenDialog, FOS_PICKFOLDERS) through PowerShell -EncodedCommand. It needs no extra packages, so it works in Lite (no tkinter) and Full. Its owner is the foreground window, it starts at the current folder, and the title is Thai or English.
+  - POST `/api/tts/folder` {action: get | pick | reset, lang} checks the origin and allows one picker at a time (409 while open). A cancel keeps the folder, a missing folder is refused, and choosing the default folder clears the custom choice.
+  - Saving into a picked folder that can no longer be used gives a clear message, never a silent fallback.
+  - `_tts_file_name()` is now YYYYMMDD_HHMMSS.ext, with _2, _3 … in the same second.
+- **UI:**
+  - Both settings boxes and the voice save page show "📁 เก็บไฟล์ที่ <path>" with เปลี่ยนโฟลเดอร์, and ใช้ค่าเริ่มต้น while a folder is picked.
+  - A change in one place updates the other through bp3_system_channel TTS_FOLDER_CHANGED.
+  - The page adds the hint "ชื่อไฟล์เป็นวันที่และเวลาที่บันทึก". The page window is now 720 px tall. 7 new English strings.
+- **Tests:**
+  - Real picker on this PC: it opened in about 1 s with a Thai title; Cancel gave ''; OK returned a chosen folder with a Thai name.
+  - One automation attempt (typing into the dialog) failed. Its PowerShell exited on its own; nothing was left open.
+  - tests/verify_tts_save.py, 52 checks, ALL PASS. New checks:
+    - date-time names; default folder created on first save; pick remembered and used;
+    - cancel keeps the folder; Thai and English titles; a missing folder refused; an unusable folder gives a message; reset works; foreign origin refused;
+    - UI: both boxes and the page show the folder, the page and main window stay in step, English.
+  - The owner's real Desktop was not touched.
+- Regression: verify_i18n_coverage, verify_events_panel_memory, verify_discord_plugin ALL PASS. Build gates passed. Owner layout unchanged (cmp).
+- Not released, not committed. Source is still 3.140: bump to 3.141 before the release build.

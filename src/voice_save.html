@@ -33,7 +33,9 @@ textarea:focus{border-color:var(--accent)}
 .btn.pri{background:#5865f2;border-color:#5865f2;color:#fff}
 .btn.rec{border-color:rgba(242,63,67,.55)}
 .msg{font-size:12.5px;min-height:18px;margin-top:10px;overflow-wrap:anywhere}
-.where{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.folder{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
+.flab{color:var(--muted)}
+.fpath{color:var(--text);overflow-wrap:anywhere;min-width:0}
 </style>
 </head>
 <body>
@@ -56,7 +58,14 @@ textarea:focus{border-color:var(--accent)}
       <button class="btn" id="btnOpen" type="button" style="display:none">📂 เปิดโฟลเดอร์</button>
     </div>
     <div class="msg" id="msg"></div>
-    <div class="where" id="where"></div>
+  </div>
+  <div class="card">
+    <div class="folder"><span class="flab">📁 เก็บไฟล์ที่</span><span class="fpath" id="fpath" data-i18n-skip></span></div>
+    <div class="row">
+      <button class="btn" id="btnPick" type="button">เปลี่ยนโฟลเดอร์</button>
+      <button class="btn" id="btnReset" type="button" style="display:none">ใช้ค่าเริ่มต้น</button>
+    </div>
+    <div class="hint">ชื่อไฟล์เป็นวันที่และเวลาที่บันทึก</div>
   </div>
 </div>
 <script>
@@ -120,7 +129,7 @@ textarea:focus{border-color:var(--accent)}
     if (!t) { say(T('กรุณาพิมพ์ข้อความก่อน'), 'var(--danger)'); return; }
     if (busy) return;
     const p = prefs();
-    setBusy(true); $('btnOpen').style.display = 'none'; $('where').textContent = '';
+    setBusy(true); $('btnOpen').style.display = 'none';
     say(T('⏳ กำลังสร้างไฟล์เสียง...'), 'var(--accent)');
     try {
       const r = await fetch('/api/tts/save', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -132,7 +141,6 @@ textarea:focus{border-color:var(--accent)}
       const v = j.voice || {};
       m.append(sp('✅ บันทึกแล้ว'), sp(' ' + j.name + ' · ', true));
       if (v.engine === 'rvc') m.append(sp('RVC ' + (v.model || ''), true)); else m.append(sp(v.gender === 'male' ? 'เสียงผู้ชาย' : 'เสียงผู้หญิง'));
-      $('where').textContent = j.folder || ''; $('where').setAttribute('data-i18n-skip', '');
       $('btnOpen').style.display = '';
     } catch (e) {
       say('⚠️ ' + T(e.message || 'บันทึกไฟล์เสียงไม่สำเร็จ'), 'var(--danger)');
@@ -144,9 +152,26 @@ textarea:focus{border-color:var(--accent)}
     fetch('/api/tts/open-saved', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: lastSaved }) }).catch(() => {});
   });
 
+  // where files go: Desktop\[BP3]TTS-Record unless another folder was picked (here or in the settings box)
+  function showFolder(info) { if (!info || !info.folder) return; $('fpath').textContent = info.folder; $('btnReset').style.display = info.custom ? '' : 'none'; }
+  function folderCall(action) {
+    const en = !!(window.BP3I18N && BP3I18N.lang === 'en');
+    return fetch('/api/tts/folder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, lang: en ? 'en' : 'th' }) })
+      .then(r => r.json().then(j => ({ ok: r.ok, j }))).catch(() => ({ ok: false, j: {} }));
+  }
+  function tellFolder(info) { try { new BroadcastChannel('bp3_system_channel').postMessage({ event: 'TTS_FOLDER_CHANGED', payload: info }); } catch (_) {} }
+  $('btnPick').addEventListener('click', async () => {
+    $('btnPick').disabled = true;
+    const { ok, j } = await folderCall('pick');
+    $('btnPick').disabled = false;
+    if (ok && j.folder) { showFolder(j); if (!j.cancelled) tellFolder(j); }
+    else if (!j.busy) say('⚠️ ' + T(j.error || 'เปิดหน้าต่างเลือกโฟลเดอร์ไม่สำเร็จ'), 'var(--danger)');
+  });
+  $('btnReset').addEventListener('click', async () => { const { ok, j } = await folderCall('reset'); if (ok) { showFolder(j); tellFolder(j); } });
+  folderCall('get').then(r => r.ok && showFolder(r.j));
   // follow voice changes made in the main window: gender/speed/pitch keys, RVC switched on or off there
   window.addEventListener('storage', (e) => { if (e.key && /^bp3_(voice_gender|tts_)/.test(e.key)) showVoice(); });
-  try { new BroadcastChannel('bp3_system_channel').onmessage = (e) => { const m = e.data; if (m && /RVC/i.test(String(m.event || ''))) showVoice(); }; } catch (_) {}
+  try { new BroadcastChannel('bp3_system_channel').onmessage = (e) => { const m = e.data; if (!m) return; if (m.event === 'TTS_FOLDER_CHANGED') showFolder(m.payload); else if (/RVC/i.test(String(m.event || ''))) showVoice(); }; } catch (_) {}
   window.addEventListener('focus', showVoice);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) showVoice(); });
   showVoice();
