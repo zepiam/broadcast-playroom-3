@@ -5513,3 +5513,18 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - no page errors.
 - Regression: verify_discord_plugin, verify_composer_toolbar and verify_i18n_coverage ALL PASS. Build gates passed. Owner layout unchanged (cmp).
 - Not released, not committed. Source version is still 3.138: bump to 3.139 before the release build.
+
+## 2026-12-11 — v3.139 released and verified (live events panel remembers being hidden)
+- Owner said "Release เลย".
+- Version bumped to 3.139 first, then built.
+- Tests on 3.139, all ALL PASS: verify_events_panel_memory 5/5, verify_input_display 63/63, verify_discord_plugin, verify_i18n_coverage. Owner layout unchanged (cmp).
+- **publish_release_v3139.py** (PREV_TAG v3.138):
+  - changed-files gate passed with 1 runtime .py; strict SHA-256 gate passed;
+  - Hugging Face uploads and GitHub Release v3.139 done;
+  - private-data guard passed, composer_layout.json excluded;
+  - commit b06212f and tag pushed; jsDelivr purged.
+- **Real update test:** scratchpad update_check_v3139.py, System32-first PATH, port 8801 free, test install C:\p3u41. ALL PASS:
+  - v3.108 updated to v3.139;
+  - the installed main page saves and restores `bp3_events_hidden`;
+  - earlier checks pass; no failure file; the owner's data folders are untouched.
+- Test folders for the owner to delete: C:\p3u41, C:\p3u40, C:\p3u39, C:\p3u38, C:\p3u37 (and C:\p3u35, C:\p3u36 if still there).
