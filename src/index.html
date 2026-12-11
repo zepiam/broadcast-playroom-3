@@ -35,6 +35,9 @@ html:not([data-gw="1"]) .btn-add-widget[data-widget-type="giveaway"]{display:non
 #btnEventsToggle{border-color:rgba(255,255,255,.1)}
 #btnEventsToggle.active{color:#facc15;border-color:rgba(250,204,21,.45)}
 .chat-viewers-pill .lci,.chat-tts-latency-pill .lci{width:1.1em;height:1.1em;vertical-align:-0.18em;margin-right:2px}
+    .tts-save-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+    .tts-save-row .btn-topbar-action{height:28px;padding:0 10px;font-size:11.5px}
+    .tts-save-msg{font-size:11px;min-width:0;overflow-wrap:anywhere}
 </style>
 <script id="bp3-fresh-profile">
 // true only on the very first launch (no saved app data yet): new-user defaults such as Replie commands starting off
@@ -607,7 +610,7 @@ button.plat-edit-link:hover {
 
 
 
-  <title>Broadcast Playroom v3.139</title>
+  <title>Broadcast Playroom v3.140</title>
 
 
 
@@ -639,19 +642,11 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./styles.css?v=3.139">
+  <link rel="stylesheet" href="./styles.css?v=3.140">
 
 
 
-  <link rel="stylesheet" href="./ui_readability.css?v=3.139">
-
-
-
-
-
-
-
-  <link rel="stylesheet" href="./modal.css?v=3.139">
+  <link rel="stylesheet" href="./ui_readability.css?v=3.140">
 
 
 
@@ -659,7 +654,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./widget_customizer.css?v=3.139">
+  <link rel="stylesheet" href="./modal.css?v=3.140">
 
 
 
@@ -667,7 +662,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_studio.css?v=3.139">
+  <link rel="stylesheet" href="./widget_customizer.css?v=3.140">
 
 
 
@@ -675,7 +670,15 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.139">
+  <link rel="stylesheet" href="./composer_studio.css?v=3.140">
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.140">
 
 
 
@@ -1015,7 +1018,7 @@ button.plat-edit-link:hover {
 
 <script id="bp3-version-check">
 (function(){
-  const BUNDLE_VERSION = "3.139";
+  const BUNDLE_VERSION = "3.140";
   async function checkVersion(attempt){
     attempt = attempt || 0;
     try {
@@ -1327,7 +1330,7 @@ SOFTWARE.
     <div class="desktop-titlebar-left">
       <img src="./assets/bp-icon-64.png" class="desktop-titlebar-icon" style="width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex-shrink:0;display:inline-block;" alt="BP3" onerror="this.onerror=null;this.src='./assets/bp-full-icon.png'">
       <span class="desktop-titlebar-title">Broadcast Playroom</span>
-      <span class="desktop-titlebar-tag">v3.139</span>
+      <span class="desktop-titlebar-tag">v3.140</span>
     </div>
     <div class="desktop-titlebar-controls" id="appWindowControls">
       <button type="button" class="app-win-btn win-min" title="ย่อหน้าต่าง" onclick="windowFrameAction('minimize')">
@@ -1981,6 +1984,7 @@ SOFTWARE.
                 <button class="rail-icon-btn sortable-item" id="btnRailComposer" data-item-id="composer" draggable="true" title="🎬 Overlay Composer Studio" onclick="handleSortableClick(event, () => openToolWindow('composer'))"><svg class="lci" aria-hidden="true"><use href="#lci-monitor-stop"/></svg></button>
         <button class="rail-icon-btn sortable-item" id="btnRailAlerts" data-item-id="alerts" draggable="true" title="🔔 ตั้งค่าแจ้งเตือน" onclick="handleSortableClick(event, () => openToolWindow('alerts'))"><svg class="lci" aria-hidden="true"><use href="#lci-bell"/></svg></button>
         <button class="rail-icon-btn sortable-item" id="btnRailInputDisplay" data-item-id="input-display" draggable="true" style="display:none" title="🖱 จัดปุ่ม Input Display" onclick="handleSortableClick(event, openInputLayoutEditor)"><svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg></button>
+        <button class="rail-icon-btn sortable-item" id="btnRailVoiceSave" data-item-id="voice-save" draggable="true" title="บันทึกเสียงอ่าน" onclick="handleSortableClick(event, openVoiceSaveTool)"><svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/><circle cx="20" cy="5" r="2.2" style="fill:#f23f43;stroke:#f23f43"/></svg></button>
 
 
 
@@ -11098,6 +11102,7 @@ SOFTWARE.
 
 
             <div id="secTtsTestStatus" style="font-size: 11px; color: #10b981; margin-top: 4px; min-height: 14px;"></div>
+            <div class="tts-save-row" data-tts-save="sec"><button type="button" class="btn-topbar-action tts-save-btn" data-fmt="mp3" onclick="saveVoiceTest('sec','mp3')">💾 บันทึก MP3</button><button type="button" class="btn-topbar-action tts-save-btn" data-fmt="wav" onclick="saveVoiceTest('sec','wav')">💾 บันทึก WAV</button><span class="tts-save-msg" id="secTtsSaveMsg"></span><button type="button" class="btn-topbar-action tts-save-open" id="secTtsSaveOpen" style="display:none" onclick="openSavedVoice()">📂 เปิดโฟลเดอร์</button></div>
 
 
 
@@ -19907,6 +19912,7 @@ SOFTWARE.
 
 
         <div id="winTtsTestStatus" style="font-size: 11px; color: #10b981; margin-top: 4px; min-height: 14px;"></div>
+        <div class="tts-save-row" data-tts-save="win"><button type="button" class="btn-topbar-action tts-save-btn" data-fmt="mp3" onclick="saveVoiceTest('win','mp3')">💾 บันทึก MP3</button><button type="button" class="btn-topbar-action tts-save-btn" data-fmt="wav" onclick="saveVoiceTest('win','wav')">💾 บันทึก WAV</button><span class="tts-save-msg" id="winTtsSaveMsg"></span><button type="button" class="btn-topbar-action tts-save-open" id="winTtsSaveOpen" style="display:none" onclick="openSavedVoice()">📂 เปิดโฟลเดอร์</button></div>
 
 
 
@@ -36686,6 +36692,53 @@ try {
 
 
     window.playVoiceTest = playVoiceTest;
+    // Save what the test box reads as MP3 / WAV: same text filter, speed and pitch as the test listen,
+    // and the voice the program is set to (male/female; on Full the RVC model that is on)
+    let _ttsSaveBusy = false, _ttsLastSaved = '';
+    async function saveVoiceTest(source, fmt) {
+      if (_ttsSaveBusy) return;
+      const input = document.getElementById(source === 'sec' ? 'secTxtVoiceTestMessage' : 'txtVoiceTestMessage');
+      const text = (input?.value || '').trim();
+      const msgs = [...document.querySelectorAll('.tts-save-msg')];
+      const opens = [...document.querySelectorAll('.tts-save-open')];
+      const btns = [...document.querySelectorAll('.tts-save-btn')];
+      const say = (t, color) => msgs.forEach(m => { m.textContent = t; m.style.color = color; });
+      if (!text) { say('กรุณาพิมพ์ข้อความก่อน', '#f87171'); return; }
+      let speakText = '';
+      try { speakText = getSpeakableChatText(text); } catch (_) { speakText = ''; }
+      if (!speakText) speakText = text;
+      const pr = getTtsProsodyForPreview();
+      _ttsSaveBusy = true;
+      btns.forEach(b => { b.disabled = true; b.style.opacity = '0.6'; });
+      opens.forEach(o => o.style.display = 'none');
+      say('⏳ กำลังสร้างไฟล์เสียง...', '#38bdf8');
+      try {
+        const r = await fetch('/api/tts/save', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: speakText, format: fmt, gender: window._currentVoiceGender || 'female', rate: pr.rate, pitch: pr.pitch }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) throw new Error(j.error || 'บันทึกไฟล์เสียงไม่สำเร็จ');
+        _ttsLastSaved = j.name;
+        const v = j.voice || {};
+        const sp = (t, skip) => { const e = document.createElement('span'); e.textContent = t; if (skip) e.setAttribute('data-i18n-skip', ''); return e; };
+        msgs.forEach(m => {
+          m.textContent = ''; m.style.color = '#10b981';
+          m.append(sp('✅ บันทึกแล้ว'), sp(' ' + j.name + ' · ', true));
+          if (v.engine === 'rvc') m.append(sp('RVC ' + (v.model || ''), true));
+          else m.append(sp(v.gender === 'male' ? 'เสียงผู้ชาย' : 'เสียงผู้หญิง'));
+        });
+        opens.forEach(o => o.style.display = '');
+      } catch (e) {
+        say('⚠️ ' + (e.message || 'บันทึกไฟล์เสียงไม่สำเร็จ'), '#f87171');
+      } finally {
+        _ttsSaveBusy = false;
+        btns.forEach(b => { b.disabled = false; b.style.opacity = ''; });
+      }
+    }
+    function openSavedVoice() {
+      fetch('/api/tts/open-saved', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: _ttsLastSaved }) }).catch(() => {});
+    }
+    window.saveVoiceTest = saveVoiceTest;
+    window.openSavedVoice = openSavedVoice;
 
 
 
@@ -48464,6 +48517,11 @@ savedOrder.forEach(id => {
       window.addEventListener('storage', (e) => { if (e.key === 'bp_composer_studio_v3_full' && e.newValue) { try { show(JSON.parse(e.newValue).pages); } catch (_) {} } });
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else load();
     })();
+    // rail button: type a message, test listen and save it as MP3 / WAV with the program's own voice
+    window.openVoiceSaveTool = function () {
+      const w = window.open('/voice_save.html', 'bp3_voice_save', 'width=820,height=640,menubar=no,toolbar=no,status=no,resizable=yes');
+      try { w && w.focus(); } catch (_) {}
+    };
     // rail button: the Input Display key editor. It reads and saves the layout itself, so the Composer stays closed
     window.openInputLayoutEditor = function () {
       const ed = window.open('/input_layout_editor.html', 'bp3_input_layout', 'width=1360,height=880,menubar=no,toolbar=no,status=no,resizable=yes');

@@ -1,39 +1,39 @@
 {
-  "version": "3.139",
-  "latest_version": "3.139",
+  "version": "3.140",
+  "latest_version": "3.140",
   "release_date": "2026-12-08",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.139\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.139:\n- แถบกิจกรรมสดหน้าแรกจำค่าได้แล้ว ปิดไว้แล้วเปิดโปรแกรมใหม่ก็ยังปิดอยู่\n",
+  "changelog": "# Broadcast Playroom v3.140\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.140:\n- ใหม่: หน้าบันทึกเสียงอ่าน กดปุ่มรูปคลื่นเสียงบนแถบซ้าย พิมพ์ข้อความ ทดลองฟัง แล้วบันทึกเป็นไฟล์ MP3 หรือ WAV ได้\n- ใช้เสียงตามที่ตั้งไว้ในโปรแกรม รุ่น Lite ใช้เสียงผู้ชายหรือผู้หญิง รุ่น Full ที่เปิด RVC ไว้จะได้เสียงโมเดลที่เลือก\n- ไฟล์อยู่ในโฟลเดอร์ Downloads\\Broadcast Playroom TTS มีปุ่มเปิดโฟลเดอร์ให้\n- กล่องทดลองอ่านในหน้าตั้งค่าเสียงอ่านก็มีปุ่มบันทึก MP3 และ WAV เช่นกัน\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.139-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.139/patch-v3.139-lite.zip",
-      "sha256": "ac7bb7a86a32aaa4caedf77099e3bf6930f435448d6a2582893a95b8bcec8adb",
-      "size": 45525108,
+      "file": "patch-v3.140-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.140/patch-v3.140-lite.zip",
+      "sha256": "fe8f6f6321a2aececd42df68793d467d0de28486d1c9e145619ca453c1fa810d",
+      "size": 45537362,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.139-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.140-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.139-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.139/patch-v3.139-full.zip",
-      "sha256": "ac7bb7a86a32aaa4caedf77099e3bf6930f435448d6a2582893a95b8bcec8adb",
-      "size": 45525108,
+      "file": "patch-v3.140-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.140/patch-v3.140-full.zip",
+      "sha256": "fe8f6f6321a2aececd42df68793d467d0de28486d1c9e145619ca453c1fa810d",
+      "size": 45537362,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.139-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.140-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.139-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.139/patch-v3.139-lite.zip",
-    "sha256": "ac7bb7a86a32aaa4caedf77099e3bf6930f435448d6a2582893a95b8bcec8adb",
-    "size": 45525108
+    "file": "patch-v3.140-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.140/patch-v3.140-lite.zip",
+    "sha256": "fe8f6f6321a2aececd42df68793d467d0de28486d1c9e145619ca453c1fa810d",
+    "size": 45537362
   },
   "full": {
-    "file": "patch-v3.139-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.139/patch-v3.139-full.zip",
-    "sha256": "ac7bb7a86a32aaa4caedf77099e3bf6930f435448d6a2582893a95b8bcec8adb",
-    "size": 45525108
+    "file": "patch-v3.140-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.140/patch-v3.140-full.zip",
+    "sha256": "fe8f6f6321a2aececd42df68793d467d0de28486d1c9e145619ca453c1fa810d",
+    "size": 45537362
   }
 }

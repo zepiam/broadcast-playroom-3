@@ -2517,6 +2517,104 @@ _TTS_CACHE_LOCK = threading.Lock()
 _TTS_AUDIO_CACHE = collections.OrderedDict()
 
 
+# ── Save the read-aloud voice as a file (the "type a message and test listen" box) ──
+# The voice is the one the program is set to: male/female Edge voice, and on Full the RVC model
+# that is selected and switched on, the same path /api/tts takes for chat (shares its cache).
+_TTS_SAVE_LOCK = threading.Lock()
+TTS_SAVE_DIR = None   # tests point this at a temp folder; None = Downloads\Broadcast Playroom TTS
+
+def _tts_save_dir():
+    if TTS_SAVE_DIR:
+        return Path(TTS_SAVE_DIR)
+    base = None
+    try:
+        import ctypes, uuid
+        from ctypes import wintypes
+        fid = uuid.UUID('{374DE290-123F-4565-9164-39C4925E467B}')   # FOLDERID_Downloads (follows a moved Downloads folder)
+        guid = (ctypes.c_byte * 16).from_buffer_copy(fid.bytes_le)
+        out = ctypes.c_wchar_p()
+        if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(out)) == 0:
+            base = Path(out.value)
+            ctypes.windll.ole32.CoTaskMemFree(out)
+    except Exception:
+        base = None
+    if not base or not base.exists():
+        base = Path.home() / 'Downloads'
+        if not base.exists():
+            base = Path.home()
+    return base / 'Broadcast Playroom TTS'
+
+def _tts_render_voice(text, gender, rate, pitch, volume='+0%'):
+    """-> (audio_bytes, mime, voice_info). Raises ValueError with a message for the user."""
+    processed_text = dict_manager.apply_replace(text)
+    rvc_on = bool(rvc_service and getattr(rvc_service, 'edition', '') == 'full' and (
+        (getattr(rvc_service, 'data', {}).get('enabled') and getattr(rvc_service, 'data', {}).get('loaded')) or
+        (getattr(rvc_service, 'data', {}).get('state') == 'loading' and getattr(rvc_service, 'data', {}).get('selected'))
+    ))
+    rvc_model = getattr(rvc_service, 'data', {}).get('selected') if rvc_on else None
+    key = (processed_text, gender, rate, pitch, volume, False, rvc_on, rvc_model)
+    with _TTS_CACHE_LOCK:
+        hit = _TTS_AUDIO_CACHE.get(key)
+    if hit:
+        audio, mime = hit
+    else:
+        audio = tts_service.generate_audio_bytes(processed_text, gender, rate, pitch, volume)
+        if not audio:
+            raise ValueError('สร้างเสียงอ่านไม่สำเร็จ กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ต')
+        try:
+            audio, mime = rvc_service.convert(audio)
+        except Exception:
+            raise ValueError('แปลงเสียงด้วย RVC ไม่สำเร็จ ลองอีกครั้ง')   # never save the plain voice as if it were the model
+        with _TTS_CACHE_LOCK:
+            _TTS_AUDIO_CACHE[key] = (audio, mime)
+            if len(_TTS_AUDIO_CACHE) > _TTS_CACHE_MAX:
+                _TTS_AUDIO_CACHE.popitem(last=False)
+    used_rvc = bool(rvc_on and audio[:4] == b'RIFF')
+    name = ''
+    if used_rvc:
+        try:
+            name = next((m.get('name') for m in rvc_service.public_models() if str(m.get('id')) == str(rvc_model)), '') or str(rvc_model)
+        except Exception:
+            name = str(rvc_model)
+    return audio, mime, {'engine': 'rvc' if used_rvc else 'edge', 'gender': gender, 'model': name}
+
+def _tts_to_format(audio, fmt):
+    """Edge gives MP3, RVC gives WAV; write the asked format (same format = the bytes as they are)."""
+    src = 'wav' if audio[:4] == b'RIFF' else 'mp3'
+    if src == fmt:
+        return audio
+    import io, soundfile as sf
+    data, sr = sf.read(io.BytesIO(audio), dtype='float32')
+    out = io.BytesIO()
+    if fmt == 'wav':
+        sf.write(out, data, int(sr), format='WAV', subtype='PCM_16')
+    else:
+        ok_rates = (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000)   # the only rates MP3 allows
+        if int(sr) not in ok_rates:   # RVC models often give 40000 Hz: resample to the next allowed rate
+            import numpy as np
+            new_sr = next((r for r in ok_rates if r >= int(sr)), 48000)
+            n = max(1, int(round(len(data) * new_sr / float(sr))))
+            t_old = np.arange(len(data)) / float(sr); t_new = np.arange(n) / float(new_sr)
+            if data.ndim == 1:
+                data = np.interp(t_new, t_old, data).astype('float32')
+            else:
+                data = np.stack([np.interp(t_new, t_old, data[:, c]) for c in range(data.shape[1])], axis=1).astype('float32')
+            sr = new_sr
+        sf.write(out, data, int(sr), format='MP3', subtype='MPEG_LAYER_III')
+    return out.getvalue()
+
+def _tts_file_name(text, fmt, folder):
+    import re as _re
+    head = _re.sub(r'[\\/:*?"<>|\x00-\x1f]+', ' ', text).strip()
+    head = _re.sub(r'\s+', ' ', head)[:30].strip(' .') or 'voice'
+    stamp = time.strftime('%Y%m%d_%H%M%S')
+    name = f'{stamp} {head}.{fmt}'
+    n = 2
+    while (folder / name).exists():
+        name = f'{stamp} {head} ({n}).{fmt}'; n += 1
+    return name
+
+
 
 
 
@@ -10926,6 +11024,67 @@ class QuietHandler(SimpleHTTPRequestHandler):
                     raise ValueError('bad size')
                 self.send_json(event_alert_store.save(LAYOUT_FILE, json.loads(self.rfile.read(size).decode('utf-8'))))
             except (ValueError, OSError) as error:
+                self.send_json({'error': str(error)}, 400)
+            return
+        if path == '/api/tts/save':
+            # "type a message and test listen" box: save what it reads as MP3 or WAV
+            _o = self.headers.get('Origin', '')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 64 * 1024:
+                    raise ValueError('bad size')
+                req = json.loads(self.rfile.read(size).decode('utf-8'))
+                text = str(req.get('text') or '').strip()
+                fmt = str(req.get('format') or '').lower()
+                if not text:
+                    raise ValueError('กรุณาพิมพ์ข้อความก่อน')
+                if len(text) > 2000:
+                    raise ValueError('ข้อความยาวเกิน 2000 ตัวอักษร')
+                if fmt not in ('mp3', 'wav'):
+                    raise ValueError('bad format')
+                gender = 'male' if req.get('gender') == 'male' else 'female'
+                import re as _re
+                rate = str(req.get('rate') or '+0%'); pitch = str(req.get('pitch') or '+0Hz')
+                if not _re.fullmatch(r'[+-]\d{1,3}%', rate) or not _re.fullmatch(r'[+-]\d{1,3}Hz', pitch):
+                    raise ValueError('bad rate or pitch')
+                audio, _mime, voice = _tts_render_voice(text, gender, rate, pitch)
+                data = _tts_to_format(audio, fmt)
+                with _TTS_SAVE_LOCK:
+                    folder = _tts_save_dir(); folder.mkdir(parents=True, exist_ok=True)
+                    name = _tts_file_name(text, fmt, folder)
+                    tmp = folder / (name + '.part')
+                    tmp.write_bytes(data); os.replace(tmp, folder / name)
+                self.send_json({'ok': True, 'name': name, 'folder': str(folder), 'bytes': len(data), 'voice': voice})
+            except ValueError as error:
+                self.send_json({'error': str(error)}, 400)
+            except Exception as error:
+                logging.getLogger('tts_service').exception('TTS save failed')
+                self.send_json({'error': 'บันทึกไฟล์เสียงไม่สำเร็จ'}, 500)   # details are in the log
+            return
+        if path == '/api/tts/open-saved':
+            # show a saved voice file in Explorer (only files inside the save folder)
+            _o = self.headers.get('Origin', '')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                req = json.loads(self.rfile.read(size).decode('utf-8')) if 0 < size <= 4096 else {}
+                folder = _tts_save_dir(); folder.mkdir(parents=True, exist_ok=True)
+                name = str(req.get('name') or '')
+                target = (folder / name) if name else None
+                if target is not None and (target.resolve().parent != folder.resolve() or not target.is_file()):
+                    target = None
+                if os.environ.get('BP3_TEST_ISOLATE') == '1':
+                    self.send_json({'ok': True, 'opened': str(target or folder), 'test': True}); return
+                import subprocess
+                if target is not None:
+                    subprocess.Popen(['explorer', '/select,', str(target)])
+                else:
+                    os.startfile(str(folder))
+                self.send_json({'ok': True})
+            except Exception as error:
                 self.send_json({'error': str(error)}, 400)
             return
         if path == '/api/composer/input-display':

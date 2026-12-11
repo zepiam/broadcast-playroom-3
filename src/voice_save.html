@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="th" class="notranslate" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<meta http-equiv="Content-Language" content="th">
+<title>บันทึกเสียงอ่าน</title>
+<script src="./i18n.js"></script>
+<script>document.addEventListener('contextmenu', (e) => e.preventDefault());   // an app window: no browser right-click menu</script>
+<style>
+:root{--bg:#17181d;--card:#1f2027;--card2:#262833;--line:rgba(255,255,255,.12);--text:#f2f3f5;--muted:#9aa0aa;--accent:#38bdf8;--ok:#10b981;--danger:#f87171;--rec:#f23f43}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Kanit','Noto Sans Thai','Segoe UI',sans-serif;font-size:14px;min-height:100%}
+button,textarea{font:inherit}
+.app{max-width:760px;margin:0 auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:center;gap:10px}
+.top svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.top h1{margin:0;font-size:19px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.voice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.voice b{color:var(--text);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--card2);border:1px solid var(--line);color:var(--text);font-size:12.5px}
+.pill.rvc{border-color:rgba(167,139,250,.55);background:rgba(167,139,250,.14);color:#ddd6fe}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+textarea{width:100%;min-height:150px;resize:vertical;background:#13141a;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.6;outline:none}
+textarea:focus{border-color:var(--accent)}
+.count{font-size:11.5px;color:var(--muted);text-align:right;margin-top:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.btn{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:13.5px}
+.btn:hover{background:#30323f}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:#5865f2;border-color:#5865f2;color:#fff}
+.btn.rec{border-color:rgba(242,63,67,.55)}
+.msg{font-size:12.5px;min-height:18px;margin-top:10px;overflow-wrap:anywhere}
+.where{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/><circle cx="20" cy="5" r="2.2" fill="#f23f43" stroke="#f23f43"/></svg>
+    <h1>บันทึกเสียงอ่าน</h1>
+  </div>
+  <div class="card">
+    <div class="voice"><span>เสียงที่ใช้</span><span class="pill" id="voicePill">…</span><span id="voiceExtra"></span></div>
+    <div class="hint">ใช้เสียง ความเร็ว ระดับเสียง และคลังศัพท์ตามที่ตั้งไว้ในโปรแกรม เปลี่ยนได้ที่หน้าตั้งค่าเสียงอ่าน</div>
+  </div>
+  <div class="card">
+    <textarea id="txt" maxlength="2000" placeholder="พิมพ์ข้อความที่ต้องการให้อ่าน"></textarea>
+    <div class="count" id="count">0 / 2000</div>
+    <div class="row">
+      <button class="btn pri" id="btnPlay" type="button">🔊 ทดลองฟัง</button>
+      <button class="btn rec" id="btnMp3" type="button" data-fmt="mp3">💾 บันทึก MP3</button>
+      <button class="btn rec" id="btnWav" type="button" data-fmt="wav">💾 บันทึก WAV</button>
+      <button class="btn" id="btnOpen" type="button" style="display:none">📂 เปิดโฟลเดอร์</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="where" id="where"></div>
+  </div>
+</div>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const ls = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const num = (k, lo, hi, d) => { const v = ls(k); const n = Number(v); return (v !== null && v !== '' && isFinite(n) && n >= lo && n <= hi) ? n : d; };
+  const T = (s) => (window.BP3I18N && BP3I18N.t) ? BP3I18N.t(s) : s;
+  const sp = (t, skip) => { const e = document.createElement('span'); e.textContent = t; if (skip) e.setAttribute('data-i18n-skip', ''); return e; };
+  let lastSaved = '', busy = false, audio = null;
+
+  function prefs() {
+    const gender = ls('bp3_voice_gender') === 'male' ? 'male' : 'female';
+    const spd = Math.round(num('bp3_tts_speed', -50, 50, 0)), pit = Math.round(num('bp3_tts_pitch', -24, 24, 0));
+    return { gender, rate: (spd >= 0 ? '+' : '') + spd + '%', pitch: (pit >= 0 ? '+' : '') + pit + 'Hz', volume: num('bp3_tts_vol', 0, 100, 80) / 100 };
+  }
+  // which voice the program reads with right now: the Edge voice, or on Full the RVC model that is on
+  async function showVoice() {
+    const p = prefs(), pill = $('voicePill'), extra = $('voiceExtra');
+    let rvc = null;
+    try {
+      const r = await fetch('/api/rvc/models', { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json(), st = d.status || {};
+        const on = st.enabled && (st.loaded || st.state === 'loading') && st.selected;
+        if (on) { const m = (d.models || []).find(x => String(x.id) === String(st.selected)); rvc = { name: (m && m.name) || st.selected, loading: !st.loaded }; }
+      }
+    } catch (_) {}
+    pill.textContent = ''; extra.textContent = '';
+    pill.className = 'pill' + (rvc ? ' rvc' : '');
+    if (rvc) { pill.append(sp('RVC '), sp(rvc.name, true)); if (rvc.loading) extra.append(sp('กำลังโหลดโมเดล')); }
+    else pill.append(sp(p.gender === 'male' ? 'เสียงผู้ชาย' : 'เสียงผู้หญิง'));
+  }
+  function say(t, color) { const m = $('msg'); m.textContent = t; m.style.color = color; }
+  function setBusy(on) { busy = on; ['btnPlay', 'btnMp3', 'btnWav'].forEach(id => { $(id).disabled = on; }); }
+  function text() { return ($('txt').value || '').trim(); }
+
+  $('txt').value = ls('bp3_voice_save_text') || '';
+  const count = () => { $('count').textContent = $('txt').value.length + ' / 2000'; };
+  count();
+  $('txt').addEventListener('input', () => { count(); try { localStorage.setItem('bp3_voice_save_text', $('txt').value); } catch (_) {} });
+
+  $('btnPlay').addEventListener('click', () => {
+    const t = text();
+    if (!t) { say(T('กรุณาพิมพ์ข้อความก่อน'), 'var(--danger)'); return; }
+    if (busy) return;
+    if (audio) { try { audio.pause(); } catch (_) {} }
+    const p = prefs();
+    setBusy(true); say(T('⏳ กำลังเตรียมเสียงอ่าน...'), 'var(--accent)');
+    audio = new Audio('/api/tts?text=' + encodeURIComponent(t) + '&gender=' + p.gender + '&rate=' + encodeURIComponent(p.rate) + '&pitch=' + encodeURIComponent(p.pitch));
+    audio.volume = Math.max(0, Math.min(1, p.volume));
+    const done = (err) => { setBusy(false); say(err ? T('⚠️ ไม่สามารถเล่นเสียงได้ กรุณาตรวจสอบการเชื่อมต่อ') : '', err ? 'var(--danger)' : 'var(--ok)'); };
+    audio.addEventListener('play', () => say(T('🔊 กำลังอ่าน...'), 'var(--ok)'));
+    audio.addEventListener('ended', () => done(false));
+    audio.addEventListener('error', () => done(true));
+    audio.play().catch(() => done(true));
+  });
+
+  async function save(fmt) {
+    const t = text();
+    if (!t) { say(T('กรุณาพิมพ์ข้อความก่อน'), 'var(--danger)'); return; }
+    if (busy) return;
+    const p = prefs();
+    setBusy(true); $('btnOpen').style.display = 'none'; $('where').textContent = '';
+    say(T('⏳ กำลังสร้างไฟล์เสียง...'), 'var(--accent)');
+    try {
+      const r = await fetch('/api/tts/save', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: t, format: fmt, gender: p.gender, rate: p.rate, pitch: p.pitch }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || 'บันทึกไฟล์เสียงไม่สำเร็จ');
+      lastSaved = j.name;
+      const m = $('msg'); m.textContent = ''; m.style.color = 'var(--ok)';
+      const v = j.voice || {};
+      m.append(sp('✅ บันทึกแล้ว'), sp(' ' + j.name + ' · ', true));
+      if (v.engine === 'rvc') m.append(sp('RVC ' + (v.model || ''), true)); else m.append(sp(v.gender === 'male' ? 'เสียงผู้ชาย' : 'เสียงผู้หญิง'));
+      $('where').textContent = j.folder || ''; $('where').setAttribute('data-i18n-skip', '');
+      $('btnOpen').style.display = '';
+    } catch (e) {
+      say('⚠️ ' + T(e.message || 'บันทึกไฟล์เสียงไม่สำเร็จ'), 'var(--danger)');
+    } finally { setBusy(false); }
+  }
+  $('btnMp3').addEventListener('click', () => save('mp3'));
+  $('btnWav').addEventListener('click', () => save('wav'));
+  $('btnOpen').addEventListener('click', () => {
+    fetch('/api/tts/open-saved', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: lastSaved }) }).catch(() => {});
+  });
+
+  // follow voice changes made in the main window: gender/speed/pitch keys, RVC switched on or off there
+  window.addEventListener('storage', (e) => { if (e.key && /^bp3_(voice_gender|tts_)/.test(e.key)) showVoice(); });
+  try { new BroadcastChannel('bp3_system_channel').onmessage = (e) => { const m = e.data; if (m && /RVC/i.test(String(m.event || ''))) showVoice(); }; } catch (_) {}
+  window.addEventListener('focus', showVoice);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) showVoice(); });
+  showVoice();
+  window._voiceSave = { prefs, showVoice };
+})();
+</script>
+</body>
+</html>

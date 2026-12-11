@@ -5528,3 +5528,47 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - the installed main page saves and restores `bp3_events_hidden`;
   - earlier checks pass; no failure file; the owner's data folders are untouched.
 - Test folders for the owner to delete: C:\p3u41, C:\p3u40, C:\p3u39, C:\p3u38, C:\p3u37 (and C:\p3u35, C:\p3u36 if still there).
+
+## 2026-12-11 — after v3.139 (not released): save the test-box voice as MP3 / WAV
+- **Owner request:** type a message, test listen, then save the voice as .mp3 or .wav. Lite uses the edge-tts voice. Full uses the selected RVC model. The voice, male or female, and the RVC model come from the program's own settings.
+- **UI (src/index.html):**
+  - Both copies of the "พิมพ์ข้อความทดลองอ่านเสียง" box (settings page `sec` and settings window `win`) get "💾 บันทึก MP3", "💾 บันทึก WAV", a message line and "📂 เปิดโฟลเดอร์".
+  - `saveVoiceTest(source, fmt)` uses the same text filter (getSpeakableChatText), gender (_currentVoiceGender) and speed/pitch (getTtsProsodyForPreview) as the test listen.
+  - The message shows the file name and the voice: male/female, or "RVC <model>". File and model names carry data-i18n-skip.
+  - `openSavedVoice()` opens the folder.
+- **Backend (launch_dev.py):**
+  - `_tts_render_voice` follows `/api/tts`: dictionary, Edge voice, then rvc_service.convert when Full has a model on. It shares `_TTS_AUDIO_CACHE`, so saving right after a test listen reuses the same audio.
+  - If RVC fails, it refuses with an error; it never saves the plain voice under the model's name.
+  - `_tts_to_format`: same format → bytes as they are; otherwise libsndfile 1.2.2 (bundled in Lite and Full) writes WAV PCM16 or MP3. MP3 needs a standard sample rate, so a 40000 Hz RVC voice is resampled to 44100 Hz.
+  - POST `/api/tts/save` {text ≤2000, format mp3|wav, gender, rate, pitch}: checks the origin and input, then saves atomically (.part, then replace) to Downloads\Broadcast Playroom TTS (the real Downloads folder via SHGetKnownFolderPath; TTS_SAVE_DIR for tests). File names are cleaned as "YYYYMMDD_HHMMSS <first 30 chars>.ext", with " (2)" and so on instead of overwriting.
+  - POST `/api/tts/open-saved` {name}: shows the file in Explorer and stays inside the save folder (under BP3_TEST_ISOLATE it only reports the path).
+- **English (src/i18n_en.js):** 9 new strings. A raw-error server message was replaced with a translated one.
+- **New tests/verify_tts_save.py, ALL PASS (24/24):**
+  - Lite MP3 bytes and WAV decode; gender, speed, pitch and dictionary used; the cache reused;
+  - Full RVC: model name reported, a 40 kHz voice becomes a 44.1 kHz MP3, WAV bytes as they are; RVC failure saves nothing;
+  - input checks, foreign origin 403, name cleaning, no overwrite, no .part left, open-folder confined;
+  - a real RVC model (furina-jp) converts to MP3 and WAV;
+  - UI: both boxes, the save message and open button, the male voice, empty-text prompt, English; no page errors; the owner's RVC state unchanged.
+- **Also checked:**
+  - real edge-tts over the internet: MP3 and WAV, female and male, 24 kHz, 2.95 s;
+  - a screenshot run used the dev copy's loaded lumine-jp model and saved a real RVC file.
+- **Regression, all PASS:** verify_i18n_coverage, verify_events_panel_memory, verify_discord_plugin, verify_goal, verify_event_chat_and_tts, verify_dictionary_preview (its traceback is an expected simulated error, same before the change). Build gates passed. Owner layout unchanged (cmp). Note: a bare `git stash` briefly stashed composer_layout.json; it came back identical. Rule added to memory: never bare-stash.
+- Not tried in the owner's installed Full app with a real game stream. Not released, not committed. Source version is 3.139: bump to 3.140 before the release build.
+
+## 2026-12-11 — after v3.139 (not released): the voice save tool gets its own page and a left rail button
+- **Owner:** asked where the save box lives, wanted it on the left rail with a record-style icon, and picked icon 3 (waveform with a red dot).
+- **New src/voice_save.html**, added to copy_dist_assets.py:
+  - shows the voice the program reads with: male/female, or "RVC <model>" when Full has a model on (from /api/rvc/models, plus "กำลังโหลดโมเดล" while loading);
+  - text box up to 2000 characters, kept in localStorage `bp3_voice_save_text`;
+  - ทดลองฟัง (/api/tts), บันทึก MP3 / WAV (/api/tts/save), and เปิดโฟลเดอร์; shows the file name, the voice and the folder path;
+  - gender, speed, pitch and volume come from the program's keys (bp3_voice_gender, bp3_tts_speed, bp3_tts_pitch, bp3_tts_vol); it follows changes made in the main window (storage event, focus, RVC channel messages);
+  - text is read as typed (no chat filter; the dictionary still applies on the server). No browser right-click menu. No timers or animations.
+- **src/index.html:** rail button `btnRailVoiceSave` (data-item-id voice-save, always shown, icon 3) and `openVoiceSaveTool()`, which opens only that page. The test box in Settings stays.
+- **English:** 6 new strings in src/i18n_en.js.
+- **tests/verify_tts_save.py, now 34 checks, ALL PASS.** New page checks:
+  - the rail button shows with the icon and opens only the page;
+  - the page shows the male voice set in the main window and follows a change to female;
+  - Full shows "RVC <model>"; saving from the page gives an RVC file with speed +20% / pitch -3Hz from the program and the text as typed;
+  - the text is kept on reopen; an empty box asks for text; Lite shows the Edge voice; English works.
+- Regression: verify_i18n_coverage, verify_input_display 63/63, verify_discord_plugin, verify_events_panel_memory ALL PASS. Build gates passed. Owner layout unchanged (cmp).
+- Not released, not committed. Bump to 3.140 before the release build.
