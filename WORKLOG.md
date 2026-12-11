@@ -5448,3 +5448,24 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - the earlier settings-button flow still passes (Delete shows on the canvas, OBS draws the own layout, and so on).
 - Regression: verify_goal, verify_composer_delete_settings, verify_i18n_coverage and verify_discord_plugin ALL PASS. Build gates passed. Owner layout unchanged (cmp). Chooser with 4 widgets and editor screenshots checked by eye.
 - Not released, not committed. Source version is still 3.136: bump to 3.137 before the release build. Not yet tried in the owner's installed app.
+
+## 2026-12-11 — v3.137 released and verified (Input Display key editor works without the Composer window)
+- Owner said "Release เลย".
+- Version bumped to 3.137 first (package.json, version.json, updater.py, copy_dist_assets.py, src/index.html), then built.
+- **Tests on 3.137:** verify_input_display 62/62 ALL PASS. These also ALL PASS: verify_goal, verify_composer_delete_settings, verify_composer_layers_lock, verify_composer_toolbar, verify_i18n_coverage, verify_discord_plugin. verify_composer_demos printed PASS and exited 0. Owner layout unchanged (cmp).
+- **publish_release_v3137.py** (copied from v3136; PREV_TAG v3.136; Thai changelog):
+  - changed-files gate passed with 2 runtime .py files, launch_dev.py included;
+  - strict SHA-256 gate passed;
+  - patches and version.json uploaded to Hugging Face;
+  - GitHub Release v3.137 created;
+  - private-data guard passed, composer_layout.json excluded;
+  - commit ad5a267 and tag pushed; jsDelivr purged.
+  - The lite patch holds launch_dev.py, _internal/launch_dev.py and dist/input_layout_editor.html.
+- **Real update test:** scratchpad update_check_v3137.py, System32-first PATH, port 8801 free, test install C:\p3u39. ALL PASS:
+  - v3.108 found v3.137, downloaded it and restarted as v3.137;
+  - the installed backend answers /api/composer/input-display (404 for an unknown widget);
+  - the installed editor loads composer_studio.js and saves through the endpoint;
+  - the installed rail button opens only the editor;
+  - the earlier checks still pass; no update failure file; the owner's data folders are untouched.
+- Not yet tried in the owner's own installed app with their 4 widgets.
+- Test folders for the owner to delete: C:\p3u39, C:\p3u38, C:\p3u37 (and C:\p3u35, C:\p3u36 if still there).
