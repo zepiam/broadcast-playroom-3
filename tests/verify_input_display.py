@@ -317,6 +317,8 @@ with sync_playwright() as p:
     ed.click('#presets [data-preset="wasd"]'); ed.wait_for_timeout(800)
     w4 = CU()['idCustom']
     check('start again from a set (after asking)', [k['k'] for k in w4['keys']] == ['W', 'A', 'S', 'D', 'SPACE'] and w4['mouse'] is not None, str(w4)[:160])
+    cm = ed.evaluate("(()=>{const r=[];for(const el of [document.body,document.getElementById('ov'),document.getElementById('pl')||document.body]){const e=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});el.dispatchEvent(e);r.push(e.defaultPrevented)}return r})()")
+    check('right-click on the editor shows no browser menu', cm == [True, True, True], str(cm))
     ed.evaluate("BP3I18N.setLang('en')"); ed.wait_for_timeout(900)
     eh = ed.evaluate("[document.querySelector('h1').textContent,document.getElementById('done').textContent,document.querySelector('#groups .lab').textContent]")
     ed.evaluate("BP3I18N.setLang('th')"); ed.wait_for_timeout(300)

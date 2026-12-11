@@ -54,6 +54,8 @@ with sync_playwright() as p:
     with app.expect_popup() as info: app.evaluate("document.getElementById('btnRailDiscordStyle').click()")
     pop = info.value; pop.wait_for_load_state('domcontentloaded'); pop.wait_for_timeout(600)
     check('on: the button opens the tool', pop.url.endswith('/discord_voice_style.html') and pop.title() == 'Discord Style Editor', pop.url)
+    cm = pop.evaluate("(()=>{const r=[];for(const el of [document.body,document.querySelector('input,textarea,select')||document.body]){const e=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});el.dispatchEvent(e);r.push(e.defaultPrevented)}return r})()")
+    check('right-click on the tool shows no browser menu', cm == [True, True], str(cm))
     pop.close()
     app.reload(); app.wait_for_function("typeof openToolWindow==='function'"); app.wait_for_timeout(1800)
     check('on: still shown after a reload', vis())

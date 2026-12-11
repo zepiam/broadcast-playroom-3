@@ -5469,3 +5469,16 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - the earlier checks still pass; no update failure file; the owner's data folders are untouched.
 - Not yet tried in the owner's own installed app with their 4 widgets.
 - Test folders for the owner to delete: C:\p3u39, C:\p3u38, C:\p3u37 (and C:\p3u35, C:\p3u36 if still there).
+
+## 2026-12-11 — after v3.137 (not released): no browser right-click menu on the key editor
+- Owner: right-clicking in the Input Display key editor opened the browser's context menu (Back, Translate and others). A wrong click could leave the app page.
+- src/input_layout_editor.html: blocks `contextmenu` on the whole page, as the main app window already does (index.html).
+- tests/verify_input_display.py: 63 checks, ALL PASS. New check: right-click events on the page, the canvas and a text box are all prevented. Build gates passed.
+- Found but not changed: the Discord Style Editor page (src/discord_voice_style.html) also has no right-click block. Asked the owner.
+- Not released, not committed. Source version is still 3.137: bump to 3.138 before the release build.
+
+## 2026-12-11 — after v3.137 (not released): no browser right-click menu on the Discord Style Editor either
+- Owner said "ใส่ด้วย" to the question about the Discord Style Editor page.
+- src/discord_voice_style.html: the same `contextmenu` block as the key editor and the main window.
+- tests/verify_discord_plugin.py: new check that right-click on the page and on a form field is prevented. ALL PASS, and the app's own right-click menu on the rail button (turn the plugin off) still shows. Build gates passed. Owner layout unchanged (cmp).
+- Not released, not committed. Source version is still 3.137: bump to 3.138 before the release build.
