@@ -194,6 +194,7 @@ import collections
 
 
 import threading
+import copy
 
 
 
@@ -2227,6 +2228,9 @@ def get_layout():
 
 
 
+
+
+_INPUT_DISPLAY_SAVE_LOCK = threading.Lock()
 
 
 def save_layout(data):
@@ -10922,6 +10926,35 @@ class QuietHandler(SimpleHTTPRequestHandler):
                     raise ValueError('bad size')
                 self.send_json(event_alert_store.save(LAYOUT_FILE, json.loads(self.rfile.read(size).decode('utf-8'))))
             except (ValueError, OSError) as error:
+                self.send_json({'error': str(error)}, 400)
+            return
+        if path == '/api/composer/input-display':
+            # the Input Display key editor saves its own layout here: one widget, two fields, without the Composer window
+            _o = self.headers.get('Origin', '')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 512 * 1024:
+                    raise ValueError('bad size')
+                req = json.loads(self.rfile.read(size).decode('utf-8'))
+                wid = str(req.get('id') or '')
+                fields = {k: v for k, v in (req.get('fields') or {}).items() if k in ('idLayout', 'idCustom')}
+                if fields.get('idLayout', 'custom') != 'custom' or not isinstance(fields.get('idCustom', {}), dict):
+                    raise ValueError('bad fields')
+                with _INPUT_DISPLAY_SAVE_LOCK:
+                    layout = copy.deepcopy(get_layout())
+                    hit = None
+                    for pg in layout.get('pages') or []:
+                        for w in pg.get('widgets') or []:
+                            if isinstance(w, dict) and str(w.get('id')) == wid and w.get('type') == 'input_display':
+                                hit = w
+                    if hit is None:
+                        self.send_json({'error': 'widget not found'}, 404); return
+                    hit.update(fields)
+                    save_layout(layout)
+                self.send_json({'ok': True, 'saved': True})
+            except (ValueError, OSError, AttributeError) as error:
                 self.send_json({'error': str(error)}, 400)
             return
         if path == '/api/composer/layout':

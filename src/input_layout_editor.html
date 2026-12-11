@@ -54,6 +54,15 @@ svg.ov .hd{fill:#fde047;stroke:#3a2f00;stroke-width:1.5;cursor:nwse-resize}
 .chk input{width:17px;height:17px;accent-color:var(--accent)}
 .lost{grid-column:1/-1;display:flex;align-items:center;justify-content:center}
 .lost .card{max-width:520px;text-align:center;font-size:15px;line-height:1.7}
+.lost .card:has(.picks){max-width:none;width:min(760px,100%)}
+.lost:has(.picks){align-items:flex-start;overflow:auto}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;text-align:left}
+.pickw{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer}
+.pickw:hover{border-color:var(--accent)}
+.pthumb{display:flex;align-items:center;justify-content:center;height:96px;background:repeating-conic-gradient(#2a2d38 0 25%,#232530 0 50%) 0 0/16px 16px;border-radius:8px;overflow:hidden}
+.pthumb .id-host-demo,.pthumb svg{display:block;width:100%;height:100%}
+.pname{font-weight:700}
+.pmeta{color:var(--muted);font-size:13px}
 @media (max-width:1100px){.app{grid-template-columns:230px minmax(0,1fr);height:auto}.props{grid-column:1/-1}}
 </style>
 </head>
@@ -86,53 +95,63 @@ svg.ov .hd{fill:#fde047;stroke:#3a2f00;stroke-width:1.5;cursor:nwse-resize}
   </div>
   <div class="card props" id="props"></div>
 </div>
+<script src="./cwc_themes_data.js"></script>
+<script src="./composer_studio.js"></script>
 <script>
 (function () {
   const T = (x) => (window.BP3I18N && window.BP3I18N.t ? window.BP3I18N.t(x) : x);
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LAYOUT_NAMES = { fps: 'FPS', fps_plus: 'FPS เต็ม', wasd: 'WASD', arrows: 'ลูกศร', mouse: 'เมาส์อย่างเดียว', custom: 'จัดเอง', pad: 'จอยเกม' };
-  let wid = new URLSearchParams(location.search).get('w') || '', HOST = null;
-  // the Composer window: the one that opened this page, or (from the rail button) the main window's Composer,
-  // as its own window or docked in the main window
-  const hosts = () => {
-    const out = [];
-    try { const o = window.opener; if (o && !o.closed) { const p = o._popoutWindows && o._popoutWindows.composer; if (p && !p.closed) out.push(p); out.push(o); } } catch (_) {}
-    return out.filter(h => { try { return !!h.BP3InputDisplay; } catch (_) { return false; } });
-  };
-  const api = () => { try { return HOST && !HOST.closed && HOST.BP3InputDisplay; } catch (_) { return null; } };
+  let wid = new URLSearchParams(location.search).get('w') || '', W = null;
+  // this page draws with its own copy of the Composer's Input Display code, and reads and saves the layout through
+  // the app itself, so it works whether the Composer is open or not (and on any Composer page)
+  const A = window.BP3InputDisplay;
+  const bus = (() => { try { return new BroadcastChannel('bp3_system_channel'); } catch (_) { return null; } })();
   function waitCard(html) { $('app').innerHTML = '<div class="lost"><div class="card" id="pick">' + html + '</div></div>'; }
-  function choose() {
-    if (wid) { const h = hosts().find(x => { try { return x.BP3InputDisplay.get(wid); } catch (_) { return false; } }); if (h) { HOST = h; return main(); } }
+  async function widgets() {
+    const r = await fetch('/api/composer/layout', { cache: 'no-store' }); const l = await r.json(), out = [];
+    (l.pages || []).forEach(pg => (pg.widgets || []).forEach(w => { if (w && w.type === 'input_display') out.push({ w, page: String(pg.name || '') }); }));
+    return out;
+  }
+  let waitT = 0;
+  async function choose() {
+    clearTimeout(waitT);
     let all = [];
-    hosts().forEach(h => { try { h.BP3InputDisplay.list().forEach(it => { if (!all.some(a => a.id === it.id)) all.push({ ...it, h }); }); } catch (_) {} });
-    if (all.length === 1) { HOST = all[0].h; wid = all[0].id; HOST.BP3InputDisplay.begin(wid); return main(); }
+    try { all = await widgets(); } catch (_) { waitCard(esc(T('อ่านเลย์เอาต์ไม่ได้ ลองปิดแล้วเปิดหน้านี้ใหม่'))); waitT = setTimeout(choose, 2000); return; }
+    const hit = wid && all.find(x => String(x.w.id) === wid);
+    if (hit) return main(hit.w);
+    if (all.length === 1) { wid = String(all[0].w.id); return main(all[0].w); }
     if (all.length > 1) {
-      waitCard('<p style="margin:0 0 12px">' + esc(T('เลือก widget Input Display ที่จะจัดปุ่ม')) + '</p>' + all.map((it, i) => '<button type="button" class="btn wide" data-pick="' + i + '">⌨️ ' + esc(it.title) + ' · ' + esc(T(LAYOUT_NAMES[it.layout] || it.layout)) + ' · #' + (i + 1) + '</button>').join(''));
-      document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => { const it = all[Number(b.dataset.pick)]; HOST = it.h; wid = it.id; HOST.BP3InputDisplay.begin(wid); main(); }));
+      waitCard('<p style="margin:0 0 12px">' + esc(T('เลือก widget Input Display ที่จะจัดปุ่ม')) + '</p><div class="picks">' + all.map((it, i) => '<button type="button" class="pickw" data-pick="' + i + '"><span class="pthumb">' + A.thumb(it.w) + '</span><span class="pname">' + esc(it.w.title || 'Input Display') + '</span><span class="pmeta">' + esc(it.page) + ' · ' + esc(T(LAYOUT_NAMES[it.w.idLayout] || LAYOUT_NAMES.fps)) + '</span></button>').join('') + '</div>');
+      document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => { const it = all[Number(b.dataset.pick)]; wid = String(it.w.id); main(it.w); }));
       return;
     }
-    if (!window.opener || window.opener.closed) { waitCard(esc(T('เปิดหน้านี้จากปุ่ม 🧩 เปิดหน้าจัดปุ่มเอง ในการตั้งค่า widget Input Display ของ Composer ครับ')) + '<br><br>' + esc(T('ถ้าปิด Composer ไปแล้ว ให้เปิด Composer แล้วกดปุ่มนั้นอีกครั้ง'))); return; }
-    waitCard(esc(T('ยังไม่เจอ widget Input Display ในหน้าที่เปิดอยู่ของ Composer เพิ่มได้ที่ปุ่ม ⌨️ Input Display ในกลุ่มตกแต่ง แล้วหน้านี้จะเปิดให้เอง')));
-    setTimeout(choose, 1000);   // the Composer may still be opening, or the widget not added yet
+    waitCard(esc(T('ยังไม่มี widget Input Display ใน Composer เพิ่มได้ที่ปุ่ม ⌨️ Input Display ในกลุ่มตกแต่ง แล้วหน้านี้จะเปิดให้เอง')));
+    waitT = setTimeout(choose, 2000);   // the widget may be added in a moment
   }
   const appHtml = $('app').innerHTML;
   choose();
-  function main() {
+  function main(w) {
+  W = w; A.use(W);
   $('app').innerHTML = appHtml;
-  const A = api(), start = A && A.get(wid);
-  if (!A || !start) { wid = ''; return choose(); }
+  const start = { idCustom: A.startCustom(W), idFont: A.get(wid).idFont };
   if (start.idFont && start.idFont !== 'Kanit') {
     const l = document.createElement('link'); l.rel = 'stylesheet';
     l.href = 'https://fonts.googleapis.com/css2?family=' + start.idFont.replace(/ /g, '+') + ':wght@400;700&display=swap'; document.head.appendChild(l);
   }
+  // colours, theme or font changed in the Composer while this page is open: draw with them (the keys stay as made here)
+  if (bus) bus.addEventListener('message', (e) => {
+    const m = e.data; if (!m || m.event !== 'CANVAS_LAYOUT_SAVED' || !m.payload) return;
+    (m.payload.pages || []).forEach(pg => (pg.widgets || []).forEach(x => { if (String(x.id) === wid) { W = { ...x, idLayout: 'custom', idCustom: cu }; A.use(W); draw(); } }));
+  });
   const NAMES = A.keyNames, LABELS = A.keyLabels, [MW, MH] = A.mouseSize;
   const GROUPS = [['ตัวอักษร A–Z', [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']], ['ตัวเลข 0–9', [...'1234567890']], ['ปุ่มพิเศษ', ['ESC', 'TAB', 'CAPS', 'SHIFT', 'CTRL', 'ALT', 'SPACE', 'ENTER', 'BACK']],
     ['ลูกศร', ['UP', 'DOWN', 'LEFT', 'RIGHT']], ['F1–F12', Array.from({ length: 12 }, (_, i) => 'F' + (i + 1))], ['ปุ่มเมาส์แยก', ['M1', 'M2', 'M3', 'M4', 'M5', 'WU', 'WD']]];
   const MOUSE_NAMES = { M1: 'คลิกซ้าย', M2: 'คลิกขวา', M3: 'คลิกกลาง', M4: 'ปุ่มข้าง X1', M5: 'ปุ่มข้าง X2', WU: 'ล้อขึ้น', WD: 'ล้อลง' };
   const WIDE = { SPACE: 196, SHIFT: 94, CTRL: 94, TAB: 94, CAPS: 94, ENTER: 94, BACK: 94, ALT: 76 };
   const keyText = (k) => MOUSE_NAMES[k] ? T(MOUSE_NAMES[k]) : (LABELS[k] && k.length > 1 ? LABELS[k] + ' ' + k : k);
-  let cu = start.idCustom, sel = null, undo = [], redo = [], vb = null, drag = null, saveT = 0;
+  let cu = start.idCustom, dirty = false, sel = null, undo = [], redo = [], vb = null, drag = null, saveT = 0;
   const snap = (v) => ($('snap').checked ? Math.round(v / 4) * 4 : Math.round(v));   // used on distances, so keys keep their places on the grid
   const copy = (x) => JSON.parse(JSON.stringify(x));
   function frame() {
@@ -144,13 +163,28 @@ svg.ov .hd{fill:#fde047;stroke:#3a2f00;stroke-width:1.5;cursor:nwse-resize}
   // every change goes straight into the widget (the Composer saves it and OBS follows)
   function commit(now) {
     clearTimeout(saveT);
-    const go = () => { const a = api(); if (a && a.set(wid, cu)) say(T('บันทึกลง widget แล้ว')); else say(T('ส่งไปที่ Composer ไม่ได้ เปิด Composer ไว้ด้วยนะครับ'), true); };
-    if (now) go(); else saveT = setTimeout(go, 250);
+    dirty = true;
+    if (now) return save();
+    saveT = setTimeout(save, 250);
+  }
+  async function save() {
+    clearTimeout(saveT);
+    {
+      const fields = { idLayout: 'custom', idCustom: copy(cu) };
+      try {
+        const r = await fetch('/api/composer/input-display', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: wid, fields }) });
+        if (r.status === 404) { say(T('ไม่เจอ widget นี้แล้ว อาจถูกลบใน Composer'), true); return; }
+        if (!r.ok) throw new Error(String(r.status));
+        W.idLayout = 'custom'; W.idCustom = fields.idCustom;
+        if (bus) bus.postMessage({ event: 'INPUT_DISPLAY_PATCH', id: wid, fields });   // an open Composer takes the same change
+        say(T('บันทึกลง widget แล้ว'));
+        dirty = false;
+      } catch (_) { say(T('บันทึกไม่สำเร็จ ลองอีกครั้ง'), true); }
+    }
   }
   function say(t, bad) { const s = $('status'); s.textContent = t; s.style.color = bad ? '#fca5a5' : '#6ee7b7'; }
   function draw() {
-    const a = api(); if (!a) return;
-    $('prev').innerHTML = a.preview(wid, cu, vb);
+    $('prev').innerHTML = A.preview(wid, cu, vb);
     const ov = $('ov'); ov.setAttribute('viewBox', vb.join(' '));
     let s = '';
     cu.keys.forEach((k, i) => { s += `<rect class="hit" data-i="${i}" x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="8"/>`; });
@@ -223,7 +257,8 @@ svg.ov .hd{fill:#fde047;stroke:#3a2f00;stroke-width:1.5;cursor:nwse-resize}
   });
   $('undo').addEventListener('click', () => { if (!undo.length) return; redo.push(copy(cu)); cu = undo.pop(); sel = null; refresh(); commit(true); });
   $('redo').addEventListener('click', () => { if (!redo.length) return; undo.push(copy(cu)); cu = redo.pop(); sel = null; refresh(); commit(true); });
-  $('done').addEventListener('click', () => { commit(true); window.close(); });
+  // nothing changed: leave the widget as it is; else save first, then close
+  $('done').addEventListener('click', async () => { clearTimeout(saveT); if (dirty) await save(); window.close(); });
   // dragging: move a key or the mouse, or resize from the corner handle; the frame stays put while dragging
   const pt = (e) => { const ov = $('ov'), q = ov.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; return q.matrixTransform(ov.getScreenCTM().inverse()); };
   $('ov').addEventListener('pointerdown', (e) => {
@@ -272,7 +307,12 @@ svg.ov .hd{fill:#fde047;stroke:#3a2f00;stroke-width:1.5;cursor:nwse-resize}
       it.x += mv[0] * st; it.y += mv[1] * st; draw(); commit();
     }
   });
-  window.addEventListener('beforeunload', () => { if (saveT) commit(true); });
+  // closed with the window's X right after a change: still save it
+  window.addEventListener('pagehide', () => {
+    if (!dirty) return;
+    try { fetch('/api/composer/input-display', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: wid, fields: { idLayout: 'custom', idCustom: copy(cu) } }) }); } catch (_) {}
+    if (bus) bus.postMessage({ event: 'INPUT_DISPLAY_PATCH', id: wid, fields: { idLayout: 'custom', idCustom: copy(cu) } });
+  });
   if (window.BP3I18N && window.BP3I18N.onChange) window.BP3I18N.onChange(() => setTimeout(refresh, 50));
   refresh();
   }

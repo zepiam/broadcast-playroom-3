@@ -270,7 +270,7 @@ with sync_playwright() as p:
           and ed.evaluate("document.querySelectorAll('#ov .hit').length") == 13 and ed.evaluate("document.querySelectorAll('#prev .id-k[data-k]').length") == 13, str(w2.get('idCustom'))[:200])
     used = ed.evaluate("[...document.querySelectorAll('.kb.used')].map(b=>b.dataset.add).sort()")
     check('the add-key list marks the keys already there', used == sorted(['TAB', 'Q', 'W', 'E', 'R', 'SHIFT', 'A', 'S', 'D', 'F', 'CTRL', 'SPACE', 'V']) and ed.evaluate("document.querySelectorAll('.kb').length") == 68, str(used))
-    def idx(k): return ed.evaluate("k=>opener.BP3InputDisplay.get(new URLSearchParams(location.search).get('w')).idCustom.keys.findIndex(x=>x.k===k)", k)
+    def idx(k): return [x['k'] for x in CU()['idCustom']['keys']].index(k)
     def centre(sel):
         b = ed.evaluate("s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}", sel); return b
     def scale(): return ed.evaluate("(()=>{const m=document.getElementById('ov').getScreenCTM();return m.a})()")
@@ -323,8 +323,8 @@ with sync_playwright() as p:
     check('editor page in English', 'Arrange Input Display keys' in eh[0] and 'Done' in eh[1] and eh[2] == 'Letters A–Z', str(eh))
     ed.click('#done'); cp.wait_for_timeout(500)
     check('✓ Done closes the editor', ed.is_closed())
-    lone = ctx.new_page(); lone.goto(B + '/input_layout_editor.html?w=x'); lone.wait_for_timeout(800)
-    check('opened on its own, the page says to open it from the Composer', 'Composer' in lone.evaluate("document.body.textContent") and not lone.evaluate("!!document.getElementById('ov')"))
+    lone = ctx.new_page(); lone.goto(B + '/input_layout_editor.html?w=gone'); lone.wait_for_timeout(1500)
+    check('opened on its own with an old widget id: it opens the one widget there is', lone.evaluate("document.querySelectorAll('#ov .hit').length") == len(CU()['idCustom']['keys']) + 1)
     lone.close()
     cp.evaluate("BP3I18N.setLang('en')"); cp.wait_for_timeout(800)
     en = cp.evaluate("[...document.querySelectorAll('[data-id-sec] .comp-card-title')].map(x=>x.textContent)")
@@ -340,33 +340,48 @@ with sync_playwright() as p:
     n0 = len(ctx.pages)
     e1 = rail_open(); e1.wait_for_selector('#ov', timeout=6000)
     keys1 = e1.evaluate("[...document.querySelectorAll('#ov .hit')].length")
-    check('one widget: the rail button opens its editor straight away, no second Composer', keys1 > 0 and len(ctx.pages) == n0 + 1, f'{keys1} {len(ctx.pages) - n0}')
+    check('one widget: the rail button opens its editor straight away, and nothing else', keys1 > 0 and len(ctx.pages) == n0 + 1, f'{keys1} {len(ctx.pages) - n0}')
     e1.close()
-    cp.evaluate("document.querySelector('.btn-add-widget[data-widget-type=input_display]').click()"); cp.wait_for_timeout(500)
-    cp.evaluate("document.getElementById('btnComposerConfirmOk').click()"); cp.wait_for_timeout(2000)   # it asks first: one is already there
-    ids = [x['id'] for x in layout_widgets() if x['type'] == 'input_display']
+    RB = "getComputedStyle(document.getElementById('btnRailInputDisplay')).display"
+    cp.evaluate(f"ComposerStudio.deleteWidget('{wid}')"); cp.wait_for_timeout(1500)
+    rail2 = app.evaluate(RB)
+    app.reload(); app.wait_for_function("typeof openToolWindow==='function'"); app.wait_for_timeout(2000)
+    rail3 = app.evaluate(RB)
+    check('every Input Display widget deleted: the rail button goes away, also after a restart', rail2 == 'none' and rail3 == 'none' and not [x for x in layout_widgets() if x['type'] == 'input_display'], f'{rail2} {rail3}')
+    cp.close()
+    # like the owner's set-up: 4 widgets on two Composer pages, Composer closed
+    launch_dev._LAYOUT_CACHE = None
+    launch_dev.save_layout({'activePageId': 'p', 'pages': [
+        {'id': 'p', 'name': 'ฉากเกม', 'widgets': [W('p1', 0, idLayout='fps'), W('p2', 190, idLayout='wasd'), W('p3', 380, idLayout='pad')]},
+        {'id': 'q', 'name': 'ฉากพัก', 'widgets': [W('q1', 0, idLayout='arrows', idMouse=False)]}]})
+    app.reload(); app.wait_for_function("typeof openToolWindow==='function'"); app.wait_for_timeout(2000)
+    n0 = len(ctx.pages)
     e2 = rail_open(); e2.wait_for_selector('[data-pick]', timeout=6000)
     picks = e2.evaluate("[...document.querySelectorAll('[data-pick]')].map(b=>b.textContent)")
-    e2.click('[data-pick="1"]'); e2.wait_for_selector('#ov', timeout=6000); cp.wait_for_timeout(600)
-    w5 = [x for x in layout_widgets() if x['id'] == ids[1]][0]
-    check('two widgets: it asks which one, then arranges the chosen one', len(picks) == 2 and w5.get('idLayout') == 'custom' and w5.get('idCustom', {}).get('keys'), f'{picks} {w5.get("idLayout")}')
-    e2.close(); cp.close(); app.wait_for_timeout(800)
-    with app.expect_popup() as info: app.click('#btnRailInputDisplay')
-    pops = []; app.wait_for_timeout(4000)
-    eds = [pg for pg in ctx.pages if 'input_layout_editor' in pg.url]; cps = [pg for pg in ctx.pages if 'popout=composer' in pg.url]
-    ok = False
-    if eds:
-        try: eds[0].wait_for_selector('[data-pick]', timeout=8000); ok = True
-        except Exception: pass
-    check('Composer closed: the rail button opens it too, and the editor finds its widgets', ok and len(cps) == 1, f'{len(eds)} {len(cps)}')
-    if cps:
-        cps[0].wait_for_timeout(1500)
-        cps[0].evaluate("(()=>{const l=JSON.parse(localStorage.getItem('bp_composer_studio_v3_full')||'{}');for(const pg of (l.pages||[]))for(const w of pg.widgets||[])if(w.type==='input_display')ComposerStudio.deleteWidget(w.id)})()")
-        cps[0].wait_for_timeout(1500)
-    rail2 = app.evaluate("getComputedStyle(document.getElementById('btnRailInputDisplay')).display")
-    app.reload(); app.wait_for_function("typeof openToolWindow==='function'"); app.wait_for_timeout(2000)
-    rail3 = app.evaluate("getComputedStyle(document.getElementById('btnRailInputDisplay')).display")
-    check('every Input Display widget deleted: the rail button goes away, also after a restart', rail2 == 'none' and rail3 == 'none' and not [x for x in layout_widgets() if x['type'] == 'input_display'], f'{rail2} {rail3}')
+    e2.click('[data-pick="3"]'); e2.wait_for_selector('#ov .hit', timeout=6000); e2.wait_for_timeout(500)
+    no_cp = not [pg for pg in ctx.pages if 'popout=composer' in pg.url] and len(ctx.pages) == n0 + 1
+    c = e2.evaluate("(()=>{const r=document.querySelector('#ov .hit[data-i=\"0\"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+    e2.mouse.click(c[0], c[1]); e2.wait_for_timeout(200); e2.keyboard.press('Delete'); e2.wait_for_timeout(1000)
+    lay2 = json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())
+    q1 = lay2['pages'][1]['widgets'][0]
+    check('4 widgets on two pages, Composer closed: it lists all 4 with their page, opens one on the 2nd page and saves it, no Composer window',
+          len(picks) == 4 and 'ฉากพัก' in picks[3] and no_cp and q1.get('idLayout') == 'custom' and sorted(k['k'] for k in q1['idCustom']['keys']) == ['DOWN', 'LEFT', 'RIGHT', 'SPACE'], f'{picks} {no_cp} {q1.get("idLayout")} {q1.get("idCustom")}')
+    e2.click('#done'); app.wait_for_timeout(500)
+    # the Composer open at the same time takes the change, and its own next save keeps it
+    with app.expect_popup() as info: app.evaluate("openToolWindow('composer')")
+    cp2 = info.value; cp2.wait_for_load_state('domcontentloaded'); cp2.set_viewport_size({'width': 1500, 'height': 1000}); cp2.wait_for_timeout(3000)
+    e3 = rail_open(); e3.wait_for_selector('[data-pick]', timeout=6000); e3.click('[data-pick="0"]'); e3.wait_for_selector('#ov .hit', timeout=6000)
+    e3.click('.kb[data-add="G"]'); e3.wait_for_timeout(1200)
+    on_canvas = cp2.evaluate("!!document.querySelector('#widget-p1 g[data-k=\"G\"]')")
+    cp2.evaluate("ComposerStudio.selectWidget('p1'); ComposerStudio.openWidgetSettings('p1')"); cp2.wait_for_timeout(800)
+    cp2.evaluate("(()=>{const s=document.querySelector('[data-id-sec=\"theme\"]');if(!s.classList.contains('open'))s.querySelector('[data-id-acc-sec]').click()})()"); cp2.wait_for_timeout(200)
+    cp2.click('#idThemes [data-id-theme="neon"]'); cp2.wait_for_timeout(1500)
+    p1 = [x for x in json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())['pages'][0]['widgets'] if x['id'] == 'p1'][0]
+    e3.wait_for_timeout(800)
+    neon = e3.evaluate("!!document.querySelector('#prev .id-s-neon')")
+    check('with the Composer open: the canvas takes the change, the Composer saving later keeps it, and the editor follows the new theme',
+          on_canvas and p1.get('idStyle') == 'neon' and 'G' in [k['k'] for k in p1['idCustom']['keys']] and neon, f'{on_canvas} {p1.get("idStyle")} {neon}')
+    e3.close()
     app.evaluate("BP3I18N.setLang('en')"); app.wait_for_timeout(800)
     rt = app.evaluate("document.getElementById('btnRailInputDisplay').title")
     app.evaluate("BP3I18N.setLang('th')")

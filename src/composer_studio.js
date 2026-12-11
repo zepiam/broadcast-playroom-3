@@ -4622,24 +4622,16 @@
   // bridge for the layout editor window (same app, opened from this widget's settings)
   window.BP3InputDisplay = {
     keyNames: ID_KEY_NAMES.slice(), keyLabels: { ...ID_KEY_LABEL }, mouseSize: [ID_MOUSE_W, ID_MOUSE_H],
-    // the Input Display widgets on the Composer page open now (for the rail button, which knows no widget yet)
-    list() {
-      const out = [];
-      ID_REG.forEach((w, id) => {
-        let h = null; try { h = document.querySelector(`#composerCanvasStage .id-host[data-id-w="${CSS.escape(id)}"]`); } catch (_) {}
-        if (h && w.type === 'input_display') out.push({ id, title: String(w.title || 'Input Display'), layout: idOpts(w).layout });
-      });
-      return out;
-    },
-    // what the settings button does before opening the page: an own layout that starts from what it shows now
-    begin(id) {
-      const w = ID_REG.get(String(id)); if (!w) return false;
-      if (!w.idCustom || !idClean(w.idCustom).keys.length && !w.idCustom.mouse) {
-        const o = idOpts(w);
-        w.idCustom = idPresetCustom(o.layout === 'custom' || o.layout === 'pad' ? 'fps' : o.layout, o.layout === 'mouse' || (o.mouse && o.layout !== 'pad'));
-      }
-      if (w.idLayout !== 'custom') { w.idLayout = 'custom'; try { renderCanvasWidgets(); saveState(); } catch (_) {} }
-      return true;
+    // the editor page draws with its own copy of this file: it hands in the widget it loaded from the saved layout
+    use(w) { if (w && w.id != null) ID_REG.set(String(w.id), w); },
+    // a small still picture of a widget as it is now (the editor's "which widget" list)
+    thumb(w) { const [cls, style] = idHostAttrs(idOpts(w)); return `<span class="widget-type-input-display id-host-demo ${cls}" style="${style}">${idSvg(w, { down: [] })}</span>`; },
+    // the own layout to start from: the one made before, else what the widget shows now
+    startCustom(w) {
+      const cu = idClean(w && w.idCustom);
+      if (cu.keys.length || cu.mouse) return cu;
+      const o = idOpts(w || {});
+      return idPresetCustom(o.layout === 'custom' || o.layout === 'pad' ? 'fps' : o.layout, o.layout === 'mouse' || (o.mouse && o.layout !== 'pad'));
     },
     get(id) { const w = ID_REG.get(String(id)); return w ? JSON.parse(JSON.stringify({ id: w.id, title: w.title, idCustom: idClean(w.idCustom), idFont: idOpts(w).font })) : null; },
     preset(name, withMouse) { return name === 'empty' ? { keys: [], mouse: null } : idPresetCustom(name, withMouse); },
@@ -4650,15 +4642,21 @@
       const tw = { ...w, idLayout: 'custom', idCustom: idClean(cu) }, [cls, style] = idHostAttrs(idOpts(tw));
       return `<div class="widget-type-input-display id-host-demo ${cls}" style="${style}">${idSvg(tw, { down: [] }, vb)}</div>`;
     },
-    set(id, cu) {
-      const w = ID_REG.get(String(id)); if (!w) return false;
-      w.idCustom = idClean(cu); w.idLayout = 'custom';
-      try { renderCanvasWidgets(); } catch (_) {}
-      try { saveState(); } catch (_) {}
-      try { if (document.querySelector('[data-id-sec]')) renderWidgetCustomizerPanel(w.id); } catch (_) {}
-      return true;
-    }
   };
+  // the editor saved a widget on the server: the open Composer takes the same change, so its next save keeps it
+  try {
+    new BroadcastChannel('bp3_system_channel').addEventListener('message', (e) => {
+      const m = e.data;
+      if (!m || m.event !== 'INPUT_DISPLAY_PATCH' || !composerInitialized || !m.fields) return;
+      let hit = null;
+      (state.pages || []).forEach(pg => (pg.widgets || []).forEach(w => { if (String(w.id) === String(m.id) && w.type === 'input_display') hit = w; }));
+      if (!hit) return;
+      if (m.fields.idLayout === 'custom') hit.idLayout = 'custom';
+      if (m.fields.idCustom) hit.idCustom = idClean(m.fields.idCustom);
+      try { renderCanvasWidgets(); } catch (_) {}
+      try { if (state.selectedWidgetId === hit.id && document.querySelector('[data-id-sec]')) renderWidgetCustomizerPanel(hit.id); } catch (_) {}
+    });
+  } catch (_) {}
   function idOpenEditor(w) {
     if (!w.idCustom || !idClean(w.idCustom).keys.length && !w.idCustom.mouse) {
       const o = idOpts(w);

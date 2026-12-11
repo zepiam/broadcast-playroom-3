@@ -607,7 +607,7 @@ button.plat-edit-link:hover {
 
 
 
-  <title>Broadcast Playroom v3.136</title>
+  <title>Broadcast Playroom v3.137</title>
 
 
 
@@ -639,19 +639,11 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./styles.css?v=3.136">
+  <link rel="stylesheet" href="./styles.css?v=3.137">
 
 
 
-  <link rel="stylesheet" href="./ui_readability.css?v=3.136">
-
-
-
-
-
-
-
-  <link rel="stylesheet" href="./modal.css?v=3.136">
+  <link rel="stylesheet" href="./ui_readability.css?v=3.137">
 
 
 
@@ -659,7 +651,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./widget_customizer.css?v=3.136">
+  <link rel="stylesheet" href="./modal.css?v=3.137">
 
 
 
@@ -667,7 +659,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_studio.css?v=3.136">
+  <link rel="stylesheet" href="./widget_customizer.css?v=3.137">
 
 
 
@@ -675,7 +667,15 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.136">
+  <link rel="stylesheet" href="./composer_studio.css?v=3.137">
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.137">
 
 
 
@@ -1015,7 +1015,7 @@ button.plat-edit-link:hover {
 
 <script id="bp3-version-check">
 (function(){
-  const BUNDLE_VERSION = "3.136";
+  const BUNDLE_VERSION = "3.137";
   async function checkVersion(attempt){
     attempt = attempt || 0;
     try {
@@ -1327,7 +1327,7 @@ SOFTWARE.
     <div class="desktop-titlebar-left">
       <img src="./assets/bp-icon-64.png" class="desktop-titlebar-icon" style="width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex-shrink:0;display:inline-block;" alt="BP3" onerror="this.onerror=null;this.src='./assets/bp-full-icon.png'">
       <span class="desktop-titlebar-title">Broadcast Playroom</span>
-      <span class="desktop-titlebar-tag">v3.136</span>
+      <span class="desktop-titlebar-tag">v3.137</span>
     </div>
     <div class="desktop-titlebar-controls" id="appWindowControls">
       <button type="button" class="app-win-btn win-min" title="ย่อหน้าต่าง" onclick="windowFrameAction('minimize')">
@@ -48444,8 +48444,6 @@ savedOrder.forEach(id => {
 
 
     window.openToolWindow = openToolWindow;
-    // rail button: the Input Display key editor. It opens first (it needs this click to be allowed to open),
-    // then the Composer if it is not open yet; the editor finds the Composer and asks which widget to arrange
     // the rail button shows only while the Composer has an Input Display widget (on any page)
     (function () {
       const has = (pages) => Array.isArray(pages) && pages.some(pg => pg && Array.isArray(pg.widgets) && pg.widgets.some(w => w && w.type === 'input_display'));
@@ -48455,13 +48453,9 @@ savedOrder.forEach(id => {
       window.addEventListener('storage', (e) => { if (e.key === 'bp_composer_studio_v3_full' && e.newValue) { try { show(JSON.parse(e.newValue).pages); } catch (_) {} } });
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else load();
     })();
+    // rail button: the Input Display key editor. It reads and saves the layout itself, so the Composer stays closed
     window.openInputLayoutEditor = function () {
       const ed = window.open('/input_layout_editor.html', 'bp3_input_layout', 'width=1360,height=880,menubar=no,toolbar=no,status=no,resizable=yes');
-      try { ed && ed.focus(); } catch (_) {}
-      const pop = window._popoutWindows && window._popoutWindows.composer;
-      const docked = document.getElementById('win-composer');
-      const shown = (pop && !pop.closed) || (docked && docked.style.display !== 'none' && docked.offsetParent !== null);
-      if (!shown) { try { openToolWindow('composer'); } catch (_) {} }
       try { ed && ed.focus(); } catch (_) {}
     };
 

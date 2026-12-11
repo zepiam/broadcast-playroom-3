@@ -5419,3 +5419,32 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - no update failure file; the owner's data folders are untouched.
 - Not tested: real controllers, since none is plugged into this PC.
 - Test folders for the owner to delete: C:\p3u38, C:\p3u37 (and C:\p3u35, C:\p3u36 if still there).
+
+## 2026-12-11 — after v3.136 (not released): the key editor works without the Composer window
+- **Owner report (real app):**
+  - the left-rail button opened the Composer every time;
+  - the editor only showed "ยังไม่เจอ widget Input Display ในหน้าที่เปิดอยู่ของ Composer…" and could not be used;
+  - with 4 widgets it failed; only with 1 widget did it open, and then only with the Composer open;
+  - two windows on screen is too much clutter.
+- **Cause:** the editor drew and saved through a Composer window it had to reach by script (window.opener / _popoutWindows), and listed only widgets drawn on the Composer's active page. In the real app that window was not reachable or the widgets were on another page, so it found nothing. The rail button opened the Composer to make that work.
+- **Fix:**
+  - **src/input_layout_editor.html:** the page now loads its own copy of composer_studio.js (plus cwc_themes_data.js) for drawing, as overlay.html does. It reads widgets from `/api/composer/layout`, on every page.
+    - The chooser shows a small picture of each widget, with its title, Composer page name and layout.
+    - Saving goes to a new endpoint. After saving it posts INPUT_DISPLAY_PATCH on `bp3_system_channel`.
+    - Theme, colour or font changes saved in the Composer while the editor is open are drawn in the editor.
+    - The widget changes to the own layout only when something is actually changed. Done saves first, then closes; closing with X after a change still saves (keepalive).
+    - A widget deleted meanwhile shows a message.
+  - **launch_dev.py:** new `POST /api/composer/input-display {id, fields}`:
+    - changes only idLayout='custom' and idCustom of one input_display widget;
+    - locked, deep-copies the cached layout, then save_layout;
+    - 404 if the widget is gone; refuses other website origins.
+  - **src/composer_studio.js:** BP3InputDisplay is now use / startCustom / thumb / get / preset / box / preview. The old list, begin and set were removed, because they saved through the Composer. An open, initialised Composer applies INPUT_DISPLAY_PATCH to its own state and redraws, so its later saves keep the editor's change.
+  - **src/index.html:** the rail button opens only the editor, never the Composer. The show-only-with-a-widget code is unchanged.
+- English added for the 4 new texts; verify_i18n_coverage ALL PASS.
+- **Tests:** tests/verify_input_display.py, 62 checks, ALL PASS. The rail and editor checks now copy the owner's set-up:
+  - 4 widgets on two Composer pages with the Composer closed: all 4 listed with their page, one on the 2nd page edited and saved to the layout, no Composer window opened;
+  - with the Composer open: the canvas takes the change, a later Composer save (theme to neon) keeps the editor's new key, and the editor shows the neon theme;
+  - the editor opened with an old widget id opens the only widget there is;
+  - the earlier settings-button flow still passes (Delete shows on the canvas, OBS draws the own layout, and so on).
+- Regression: verify_goal, verify_composer_delete_settings, verify_i18n_coverage and verify_discord_plugin ALL PASS. Build gates passed. Owner layout unchanged (cmp). Chooser with 4 widgets and editor screenshots checked by eye.
+- Not released, not committed. Source version is still 3.136: bump to 3.137 before the release build. Not yet tried in the owner's installed app.
