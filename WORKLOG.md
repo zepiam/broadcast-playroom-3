@@ -5482,3 +5482,18 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - src/discord_voice_style.html: the same `contextmenu` block as the key editor and the main window.
 - tests/verify_discord_plugin.py: new check that right-click on the page and on a form field is prevented. ALL PASS, and the app's own right-click menu on the rail button (turn the plugin off) still shows. Build gates passed. Owner layout unchanged (cmp).
 - Not released, not committed. Source version is still 3.137: bump to 3.138 before the release build.
+
+## 2026-12-11 — v3.138 released and verified (no browser right-click menu on the key editor and Discord Style Editor)
+- Owner said "Release เลย".
+- Version bumped to 3.138 first, then built.
+- Tests on 3.138, all ALL PASS: verify_input_display 63/63, verify_discord_plugin, verify_i18n_coverage, verify_goal. Owner layout unchanged (cmp).
+- **publish_release_v3138.py** (PREV_TAG v3.137):
+  - changed-files gate passed with 1 runtime .py; strict SHA-256 gate passed;
+  - Hugging Face uploads and GitHub Release v3.138 done;
+  - private-data guard passed, composer_layout.json excluded;
+  - commit 7455fba and tag pushed; jsDelivr purged.
+- **Real update test:** scratchpad update_check_v3138.py, System32-first PATH, port 8801 free, test install C:\p3u40. ALL PASS:
+  - v3.108 updated to v3.138;
+  - the installed key editor and Discord Style Editor block the browser right-click menu;
+  - earlier checks pass; no failure file; the owner's data folders are untouched.
+- Test folders for the owner to delete: C:\p3u40, C:\p3u39, C:\p3u38, C:\p3u37 (and C:\p3u35, C:\p3u36 if still there).
