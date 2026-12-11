@@ -1,39 +1,39 @@
 {
-  "version": "3.138",
-  "latest_version": "3.138",
+  "version": "3.139",
+  "latest_version": "3.139",
   "release_date": "2026-12-08",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.138\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.138:\n- หน้าจัดปุ่ม Input Display และหน้า Discord Style Editor คลิกขวาแล้วไม่มีเมนูของบราวเซอร์ขึ้นแล้ว กดผิดก็ไม่หลุดออกจากหน้า\n",
+  "changelog": "# Broadcast Playroom v3.139\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.139:\n- แถบกิจกรรมสดหน้าแรกจำค่าได้แล้ว ปิดไว้แล้วเปิดโปรแกรมใหม่ก็ยังปิดอยู่\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.138-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.138/patch-v3.138-lite.zip",
-      "sha256": "dcfc5c821c2f9fad40745f6566f61e3415089a2ab94e8ae51e18d6747404cd65",
-      "size": 45525071,
+      "file": "patch-v3.139-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.139/patch-v3.139-lite.zip",
+      "sha256": "ac7bb7a86a32aaa4caedf77099e3bf6930f435448d6a2582893a95b8bcec8adb",
+      "size": 45525108,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.138-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.139-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.138-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.138/patch-v3.138-full.zip",
-      "sha256": "dcfc5c821c2f9fad40745f6566f61e3415089a2ab94e8ae51e18d6747404cd65",
-      "size": 45525071,
+      "file": "patch-v3.139-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.139/patch-v3.139-full.zip",
+      "sha256": "ac7bb7a86a32aaa4caedf77099e3bf6930f435448d6a2582893a95b8bcec8adb",
+      "size": 45525108,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.138-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.139-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.138-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.138/patch-v3.138-lite.zip",
-    "sha256": "dcfc5c821c2f9fad40745f6566f61e3415089a2ab94e8ae51e18d6747404cd65",
-    "size": 45525071
+    "file": "patch-v3.139-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.139/patch-v3.139-lite.zip",
+    "sha256": "ac7bb7a86a32aaa4caedf77099e3bf6930f435448d6a2582893a95b8bcec8adb",
+    "size": 45525108
   },
   "full": {
-    "file": "patch-v3.138-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.138/patch-v3.138-full.zip",
-    "sha256": "dcfc5c821c2f9fad40745f6566f61e3415089a2ab94e8ae51e18d6747404cd65",
-    "size": 45525071
+    "file": "patch-v3.139-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.139/patch-v3.139-full.zip",
+    "sha256": "ac7bb7a86a32aaa4caedf77099e3bf6930f435448d6a2582893a95b8bcec8adb",
+    "size": 45525108
   }
 }

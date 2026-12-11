@@ -5497,3 +5497,19 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - the installed key editor and Discord Style Editor block the browser right-click menu;
   - earlier checks pass; no failure file; the owner's data folders are untouched.
 - Test folders for the owner to delete: C:\p3u40, C:\p3u39, C:\p3u38, C:\p3u37 (and C:\p3u35, C:\p3u36 if still there).
+
+## 2026-12-11 — after v3.138 (not released): the live events panel remembers being hidden
+- **Owner report:** the main page's "กิจกรรมสด" panel, hidden with its button, came back after the app restarted.
+- **Cause:** toggleEventsPanel (src/index.html) only toggled the `collapsed` class and saved nothing. src/main.js has an older copy of the function, but the app does not load that file.
+- **Fix (src/index.html):**
+  - toggleEventsPanel saves `bp3_events_hidden` ('1' hidden, '0' shown) in localStorage. The top-bar button and the panel's X both call it.
+  - On start, a saved choice is applied: the panel's collapsed state, the button's lit state, and `_eventsUserPinned` so the narrow-window auto-close does not override it.
+  - With nothing saved, it starts as before (shown).
+- **New tests/verify_events_panel_memory.py, ALL PASS (5/5):**
+  - first start shows the panel;
+  - hidden with the button stays hidden after a restart, button not lit;
+  - shown again stays shown;
+  - hidden with the X is remembered;
+  - no page errors.
+- Regression: verify_discord_plugin, verify_composer_toolbar and verify_i18n_coverage ALL PASS. Build gates passed. Owner layout unchanged (cmp).
+- Not released, not committed. Source version is still 3.138: bump to 3.139 before the release build.
