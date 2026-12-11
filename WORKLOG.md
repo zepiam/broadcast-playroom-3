@@ -5572,3 +5572,26 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - the text is kept on reopen; an empty box asks for text; Lite shows the Edge voice; English works.
 - Regression: verify_i18n_coverage, verify_input_display 63/63, verify_discord_plugin, verify_events_panel_memory ALL PASS. Build gates passed. Owner layout unchanged (cmp).
 - Not released, not committed. Bump to 3.140 before the release build.
+
+## 2026-12-11 — v3.140 released and verified (save the read-aloud voice as MP3 / WAV from a new rail page)
+- Owner said "Release เลย".
+- Version bumped to 3.140 first, then built.
+- **Tests on 3.140, all exit 0, no FAIL:**
+  - verify_tts_save 34/34, verify_input_display 63/63, verify_events_panel_memory 5/5;
+  - verify_i18n_coverage, verify_discord_plugin, verify_goal ALL PASS;
+  - verify_event_chat_and_tts 12 passed;
+  - verify_dictionary_preview PASS;
+  - verify_rvc_startup_readiness: real lumine-jp conversion, 44100 Hz, 1.96 s;
+  - verify_blacklist_tts_queue PASS.
+  - Owner layout unchanged (cmp).
+- **publish_release_v3140.py** (PREV_TAG v3.139):
+  - changed-files gate passed with 2 runtime .py; strict SHA-256 gate passed;
+  - Hugging Face uploads and GitHub Release v3.140 done;
+  - private-data guard passed, composer_layout.json excluded;
+  - commit b95db60 and tag pushed; jsDelivr purged.
+- **Real update test:** scratchpad update_check_v3140.py, System32-first PATH, port 8801 free, test install C:\p3u42. ALL PASS:
+  - v3.108 updated to v3.140;
+  - the installed voice_save.html and rail button are present, and /api/tts/save answers (empty text gives 400);
+  - earlier checks pass; no failure file; the owner's data folders are untouched.
+- Not yet tried in the owner's installed Full app with their own RVC model.
+- Test folder for the owner to delete: C:\p3u42.
