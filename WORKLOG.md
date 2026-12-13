@@ -5692,3 +5692,20 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - The name changed in three places: the page `<title>` and `<h1>` (src/voice_save.html), and the rail button tooltip (src/index.html). It is the same in Thai and English. File names, ids and endpoints are unchanged.
 - tests/verify_tts_save.py now expects the new name. Results: verify_tts_save 52/52, verify_voice_profiles 36/36, verify_i18n_coverage ALL PASS. Build gates passed. Owner layout unchanged.
 - Not committed, not released. The owner's dev app (run.bat) serves src directly, so reopening the page shows the new name.
+
+## 2026-12-13 — v3.142 released and verified (TTS Recorder: voice profiles)
+- **Owner:** "release เลยก็ได้". Version bumped to 3.142 in all 9 places, then built; safety and smoke gates passed.
+- **Tests on 3.142, BP3_TEST_ISOLATE=1, all exit 0:**
+  - verify_voice_profiles 36/36, verify_tts_save 52/52, verify_input_display 63/63, verify_events_panel_memory 5/5;
+  - verify_i18n_coverage, verify_discord_plugin, verify_goal, verify_event_chat_and_tts (12), verify_dictionary_preview, verify_blacklist_tts_queue, verify_rvc_startup_readiness with real lumine-jp.
+  - Owner layout unchanged (cmp).
+- **publish_release_v3142.py:**
+  - Changed-files gate: 3 runtime .py files are in the patch. The SHA-256 gate passed.
+  - Lite and Full patches plus version.json were uploaded to GitHub and the HF mirror. Tag and release v3.142 were created, jsDelivr was purged, and the private-data guard found nothing staged.
+  - Release commit 41ad20d. replace_words.json went in with the release commit: the dev app's start-up dictionary sync added 2 official words.
+- **Real update test, C:\p3u44, System32-first PATH, 8801 free first: ALL PASS.**
+  - v3.108 → v3.142, patch 45.5 MB.
+  - The installed Lite answers /api/tts/profiles and /api/tts/recorder (idle, full:false), and the page is named TTS Recorder.
+  - Every earlier check passed, and the owner's own data folders are untouched.
+- Not checked: two real RVC models loaded at once on the owner's GPU. Profiles in the installed Full were not tried by hand.
+- Test folder to delete: C:\p3u44.
