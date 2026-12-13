@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google" content="notranslate">
 <meta http-equiv="Content-Language" content="th">
-<title>บันทึกเสียงอ่าน</title>
+<title>TTS Recorder</title>
 <script src="./i18n.js"></script>
 <script>document.addEventListener('contextmenu', (e) => e.preventDefault());   // an app window: no browser right-click menu</script>
 <style>
@@ -36,17 +36,49 @@ textarea:focus{border-color:var(--accent)}
 .folder{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
 .flab{color:var(--muted)}
 .fpath{color:var(--text);overflow-wrap:anywhere;min-width:0}
+select,input[type=text],#pName{background:#13141a;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit;font-size:13.5px;outline:none}
+select:focus,#pName:focus{border-color:var(--accent)}
+.prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.prow select{min-width:220px;flex:1}
+.btn.del{color:#fecaca;border-color:rgba(248,113,113,.45)}
+.editor{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.erow{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:8px;font-size:13px}
+.erow label{color:var(--muted)}
+.erow select,.erow #pName{grid-column:2/4}
+.erow input[type=range]{width:100%;accent-color:var(--accent)}
+.val{min-width:52px;text-align:right;color:var(--text);font-size:12.5px}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="top">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/><circle cx="20" cy="5" r="2.2" fill="#f23f43" stroke="#f23f43"/></svg>
-    <h1>บันทึกเสียงอ่าน</h1>
+    <h1>TTS Recorder</h1>
   </div>
   <div class="card">
+    <div class="prow">
+      <span class="flab">โปรไฟล์เสียง</span>
+      <select id="prof"><option value="">ตามที่ตั้งไว้ในโปรแกรม</option></select>
+      <button class="btn" id="btnNew" type="button">＋ สร้างโปรไฟล์</button>
+      <button class="btn" id="btnEdit" type="button" style="display:none">แก้ไข</button>
+      <button class="btn del" id="btnDel" type="button" style="display:none">ลบ</button>
+    </div>
     <div class="voice"><span>เสียงที่ใช้</span><span class="pill" id="voicePill">…</span><span id="voiceExtra"></span></div>
-    <div class="hint">ใช้เสียง ความเร็ว ระดับเสียง และคลังศัพท์ตามที่ตั้งไว้ในโปรแกรม เปลี่ยนได้ที่หน้าตั้งค่าเสียงอ่าน</div>
+    <div class="hint" id="hintProgram">ใช้เสียง ความเร็ว ระดับเสียง และคลังศัพท์ตามที่ตั้งไว้ในโปรแกรม เปลี่ยนได้ที่หน้าตั้งค่าเสียงอ่าน</div>
+    <div class="hint" id="hintProfile" style="display:none">โปรไฟล์นี้แยกจากเสียงอ่านแชท เปลี่ยนโปรไฟล์ที่นี่ไม่กระทบเสียงอ่านแชทในไลฟ์</div>
+    <div class="editor" id="editor" style="display:none">
+      <div class="erow"><label for="pName">ชื่อโปรไฟล์</label><input id="pName" maxlength="40" placeholder="เสียงผู้ชาย v1"></div>
+      <div class="erow"><label for="pGender">เสียงพื้นฐาน</label><select id="pGender"><option value="female">เสียงผู้หญิง</option><option value="male">เสียงผู้ชาย</option></select></div>
+      <div class="erow"><label for="pRate">ความเร็ว</label><input type="range" id="pRate" min="-50" max="50" step="1" value="0"><span class="val" id="pRateV">0%</span></div>
+      <div class="erow"><label for="pPitch">โทนเสียง</label><input type="range" id="pPitch" min="-50" max="50" step="1" value="0"><span class="val" id="pPitchV">0Hz</span></div>
+      <div class="erow" id="pRvcRow"><label for="pRvc">โมเดล RVC</label><select id="pRvc"><option value="">ไม่ใช้ RVC</option></select></div>
+      <div class="row">
+        <button class="btn pri" id="pTest" type="button">🔊 ทดลองฟัง</button>
+        <button class="btn" id="pSave" type="button">💾 บันทึกโปรไฟล์</button>
+        <button class="btn" id="pCancel" type="button">ยกเลิก</button>
+      </div>
+      <div class="msg" id="pMsg"></div>
+    </div>
   </div>
   <div class="card">
     <textarea id="txt" maxlength="2000" placeholder="พิมพ์ข้อความที่ต้องการให้อ่าน"></textarea>
@@ -84,6 +116,7 @@ textarea:focus{border-color:var(--accent)}
   }
   // which voice the program reads with right now: the Edge voice, or on Full the RVC model that is on
   async function showVoice() {
+    if (typeof active === 'function' && active()) return;   // a profile is chosen: the program's voice does not apply
     const p = prefs(), pill = $('voicePill'), extra = $('voiceExtra');
     let rvc = null;
     try {
@@ -100,6 +133,124 @@ textarea:focus{border-color:var(--accent)}
     else pill.append(sp(p.gender === 'male' ? 'เสียงผู้ชาย' : 'เสียงผู้หญิง'));
   }
   function say(t, color) { const m = $('msg'); m.textContent = t; m.style.color = color; }
+  // ── voice profiles: their own voice and RVC model, apart from the chat voice ──
+  let profiles = [], models = [], full = false, poll = 0, editing = null;
+  const active = () => profiles.find(p => p.id === $('prof').value) || null;
+  const specOf = (p) => ({ gender: p.gender, rate: p.rate, pitch: p.pitch, rvc: p.rvc || '' });
+  const modelName = (id) => { const m = models.find(x => String(x.id) === String(id)); return m ? m.name : id; };
+  function api(path, body) {
+    return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(r => r.json().then(j => ({ ok: r.ok, j })).catch(() => ({ ok: false, j: {} }))).catch(() => ({ ok: false, j: {} }));
+  }
+  function fillProfiles(keep) {
+    const sel = $('prof'), want = keep !== undefined ? keep : sel.value;
+    while (sel.options.length > 1) sel.remove(1);
+    profiles.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; o.setAttribute('data-i18n-skip', ''); sel.appendChild(o); });
+    sel.value = profiles.some(p => p.id === want) ? want : '';
+    const rv = $('pRvc'); while (rv.options.length > 1) rv.remove(1);
+    models.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.name; o.setAttribute('data-i18n-skip', ''); rv.appendChild(o); });
+    $('pRvcRow').style.display = full ? '' : 'none';
+  }
+  async function loadProfiles(keep) {
+    const { ok, j } = await api('/api/tts/profiles', { action: 'list' });
+    if (!ok) return;
+    profiles = j.profiles || []; models = j.models || []; full = !!j.full;
+    fillProfiles(keep);
+    applyProfile(false);
+  }
+  async function recorderState() {
+    const { j } = await api('/api/tts/recorder', { action: 'status' });
+    return j || {};
+  }
+  function showProfileVoice(p, st) {
+    const pill = $('voicePill'), extra = $('voiceExtra');
+    pill.textContent = ''; extra.textContent = ''; extra.style.color = '';
+    pill.className = 'pill' + (p.rvc ? ' rvc' : '');
+    if (p.rvc) {
+      pill.append(sp('RVC '), sp(modelName(p.rvc), true));
+      if (st && st.model === p.rvc && st.state === 'ready') extra.append(sp('✅ พร้อมใช้'));
+      else if (st && st.state === 'error' && st.model === p.rvc) { extra.append(sp('⚠️ โหลดโมเดล RVC ไม่สำเร็จ ลองอีกครั้ง')); extra.style.color = 'var(--danger)'; }
+      else extra.append(sp('⏳ กำลังโหลดโมเดล'));
+    } else pill.append(sp(p.gender === 'male' ? 'เสียงผู้ชาย' : 'เสียงผู้หญิง'));
+  }
+  async function watchLoad(p) {
+    clearTimeout(poll);
+    const st = await recorderState();
+    if (active() !== p) return;
+    showProfileVoice(p, st);
+    if (p.rvc && st.model === p.rvc && st.state === 'loading') poll = setTimeout(() => watchLoad(p), 1000);   // only while a model loads
+  }
+  function applyProfile(remember) {
+    const p = active();
+    if (remember) { try { localStorage.setItem('bp3_voice_save_profile', p ? p.id : ''); } catch (_) {} }
+    $('btnEdit').style.display = p ? '' : 'none'; $('btnDel').style.display = p ? '' : 'none';
+    $('hintProgram').style.display = p ? 'none' : ''; $('hintProfile').style.display = p ? '' : 'none';
+    clearTimeout(poll);
+    if (!p) { showVoice(); if (remember) api('/api/tts/recorder', { action: 'unload' }); return; }
+    if (p.rvc && full) { showProfileVoice(p, { state: 'loading', model: p.rvc }); api('/api/tts/recorder', { action: 'load', model: p.rvc }).then(() => watchLoad(p)); }
+    else { showProfileVoice(p, null); if (remember) api('/api/tts/recorder', { action: 'unload' }); }
+  }
+  $('prof').addEventListener('change', () => applyProfile(true));
+  function pmsg(t, color) { $('pMsg').textContent = t; $('pMsg').style.color = color || 'var(--muted)'; }
+  const showRate = () => { const v = +$('pRate').value; $('pRateV').textContent = (v > 0 ? '+' : '') + v + '%'; };
+  const showPitch = () => { const v = +$('pPitch').value; $('pPitchV').textContent = (v > 0 ? '+' : '') + v + 'Hz'; };
+  $('pRate').addEventListener('input', showRate); $('pPitch').addEventListener('input', showPitch);
+  function openEditor(p) {
+    editing = p ? p.id : '';
+    const base = p || { name: '', gender: prefs().gender, rate: '+0%', pitch: '+0Hz', rvc: '' };
+    $('pName').value = base.name; $('pGender').value = base.gender;
+    $('pRate').value = parseInt(base.rate, 10) || 0; $('pPitch').value = parseInt(base.pitch, 10) || 0; showRate(); showPitch();
+    $('pRvc').value = models.some(m => String(m.id) === String(base.rvc)) ? base.rvc : '';
+    $('editor').style.display = ''; pmsg(''); $('pName').focus();
+  }
+  function draft() {
+    const r = +$('pRate').value, h = +$('pPitch').value;
+    return { id: editing || '', name: ($('pName').value || '').trim(), gender: $('pGender').value, rate: (r >= 0 ? '+' : '') + r + '%', pitch: (h >= 0 ? '+' : '') + h + 'Hz', rvc: full ? $('pRvc').value : '' };
+  }
+  $('btnNew').addEventListener('click', () => openEditor(null));
+  $('btnEdit').addEventListener('click', () => { const p = active(); if (p) openEditor(p); });
+  $('pCancel').addEventListener('click', () => { $('editor').style.display = 'none'; editing = null; });
+  $('btnDel').addEventListener('click', async () => {
+    const p = active(); if (!p) return;
+    const b = $('btnDel');
+    if (!b.dataset.armed) {                       // first click asks, a second click within 4 s deletes
+      b.dataset.armed = '1'; b.textContent = T('ยืนยันลบ');
+      clearTimeout(b._t); b._t = setTimeout(() => { delete b.dataset.armed; b.textContent = T('ลบ'); }, 4000);
+      return;
+    }
+    clearTimeout(b._t); delete b.dataset.armed; b.textContent = T('ลบ');
+    const { ok, j } = await api('/api/tts/profiles', { action: 'delete', id: p.id });
+    if (ok) { profiles = j.profiles || []; fillProfiles(''); applyProfile(true); $('editor').style.display = 'none'; }
+  });
+  $('pSave').addEventListener('click', async () => {
+    const d = draft();
+    if (!d.name) { pmsg(T('กรุณาตั้งชื่อโปรไฟล์'), 'var(--danger)'); $('pName').focus(); return; }
+    const { ok, j } = await api('/api/tts/profiles', { action: 'save', profile: d });
+    if (!ok) { pmsg('⚠️ ' + T(j.error || 'บันทึกไม่สำเร็จ ลองอีกครั้ง'), 'var(--danger)'); return; }
+    profiles = j.profiles || []; models = j.models || models; fillProfiles(j.saved);
+    $('editor').style.display = 'none'; editing = null; applyProfile(true);
+  });
+  let pAudio = null;
+  async function playBlob(spec, t, onMsg) {
+    const r = await fetch('/api/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: t, spec }) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || ''); }
+    const url = URL.createObjectURL(await r.blob());
+    if (pAudio) { try { pAudio.pause(); } catch (_) {} }
+    pAudio = new Audio(url); pAudio.volume = Math.max(0, Math.min(1, prefs().volume));
+    await new Promise((res, rej) => { pAudio.onended = res; pAudio.onerror = rej; pAudio.play().then(() => onMsg && onMsg()).catch(rej); });
+    URL.revokeObjectURL(url);
+  }
+  $('pTest').addEventListener('click', async () => {
+    const d = draft(), t = text() || T('สวัสดีครับ ยินดีต้อนรับทุกคนเข้าสู่ห้องแชทไลฟ์สตรีม!');
+    $('pTest').disabled = true;
+    pmsg(d.rvc ? T('⏳ กำลังโหลดโมเดลและเตรียมเสียง...') : T('⏳ กำลังเตรียมเสียงอ่าน...'), 'var(--accent)');
+    try { await playBlob(specOf(d), t, () => pmsg(T('🔊 กำลังอ่าน...'), 'var(--ok)')); pmsg(''); }
+    catch (e) { pmsg('⚠️ ' + T(e.message || 'ไม่สามารถเล่นเสียงได้ กรุณาตรวจสอบการเชื่อมต่อ'), 'var(--danger)'); }
+    finally { $('pTest').disabled = false; }
+  });
+  window.addEventListener('pagehide', () => {
+    try { fetch('/api/tts/recorder', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: '{"action":"unload"}' }); } catch (_) {}
+  });
   function setBusy(on) { busy = on; ['btnPlay', 'btnMp3', 'btnWav'].forEach(id => { $(id).disabled = on; }); }
   function text() { return ($('txt').value || '').trim(); }
 
@@ -113,7 +264,14 @@ textarea:focus{border-color:var(--accent)}
     if (!t) { say(T('กรุณาพิมพ์ข้อความก่อน'), 'var(--danger)'); return; }
     if (busy) return;
     if (audio) { try { audio.pause(); } catch (_) {} }
-    const p = prefs();
+    const p = prefs(), prof = active();
+    if (prof) {
+      setBusy(true); say(T(prof.rvc ? '⏳ กำลังโหลดโมเดลและเตรียมเสียง...' : '⏳ กำลังเตรียมเสียงอ่าน...'), 'var(--accent)');
+      playBlob(specOf(prof), t, () => say(T('🔊 กำลังอ่าน...'), 'var(--ok)'))
+        .then(() => { setBusy(false); say('', 'var(--ok)'); watchLoad(prof); })
+        .catch((e) => { setBusy(false); say('⚠️ ' + T((e && e.message) || 'ไม่สามารถเล่นเสียงได้ กรุณาตรวจสอบการเชื่อมต่อ'), 'var(--danger)'); });
+      return;
+    }
     setBusy(true); say(T('⏳ กำลังเตรียมเสียงอ่าน...'), 'var(--accent)');
     audio = new Audio('/api/tts?text=' + encodeURIComponent(t) + '&gender=' + p.gender + '&rate=' + encodeURIComponent(p.rate) + '&pitch=' + encodeURIComponent(p.pitch));
     audio.volume = Math.max(0, Math.min(1, p.volume));
@@ -133,7 +291,7 @@ textarea:focus{border-color:var(--accent)}
     say(T('⏳ กำลังสร้างไฟล์เสียง...'), 'var(--accent)');
     try {
       const r = await fetch('/api/tts/save', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: t, format: fmt, gender: p.gender, rate: p.rate, pitch: p.pitch }) });
+        body: JSON.stringify(Object.assign({ text: t, format: fmt, gender: p.gender, rate: p.rate, pitch: p.pitch }, active() ? { spec: specOf(active()) } : {})) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || 'บันทึกไฟล์เสียงไม่สำเร็จ');
       lastSaved = j.name;
@@ -175,7 +333,8 @@ textarea:focus{border-color:var(--accent)}
   window.addEventListener('focus', showVoice);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) showVoice(); });
   showVoice();
-  window._voiceSave = { prefs, showVoice };
+  loadProfiles(ls('bp3_voice_save_profile') || '');
+  window._voiceSave = { prefs, showVoice, loadProfiles, active: () => active() };
 })();
 </script>
 </body>

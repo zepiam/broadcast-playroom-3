@@ -374,6 +374,134 @@ class RVCService:
         finally:
             self._preview_lock.release()
 
+    # ── Recorder slot: the voice save page's own model, apart from the chat voice ──
+    # A profile on that page can use any model without touching the model that reads chat.
+    # If it is the same model the chat already has loaded, that engine is shared instead of loading it twice.
+    # Unloaded when the page closes, when it switches back to the program's voice, or after REC_IDLE_SECS unused.
+    REC_IDLE_SECS = 600
+    REC_WATCH_SECS = 15
+
+    def _rec_init(self):
+        if not hasattr(self, '_rec_lock'):
+            self._rec_lock = threading.RLock()         # guards the fields below (re-entrant: status is read inside it)
+            self._rec_run_lock = threading.Lock()      # one recorder load/convert at a time
+            self._rec = {'model': '', 'state': 'idle', 'error': '', 'engine': None, 'index': '', 'used': 0.0, 'thread': None}
+
+    def recorder_status(self):
+        self._rec_init()
+        with self._rec_lock:
+            r = self._rec
+            return {'model': r['model'], 'state': r['state'], 'error': r['error'], 'shared': r['engine'] == 'chat'}
+
+    def _rec_chat_engine_for(self, model_id):
+        with self.lock:
+            same = self.data.get('selected') == model_id and self.data.get('loaded') and self.engine is not None
+        return same
+
+    def recorder_unload(self):
+        self._rec_init()
+        with self._rec_lock:
+            eng = self._rec['engine']
+            self._rec.update(model='', state='idle', error='', engine=None, index='')
+        if eng not in (None, 'chat'):
+            try: eng.unload()
+            except Exception: pass
+        return self.recorder_status()
+
+    def _rec_watch(self):
+        import time
+        while True:
+            time.sleep(self.REC_WATCH_SECS)
+            with self._rec_lock:
+                if self._rec['engine'] is None: return
+                idle = time.time() - self._rec['used'] > self.REC_IDLE_SECS and not self._rec_run_lock.locked()
+            if idle:
+                _rvc_diag('recorder model unloaded after idle')
+                self.recorder_unload(); return
+
+    def recorder_load(self, model_id, wait=False):
+        """Start loading model_id into the recorder slot (or share the chat engine). wait=True blocks until ready."""
+        import time
+        self.require_full(); self._rec_init()
+        model = self.models().get(model_id)
+        if not model: raise ValueError('ไม่พบไฟล์โมเดลนี้ กรุณาเปิดหน้าต่างใหม่อีกครั้ง')
+        with self._rec_lock:
+            r = self._rec
+            if r['model'] == model_id and r['state'] == 'ready':
+                return self.recorder_status()
+            if r['model'] == model_id and r['state'] == 'loading':
+                pass                                    # already on its way: wait for it below if asked
+            else:
+                old = r['engine']
+                r.update(model=model_id, state='loading', error='', engine=None, index='', used=time.time())
+                if old not in (None, 'chat'):
+                    try: old.unload()
+                    except Exception: pass
+                def job():
+                    try:
+                        with self._rec_run_lock:
+                            if self._rec_chat_engine_for(model_id):
+                                eng, idx = 'chat', ''
+                            else:
+                                if self.engine_factory: eng = self.engine_factory(str(model['path']))
+                                else:
+                                    from rvc_engine import RVCEngine
+                                    eng = RVCEngine(model_path=str(model['path']))
+                                eng.load()
+                                if not eng.is_loaded: raise RuntimeError('Model did not load')
+                                idx = next((str(p) for p in self._model_files(model) if p.suffix.lower() == '.index'), '')
+                        with self._rec_lock:
+                            if self._rec['model'] != model_id:          # switched again while loading
+                                if eng != 'chat':
+                                    try: eng.unload()
+                                    except Exception: pass
+                                return
+                            self._rec.update(engine=eng, index=idx, state='ready', used=time.time())
+                        threading.Thread(target=self._rec_watch, daemon=True).start()
+                    except Exception as error:
+                        _rvc_diag('recorder load failed: %s' % error, exc=True)
+                        with self._rec_lock:
+                            if self._rec['model'] == model_id:
+                                self._rec.update(state='error', error=str(error)[:200], engine=None)
+                t = threading.Thread(target=job, daemon=True); r['thread'] = t; t.start()
+        if wait:
+            t = self._rec['thread']
+            if t is not None: t.join(timeout=300)
+        return self.recorder_status()
+
+    def recorder_convert(self, model_id, audio_bytes):
+        """Convert with the recorder slot's model (loads it first if needed). -> WAV bytes."""
+        import time
+        import numpy as np
+        import soundfile as sf
+        st = self.recorder_load(model_id, wait=True)
+        if st['state'] != 'ready':
+            raise ValueError('โหลดโมเดล RVC ไม่สำเร็จ ลองอีกครั้ง')
+        audio, sample_rate = sf.read(io.BytesIO(audio_bytes), dtype='float32')
+        if getattr(audio, 'ndim', 1) > 1: audio = audio.mean(axis=1)
+        with self._rec_run_lock:
+            with self._rec_lock:
+                eng, idx = self._rec['engine'], self._rec['index']
+                self._rec['used'] = time.time()
+            if eng is None:
+                raise ValueError('โหลดโมเดล RVC ไม่สำเร็จ ลองอีกครั้ง')
+            if eng == 'chat':
+                with self.model_lock:
+                    if not self.engine or self.data.get('selected') != model_id:
+                        raise ValueError('โมเดลถูกเปลี่ยนไปแล้ว ลองอีกครั้ง')
+                    eng_obj, idx = self.engine, getattr(self, 'index_path', '')
+                    result, rate = self._rec_run(eng_obj, audio, sample_rate, idx)
+            else:
+                result, rate = self._rec_run(eng, audio, sample_rate, idx)
+            with self._rec_lock: self._rec['used'] = time.time()
+        out = io.BytesIO(); sf.write(out, np.asarray(result), int(rate), format='WAV', subtype='PCM_16')
+        return out.getvalue()
+
+    def _rec_run(self, engine, audio, sample_rate, index_path):
+        if self.engine_factory: return engine.convert_array(audio, sample_rate)
+        from rvc_engine import RVCParams
+        return engine.convert_array(audio, sample_rate, RVCParams(index_path=index_path))
+
     def convert(self,audio_bytes):
         default_mime = 'audio/wav' if (audio_bytes and audio_bytes[:4] == b'RIFF') else 'audio/mpeg'
         if self.edition!='full':return audio_bytes, default_mime

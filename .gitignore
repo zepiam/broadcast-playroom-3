@@ -27,6 +27,7 @@ dist-ssr
 rvc_models/
 rvc_settings.json
 tts_record.json
+tts_profiles.json
 
 # Local audit outputs
 work/

@@ -5643,3 +5643,52 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - earlier checks pass; no failure file; the owner's data folders are untouched.
 - Not yet tried in the owner's installed app: picking a folder by hand, then saving there.
 - Test folder for the owner to delete: C:\p3u43.
+
+## 2026-12-13 — after v3.141 (NOT released; owner will review first): voice profiles on the voice save page
+- **Owner request:**
+  - The voice save page gets voice profiles: a name, male/female voice and an RVC model, e.g. "เสียงผู้ชาย v1" and "เสียงผู้หญิง v1".
+  - Test listen while creating a profile.
+  - Pick a profile, its model loads, then type.
+  - Profiles are separate from the program's chat TTS; with no profile chosen, the page follows the program's voice as before.
+  - Purpose: easily record two characters talking by switching profiles.
+  - Owner said: do not release yet; they will check it, then decide.
+- **rvc_service.py: a recorder slot apart from the chat model:**
+  - `recorder_load(model, wait)` loads in the background (a status poll shows loading/ready/error);
+  - `recorder_convert(model, audio)` loads first if needed;
+  - `recorder_unload()`, `recorder_status()`.
+  - When the profile's model is the one the chat has loaded, the chat engine is shared under model_lock, never loaded twice.
+  - Switching models frees the old engine. An idle watcher frees it after REC_IDLE_SECS = 600, checking every REC_WATCH_SECS = 15.
+  - The chat engine, `data` and rvc_settings.json are never changed by the recorder.
+- **launch_dev.py:**
+  - Profiles are stored in tts_profiles.json in the app data folder (the test data folder in tests); the file is added to .gitignore. Names are unique, at most 40 characters and 50 profiles. Speed and pitch must be between -50 and +50, and the RVC model must exist (no RVC on Lite).
+  - `_tts_render_spec` runs the dictionary, the Edge voice with the profile's gender, speed and pitch, then RVC in the recorder slot. It keeps a small cache, so saving right after a test listen reuses the same audio.
+  - If RVC fails or a model doesn't load, it returns an error, never the plain voice.
+  - POST `/api/tts/profiles` {list | save | delete}, `/api/tts/recorder` {load | status | unload}, and `/api/tts/speak` {text, spec}, which returns audio for test listen. All check the origin.
+  - `/api/tts/save` accepts an optional spec.
+- **src/voice_save.html:**
+  - profile row: a select whose first entry is "ตามที่ตั้งไว้ในโปรแกรม", plus ＋ สร้างโปรไฟล์, แก้ไข, ลบ (the first click arms "ยืนยันลบ", no browser dialog);
+  - a status pill showing "RVC <model> ✅ พร้อมใช้" or "⏳ กำลังโหลดโมเดล", and a note that the profile is separate from the chat voice;
+  - editor: name, base voice, speed, โทนเสียง (pitch), RVC model (hidden on Lite), ทดลองฟัง with the unsaved draft, บันทึกโปรไฟล์, ยกเลิก;
+  - the chosen profile is remembered in localStorage bp3_voice_save_profile; going back to the program voice or closing the page (pagehide keepalive) unloads the recorder;
+  - it polls only while a model is loading; the window is now 840×900.
+- **English:** 17 new strings. The pitch label is "โทนเสียง", because "ระดับเสียง" is already translated as Volume elsewhere.
+- **New tests/verify_voice_profiles.py, 36 checks, ALL PASS** (fake RVC engines count every load and unload):
+  - Lite: Edge-only profiles; Full: profiles saved, edited, deleted and checked;
+  - recorder slot: background load, the chat engine and settings untouched, sharing with the chat model, freeing on switch, unload, idle and a load failure;
+  - test listen and save use the profile;
+  - page: create, test listen with the draft, save and select, ready, switch, remembered, back to the program voice frees the model, two-click delete, English, closing frees the model;
+  - the owner's RVC choice is untouched.
+- **Regression:**
+  - verify_tts_save 52/52, after updating one selector the new editor buttons broke;
+  - verify_i18n_coverage, verify_discord_plugin, verify_input_display 63/63, verify_event_chat_and_tts ALL PASS;
+  - verify_rvc_startup_readiness with real lumine-jp and verify_dictionary_preview PASS.
+  - Build gates passed. Owner layout unchanged (cmp).
+- Not tried with two real RVC models loaded at once on the owner's GPU (memory use), and not in the installed app.
+- Not committed, not released. Source is still 3.141: bump to 3.142 before a release.
+- Screenshot: scratchpad voice_profiles.png.
+
+## 2026-12-13 — after v3.141 (not released): the voice save page is named "TTS Recorder"
+- Owner asked to rename the feature to "TTS Recoder". Used the correct spelling "TTS Recorder" and said so in the reply.
+- The name changed in three places: the page `<title>` and `<h1>` (src/voice_save.html), and the rail button tooltip (src/index.html). It is the same in Thai and English. File names, ids and endpoints are unchanged.
+- tests/verify_tts_save.py now expects the new name. Results: verify_tts_save 52/52, verify_voice_profiles 36/36, verify_i18n_coverage ALL PASS. Build gates passed. Owner layout unchanged.
+- Not committed, not released. The owner's dev app (run.bat) serves src directly, so reopening the page shows the new name.

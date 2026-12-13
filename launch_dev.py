@@ -2663,6 +2663,71 @@ def _tts_render_voice(text, gender, rate, pitch, volume='+0%'):
             name = str(rvc_model)
     return audio, mime, {'engine': 'rvc' if used_rvc else 'edge', 'gender': gender, 'model': name}
 
+# ── Voice profiles of the voice save page (separate from the chat voice) ──
+_TTS_PROFILE_LOCK = threading.Lock()
+_TTS_SPEC_CACHE = collections.OrderedDict()   # (text, spec) -> (audio, voice): save right after a test listen = same audio
+_TTS_PROFILE_MAX = 50
+
+def _tts_profiles_file():
+    root = _BP3_TEST_DATA if _BP3_TEST_DATA is not None else Path(os.environ.get('BP3_DATA_DIR', str(DATA_ROOT)))
+    return Path(root) / 'tts_profiles.json'
+
+def _tts_profiles_read():
+    try:
+        d = json.loads(_tts_profiles_file().read_text(encoding='utf-8'))
+        return [p for p in d.get('profiles', []) if isinstance(p, dict) and p.get('id')]
+    except Exception:
+        return []
+
+def _tts_profiles_write(profiles):
+    f = _tts_profiles_file(); f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix('.tmp')
+    tmp.write_text(json.dumps({'profiles': profiles}, ensure_ascii=False, indent=1), encoding='utf-8')
+    os.replace(tmp, f)
+
+def _tts_clean_spec(raw):
+    """A profile's voice: Edge gender, speed, pitch, and an RVC model id ('' = Edge voice only)."""
+    import re as _re
+    raw = raw if isinstance(raw, dict) else {}
+    gender = 'male' if raw.get('gender') == 'male' else 'female'
+    rate = str(raw.get('rate') or '+0%'); pitch = str(raw.get('pitch') or '+0Hz')
+    if not _re.fullmatch(r'[+-]\d{1,3}%', rate) or not _re.fullmatch(r'[+-]\d{1,3}Hz', pitch):
+        raise ValueError('bad rate or pitch')
+    if not (-50 <= int(rate[:-1]) <= 50) or not (-50 <= int(pitch[:-2]) <= 50):
+        raise ValueError('bad rate or pitch')
+    rvc = str(raw.get('rvc') or '')
+    if rvc and (getattr(rvc_service, 'edition', '') != 'full' or rvc not in rvc_service.models()):
+        raise ValueError('ไม่พบโมเดล RVC นี้แล้ว เลือกโมเดลใหม่')
+    return {'gender': gender, 'rate': rate, 'pitch': pitch, 'rvc': rvc}
+
+def _tts_render_spec(text, spec):
+    """Read text with a profile's voice; the RVC part runs in the recorder slot, never the chat model."""
+    processed = dict_manager.apply_replace(text)
+    key = (processed, spec['gender'], spec['rate'], spec['pitch'], spec['rvc'])
+    with _TTS_PROFILE_LOCK:
+        hit = _TTS_SPEC_CACHE.get(key)
+    if hit:
+        return hit
+    audio = tts_service.generate_audio_bytes(processed, spec['gender'], spec['rate'], spec['pitch'], '+0%')
+    if not audio:
+        raise ValueError('สร้างเสียงอ่านไม่สำเร็จ กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ต')
+    voice = {'engine': 'edge', 'gender': spec['gender'], 'model': ''}
+    if spec['rvc']:
+        try:
+            audio = rvc_service.recorder_convert(spec['rvc'], audio)
+        except ValueError:
+            raise
+        except Exception:
+            logging.getLogger('tts_service').exception('recorder RVC conversion failed')
+            raise ValueError('แปลงเสียงด้วย RVC ไม่สำเร็จ ลองอีกครั้ง')
+        name = next((m.get('name') for m in rvc_service.public_models() if str(m.get('id')) == spec['rvc']), spec['rvc'])
+        voice = {'engine': 'rvc', 'gender': spec['gender'], 'model': name}
+    with _TTS_PROFILE_LOCK:
+        _TTS_SPEC_CACHE[key] = (audio, voice)
+        while len(_TTS_SPEC_CACHE) > 24:
+            _TTS_SPEC_CACHE.popitem(last=False)
+    return audio, voice
+
 def _tts_to_format(audio, fmt):
     """Edge gives MP3, RVC gives WAV; write the asked format (same format = the bytes as they are)."""
     src = 'wav' if audio[:4] == b'RIFF' else 'mp3'
@@ -11109,6 +11174,76 @@ class QuietHandler(SimpleHTTPRequestHandler):
             except (ValueError, OSError) as error:
                 self.send_json({'error': str(error)}, 400)
             return
+        if path in ('/api/tts/profiles', '/api/tts/recorder', '/api/tts/speak'):
+            # voice save page: profiles, the recorder's RVC slot, and test listen with a (draft) profile
+            _o = self.headers.get('Origin', '')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 <= size <= 64 * 1024:
+                    raise ValueError('bad size')
+                req = json.loads(self.rfile.read(size).decode('utf-8')) if size else {}
+                full = getattr(rvc_service, 'edition', '') == 'full'
+                if path == '/api/tts/speak':
+                    text = str(req.get('text') or '').strip()
+                    if not text: raise ValueError('กรุณาพิมพ์ข้อความก่อน')
+                    if len(text) > 2000: raise ValueError('ข้อความยาวเกิน 2000 ตัวอักษร')
+                    audio, voice = _tts_render_spec(text, _tts_clean_spec(req.get('spec')))
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'audio/wav' if audio[:4] == b'RIFF' else 'audio/mpeg')
+                    self.send_header('Content-Length', str(len(audio)))
+                    self.send_header('Cache-Control', 'no-store')
+                    self.end_headers()
+                    try: self.wfile.write(audio)
+                    except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError): pass
+                    return
+                if path == '/api/tts/recorder':
+                    action = req.get('action') or 'status'
+                    if not full:
+                        self.send_json({'model': '', 'state': 'idle', 'error': '', 'full': False}); return
+                    if action == 'load':
+                        st = rvc_service.recorder_load(str(req.get('model') or ''))
+                    elif action == 'unload':
+                        st = rvc_service.recorder_unload()
+                    else:
+                        st = rvc_service.recorder_status()
+                    self.send_json(dict(st, full=True)); return
+                # /api/tts/profiles
+                action = req.get('action') or 'list'
+                with _TTS_PROFILE_LOCK:
+                    profiles = _tts_profiles_read()
+                    if action == 'save':
+                        raw = req.get('profile') if isinstance(req.get('profile'), dict) else {}
+                        name = str(raw.get('name') or '').strip()[:40]
+                        if not name: raise ValueError('กรุณาตั้งชื่อโปรไฟล์')
+                        spec = _tts_clean_spec(raw)
+                        pid = str(raw.get('id') or '')
+                        if any(p['name'] == name and p['id'] != pid for p in profiles):
+                            raise ValueError('มีโปรไฟล์ชื่อนี้แล้ว')
+                        if pid and any(p['id'] == pid for p in profiles):
+                            profiles = [dict(p, name=name, **spec) if p['id'] == pid else p for p in profiles]
+                        else:
+                            if len(profiles) >= _TTS_PROFILE_MAX: raise ValueError('มีโปรไฟล์ครบ 50 อันแล้ว')
+                            import uuid
+                            pid = 'p' + uuid.uuid4().hex[:10]
+                            profiles.append(dict(id=pid, name=name, **spec))
+                        _tts_profiles_write(profiles)
+                    elif action == 'delete':
+                        pid = str(req.get('id') or '')
+                        profiles = [p for p in profiles if p['id'] != pid]
+                        _tts_profiles_write(profiles)
+                    elif action != 'list':
+                        raise ValueError('bad action')
+                models = rvc_service.public_models() if full else []
+                self.send_json({'ok': True, 'profiles': profiles, 'saved': pid if action == 'save' else '',
+                                'full': full, 'models': [{'id': m.get('id'), 'name': m.get('name')} for m in models]})
+            except ValueError as error:
+                self.send_json({'error': str(error)}, 400)
+            except Exception as error:
+                logging.getLogger('tts_service').exception('voice profile request failed')
+                self.send_json({'error': 'บันทึกไฟล์เสียงไม่สำเร็จ'}, 500)
+            return
         if path == '/api/tts/folder':
             # where saved voice files go: {action:'get'|'pick'|'reset', lang}
             _o = self.headers.get('Origin', '')
@@ -11166,7 +11301,10 @@ class QuietHandler(SimpleHTTPRequestHandler):
                 rate = str(req.get('rate') or '+0%'); pitch = str(req.get('pitch') or '+0Hz')
                 if not _re.fullmatch(r'[+-]\d{1,3}%', rate) or not _re.fullmatch(r'[+-]\d{1,3}Hz', pitch):
                     raise ValueError('bad rate or pitch')
-                audio, _mime, voice = _tts_render_voice(text, gender, rate, pitch)
+                if isinstance(req.get('spec'), dict):        # a voice profile of the voice save page
+                    audio, voice = _tts_render_spec(text, _tts_clean_spec(req['spec']))
+                else:
+                    audio, _mime, voice = _tts_render_voice(text, gender, rate, pitch)
                 data = _tts_to_format(audio, fmt)
                 with _TTS_SAVE_LOCK:
                     folder = _tts_save_dir()
