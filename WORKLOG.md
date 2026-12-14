@@ -5874,3 +5874,23 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_input_display: 62/63 once (the mouse-direction line check), then 63/63 on a rerun. That part is not touched by this change.
   - Owner layout unchanged; build gates passed.
 - Not committed, not released. Next version is v3.145.
+
+## 2026-12-14 — v3.145 released and verified (Event List preview, Popup Info keeps messages, no stuck Popup Info on OBS)
+- Owner tried the dev version and said "Release now". Version bumped to 3.145 in all 9 places, then built; gates passed.
+- **Tests on 3.145, BP3_TEST_ISOLATE=1, all exit 0 with no FAIL lines:**
+  - verify_event_list, verify_popup_info;
+  - composer_delete_settings, composer_demos, composer_layers_lock, composer_toolbar;
+  - goal, mask, ask_designs, replie_defaults, i18n_coverage;
+  - input_display 63/63, input_display_skins 27/27, input_admin 27/27, events_panel_memory 5/5;
+  - widget_parity, media_widgets, viewer_standalone.
+  - Owner layout unchanged.
+- **publish_release_v3145.py:**
+  - Changed-files gate: 2 files (layout_migration.py and the version files). SHA-256 gate passed.
+  - Lite and Full patches plus version.json on GitHub and the HF mirror; tag and release v3.145; jsDelivr purged; private-data guard passed; composer_layout.json excluded.
+  - Release commit 1a41dc7.
+- **Real update test, C:\p3u47, System32-first PATH, 8801 free: ALL PASS.**
+  - The owner had already closed the dev version.
+  - v3.108 → v3.145; patch 45.6 MB.
+  - Installed: widget_patch.js with the editor-preview rule; composer_studio.js with piRemember and the OBS hold ignored; layout_migration.py with _widget_memory.
+  - The v3.144 and v3.143 checks still pass; owner data folders untouched.
+- Test folder to delete: C:\p3u47.
