@@ -5909,3 +5909,16 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - adding an Event List while the list is empty gives the toast.
 - verify_i18n_coverage passes; build gates passed.
 - Not committed, not released. Next version is v3.146.
+
+## 2026-12-14 — v3.146 released and verified (Event List empty-list notices)
+- Owner said "Release now". Version bumped to 3.146 in all 9 places, then built; gates passed.
+- **Tests on 3.146, BP3_TEST_ISOLATE=1, all exit 0:** verify_event_list, verify_popup_info, verify_i18n_coverage, verify_composer_toolbar, verify_composer_delete_settings, verify_input_display 63/63, verify_goal. Owner layout unchanged.
+- **publish_release_v3146.py:**
+  - Changed-files gate: 1 file. SHA-256 gate passed.
+  - Lite and Full patches plus version.json on GitHub and the HF mirror; tag and release v3.146; jsDelivr purged; private-data guard passed; composer_layout.json excluded.
+  - Release commit d5920fb.
+- **Real update test, C:\p3u48, System32-first PATH, 8801 free: ALL PASS.**
+  - v3.108 → v3.146; patch 45.6 MB.
+  - The notices are installed: el-sample-note and elEmptyNote in composer_studio.js, .el-empty-note in the CSS.
+  - The v3.143–v3.145 checks still pass; owner data folders untouched.
+- Test folder to delete: C:\p3u48.
