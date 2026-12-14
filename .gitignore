@@ -73,3 +73,6 @@ log/
 browser_profile/
 playroom_uploads/
 settings_backup/
+
+# Input Display: the owner's switch for games run as administrator (v3.144)
+input_display.json

@@ -152,13 +152,30 @@ with sync_playwright() as p:
     cp.click('#idThemes [data-id-theme="sk_angel"]'); cp.wait_for_timeout(600)
     opn('layout')
     no_box = not cp.evaluate("!!document.getElementById('idPadLab')")
+    # games run as administrator: one switch for the app (test runs start the key reader without asking Windows)
+    cp.wait_for_timeout(500)
+    a0 = cp.evaluate("[document.getElementById('idAdmin')?.checked, document.getElementById('idAdminSt')?.textContent]")
+    cp.locator('label:has(#idAdmin)').click(); cp.wait_for_timeout(800)
+    a_off = cp.evaluate("[document.getElementById('idAdmin').checked, document.getElementById('idAdminSt').textContent]")
+    cfg_off = json.loads(launch_dev._input_settings_file().read_text(encoding='utf-8')).get('admin')
+    cp.locator('label:has(#idAdmin)').click()
+    cp.wait_for_function("document.getElementById('idAdminSt').textContent.includes('ทำงานอยู่')", timeout=20000)
+    a1 = cp.evaluate("[document.getElementById('idAdmin').checked, document.getElementById('idAdminSt').textContent]")
+    opn('theme'); opn('layout'); cp.wait_for_timeout(600)
+    a2 = cp.evaluate("[document.getElementById('idAdmin').checked, document.getElementById('idAdminSt').textContent]")
+    cp.locator('label:has(#idAdmin)').click(); cp.wait_for_timeout(800)
+    a3 = cp.evaluate("[document.getElementById('idAdmin').checked, document.getElementById('idAdminSt').textContent]")
+    check('the administrator switch is on by default, unticks and saves, starts the key reader, stays after redraw, and switches off',
+          a0[0] is True and 'Windows จะถามสิทธิ์' in (a0[1] or '') and a_off[0] is False and 'ปิดอยู่' in a_off[1] and cfg_off is False and a1[0] is True and a2[0] is True and 'ทำงานอยู่' in a2[1]
+          and a3[0] is False and IM.elevated.status()['state'] == 'off' and 'admin' not in w1, f'{a0} {a_off} {cfg_off} {a1} {a2} {a3}')
     cp.click('#idLayout [data-id-v="pad:xbox"]'); cp.wait_for_timeout(600); opn('layout')
     cp.locator('label:has(#idPadLab)').click(); cp.wait_for_timeout(600)
     w1 = layout_widgets()[0]
+    pad_no_admin = not cp.evaluate("!!document.getElementById('idAdmin')")
     hid = cp.evaluate("(()=>{const h=document.querySelector('#widget-w1 .id-host');return [h.classList.contains('id-nolab'),[...h.querySelectorAll('.id-flab')].every(e=>getComputedStyle(e).display==='none')]})()")
     cp.locator('label:has(#idPadLab)').click(); cp.wait_for_timeout(600)
     w2 = layout_widgets()[0]
-    check('the hide-letters box shows only for pads, saves, and the canvas follows', no_box and w1.get('idPadLab') is False and hid == [True, True] and 'idPadLab' not in w2, f'{no_box} {hid} {w2.get("idPadLab")}')
+    check('the hide-letters box shows only for pads, saves, and the canvas follows', no_box and pad_no_admin and w1.get('idPadLab') is False and hid == [True, True] and 'idPadLab' not in w2, f'{no_box} {hid} {w2.get("idPadLab")}')
     cp.evaluate("BP3I18N.setLang('en')"); cp.wait_for_timeout(1200)
     opn('theme')
     en = cp.evaluate("""({h:document.querySelector('#idThemes .id-grid-head').textContent.trim(), l:document.querySelector('.id-var-lab').textContent.trim(),

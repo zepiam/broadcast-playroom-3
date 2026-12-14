@@ -22,6 +22,12 @@ try:
 except Exception:
     pass
 # --- end v3.73 ---
+# v3.144: the Input Display key reader that runs as administrator starts this same program with this flag.
+# It needs nothing else from the app, so it starts here, before anything heavy loads.
+if '--bp3-input-helper' in _bp3_sys.argv:
+    import input_monitor as _bp3_im
+    _bp3_i = _bp3_sys.argv.index('--bp3-input-helper')
+    raise SystemExit(_bp3_im.run_helper(_bp3_sys.argv[_bp3_i + 1:_bp3_i + 3]))
 
 import webbrowser
 _orig_webbrowser_open = webbrowser.open
@@ -2546,6 +2552,16 @@ def _tts_default_dir():
             base = Path.home()
     return base / '[BP3]TTS-Record'
 
+def _input_settings_file():
+    root = _BP3_TEST_DATA if _BP3_TEST_DATA is not None else Path(os.environ.get('BP3_DATA_DIR', str(DATA_ROOT)))
+    return Path(root) / 'input_display.json'
+
+def _input_admin_wanted():
+    try:
+        return json.loads(_input_settings_file().read_text(encoding='utf-8')).get('admin') is not False
+    except (OSError, ValueError, AttributeError):
+        return True   # on unless the owner unticks it
+
 def _tts_settings_file():
     root = _BP3_TEST_DATA if _BP3_TEST_DATA is not None else Path(os.environ.get('BP3_DATA_DIR', str(DATA_ROOT)))
     return Path(root) / 'tts_record.json'
@@ -4534,6 +4550,13 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 
+        if path=='/api/input/admin':
+            try:
+                import input_monitor
+                self.send_json(dict(input_monitor.elevated.status(), on=_input_admin_wanted()))
+            except Exception as e:
+                self.send_json({'error': str(e)[:200]}, 500)
+            return
         if path=='/api/input/stream':
             # Input Display widget: keys / mouse / controller state as server-sent events (refuses other websites)
             try:
@@ -11147,6 +11170,31 @@ class QuietHandler(SimpleHTTPRequestHandler):
             except Exception as error:
                 self.send_json({'error': str(error)[:300] or 'เชื่อมต่อไม่สำเร็จ'}, 400)
             return
+        if path == '/api/input/admin':
+            # Input Display: read keys while a game that runs as administrator is in front (the owner's switch)
+            _o = self.headers.get('Origin')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 1024:
+                    raise ValueError('bad size')
+                on = json.loads(self.rfile.read(size).decode('utf-8')).get('on') is True
+                f = _input_settings_file()
+                try:
+                    cfg = json.loads(f.read_text(encoding='utf-8'))
+                    if not isinstance(cfg, dict): cfg = {}
+                except (OSError, ValueError):
+                    cfg = {}
+                cfg['admin'] = on
+                f.parent.mkdir(parents=True, exist_ok=True)
+                tmp = f.with_suffix('.tmp'); tmp.write_text(json.dumps(cfg), encoding='utf-8'); os.replace(tmp, f)
+                import input_monitor
+                st = input_monitor.elevated.enable() if on else input_monitor.elevated.disable()
+                self.send_json(dict(st, on=on))
+            except (ValueError, OSError, AttributeError) as error:
+                self.send_json({'error': str(error)[:200]}, 400)
+            return
         if path == '/api/event-list':
             _o = self.headers.get('Origin')
             if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
@@ -13921,6 +13969,14 @@ def main():
 
 
     server_thread.start()
+    # Input Display: read keys inside games that run as administrator. On unless unticked; the key reader starts
+    # (Windows asks) the first time a widget with keys or the mouse shows, not at startup
+    if _BP3_TEST_DATA is None:
+        try:
+            import input_monitor
+            input_monitor.elevated.wanted = _input_admin_wanted
+        except Exception:
+            logging.getLogger(__name__).exception('Input Display key reader setting could not load')
     try: dict_manager.start_auto_sync()   # new Men9ch Wiki words in the background (Replace page switch, default on)
     except Exception: logging.getLogger(__name__).exception('Dictionary auto-sync could not start')
 

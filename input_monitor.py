@@ -7,6 +7,11 @@ How it reads (Windows only, no extra packages):
   pads such as PlayStation controllers and arcade sticks, read with the usual DualShock 4 / DualSense button order.
   Each page gets every pad's state, the pad list with names, and which pad was used last (what "auto" shows).
 
+Games run as administrator (v3.144): Windows does not hand keys or the mouse to a normal program while an administrator
+window is in front. With the owner's switch on, a small key reader runs as administrator in its own process (Windows
+asks the first time an Input Display with keys or mouse shows after BP3 opens; on unless the owner unticks it), reads the keyboard and mouse the same way and sends them back over a local socket.
+BP3 itself stays a normal program. Controllers are still read here: Windows does not block those.
+
 Privacy: it only runs while a page is listening (the widget is on screen), it never writes anything to disk, and each
 listener only gets the keys it asked for (the widget's own keys). The stream endpoint refuses other websites.
 """
@@ -59,6 +64,7 @@ class InputMonitor:
         self._dirty = threading.Event()
         self._send_thread = None
         self.error = ''
+        self._helper_on = False    # keyboard and mouse come from the administrator key reader, not from this process
 
     # ---- listeners
     def subscribe(self, keys, mouse=True, pad=False):
@@ -67,6 +73,8 @@ class InputMonitor:
             self.listeners.add(lst)
             self._ensure_running()
         lst.q.put_nowait(self._snapshot(lst, move=False))
+        if lst.keys or lst.mouse:
+            elevated.auto_start()
         return lst
 
     def unsubscribe(self, lst):
@@ -115,19 +123,25 @@ class InputMonitor:
             time.sleep(1 / 60)
 
     def _ensure_running(self):
-        if self._kb_thread and self._kb_thread.is_alive():
+        if (self._kb_thread and self._kb_thread.is_alive()) or self._helper_on:
             if any(l.pad for l in self.listeners) and not (self._pad_thread and self._pad_thread.is_alive()):
                 self._pad_thread = threading.Thread(target=self._pad_loop, name='input-pad', daemon=True); self._pad_thread.start()
             return
         self._stop.clear()
         self.down.clear(); self.mdown.clear(); self.pad = None; self.pads = {}; self.pad_list = []; self.pad_last = None
-        self._kb_thread = threading.Thread(target=self._raw_loop, name='input-raw', daemon=True); self._kb_thread.start()
+        if elevated.connected():
+            self._helper_on = True; elevated.send('on')
+        else:
+            self._kb_thread = threading.Thread(target=self._raw_loop, name='input-raw', daemon=True); self._kb_thread.start()
         self._send_thread = threading.Thread(target=self._sender, name='input-send', daemon=True); self._send_thread.start()
         if any(l.pad for l in self.listeners):
             self._pad_thread = threading.Thread(target=self._pad_loop, name='input-pad', daemon=True); self._pad_thread.start()
 
     def _stop_all(self):
         self._stop.set(); self._dirty.set()
+        if self._helper_on:
+            self._helper_on = False; elevated.send('off')
+            self.down.clear(); self.mdown.clear()
         try:
             if self._hwnd:
                 ctypes.windll.user32.PostMessageW(self._hwnd, 0x0012, 0, 0)  # WM_QUIT to the raw-input thread
@@ -412,7 +426,274 @@ class InputMonitor:
             self.pad = None; self.pads = {}; self.pad_list = []; self.pad_last = None
 
 
+    # ---- the administrator key reader (see the top of this file)
+    def helper_state(self, k, m, w, mv):
+        """State sent by the key reader. Used only while this process is listening through it."""
+        with self.lock:
+            if not self._helper_on:
+                return
+            self.down = set(n for n in k if n in VK); self.mdown = set(n for n in m if n in MOUSE_VK)
+            if w:
+                self.wheel = 1 if w > 0 else -1
+            self.move[0] += float(mv[0]); self.move[1] += float(mv[1])
+        self._push()
+
+    def switch_source(self):
+        """The key reader came or went: move keyboard and mouse reading to it, or back here, without a gap."""
+        with self.lock:
+            if not self.listeners or self._stop.is_set():
+                return
+            if elevated.connected() and not self._helper_on:
+                if self._hwnd:
+                    try:
+                        ctypes.windll.user32.PostMessageW(self._hwnd, 0x0012, 0, 0)  # WM_QUIT: only the raw-input loop ends
+                    except Exception:
+                        pass
+                self._helper_on = True; elevated.send('on')
+            elif not elevated.connected() and self._helper_on:
+                self._helper_on = False; self.down.clear(); self.mdown.clear()
+                self._kb_thread = threading.Thread(target=self._raw_loop, name='input-raw', daemon=True); self._kb_thread.start()
+        self._push()
+
+
+def _is_admin():
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+class _Elevated:
+    """Starts and talks to the administrator key reader. state: off, starting, running, declined, failed, admin."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.state = 'off'
+        self.error = ''
+        self._sock = None
+        self._want = False
+        self.wanted = None   # set by the app: reads the owner's switch (on unless unticked); None = never start by itself
+
+    def connected(self):
+        return self.state == 'running' and self._sock is not None
+
+    def status(self):
+        return {'state': self.state, 'error': self.error}
+
+    def send(self, cmd):
+        s = self._sock
+        if s is None:
+            return
+        try:
+            s.sendall((cmd + '\n').encode('ascii'))
+        except OSError:
+            pass
+
+    def auto_start(self):
+        """A widget that shows keys or the mouse came on screen: start the key reader once per app run.
+        After a 'no' in the Windows prompt or a failure it waits for the owner to tick the box again."""
+        try:
+            if self.state != 'off' or self._want or not (self.wanted and self.wanted()):
+                return
+        except Exception:
+            return
+        self.enable()
+
+    def enable(self):
+        with self.lock:
+            self._want = True
+            if self.state in ('starting', 'running', 'admin'):
+                return self.status()
+            if _is_admin():
+                self.state = 'admin'; self.error = ''   # BP3 already runs as administrator: it can read games itself
+                return self.status()
+            self.state = 'starting'; self.error = ''
+        threading.Thread(target=self._start, name='input-elevated', daemon=True).start()
+        return self.status()
+
+    def disable(self):
+        with self.lock:
+            self._want = False
+            s, self._sock = self._sock, None
+            self.state = 'off'; self.error = ''
+        if s is not None:
+            try:
+                s.sendall(b'quit\n')
+            except OSError:
+                pass
+            try:
+                s.close()
+            except OSError:
+                pass
+        monitor.switch_source()
+        return self.status()
+
+    def _command(self):
+        import os
+        import sys
+        if getattr(sys, 'frozen', False):
+            return sys.executable, '', os.path.dirname(sys.executable)
+        here = os.path.dirname(os.path.abspath(__file__))
+        return sys.executable, '"%s" ' % os.path.join(here, 'launch_dev.py'), here
+
+    def _start(self):
+        import os
+        import secrets
+        from ctypes import wintypes
+        token = secrets.token_hex(16)
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            srv.bind(('127.0.0.1', 0)); srv.listen(1); srv.settimeout(1.0)
+            port = srv.getsockname()[1]
+            exe, pre, cwd = self._command()
+
+            class SEI(ctypes.Structure):
+                _fields_ = [('cbSize', wintypes.DWORD), ('fMask', ctypes.c_ulong), ('hwnd', wintypes.HWND), ('lpVerb', wintypes.LPCWSTR),
+                            ('lpFile', wintypes.LPCWSTR), ('lpParameters', wintypes.LPCWSTR), ('lpDirectory', wintypes.LPCWSTR),
+                            ('nShow', ctypes.c_int), ('hInstApp', wintypes.HINSTANCE), ('lpIDList', ctypes.c_void_p),
+                            ('lpClass', wintypes.LPCWSTR), ('hkeyClass', wintypes.HKEY), ('dwHotKey', wintypes.DWORD),
+                            ('hIcon', wintypes.HANDLE), ('hProcess', wintypes.HANDLE)]
+            sei = SEI(); sei.cbSize = ctypes.sizeof(SEI); sei.fMask = 0x40  # SEE_MASK_NOCLOSEPROCESS
+            # test runs start the same key reader without asking Windows (no prompt on the owner's screen)
+            sei.lpVerb = 'open' if os.environ.get('BP3_TEST_ISOLATE') == '1' else 'runas'; sei.lpFile = exe; sei.lpDirectory = cwd; sei.nShow = 0  # hidden
+            sei.lpParameters = '%s--bp3-input-helper %d %s' % (pre, port, token)
+            ctypes.windll.shell32.ShellExecuteExW.argtypes = [ctypes.POINTER(SEI)]
+            if not ctypes.windll.shell32.ShellExecuteExW(ctypes.byref(sei)):
+                err = ctypes.GetLastError()
+                with self.lock:
+                    if self._want:
+                        self.state = 'declined' if err == 1223 else 'failed'   # 1223: the person said no to Windows
+                        self.error = '' if err == 1223 else 'start error %d' % err
+                return
+            proc = sei.hProcess
+            k32 = ctypes.windll.kernel32
+            conn = None
+            deadline = time.time() + 30
+            while time.time() < deadline and self._want:
+                try:
+                    c, addr = srv.accept()
+                except socket.timeout:
+                    if proc and k32.WaitForSingleObject(proc, 0) == 0:
+                        break   # the key reader ended before it reached us
+                    continue
+                c.settimeout(5)
+                try:
+                    line = c.makefile('rb').readline(80).strip().decode('ascii', 'replace')
+                except OSError:
+                    line = ''
+                if addr[0] == '127.0.0.1' and secrets.compare_digest(line, token):
+                    conn = c; break
+                c.close()
+            if proc:
+                k32.CloseHandle(proc)
+            if conn is None:
+                with self.lock:
+                    if self._want:
+                        self.state = 'failed'; self.error = 'no answer from the key reader'
+                return
+            self._attach(conn)
+        except Exception as e:
+            with self.lock:
+                if self._want:
+                    self.state = 'failed'; self.error = str(e)[:200]
+        finally:
+            try:
+                srv.close()
+            except OSError:
+                pass
+
+    def _attach(self, conn):
+        """The key reader answered with the right token: read from it until it goes away."""
+        conn.settimeout(None)
+        with self.lock:
+            if not self._want:
+                try:
+                    conn.sendall(b'quit\n'); conn.close()
+                except OSError:
+                    pass
+                return
+            self._sock = conn; self.state = 'running'; self.error = ''
+        monitor.switch_source()
+        self._read(conn)
+
+    def _read(self, conn):
+        f = conn.makefile('rb')
+        try:
+            while True:
+                line = f.readline(4096)
+                if not line:
+                    break
+                try:
+                    d = json.loads(line)
+                    monitor.helper_state(d.get('k') or [], d.get('m') or [], int(d.get('w') or 0), d.get('mv') or [0, 0])
+                except (ValueError, TypeError, AttributeError, IndexError):
+                    continue
+        except OSError:
+            pass
+        with self.lock:
+            if self._sock is conn:
+                self._sock = None
+                self.state = 'failed'; self.error = 'the key reader closed'
+        monitor.switch_source()
+
+
+def run_helper(args):
+    """The administrator key reader itself: `BroadcastPlayroom3.exe --bp3-input-helper <port> <token>`.
+    Reads the keyboard and mouse only while BP3 says a page is listening ('on' / 'off'), sends the held keys and
+    buttons to BP3 at most ~120 times a second, and ends when BP3 says 'quit' or goes away."""
+    port, token = int(args[0]), str(args[1])
+    s = socket.create_connection(('127.0.0.1', port), timeout=10)
+    s.settimeout(None)
+    s.sendall((token + '\n').encode('ascii'))
+    m = InputMonitor()
+    alive = threading.Event(); alive.set()
+
+    def sender():
+        last = None
+        while alive.is_set():
+            if not m._dirty.wait(0.5):
+                continue
+            m._dirty.clear()
+            with m.lock:
+                d = {'k': sorted(m.down), 'm': sorted(m.mdown), 'w': m.wheel, 'mv': [round(m.move[0], 1), round(m.move[1], 1)]}
+                m.wheel = 0; m.move = [0.0, 0.0]
+            if d != last or d['w'] or d['mv'] != [0, 0]:
+                try:
+                    s.sendall(json.dumps(d, separators=(',', ':')).encode('ascii') + b'\n')
+                except OSError:
+                    break
+                last = d
+            time.sleep(1 / 120)
+
+    threading.Thread(target=sender, name='helper-send', daemon=True).start()
+    try:
+        for line in s.makefile('rb'):
+            cmd = line.strip()
+            if cmd == b'on':
+                if m._stop.is_set() and m._kb_thread:
+                    m._kb_thread.join(2.0)   # an 'off' just before: let that reading end first, then start again
+                if not (m._kb_thread and m._kb_thread.is_alive()):
+                    m._stop.clear()
+                    m._kb_thread = threading.Thread(target=m._raw_loop, name='input-raw', daemon=True); m._kb_thread.start()
+            elif cmd == b'off':
+                m._stop_all()
+                with m.lock:
+                    m.down.clear(); m.mdown.clear()
+                m._push()
+            elif cmd == b'quit':
+                break
+    except OSError:
+        pass
+    alive.clear(); m._stop_all()
+    try:
+        s.close()
+    except OSError:
+        pass
+    return 0
+
+
 monitor = InputMonitor()
+elevated = _Elevated()
 
 
 def sse_handler(handler, query):

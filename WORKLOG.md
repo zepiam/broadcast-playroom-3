@@ -5759,3 +5759,74 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The installed composer_studio.js has the skins, colour sets and idPadLab; the CSS has the hide-letters and many-colour rules.
   - Every earlier check passed, and the owner's data folders are untouched.
 - Test folder to delete: C:\p3u45.
+
+## 2026-12-14 — after v3.143 (not released): Input Display reads keys inside games run as administrator
+- **Owner found:** Input Display showed no keys in a real game.
+  - Checked the running programs: NTE (HTGame.exe) and OBS run as administrator, and BP3 does not.
+  - Windows (UIPI) does not deliver keyboard or mouse Raw Input to a normal program while an administrator window is in front.
+  - The owner ran BP3 as administrator and the keys showed, which confirms the cause.
+- **Owner chose:** a separate key reader that runs as administrator, instead of forcing all of BP3 to run as administrator.
+  - Running all of BP3 that way would block dragging files in from Explorer, raise a Windows prompt on every start, and run Edge and the local web server elevated.
+- **input_monitor.py:**
+  - `_Elevated` (`elevated`):
+    - opens a local socket on 127.0.0.1 with a random port and a random 32-hex token;
+    - starts the same program with ShellExecuteExW "runas", hidden: `exe --bp3-input-helper <port> <token>` when packaged, or `python launch_dev.py --bp3-input-helper …` in dev;
+    - waits up to 30 s for the key reader to connect and send the token;
+    - states: off, starting, running, declined (the person said no in the Windows prompt, error 1223), failed, admin (BP3 already runs as administrator, so nothing is started);
+    - test runs (BP3_TEST_ISOLATE=1) use the "open" verb, so no Windows prompt appears.
+  - `run_helper` (the key reader):
+    - connects and sends the token;
+    - runs the same Raw Input loop only between 'on' and 'off';
+    - sends held keys, mouse buttons, wheel and movement as JSON lines, at most about 120 a second;
+    - ends on 'quit' or when BP3 goes away;
+    - an 'on' right after an 'off' waits for the old loop to end.
+  - InputMonitor:
+    - `_ensure_running` and `_stop_all` send 'on' / 'off' instead of running their own loop when the key reader is connected;
+    - `switch_source` moves reading to the key reader or back without a gap while a page listens;
+    - `helper_state` applies the reader's state, keeping only known key and mouse names.
+  - Controllers are still read in BP3 itself.
+- **launch_dev.py:**
+  - the `--bp3-input-helper` flag is checked right after the v3.73 block, before anything heavy loads, so the key reader starts in about 0.4 s with no server or window;
+  - `_input_settings_file()` is `<data>/input_display.json` (`{"admin": true}`), in the test data folder for tests;
+  - GET `/api/input/admin` returns `{on, state, error}`; POST `{on}` saves the setting and starts or stops the key reader, and refuses other websites;
+  - at startup, when the setting is on (and not in a test run), the key reader starts, so Windows asks once each time BP3 opens.
+- **src/composer_studio.js:**
+  - in the Input Display "ปุ่มที่แสดง" card, for every layout except pads: the checkbox "อ่านปุ่มในเกมที่เปิดแบบ Administrator" with a status line (off, waiting for Windows, running, declined, failed, already administrator);
+  - the status is polled while starting;
+  - the old hint that told people to run BP3 as administrator was shortened.
+- **src/i18n_en.js:** English for the new switch, its 6 statuses and the shortened hint.
+- **New tests/verify_input_admin.py, 22/22 ALL PASS.** It presses only SHIFT and listens only for SHIFT.
+  - setting kept in the test data folder; off by default; another website gets 403;
+  - switching on starts one key reader; token handshake works; starts in 0.4 s; the setting is saved; status says running;
+  - a listening page reads through the key reader and this process does not read itself; keys pressed and let go show;
+  - 'off' when no page listens; works again on the next page; works when a page goes and comes back at once;
+  - key reader killed → status failed and reading falls back here, keys still show; switching on again moves back to the reader;
+  - switching off ends the reader process and keys show the usual way;
+  - the reader sends its token first, ends when BP3 hangs up, and prints nothing of the app.
+- **tests/verify_input_display_skins.py: 27/27.** New check: the switch shows on keyboard layouts and not on pads, starts the key reader (no Windows prompt in tests), stays after a redraw, and switches off.
+- **Also passing:** verify_input_display 63/63, verify_i18n_coverage, verify_discord_plugin, verify_goal, verify_events_panel_memory 5/5. Build gates passed. No key reader process left behind; owner layout unchanged.
+- **Not verified yet:**
+  - the real Windows prompt and reading inside NTE, which needs the owner to click "Yes";
+  - the packaged exe started with `--bp3-input-helper` (check during the release update test).
+- Not committed, not released. Next version is v3.144.
+
+## 2026-12-14 — after v3.143 (not released): the administrator switch is on from the start
+- **Owner:** the reader works, but ticking a box only after hitting the problem is not user friendly. Make it on from the start, only for this widget.
+- **Change:** the switch is now on unless unticked. In the code, `_input_admin_wanted()` is true when there is no file or when `admin` is not false.
+  - Nothing starts when BP3 opens.
+  - The first Input Display page that listens for keys or the mouse calls `elevated.auto_start()`; this goes through `InputMonitor.subscribe`. Windows then asks once. Later widgets in the same run reuse the same key reader.
+  - Controller-only widgets never start it.
+  - After a "No" in the Windows prompt, or a failure, it does not ask again in that run. Ticking the box again, or reopening BP3, asks again.
+  - Unticking saves `admin: false` and ends the reader.
+  - `launch_dev.main` sets `elevated.wanted = _input_admin_wanted`. Tests never run main, so nothing starts by itself in tests unless the test sets it.
+- **UI:**
+  - the checkbox defaults to ticked;
+  - new status "เปิดอยู่ ตัวอ่านปุ่มจะเริ่มเมื่อ widget นี้แสดงบนจอ Windows จะถามสิทธิ์ครั้งแรกหลังเปิด BP3";
+  - off text "ปิดอยู่ ปุ่มในเกมที่เปิดแบบ Administrator จะไม่ติด";
+  - English added for both.
+- `input_display.json` added to .gitignore.
+- **Tests:**
+  - verify_input_admin 27/27. New checks: on by default with nothing started; nothing starts without the app's switch hooked up; a controller-only widget does not start it; a widget with keys starts it by itself; the next widget reuses it; unticking saves, ends it, and a widget does not start it again.
+  - verify_input_display_skins 27/27. The switch is ticked by default, unticks and saves, and ticks back to running.
+  - verify_input_display 63/63; verify_i18n_coverage passes; build gates passed; no key reader process left behind.
+- **Still for the owner:** the real Windows prompt with NTE in front.

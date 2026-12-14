@@ -4614,5 +4614,15 @@ window.BP3_I18N_EN = {
 "🧩 เปิดหน้าจัดปุ่มเอง": "🧩 Arrange keys",
 "เปิดหน้าจัดปุ่มเอง": "Arrange keys",
 "ตัวอักษร A–Z": "Letters A–Z",
+"ปุ่มติดสีตอนกดค้าง กดรัวก็กระพริบตาม ส่งเฉพาะปุ่มที่อยู่บน widget และไม่บันทึกสิ่งที่พิมพ์ เกมที่มีระบบกันโกงบางเกมอาจไม่ให้โปรแกรมเห็นปุ่มขณะเล่น": "A key lights up while held and flickers when tapped fast. Only the keys on this widget are sent, and nothing you type is saved. Some games with anti-cheat may hide your keys from other programs while you play.",
+"อ่านปุ่มในเกมที่เปิดแบบ Administrator": "Read keys in games run as Administrator",
+"ติ๊กไว้ถ้าเกมเปิดแบบ Administrator แล้วปุ่มไม่ติด Windows จะถามสิทธิ์ทุกครั้งที่เปิด BP3": "Tick this if the game runs as Administrator and your keys don't light up. Windows will ask for permission each time BP3 opens.",
+"รอกดยืนยันสิทธิ์ในหน้าต่างของ Windows": "Waiting for you to allow it in the Windows prompt",
+"ตัวอ่านปุ่มทำงานอยู่ อ่านปุ่มในเกมที่เปิดแบบ Administrator ได้แล้ว": "The key reader is running. Keys in games run as Administrator now show.",
+"Windows ไม่ได้รับอนุญาต เอาติ๊กออกแล้วติ๊กใหม่เพื่อขออีกครั้ง": "Windows permission was not given. Untick and tick again to ask again.",
+"เปิดตัวอ่านปุ่มไม่สำเร็จ เอาติ๊กออกแล้วติ๊กใหม่เพื่อลองอีกครั้ง": "The key reader could not start. Untick and tick again to try again.",
+"BP3 เปิดแบบ Administrator อยู่แล้ว อ่านปุ่มในเกมได้เลย": "BP3 already runs as Administrator, so keys in games show already.",
+"ปิดอยู่ ปุ่มในเกมที่เปิดแบบ Administrator จะไม่ติด": "Off. Keys in games run as Administrator won't show.",
+"เปิดอยู่ ตัวอ่านปุ่มจะเริ่มเมื่อ widget นี้แสดงบนจอ Windows จะถามสิทธิ์ครั้งแรกหลังเปิด BP3": "On. The key reader starts when this widget shows. Windows asks for permission the first time after BP3 opens.",
 "ตัวเลข 0–9": "Numbers 0–9"
 };

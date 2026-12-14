@@ -4954,6 +4954,31 @@
     else { ID.mv = [0, 0]; ID.t = 0; if (len) ID.raf = requestAnimationFrame(idMoveTick); }
   }
   const ID_UI = { open: 'layout' };
+  // reading keys inside games that run as administrator: one switch for the whole app, kept by the backend
+  const ID_ADMIN_TXT = {
+    off: 'ปิดอยู่ ปุ่มในเกมที่เปิดแบบ Administrator จะไม่ติด',
+    wait: 'เปิดอยู่ ตัวอ่านปุ่มจะเริ่มเมื่อ widget นี้แสดงบนจอ Windows จะถามสิทธิ์ครั้งแรกหลังเปิด BP3',
+    starting: 'รอกดยืนยันสิทธิ์ในหน้าต่างของ Windows',
+    running: 'ตัวอ่านปุ่มทำงานอยู่ อ่านปุ่มในเกมที่เปิดแบบ Administrator ได้แล้ว',
+    declined: 'Windows ไม่ได้รับอนุญาต เอาติ๊กออกแล้วติ๊กใหม่เพื่อขออีกครั้ง',
+    failed: 'เปิดตัวอ่านปุ่มไม่สำเร็จ เอาติ๊กออกแล้วติ๊กใหม่เพื่อลองอีกครั้ง',
+    admin: 'BP3 เปิดแบบ Administrator อยู่แล้ว อ่านปุ่มในเกมได้เลย',
+  };
+  function idAdminText(st) {
+    if (!st || !st.on) return ID_ADMIN_TXT.off;
+    return st.state === 'off' ? ID_ADMIN_TXT.wait : (ID_ADMIN_TXT[st.state] || ID_ADMIN_TXT.wait);
+  }
+  function idAdminShow(st) {
+    ID_UI.admin = st;
+    const box = document.getElementById('idAdmin'), el = document.getElementById('idAdminSt');
+    if (box) box.checked = !!st.on;
+    if (el) el.textContent = idAdminText(st);
+    clearTimeout(ID_UI.adminPoll);
+    if (st.on && st.state === 'starting' && el) ID_UI.adminPoll = setTimeout(idAdminLoad, 1000);
+  }
+  function idAdminLoad() {
+    fetch('/api/input/admin', { cache: 'no-store' }).then(r => r.json()).then(st => { if (st && !st.error) idAdminShow(st); }).catch(() => {});
+  }
   const ID_DEMO_KB = { layout: 'wasd', down: ['W', 'M1'], move: [0.55, -0.4] };
   const ID_DEMO_PAD = { layout: 'pad', down: [], pad: { kind: 'xbox', b: ['A', 'RB'], lt: 0, rt: 0.7, lx: 0.6, ly: -0.4, rx: 0, ry: 0 } };
   // which pad this widget shows, and own names for the pads plugged in (press a button: its row lights up)
@@ -5011,7 +5036,8 @@
             ${o.layout === 'pad' || o.layout === 'mouse' || o.layout === 'custom' ? '' : `<div class="mk-row">${chk('idMouse', o.mouse, 'แสดงเมาส์')}</div>`}
             ${o.layout === 'pad' ? `<div class="mk-row">${chk('idPadLab', !o.padLab, 'ซ่อนตัวอักษรบนปุ่มจอย')}</div>` : ''}
             ${o.layout !== 'pad' ? `<div class="mk-row">${chk('idLine', o.line, 'วงกลมทิศทางเมาส์มีเส้นชี้')}</div>` : ''}
-            <div class="pi-hint">ปุ่มติดสีตอนกดค้าง กดรัวก็กระพริบตาม ส่งเฉพาะปุ่มที่อยู่บน widget และไม่บันทึกสิ่งที่พิมพ์ เกมที่มีระบบกันโกงบางเกมอาจไม่ให้โปรแกรมเห็นปุ่มขณะเล่น ถ้าเกมเปิดแบบ Administrator ให้เปิดโปรแกรมนี้แบบ Administrator ด้วย</div>`)
+            <div class="pi-hint">ปุ่มติดสีตอนกดค้าง กดรัวก็กระพริบตาม ส่งเฉพาะปุ่มที่อยู่บน widget และไม่บันทึกสิ่งที่พิมพ์ เกมที่มีระบบกันโกงบางเกมอาจไม่ให้โปรแกรมเห็นปุ่มขณะเล่น</div>
+            ${o.layout !== 'pad' ? `<div class="mk-row">${chk('idAdmin', ID_UI.admin ? ID_UI.admin.on : true, 'อ่านปุ่มในเกมที่เปิดแบบ Administrator')}</div><div class="pi-hint id-admin-st" id="idAdminSt">${idAdminText(ID_UI.admin)}</div>` : ''}`)
       + sec('theme', '🖼 ธีม', E(themeName), `<div class="pi-style-grid id-theme-grid" id="idThemes">${tiles}</div>${varRow}`)
       + sec('look', '🎨 สีและรูปทรง', `<span class="mk-dot" style="background:${o.acc}"></span><span class="mk-dot" style="background:${o.cap}"></span>`, `
             <div class="mk-row"><span class="mk-lab">ทรงปุ่ม</span>${seg('idShape', ID_SHAPES, o.shape)}</div>
@@ -5067,6 +5093,13 @@
     document.getElementById('idFont')?.addEventListener('change', (e) => { w.idFont = e.target.value; commit(true); });
     document.getElementById('idMouse')?.addEventListener('change', (e) => { w.idMouse = e.target.checked; commit(false); });
     document.getElementById('idLine')?.addEventListener('change', (e) => { w.idLine = e.target.checked; commit(false); });
+    if (document.getElementById('idAdmin')) idAdminLoad();
+    document.getElementById('idAdmin')?.addEventListener('change', (e) => {
+      const on = e.target.checked;
+      idAdminShow({ on, state: on ? 'starting' : 'off' });
+      fetch('/api/input/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on }) })
+        .then(r => r.json()).then(st => { if (st && !st.error) idAdminShow(st); }).catch(() => {});
+    });
     document.getElementById('idPadLab')?.addEventListener('change', (e) => { if (e.target.checked) w.idPadLab = false; else delete w.idPadLab; commit(false); });
     document.querySelectorAll('#idAccs [data-id-acc]').forEach(b => b.addEventListener('click', () => { w.idAcc = b.dataset.idAcc; commit(true); }));
     ID_COLS.forEach(([id, key]) => {
