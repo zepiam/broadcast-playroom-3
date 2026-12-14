@@ -1,39 +1,39 @@
 {
-  "version": "3.144",
-  "latest_version": "3.144",
+  "version": "3.145",
+  "latest_version": "3.145",
   "release_date": "2026-12-08",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.144\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.144:\n- แก้: Input Display อ่านปุ่มคีย์บอร์ดและเมาส์ในเกมที่เปิดแบบ Administrator ได้แล้ว\n- ครั้งแรกที่ widget แสดงบนจอ Windows จะถามสิทธิ์ครั้งเดียว ตัวโปรแกรมหลักยังเปิดแบบปกติ\n- ปิดได้ที่ช่อง อ่านปุ่มในเกมที่เปิดแบบ Administrator ในการตั้งค่า widget\n",
+  "changelog": "# Broadcast Playroom v3.145\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.145:\n- แก้: Event List กดเปลี่ยนสไตล์กล่องแล้ว Preview ใน Composer เปลี่ยนตามทันที\n- แก้: Popup Info ลบแล้วเพิ่มใหม่ ข้อความที่เคยพิมพ์ไว้ยังอยู่ครบ\n- แก้: Popup Info ไม่ค้างบนจอ OBS ระหว่างเปิดหน้าตั้งค่าอีกแล้ว ขึ้นเฉพาะตอนถึงรอบ กดทดสอบ หรือ Demo\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.144-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.144/patch-v3.144-lite.zip",
-      "sha256": "8cbab1cfb069982e5c2464850b5fd8ce2ea84a7b59ae15f0ad3bd5bb6b7070a3",
-      "size": 45571823,
+      "file": "patch-v3.145-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.145/patch-v3.145-lite.zip",
+      "sha256": "0848461a0f08a47112429218913aa65058c78e0193b9ffd28e59baebc6b156cf",
+      "size": 45572627,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.144-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.145-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.144-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.144/patch-v3.144-full.zip",
-      "sha256": "8cbab1cfb069982e5c2464850b5fd8ce2ea84a7b59ae15f0ad3bd5bb6b7070a3",
-      "size": 45571823,
+      "file": "patch-v3.145-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.145/patch-v3.145-full.zip",
+      "sha256": "0848461a0f08a47112429218913aa65058c78e0193b9ffd28e59baebc6b156cf",
+      "size": 45572627,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.144-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.145-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.144-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.144/patch-v3.144-lite.zip",
-    "sha256": "8cbab1cfb069982e5c2464850b5fd8ce2ea84a7b59ae15f0ad3bd5bb6b7070a3",
-    "size": 45571823
+    "file": "patch-v3.145-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.145/patch-v3.145-lite.zip",
+    "sha256": "0848461a0f08a47112429218913aa65058c78e0193b9ffd28e59baebc6b156cf",
+    "size": 45572627
   },
   "full": {
-    "file": "patch-v3.144-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.144/patch-v3.144-full.zip",
-    "sha256": "8cbab1cfb069982e5c2464850b5fd8ce2ea84a7b59ae15f0ad3bd5bb6b7070a3",
-    "size": 45571823
+    "file": "patch-v3.145-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.145/patch-v3.145-full.zip",
+    "sha256": "0848461a0f08a47112429218913aa65058c78e0193b9ffd28e59baebc6b156cf",
+    "size": 45572627
   }
 }

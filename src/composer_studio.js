@@ -864,6 +864,7 @@
         legacyPlayroomTriggers: state.legacyPlayroomTriggers || [],
         legacyTools: state.legacyTools || {}, legacyChat: state.legacyChat || {},
         builtinTools: state.builtinTools || {},
+        widgetMemory: state.widgetMemory || {},
         updatedAt: Date.now()
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.pages));
@@ -965,7 +966,7 @@
         state.pages=layout.pages.map(page=>({...page,widgets:page.widgets.map(normalizeWidget)}));
         state.activePageId=layout.activePageId || state.pages[0].id;
         state.legacyPlayroomTriggers=layout.legacyPlayroomTriggers || [];
-        state.legacyTools=layout.legacyTools || {}; state.legacyChat=layout.legacyChat || {}; state.builtinTools=layout.builtinTools || {};
+        state.legacyTools=layout.legacyTools || {}; state.legacyChat=layout.legacyChat || {}; state.builtinTools=layout.builtinTools || {}; state.widgetMemory=layout.widgetMemory || state.widgetMemory || {};
         if(window.applyLegacyToolData)window.applyLegacyToolData(layout);
       }
     }catch(_){}
@@ -1916,6 +1917,16 @@
     const p = { kind, id: String(w.id), w: JSON.parse(JSON.stringify(w)), ...extra };
     try { if (window.BP3Transport) window.BP3Transport.publish('POPUP_INFO', p); else if (window.BP3_BUS) window.BP3_BUS.emit('POPUP_INFO', p); } catch (e) { /* OBS page not reachable */ }
   }
+  // the messages typed last are kept in the layout (widgetMemory), so a Popup Info deleted and added again keeps them
+  function piRemember(w) {
+    if (!w || !Array.isArray(w.piMessages)) return;
+    state.widgetMemory = state.widgetMemory || {};
+    state.widgetMemory.popup_info = { piMessages: JSON.parse(JSON.stringify(w.piMessages)) };
+  }
+  function piRemembered() {
+    const m = state.widgetMemory && state.widgetMemory.popup_info;
+    return m && Array.isArray(m.piMessages) && m.piMessages.length ? JSON.parse(JSON.stringify(m.piMessages)) : null;
+  }
   let piHoldTimer = 0, piHoldW = null;
   function piHoldPing(w) {
     piHoldW = w;
@@ -1955,8 +1966,9 @@
     if (!id || !p.w || typeof p.w !== 'object') return;
     const lv = PI_LIVE.get(id) || {};
     if (p.kind === 'hold') {
-      const until = Math.min(Number(p.until) || 0, now + PI_HOLD_MS + 2000);
-      lv.hold = until > now ? { w: p.w, until } : null;
+      // v3.145: OBS no longer shows a still bar while the settings are open (the owner: it must stay hidden);
+      // the ping only brings new settings to a Demo / test bar that is up
+      lv.hold = null;
       if (lv.demo && lv.demo.started && !lv.demo.leaving && JSON.stringify(lv.demo.w) !== JSON.stringify(p.w)) { lv.demo.w = p.w; lv.demo.restyle = true; }
     } else if (p.kind === 'demo') {
       const until = Math.min(Number(p.until) || 0, now + PI_DEMO_MS + 2000);
@@ -2140,7 +2152,7 @@
         </div>`;
   }
   function piBindSettings(w, redraw, save) {
-    const commit = (panel) => { redraw(); save(); piRestyle(w); piHoldPing(w); if (panel) renderWidgetCustomizerPanel(w.id); };
+    const commit = (panel) => { redraw(); piRemember(w); save(); piRestyle(w); piHoldPing(w); if (panel) renderWidgetCustomizerPanel(w.id); };
     piHoldPing(w);   // settings open: OBS shows the bar standing still
     [700, 1600].forEach(ms => setTimeout(() => { if (document.querySelector(`#piMsgList[data-pi-id="${CSS.escape(String(w.id))}"]`)) piHoldPing(w); }, ms));   // again soon, in case an OBS page missed the first one
     const demo = (mid) => {
@@ -6394,6 +6406,7 @@
     };
 
     const preset = presets[type] || { title: 'วิดเจ็ตใหม่', width: 300, height: 200 };
+    if (type === 'popup_info') { const kept = piRemembered(); if (kept) preset.piMessages = kept; }
 
     if (type === 'chat') {
       const mode = chatMode || 'default';
@@ -6542,6 +6555,7 @@
     const idx = page.widgets.findIndex(w => w.id === id);
     if (idx !== -1) {
       const removed = page.widgets.splice(idx, 1)[0];
+      if (removed && removed.type === 'popup_info') piRemember(removed);
       const body = document.getElementById('composerCustomizerBody');
       const showingIt = body && body.dataset.widgetId === String(id);
       if (state.selectedWidgetId === id) state.selectedWidgetId = null;

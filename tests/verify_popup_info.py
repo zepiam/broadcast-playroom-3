@@ -126,12 +126,10 @@ with sync_playwright() as p:
     HOLD = "(()=>{const h=document.querySelector('.composer-widget[data-id=\"a\"] .pi-hold .pi-bar');return h?h.className:''})()"
     check('before the settings open, nothing is held on OBS', o.evaluate(HOLD) == '')
     cp.evaluate("ComposerStudio.selectWidget('a'); ComposerStudio.openWidgetSettings('a')")
-    t0 = time.time()
-    try: o.wait_for_function(HOLD.replace("h.className:''", "h.className:null"), timeout=4000); dt = time.time() - t0
-    except Exception: dt = None
-    check('settings open: OBS shows the bar standing still within 1.5 s', dt is not None and dt < 1.5, str(dt))
-    hold_anims = o.evaluate("(document.querySelector('.composer-widget[data-id=\"a\"] .pi-hold')||{getAnimations:()=>[{}]}).getAnimations({subtree:true}).filter(a=>!a.effect||a.effect.getTiming().iterations===Infinity).length")
-    check('the held bar has no never-ending animation', hold_anims == 0, str(hold_anims))
+    o.wait_for_timeout(2500)
+    # stuck = a still bar, or a bar whose show time ended more than 3 s ago (the normal schedule may still show real rounds)
+    ANY = "(()=>{const h=document.querySelector('.composer-widget[data-id=\"a\"] .pi-host');if(!h)return -1;return h.querySelectorAll('.pi-hold,.pi-static').length+[...h.querySelectorAll('.pi-live')].filter(b=>Number(b.dataset.until)<Date.now()-3000).length})()"
+    check('settings open: OBS stays empty, no still bar (v3.145)', o.evaluate(HOLD) == '' and o.evaluate(ANY) == 0, str(o.evaluate(ANY)))
     cp.wait_for_timeout(600)
     cards = lambda: cp.evaluate("document.querySelectorAll('#piMsgList .pi-msg-card').length")
     check('three message cards, the switched-off one marked', cards() == 3 and cp.evaluate("document.querySelectorAll('#piMsgList .pi-msg-card.off').length") == 1)
@@ -149,10 +147,8 @@ with sync_playwright() as p:
     cp.click('#piPager [data-pi-goto="2"]'); cp.wait_for_timeout(300)
     pg = cp.evaluate("[...document.querySelectorAll('#piStyleGrid .pi-style-tile')].filter(x=>x.style.display!=='none').map(x=>x.dataset.piStyle)")
     check('page 3 shows styles 21–30', len(pg) == 10 and pg[0] == 'forest' and pg[-1] == 'royal', str(pg))
-    cp.click('[data-pi-style="ledsign"]'); t0 = time.time()
-    try: o.wait_for_function(HOLD.replace("h.className:''", "h.className.includes('pi-s-ledsign'):false"), timeout=3000); dt = time.time() - t0
-    except Exception: dt = None
-    check('picking a style changes the bar on OBS at once (within 1 s)', dt is not None and dt < 1.0, str(dt))
+    cp.click('[data-pi-style="ledsign"]'); o.wait_for_timeout(1500)
+    check('picking a style puts nothing on OBS', o.evaluate(ANY) == 0, str(o.evaluate(ANY)))
     check('picking a style changes the still bar on the Composer canvas at once', 'pi-s-ledsign' in (cp.evaluate("(document.querySelector('#widget-a .pi-static .pi-bar')||{}).className") or ''))
     cp.wait_for_timeout(300)
     check('chosen tile is marked', cp.evaluate("document.querySelector('[data-pi-style=\"ledsign\"]').classList.contains('active') && document.querySelectorAll('.pi-style-tile.active').length===1"))
@@ -186,9 +182,8 @@ with sync_playwright() as p:
     a = o.evaluate(READ, 'a')
     check('the ▶ message has the new settings', 'pi-s-ledsign' in a['cls'] and a['label'] and ':' in a['label'] and abs(a['dl'] - a['dr']) <= 2 and a['ring'] and a['prog'] is None, str(a))
     o.wait_for_function(LIVE + "===null", timeout=15000)
-    try: o.wait_for_function(HOLD + "!==''", timeout=3500); back = True
-    except Exception: back = False
-    check('after ▶ the still bar comes back while the settings stay open', back)
+    o.wait_for_timeout(3500)
+    check('after ▶ the bar leaves OBS and nothing stays while the settings stay open', o.evaluate(ANY) == 0, str(o.evaluate(ANY)))
     cp.select_option('#piCountdown', 'number'); cp.wait_for_timeout(1500)
     cp.click('#piDemo'); t0 = time.time()
     try: o.wait_for_function(LIVE + "==='m1'", timeout=4000); dt = time.time() - t0
@@ -214,9 +209,8 @@ with sync_playwright() as p:
     try: o.wait_for_function(LIVE + "===null", timeout=4000); gone = time.time() - t0
     except Exception: gone = None
     check('Demo stays about 10 s, then leaves', up9 == 'm1' and gone is not None and 9.5 < gone < 11.8, f'{up9} {gone}')
-    try: o.wait_for_function(HOLD + "!==''", timeout=3500); back = True
-    except Exception: back = False
-    check('after Demo the still bar comes back', back)
+    o.wait_for_timeout(3500)
+    check('after Demo nothing stays on OBS', o.evaluate(ANY) == 0, str(o.evaluate(ANY)))
     # a test bar is playing in the Composer and a setting changes (the widget redraws): only one bar may show, never the still bar beside it
     SHOWN = "(()=>{const h=document.querySelector('#widget-a .pi-host');if(!h)return -1;return [...h.children].filter(n=>(n.classList.contains('pi-static')||n.classList.contains('pi-live'))&&getComputedStyle(n).display!=='none').length})()"
     cp.select_option('#piAnimIn', 'slide-left'); cp.wait_for_timeout(200)
@@ -229,7 +223,6 @@ with sync_playwright() as p:
     # whole-size slider: width and height scale together, the bottom line and left edge stay, text grows, OBS follows
     cp.wait_for_timeout(2500)
     w0 = layout_widget('a'); fs0 = cp.evaluate("parseFloat(getComputedStyle(document.querySelector('#widget-a .pi-static .pi-bar')).fontSize)")
-    ofs0 = o.evaluate("(()=>{const h=document.querySelector('.composer-widget[data-id=\"a\"] .pi-hold');return h?parseFloat(h.style.fontSize):0})()")
     check('size slider shows 100% for a 64 px high bar', cp.input_value('#piScale') == str(round(w0['height'] / 64 * 100 / 5) * 5) and cp.inner_text('#piScaleVal').strip().endswith('%'), f"{cp.input_value('#piScale')} {w0['height']}")
     cp.evaluate("(()=>{const r=document.getElementById('piScale');r.value='150';r.dispatchEvent(new Event('input',{bubbles:true}))})()"); cp.wait_for_timeout(900)
     w1 = layout_widget('a'); fs1 = cp.evaluate("parseFloat(getComputedStyle(document.querySelector('#widget-a .pi-static .pi-bar')).fontSize)")
@@ -239,9 +232,8 @@ with sync_playwright() as p:
           str({k: (w0.get(k), w1.get(k)) for k in ('x', 'y', 'width', 'height', 'w', 'h', 'piAlign')}))
     check('size 150%: the bar text on the Composer canvas grows', fs1 > fs0 * 1.3, f'{fs0} -> {fs1}')
     check('size 150%: the canvas frame takes the new size', abs(cp.evaluate("document.getElementById('widget-a').getBoundingClientRect().height / document.getElementById('widget-a').getBoundingClientRect().width") - 96 / w1['width']) < 0.01)
-    try: o.wait_for_function(f"(()=>{{const h=document.querySelector('.composer-widget[data-id=\"a\"] .pi-hold');return h&&parseFloat(h.style.fontSize)>{ofs0}*1.3}})()", timeout=2000); grew = True
-    except Exception: grew = False
-    check('size 150%: the still bar on OBS grows at once', grew, str(ofs0))
+    o.wait_for_timeout(1200)
+    check('size 150%: still nothing on OBS', o.evaluate(ANY) == 0, str(o.evaluate(ANY)))
     cp.evaluate("(()=>{const r=document.getElementById('piScale');r.value='100';r.dispatchEvent(new Event('input',{bubbles:true}))})()"); cp.wait_for_timeout(900)
     w2 = layout_widget('a')
     check('size back to 100%: the bar is back where it was', w2['height'] == 64 and abs(w2['width'] - w0['width']) <= 2 and abs(w2['x'] - w0['x']) <= 1 and w2['y'] == w0['y'], str({k: (w0.get(k), w2.get(k)) for k in ('x', 'y', 'width', 'height')}))
@@ -253,7 +245,24 @@ with sync_playwright() as p:
     cp.evaluate("document.getElementById('piMsgList').remove()"); t0 = time.time()
     try: o.wait_for_function(HOLD + "===''", timeout=6000); dt = time.time() - t0
     except Exception: dt = None
-    check('settings closed: the still bar leaves OBS within 4 s', dt is not None and dt < 4.0, str(dt))
+    check('settings closed: OBS still empty', dt is not None and dt < 4.0 and o.evaluate(ANY) == 0, str(dt))
+    # delete the widget, add a new Popup Info: the messages typed last are still there (kept in the layout)
+    before = [(m['id'], m.get('label'), m.get('text'), m.get('every'), m.get('on')) for m in layout_widget('a').get('piMessages', [])]
+    cp.evaluate("ComposerStudio.deleteWidget('a')"); cp.wait_for_timeout(1500)
+    lay = json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())
+    kept = [(m['id'], m.get('label'), m.get('text'), m.get('every'), m.get('on')) for m in ((lay.get('widgetMemory') or {}).get('popup_info') or {}).get('piMessages', [])]
+    check('deleting a Popup Info keeps its messages in the layout', kept == before and len(before) == 3 and not any(x['id'] == 'a' for x in lay['pages'][0]['widgets']), str(kept))
+    cp.click('.btn-add-widget[data-widget-type="popup_info"]'); cp.wait_for_timeout(500); cp.click('#btnComposerConfirmOk'); cp.wait_for_timeout(1500)
+    lay = json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())
+    nw = [x for x in lay['pages'][0]['widgets'] if x.get('type') == 'popup_info' and x['id'] not in ('a', 'b', 'c', 'd', 'e', 'f')]
+    got = [(m['id'], m.get('label'), m.get('text'), m.get('every'), m.get('on')) for m in (nw[-1].get('piMessages', []) if nw else [])]
+    check('a new Popup Info comes with the messages typed last', got == before, str(got) + ' ' + str([(x['id'], x.get('type')) for x in lay['pages'][0]['widgets']]))
+    cp.reload(); cp.wait_for_timeout(2500)
+    cp.click('.btn-add-widget[data-widget-type="popup_info"]'); cp.wait_for_timeout(500); cp.click('#btnComposerConfirmOk'); cp.wait_for_timeout(1500)
+    lay = json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())
+    nw = [x for x in lay['pages'][0]['widgets'] if x.get('type') == 'popup_info' and x['id'] not in ('a', 'b', 'c', 'd', 'e', 'f')]
+    got = [(m['id'], m.get('label'), m.get('text'), m.get('every'), m.get('on')) for m in (nw[-1].get('piMessages', []) if nw else [])]
+    check('after the Composer reopens, a new Popup Info still gets them', got == before and len(nw) == 2, str(got))
     check('no page errors', not errors, '; '.join(errors[:3]))
     br.close()
 srv.shutdown()

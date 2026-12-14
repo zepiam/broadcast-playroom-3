@@ -1,5 +1,19 @@
 """Read-only conversion of legacy Composer exports/settings to the v3 layout schema."""
 import copy
+import json
+
+
+def _widget_memory(value):
+    """What the Composer keeps for widgets added later (v3.145: Popup Info messages). Small, plain data only."""
+    if not isinstance(value, dict):
+        return {}
+    out = {}
+    pi = value.get('popup_info')
+    if isinstance(pi, dict) and isinstance(pi.get('piMessages'), list):
+        msgs = [copy.deepcopy(m) for m in pi['piMessages'][:50] if isinstance(m, dict)]
+        if msgs and len(json.dumps(msgs, ensure_ascii=False)) <= 200000:
+            out['popup_info'] = {'piMessages': msgs}
+    return out
 
 
 def normalize_layout(source):
@@ -70,4 +84,5 @@ def normalize_layout(source):
         if key in source: tools[key] = copy.deepcopy(source[key])
     legacy_chat=copy.deepcopy(source.get('legacyChat') or {key:value for key,value in source.items() if key.startswith('overlay_') or key.startswith('character_')})
     return {'legacyChat':legacy_chat,'legacyTools': tools, 'legacyPlayroomTriggers': copy.deepcopy(source.get('legacyPlayroomTriggers', source.get('playroom_triggers', []))), 'pages': result, 'activePageId': active if active in ids else result[0]['id'],
-            'canvasWidth': width, 'canvasHeight': height, 'updatedAt': source.get('updatedAt', 0)}
+            'canvasWidth': width, 'canvasHeight': height, 'updatedAt': source.get('updatedAt', 0),
+            'widgetMemory': _widget_memory(source.get('widgetMemory'))}

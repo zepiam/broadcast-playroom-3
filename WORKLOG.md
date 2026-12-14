@@ -5849,3 +5849,28 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The installed BroadcastPlayroom3-Lite.exe, started with `--bp3-input-helper`, sent its token in 0.3 s and quit with code 0 when told. This was run with normal rights, so no Windows prompt.
   - Earlier checks passed; owner data folders untouched.
 - Test folder to delete: C:\p3u46.
+
+## 2026-12-14 — after v3.144 (not released): Event List preview, Popup Info keeps its messages, no stuck Popup Info on OBS
+- **Owner reported 3 bugs:**
+  1. Event List: choosing a box style did not change the preview.
+  2. Popup Info: after deleting the widget, all typed messages were gone; adding one again started from the defaults.
+  3. Popup Info: after a test, the bar came back and stayed where it was placed, also on the OBS overlay. It should stay hidden on OBS.
+- **Causes:**
+  1. src/widget_patch.js treats `.el-host` as a live node and keeps its children on a redraw. That keeps OBS from flickering, but in the editor the preview inside it never changed. Reproduced: tiles neon, plain and glass all left `el-s-glass` on the canvas, even though `w.elStyle` and the render output were right.
+  2. Nothing remembered the messages: the new widget took PI_DEFAULT_MESSAGES().
+  3. By design since v3.12x: while the Popup Info settings were open, the Composer sent a 'hold' every 3 s, and OBS showed a still bar ("pi-hold") until 10 s after the settings closed.
+- **Fixes:**
+  1. **widget_patch.js:** when the new `.el-host` has children (the editor preview), they replace the old ones. OBS pages render an empty host, so they keep their own drawn box as before.
+  2. **Popup Info messages are remembered:**
+     - composer_studio.js: `piRemember(w)` on every Popup Info settings change and on delete stores `state.widgetMemory.popup_info.piMessages`;
+     - addWidget('popup_info') starts from those messages when present;
+     - widgetMemory is saved in the layout payload and loaded back from /api/composer/layout;
+     - layout_migration.normalize_layout keeps `widgetMemory`: only popup_info.piMessages, at most 50 dict entries and 200 kB. Before this, every top-level key outside its list was dropped.
+  3. **OBS ignores 'hold'** (`lv.hold = null`), so no still bar ever shows on OBS. The ping now only brings new settings to a Demo or ▶ bar that is up; the restyle check still passes. The editor canvas keeps its still preview, as the owner accepts.
+- **Tests:**
+  - verify_event_list ALL PASS. New check: picking neon, paper, glass changes the canvas box at once.
+  - verify_popup_info ALL PASS. Hold checks rewritten: OBS stays empty while the settings are open, after a style pick, after ▶, after Demo, after resizing and after closing; "stuck" means a .pi-hold/.pi-static or a bar more than 3 s past its end. New checks: deleting keeps the messages in the layout; a new Popup Info gets them; it still does after the Composer reloads.
+  - Also passing: composer_delete_settings, composer_demos, composer_layers_lock, composer_toolbar, widget_additions, widget_parity, media_widgets, webcam_widgets, text_widget_font_shake, goal, mask, giveaway_studio, ask_designs, replie_defaults, desktop_overlays, viewer_standalone, blacklist_rules, i18n_coverage, input_display_skins 27/27, input_admin 27/27, events_panel_memory 5/5, chat_replay_layout.
+  - verify_input_display: 62/63 once (the mouse-direction line check), then 63/63 on a rerun. That part is not touched by this change.
+  - Owner layout unchanged; build gates passed.
+- Not committed, not released. Next version is v3.145.

@@ -147,6 +147,12 @@ with sync_playwright() as p:
     cp.locator('label.el-chip:has([data-el-type="raid"])').click(); cp.wait_for_timeout(200)
     cp.locator('label.el-chip:has([data-el-field="message"])').click(); cp.wait_for_timeout(200)
     cp.fill('#elCount', '7'); cp.dispatch_event('#elCount', 'input'); cp.wait_for_timeout(200)
+    BOX = "[...document.querySelectorAll('#widget-a .el-box')].map(b=>b.className.split(' ').find(c=>c.startsWith('el-s-')))"
+    seen = []
+    for st in ('neon', 'paper', 'glass'):
+        cp.evaluate("(s)=>document.querySelector('#elStyleGrid [data-el-style=\"'+s+'\"]').click()", st); cp.wait_for_timeout(400)
+        seen.append(cp.evaluate(BOX))
+    check('picking a box style changes the preview on the Composer canvas at once (v3.145)', seen == [['el-s-neon'], ['el-s-paper'], ['el-s-glass']], str(seen))
     cp.click('#elPager [data-el-goto="1"]'); cp.wait_for_timeout(200)
     cp.click('[data-el-style="minimal"]'); cp.wait_for_timeout(200)
     cp.click('#elPager [data-el-goto="0"]'); cp.wait_for_timeout(200)

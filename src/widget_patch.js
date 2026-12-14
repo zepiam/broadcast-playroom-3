@@ -9,6 +9,7 @@ for(const attr of next.attributes)if(old.getAttribute(attr.name)!==attr.value)ol
 if(live && display!==null)old.style.display=display;
 if(piPlaying)old.classList.add('pi-previewing');
 if(old.matches('.pi-host')){const ns=[...next.children].find(n=>n.classList.contains('pi-static')),os=[...old.children].find(n=>n.classList.contains('pi-static'));if(ns&&os)os.replaceWith(ns);else if(ns)old.prepend(ns);else if(os)os.remove();}   // Popup Info: the still preview follows the settings; a playing bar is kept
+if(old.matches('.el-host')&&next.children.length){old.replaceChildren(...next.childNodes);return old;}   // Event List in the editor: the preview follows the settings (OBS pages draw it themselves: empty next)
 if(live || (!force && (old._bpAvatarConfig || old._bpGoalConfig || old._bpRuntimeConfig)) || (old.matches('.widget-inner') && old.querySelector('.replie-wrapper')) || old.matches('[data-live-media],video,audio') || (!next.childNodes.length && old.querySelector('[data-live-media],.replie-wrapper')))return old;
 let index=0;for(const desired of [...next.childNodes]){let existing=old.childNodes[index];if(desired.nodeType===1 && desired.id){const found=[...old.children].find(el=>el.id===desired.id);if(found && found!==existing){old.insertBefore(found,existing || null);existing=found;}}
 if(!existing)old.append(desired);else patch(existing,desired,force);index++;}
