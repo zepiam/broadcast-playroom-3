@@ -1629,6 +1629,30 @@
 .id-colors .mk-mini span { white-space: nowrap; }
 .id-open-editor { width: 100%; margin: 8px 0 4px; padding: 8px 10px; font-weight: 700; }
 
+/* Input Display skins: pixel, stars, stained glass, jelly, liquid glass, cat, angel, tactical, chocolate, macaron, neon, racing */
+.widget-type-input-display .id-bg-line { stroke: var(--id-edge); stroke-width: 4; }
+.widget-type-input-display.id-sk-pixel .id-svg { shape-rendering: crispEdges; }
+.widget-type-input-display.id-sk-pixel rect.id-cap, .widget-type-input-display.id-sk-pixel rect.id-dep { rx: 0; }
+.widget-type-input-display.id-sk-pixel .id-cap { stroke-width: 3; }
+.widget-type-input-display.id-sk-stained .id-cap, .widget-type-input-display.id-sk-stained .id-body { stroke-width: 3.5; }
+.widget-type-input-display.id-sk-stars .id-cap, .widget-type-input-display.id-sk-stars .id-body { stroke-width: 1.5; }
+.id-pal .id-k:not(.on):nth-child(4n+1) > .id-cap { fill: var(--id-g1); }
+.id-pal .id-k:not(.on):nth-child(4n+2) > .id-cap { fill: var(--id-g2); }
+.id-pal .id-k:not(.on):nth-child(4n+3) > .id-cap { fill: var(--id-g3); }
+.id-pal .id-k:not(.on):nth-child(4n) > .id-cap { fill: var(--id-g4); }
+.id-gloss-jelly .id-cap, .id-gloss-liquid .id-cap { fill: var(--id-capfill, var(--id-cap)); }
+.id-gloss-liquid .id-cap { stroke: var(--id-capstroke, var(--id-edge)); stroke-width: 1.5; }
+.id-gloss-liquid .id-body { fill: var(--id-capfill, var(--id-body)); stroke: var(--id-capstroke, var(--id-edge)); }
+.widget-type-input-display.id-nolab .id-flab { display: none; }   /* pad buttons as plain circles, no letters */
+.id-theme-grid .id-grid-head { grid-column: 1 / -1; font-size: 12px; font-weight: 700; opacity: .75; margin: 8px 2px 0; }
+.id-var-lab { margin-top: 10px; }
+.id-vars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.id-var { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 9px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: inherit; font: inherit; font-size: 12px; cursor: pointer; text-align: left; min-width: 0; }
+.id-var > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.id-var:hover { background: rgba(255,255,255,.08); }
+.id-var.active { border-color: #22d3ee; box-shadow: 0 0 0 2px rgba(34,211,238,.25); }
+.id-var-sw { width: 30px; height: 16px; border-radius: 5px; flex: none; border: 1px solid rgba(255,255,255,.2); }
+
 /* Input Display: arcade stick lever, and the pad list in the settings */
 .widget-type-input-display .id-shaft { stroke: var(--id-edge); stroke-width: 10; stroke-linecap: round; }
 .widget-type-input-display .id-shaft-hole { fill: var(--id-dep); opacity: .6; }

@@ -5709,3 +5709,39 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Every earlier check passed, and the owner's own data folders are untouched.
 - Not checked: two real RVC models loaded at once on the owner's GPU. Profiles in the installed Full were not tried by hand.
 - Test folder to delete: C:\p3u44.
+
+## 2026-12-14 — after v3.142 (not released): Input Display skins + hide letters on pad buttons
+- **Owner asked for:**
+  - more Input Display patterns, from screenshots of a paid OBS plugin's skins (Overlay for Gamer). They later pointed to its GitHub repository.
+  - mid-task: an option to hide the X/B/Y/A letters on controller buttons, leaving plain circles.
+- **What the reference is:** the GitHub repository (GPL-2.0) holds only the free base and liquid-glass skins. The 12 themed skins in the screenshots are paid and are not there.
+  - Nothing was copied from it: no files, drawings or names.
+  - Designs, colours and names here are my own takes on the same themes. The only thing taken from the repository is the general liquid-glass layering idea (top sheen, bottom light, bright rim).
+- **src/composer_studio.js:**
+  - **The 12 skins and their colour sets:** ID_SKINS adds 12 skins to ID_THEMES, each with colour sets in ID_THEME_VARS, 47 sets in all:
+    - พิกเซลอาร์ต, กลุ่มดาว, กระจกสี, เยลลี่ and ลิควิดกลาส (3 sets);
+    - แมวเหมียว, นางฟ้า, แท็กติคอล, ช็อกโกแลต, มาการง, นีออนซิตี้, เรซซิ่ง.
+  - **idOpts:** picks the colour set from w.idVar (unknown or missing → the first set). A skin brings its own font and key shape when the widget has none set. Many-colour keys (g1..g4) apply unless an own key colour is set.
+  - **idDeco + idWrap:** draw each skin's decoration in layers under the background, over it, and over the keys:
+    - pixel stepped frame, stars and constellation lines, stained-glass diamond and inner gold line;
+    - jelly bubbles and a glossy gradient; the liquid-glass sheen and rim;
+    - cat ears and paw prints, angel wings and halo, tactical corner brackets, ruler and status lights;
+    - chocolate drips, macaron stripes and bow, neon corner lines and slashes, racing carbon weave, rev lights and slashes.
+  - The view box grows by each skin's margins, so nothing is cut off. Stars and drips use a fixed seed, so they stay in place on every redraw. Nothing animates.
+  - **Settings:** after the 16 plain themes comes a "สกินลวดลาย" heading with the 12 skin tiles. A "สีของลวดลาย" row lists the chosen skin's colour sets, and the card summary shows "skin · set". Changing skin resets the colour set and own colours, plus own font and shape when the skin has its own.
+  - **Hide letters:** the checkbox "ซ่อนตัวอักษรบนปุ่มจอย" shows only for pad layouts and saves w.idPadLab=false. It hides the letters on the round buttons of the Xbox, PlayStation and arcade layouts. Trigger and bumper names stay.
+- **src/composer_widget_themes.css:** skin rules (pixel crisp edges and square keys, many-colour keys that never cover the pressed colour, gloss fill and stroke through CSS variables), the settings grid heading and colour-set buttons, and `.id-nolab .id-flab{display:none}`.
+- **src/i18n_en.js:** English for every skin, colour set and label.
+  - The existing words "ลวดลาย" (Pattern), "พิกเซล" (pixels), "กระจกใส" (Glass) and "ฟ้าใส" (Fahsai) already had other English. So the new labels use "สกินลวดลาย", "พิกเซลอาร์ต", "ลิควิดกลาส" and "ฟ้าคราม" instead.
+- **New tests/verify_input_display_skins.py, 26/26 ALL PASS:**
+  - on the OBS page: all 47 colour sets draw, each set has its own colours, and every decoration is inside the picture on keyboards, Xbox, PS, arcade and own layouts;
+  - pressed keys use the pressed colour on every skin; many-colour keys work and own key colour wins; old or unknown sets fall back to the first; a plain theme ignores a stray set;
+  - decorations stay put after reload; no never-ending animations;
+  - hide letters: plain circles on Xbox, PS and arcade, trigger names kept, letters shown by default;
+  - settings: tile order and heading, skin tile with its font, skin picks font and shape, colour sets listed and saved, canvas follows, own font and colours still win, switching resets, plain theme has no set row, the hide-letters box only for pads and saves both ways;
+  - English names; the key editor draws the skin.
+- **tests/verify_input_display.py:** the tile-count check is now 28 (16 themes + 12 skins); 63/63.
+  - Also passing: verify_i18n_coverage, verify_discord_plugin, verify_goal. Build gates passed; owner layout unchanged (cmp).
+- Pictures in scratchpad out/: input_display_skins.png, input_display_skin_colours.png.
+- Not checked: the owner's real OBS with a game behind it; skins on the owner's own widgets.
+- Not committed, not released. Next version is v3.143.

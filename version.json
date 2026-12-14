@@ -1,39 +1,39 @@
 {
-  "version": "3.142",
-  "latest_version": "3.142",
+  "version": "3.143",
+  "latest_version": "3.143",
   "release_date": "2026-12-08",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.142\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.142:\n- หน้าบันทึกเสียงอ่านเปลี่ยนชื่อเป็น TTS Recorder\n- ใหม่: โปรไฟล์เสียงใน TTS Recorder ตั้งชื่อ เลือกเสียงชายหรือหญิง ความเร็ว โทนเสียง และโมเดล RVC ได้ กดทดลองฟังได้ตั้งแต่ตอนสร้าง\n- สลับโปรไฟล์เพื่ออัดเสียงหลายตัวละครได้ง่าย ๆ โปรไฟล์แยกจากเสียงอ่านแชทในไลฟ์ ไม่กระทบกัน\n- ถ้าไม่เลือกโปรไฟล์ ยังใช้เสียงตามที่ตั้งไว้ในโปรแกรมเหมือนเดิม\n",
+  "changelog": "# Broadcast Playroom v3.143\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.143:\n- ใหม่: สกินลวดลาย Input Display 12 แบบ พิกเซลอาร์ต กลุ่มดาว กระจกสี เยลลี่ ลิควิดกลาส แมวเหมียว นางฟ้า แท็กติคอล ช็อกโกแลต มาการง นีออนซิตี้ เรซซิ่ง\n- แต่ละสกินมีชุดสีให้เลือก รวม 47 ชุด ใช้ได้ทั้งคีย์บอร์ด จอย และปุ่มที่จัดเอง\n- ใหม่: ซ่อนตัวอักษรบนปุ่มจอยได้ ให้เหลือแค่วงกลมของปุ่ม\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.142-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.142/patch-v3.142-lite.zip",
-      "sha256": "02032d82d414412075c5e740c753c68b367c7043a8a9c8af90286199b289650a",
-      "size": 45552918,
+      "file": "patch-v3.143-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.143/patch-v3.143-lite.zip",
+      "sha256": "ac10dc15f98dce966dc789be449053e80ff2a9706abba2bfa49186468bc41122",
+      "size": 45562880,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.142-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.143-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.142-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.142/patch-v3.142-full.zip",
-      "sha256": "02032d82d414412075c5e740c753c68b367c7043a8a9c8af90286199b289650a",
-      "size": 45552918,
+      "file": "patch-v3.143-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.143/patch-v3.143-full.zip",
+      "sha256": "ac10dc15f98dce966dc789be449053e80ff2a9706abba2bfa49186468bc41122",
+      "size": 45562880,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.142-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.143-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.142-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.142/patch-v3.142-lite.zip",
-    "sha256": "02032d82d414412075c5e740c753c68b367c7043a8a9c8af90286199b289650a",
-    "size": 45552918
+    "file": "patch-v3.143-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.143/patch-v3.143-lite.zip",
+    "sha256": "ac10dc15f98dce966dc789be449053e80ff2a9706abba2bfa49186468bc41122",
+    "size": 45562880
   },
   "full": {
-    "file": "patch-v3.142-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.142/patch-v3.142-full.zip",
-    "sha256": "02032d82d414412075c5e740c753c68b367c7043a8a9c8af90286199b289650a",
-    "size": 45552918
+    "file": "patch-v3.143-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.143/patch-v3.143-full.zip",
+    "sha256": "ac10dc15f98dce966dc789be449053e80ff2a9706abba2bfa49186468bc41122",
+    "size": 45562880
   }
 }

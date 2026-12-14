@@ -4389,6 +4389,214 @@
     ['ice', 'น้ำแข็ง', { bg: '#e0f2fe', bga: 0.45, cap: 'rgba(255,255,255,.6)', edge: '#7dd3fc', txt: '#0c4a6e', body: 'rgba(255,255,255,.45)', ring: '#38bdf8', acc: '#0ea5e9', acct: '#ffffff' }],
     ['minimal', 'มินิมอล', { bg: '#000000', bga: 0, cap: 'rgba(0,0,0,.25)', edge: 'transparent', txt: '#ffffff', body: 'rgba(0,0,0,.25)', ring: 'rgba(255,255,255,.55)', acc: '#ffffff', acct: '#000000', ts: 1 }]
   ];
+  // ── skins: a theme with its own drawing (ears, wings, stars, drips...) and colour sets to pick from ──
+  // each colour set adds d1 / d2 (decoration colours) and g1..g4 (key colours for the many-coloured skins)
+  const ID_RACE = { bg: '#111111', cap: '#1c1c1c', edge: '#333333', txt: '#e5e5e5', body: '#161616', ring: 'rgba(255,255,255,.25)', dep: '#000000', d2: '#232323' };
+  const ID_SKINS = [
+    ['sk_pixel', 'พิกเซลอาร์ต', { sk: 'pixel', shape: 'square', font: 'Press Start 2P', bga: 0.95 }, [
+      ['blue', 'น้ำเงินคลาสสิก', { bg: '#1a2f9e', cap: '#2443c4', edge: '#a9c4ff', txt: '#ffffff', body: '#2443c4', ring: '#a9c4ff', acc: '#ffd23f', acct: '#1a2f9e', dep: '#0e1c66' }],
+      ['crimson', 'แดงเข้ม', { bg: '#3a0f14', cap: '#5a1820', edge: '#e6b35a', txt: '#f7d9a0', body: '#4a141b', ring: '#e6b35a', acc: '#ff4d4d', acct: '#ffffff', dep: '#22080b' }],
+      ['dungeon', 'ดันเจียน', { bg: '#0d0f14', cap: '#1b1f29', edge: '#8b93a7', txt: '#cfd6e6', body: '#151820', ring: '#8b93a7', acc: '#4fd8ff', acct: '#071018', dep: '#05060a' }],
+      ['handheld', 'จอเขียว', { bg: '#2f4a1f', cap: '#4a6b2c', edge: '#b7d77a', txt: '#e4f5b8', body: '#3c5a25', ring: '#b7d77a', acc: '#e4f5b8', acct: '#2f4a1f', dep: '#1d3012' }]]],
+    ['sk_stars', 'กลุ่มดาว', { sk: 'stars', bga: 0.92 }, [
+      ['gold', 'ทองเที่ยงคืน', { bg: '#0b1026', cap: '#121a3a', edge: '#c9a75a', txt: '#e9d9a8', body: '#0f1630', ring: 'rgba(201,167,90,.55)', acc: '#f2c94c', acct: '#0b1026', d1: '#e9d9a8' }],
+      ['redmoon', 'จันทร์แดง', { bg: '#1a0a10', cap: '#2a0f18', edge: '#c98a5a', txt: '#f3c6b0', body: '#220c14', ring: 'rgba(201,138,90,.55)', acc: '#ff6b81', acct: '#1a0a10', d1: '#f3c6b0' }],
+      ['silver', 'แผนที่ดาวสีเงิน', { bg: '#eef1f7', cap: '#ffffff', edge: '#b8bfd0', txt: '#2b3550', body: '#f7f8fb', ring: '#9aa3b8', acc: '#d4a72c', acct: '#ffffff', d1: '#8a93ab' }],
+      ['twilight', 'สนธยา', { bg: '#120f2e', cap: '#1d1846', edge: '#8f86d9', txt: '#d9d4ff', body: '#17133a', ring: 'rgba(143,134,217,.55)', acc: '#a5b4fc', acct: '#120f2e', d1: '#c7c2ff' }]]],
+    ['sk_stained', 'กระจกสี', { sk: 'stained', pal: 1, ts: 1, bga: 0.94 }, [
+      ['cathedral', 'น้ำเงินทอง', { bg: '#101a3d', cap: '#1f3a8a', g1: '#1f3a8a', g2: '#2c56b8', g3: '#a8740f', g4: '#6b2a8a', edge: '#0b0b12', txt: '#fff2c4', body: '#162455', ring: 'rgba(255,214,120,.6)', acc: '#ffd36b', acct: '#1b1205', d1: '#d9a640' }],
+      ['emerald', 'มรกต', { bg: '#0b2418', cap: '#146b3a', g1: '#146b3a', g2: '#1f8f57', g3: '#a8740f', g4: '#0f4f6b', edge: '#08120c', txt: '#f4f1c8', body: '#103a24', ring: 'rgba(217,176,74,.6)', acc: '#b6f36b', acct: '#0b2418', d1: '#d9b04a' }],
+      ['rose', 'กุหลาบ', { bg: '#2a0b16', cap: '#8a1838', g1: '#8a1838', g2: '#b8325a', g3: '#a8740f', g4: '#4b1f7a', edge: '#12060a', txt: '#ffe4ec', body: '#3d1020', ring: 'rgba(255,179,199,.5)', acc: '#ffb3c7', acct: '#2a0b16', d1: '#e0b050' }],
+      ['dusk', 'ม่วงพลบค่ำ', { bg: '#170f33', cap: '#3b2a8a', g1: '#3b2a8a', g2: '#7a2a8a', g3: '#b8325a', g4: '#1f4f9a', edge: '#0a0718', txt: '#f3e8ff', body: '#231850', ring: 'rgba(249,168,212,.5)', acc: '#f9a8d4', acct: '#170f33', d1: '#c9a0e8' }]]],
+    ['sk_jelly', 'เยลลี่', { sk: 'jelly', gloss: 'jelly', font: 'Fredoka', bga: 0.9 }, [
+      ['strawberry', 'สตรอว์เบอร์รี', { bg: '#ffd6e3', cap: '#ffeef4', edge: '#f08cab', txt: '#b03a64', body: '#ffe4ed', ring: '#f08cab', acc: '#ff5c8d', acct: '#ffffff', d1: '#ffffff' }],
+      ['grape', 'องุ่น', { bg: '#e3d4ff', cap: '#f4eeff', edge: '#a88be8', txt: '#5b3a9e', body: '#efe6ff', ring: '#a88be8', acc: '#9b6bff', acct: '#ffffff', d1: '#ffffff' }],
+      ['muscat', 'มัสแคท', { bg: '#d6f5d6', cap: '#effcef', edge: '#7ccf86', txt: '#2f7a3a', body: '#e6fae6', ring: '#7ccf86', acc: '#4cc35e', acct: '#ffffff', d1: '#ffffff' }],
+      ['soda', 'โซดา', { bg: '#d4ecff', cap: '#eef7ff', edge: '#7cb8ea', txt: '#22609a', body: '#e6f4ff', ring: '#7cb8ea', acc: '#3aa0f0', acct: '#ffffff', d1: '#ffffff' }]]],
+    ['sk_liquid', 'ลิควิดกลาส', { sk: 'liquid', gloss: 'liquid', ts: 1 }, [
+      ['clear', 'ใส', { bg: '#1a1f2b', bga: 0.22, cap: 'rgba(30,38,56,.2)', edge: 'rgba(255,255,255,.16)', txt: '#ffffff', body: 'rgba(30,38,56,.18)', ring: 'rgba(255,255,255,.55)', acc: '#ffffff', acct: '#0b0f17', d1: '#ffffff' }],
+      ['aqua', 'อะควา', { bg: '#0f2236', bga: 0.25, cap: 'rgba(20,48,74,.22)', edge: 'rgba(255,255,255,.16)', txt: '#eaf4ff', body: 'rgba(20,48,74,.2)', ring: 'rgba(140,196,255,.6)', acc: '#8cc4ff', acct: '#06121e', d1: '#ffffff' }],
+      ['frost', 'ฝ้าขาว', { bg: '#ffffff', bga: 0.3, cap: 'rgba(255,255,255,.35)', edge: 'rgba(255,255,255,.5)', txt: '#1f2937', body: 'rgba(255,255,255,.3)', ring: 'rgba(31,41,55,.4)', acc: '#1f6feb', acct: '#ffffff', d1: '#ffffff' }]]],
+    ['sk_cat', 'แมวเหมียว', { sk: 'cat', font: 'Fredoka', bga: 0.94 }, [
+      ['white', 'แมวขาว', { bg: '#fff4f7', cap: '#ffffff', edge: '#f3b6c8', txt: '#9a5470', body: '#fde8ef', ring: '#f3b6c8', acc: '#ff8fb1', acct: '#ffffff', d1: '#ffc2d4' }],
+      ['black', 'แมวดำ', { bg: '#221c26', cap: '#2e2733', edge: '#5a4d63', txt: '#f1d9ef', body: '#2e2733', ring: 'rgba(241,217,239,.4)', acc: '#e58ad6', acct: '#221c26', d1: '#e58ad6' }],
+      ['calico', 'แมวสามสี', { bg: '#fff3e4', cap: '#fffaf2', edge: '#e8b98a', txt: '#8a5a30', body: '#ffeedd', ring: '#e8b98a', acc: '#f39a4a', acct: '#ffffff', d1: '#f39a4a' }],
+      ['milktea', 'ชานม', { bg: '#f3e6d6', cap: '#fbf3e9', edge: '#c9a882', txt: '#7a5638', body: '#efe0cc', ring: '#c9a882', acc: '#c48a5a', acct: '#ffffff', d1: '#d9b08c' }]]],
+    ['sk_angel', 'นางฟ้า', { sk: 'angel', bga: 0.92 }, [
+      ['sky', 'ฟ้าคราม', { bg: '#e4f1ff', cap: '#ffffff', edge: '#8cc4f0', txt: '#2f6ea3', body: '#f0f7ff', ring: '#8cc4f0', acc: '#4aa8f0', acct: '#ffffff', d1: '#ffffff', d2: '#7cc4ff' }],
+      ['pure', 'ขาวบริสุทธิ์', { bg: '#f3f4f8', cap: '#ffffff', edge: '#b8c3d6', txt: '#4a5873', body: '#f8f9fc', ring: '#b8c3d6', acc: '#7fb2ff', acct: '#ffffff', d1: '#ffffff', d2: '#f0c64a' }],
+      ['lavender', 'ลาเวนเดอร์', { bg: '#ece4ff', cap: '#ffffff', edge: '#b39ae8', txt: '#6a4fb0', body: '#f5f0ff', ring: '#b39ae8', acc: '#a07cf0', acct: '#ffffff', d1: '#ffffff', d2: '#c4a8ff' }],
+      ['fallen', 'ปีกสีเงา', { bg: '#0c1424', cap: '#131e33', edge: '#3b82c4', txt: '#b9dcff', body: '#101a2c', ring: 'rgba(59,130,196,.6)', acc: '#38bdf8', acct: '#04121f', d1: '#1a2740', d2: '#38bdf8', fx: 'glow' }]]],
+    ['sk_hud', 'แท็กติคอล', { sk: 'hud', shape: 'square', font: 'Chakra Petch', bga: 0.92 }, [
+      ['slate', 'เทาสเลท', { bg: '#4b4f57', cap: '#5d626b', edge: '#7b818c', txt: '#e5e7eb', body: '#555a63', ring: 'rgba(255,255,255,.35)', acc: '#ff7a1a', acct: '#1a1a1a', d1: '#c9ced6' }],
+      ['blackops', 'ปฏิบัติการกลางคืน', { bg: '#121417', cap: '#1c1f24', edge: '#2e333b', txt: '#c9ced6', body: '#181b20', ring: 'rgba(255,255,255,.25)', acc: '#ff7a1a', acct: '#1a1a1a', d1: '#8a919c' }],
+      ['whiteout', 'หิมะ', { bg: '#e9ecf0', cap: '#f7f8fa', edge: '#b9c0ca', txt: '#3a414c', body: '#eef0f3', ring: '#9aa3ae', acc: '#ff7a1a', acct: '#ffffff', d1: '#6b7380' }],
+      ['nightvision', 'กล้องมองกลางคืน', { bg: '#07140b', cap: '#0d2214', edge: '#1f5a2f', txt: '#9dff9d', body: '#0b1d11', ring: 'rgba(80,255,120,.45)', acc: '#b6ff3b', acct: '#07140b', d1: '#4dff7a', fx: 'glow' }]]],
+    ['sk_choco', 'ช็อกโกแลต', { sk: 'choco', fx: 'sink', font: 'Fredoka', bga: 0.96 }, [
+      ['milk', 'ช็อกนม', { bg: '#6b4226', cap: '#8a5a36', edge: '#4a2c18', txt: '#fbe8d0', body: '#7a4c2d', ring: 'rgba(251,232,208,.5)', acc: '#f6d7a8', acct: '#4a2c18', dep: '#3b2212', d1: '#3f2314' }],
+      ['biscuit', 'บิสกิตเนย', { bg: '#d9a55c', cap: '#e9bd78', edge: '#a8743a', txt: '#5a3615', body: '#e0b06a', ring: '#a8743a', acc: '#7a4a22', acct: '#fbe8d0', dep: '#a8743a', d1: '#8a5a2b' }],
+      ['matcha', 'มัทฉะ', { bg: '#6f8f4a', cap: '#86a85c', edge: '#4a6430', txt: '#f3f7e6', body: '#7a9a52', ring: 'rgba(243,247,230,.5)', acc: '#f3f7e6', acct: '#3f5526', dep: '#44602a', d1: '#4a6430' }],
+      ['berry', 'ไวท์ช็อกสตรอว์เบอร์รี', { bg: '#fbeff0', cap: '#ffffff', edge: '#e6a7b4', txt: '#a2475c', body: '#fff5f6', ring: '#e6a7b4', acc: '#f06b8a', acct: '#ffffff', dep: '#e6c5cc', d1: '#f28aa3' }]]],
+    ['sk_macaron', 'มาการง', { sk: 'macaron', pal: 1, font: 'Fredoka', bga: 0.94 }, [
+      ['paris', 'ปารีส', { bg: '#fff8ef', cap: '#ffd1dc', g1: '#ffd1dc', g2: '#c9f0d8', g3: '#fff1b8', g4: '#d8d0ff', edge: '#e9cfc0', txt: '#8a5a6a', body: '#fff1f4', ring: '#e9b0c0', acc: '#ff7aa2', acct: '#ffffff', d1: '#ff9ab8', d2: '#ffe4ec' }],
+      ['cotton', 'สายไหม', { bg: '#f6efff', cap: '#ffc9e8', g1: '#ffc9e8', g2: '#c9e6ff', g3: '#e6d4ff', g4: '#fff0c9', edge: '#dccbf0', txt: '#7a5a9a', body: '#fbf6ff', ring: '#c9a8ff', acc: '#b07cff', acct: '#ffffff', d1: '#c9a8ff', d2: '#ffe0f3' }],
+      ['pistachio', 'พิสตาชิโอเบอร์รี', { bg: '#f1f8ec', cap: '#cdeec0', g1: '#cdeec0', g2: '#ffd0dc', g3: '#fff3c4', g4: '#d9f2e6', edge: '#c4dcb8', txt: '#4f7a42', body: '#f7fbf4', ring: '#8cc97a', acc: '#e8587a', acct: '#ffffff', d1: '#8cc97a', d2: '#e3f3d8' }],
+      ['tea', 'ชายามบ่าย', { bg: '#fff6e9', cap: '#ffd8b8', g1: '#ffd8b8', g2: '#ffe9a8', g3: '#f9c6c6', g4: '#d9ecd0', edge: '#ecd2b8', txt: '#8a5a3a', body: '#fffaf2', ring: '#e8b08a', acc: '#e8763a', acct: '#ffffff', d1: '#e89a6a', d2: '#ffe9d2' }]]],
+    ['sk_neon', 'นีออนซิตี้', { sk: 'neon', fx: 'glow', font: 'Orbitron', bga: 0.92 }, [
+      ['night', 'เมืองยามค่ำ', { bg: '#0a0c18', cap: '#11142a', edge: '#22e4ff', txt: '#bff6ff', body: '#0e1124', ring: 'rgba(34,228,255,.45)', acc: '#ff3ec8', acct: '#0a0c18', d1: '#ff3ec8' }],
+      ['acid', 'เขียวกรด', { bg: '#0a120a', cap: '#111c11', edge: '#59ff3b', txt: '#d9ffd0', body: '#0e180e', ring: 'rgba(89,255,59,.45)', acc: '#c84bff', acct: '#0a120a', d1: '#c84bff' }],
+      ['yellow', 'เหลืองไซเบอร์', { bg: '#12110a', cap: '#1c1a0f', edge: '#ffe23b', txt: '#fff6c4', body: '#18160c', ring: 'rgba(255,226,59,.45)', acc: '#22e4ff', acct: '#12110a', d1: '#22e4ff' }],
+      ['red', 'แดงนีออน', { bg: '#140a0d', cap: '#1f1015', edge: '#ff3b5c', txt: '#ffd0d8', body: '#1a0d11', ring: 'rgba(255,59,92,.45)', acc: '#9be7ff', acct: '#140a0d', d1: '#f2f2f2' }]]],
+    ['sk_racing', 'เรซซิ่ง', { sk: 'racing', fx: 'sink', font: 'Russo One', bga: 0.95 }, [
+      ['red', 'แดงสนาม', { ...ID_RACE, acc: '#ff2a2a', acct: '#ffffff' }],
+      ['blue', 'น้ำเงิน GT', { ...ID_RACE, acc: '#2a8cff', acct: '#ffffff' }],
+      ['lime', 'เขียวมะนาว', { ...ID_RACE, acc: '#7dff2a', acct: '#0b1405' }],
+      ['stealth', 'ดำล่องหน', { ...ID_RACE, acc: '#f2f2f2', acct: '#111111' }]]]
+  ];
+  ID_SKINS.forEach(([id, name, base, vars]) => ID_THEMES.push([id, name, { ...vars[0][2], ...base }]));
+  const ID_THEME_VARS = Object.fromEntries(ID_SKINS.map(s => [s[0], s[3]]));
+  let ID_UID = 0;
+  // a fixed pseudo-random sequence, so stars and drips stay put each time the widget is drawn again
+  const idRand = (seed) => { let s = (Math.abs(Math.round(seed)) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+  const idStar4 = (cx, cy, s) => `M${cx} ${cy - s}Q${cx} ${cy} ${cx + s} ${cy}Q${cx} ${cy} ${cx} ${cy + s}Q${cx} ${cy} ${cx - s} ${cy}Q${cx} ${cy} ${cx} ${cy - s}Z`;
+  const idSteps = (X, Y, W, H, k) => `M${X + 2 * k} ${Y}H${X + W - 2 * k}V${Y + k}H${X + W - k}V${Y + 2 * k}H${X + W}V${Y + H - 2 * k}H${X + W - k}V${Y + H - k}H${X + W - 2 * k}V${Y + H}H${X + 2 * k}V${Y + H - k}H${X + k}V${Y + H - 2 * k}H${X}V${Y + 2 * k}H${X + k}V${Y + k}H${X + 2 * k}Z`;
+  const f1 = (n) => Math.round(n * 10) / 10;
+  // the drawing of a skin around the background box X, Y, W, H: defs, under the background (pre), over the
+  // background (mid), over the keys (post), margins top / right / bottom / left, an own background, svg style
+  function idDeco(o, X, Y, W, H) {
+    const d = { defs: '', pre: '', mid: '', post: '', m: [3, 3, 3, 3], bg: '', style: '' }, uid = 'idk' + (++ID_UID);
+    const rnd = idRand(W * 31 + H * 17 + o.sk.length * 101);
+    const S = (v) => `style="fill:var(${v})"`;
+    if (o.gloss === 'jelly') {
+      d.defs += `<linearGradient id="${uid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#fff;stop-opacity:.95"/><stop offset=".42" style="stop-color:var(--id-cap);stop-opacity:.8"/><stop offset="1" style="stop-color:var(--id-edge);stop-opacity:.55"/></linearGradient>`;
+      d.style += `--id-capfill:url(#${uid}g);`;
+    }
+    if (o.gloss === 'liquid') {
+      d.defs += `<linearGradient id="${uid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#fff;stop-opacity:.3"/><stop offset=".45" style="stop-color:var(--id-cap)"/><stop offset=".75" style="stop-color:var(--id-cap)"/><stop offset="1" style="stop-color:#fff;stop-opacity:.12"/></linearGradient>`
+        + `<linearGradient id="${uid}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:#fff;stop-opacity:.95"/><stop offset=".3" style="stop-color:#fff;stop-opacity:.2"/><stop offset=".62" style="stop-color:#fff;stop-opacity:.08"/><stop offset="1" style="stop-color:#fff;stop-opacity:.6"/></linearGradient>`;
+      d.style += `--id-capfill:url(#${uid}g);--id-capstroke:url(#${uid}r);`;
+      d.mid += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="18" fill="none" style="stroke:url(#${uid}r)" stroke-width="2"/>`;
+    }
+    switch (o.sk) {
+      case 'pixel':
+        d.bg = `<path class="id-bg id-bg-line" d="${idSteps(X, Y, W, H, 6)}"/>`;
+        d.mid = `<path d="${idSteps(X + 7, Y + 7, W - 14, H - 14, 4)}" fill="none" style="stroke:var(--id-edge)" stroke-width="2" opacity=".45"/>`;
+        break;
+      case 'stars': {
+        const n = Math.max(14, Math.min(80, Math.round(W * H / 4200)));
+        for (let i = 0; i < n; i++) d.mid += `<circle cx="${f1(X + 6 + rnd() * (W - 12))}" cy="${f1(Y + 6 + rnd() * (H - 12))}" r="${f1(0.6 + rnd() * 1.4)}" ${S('--id-d1')} opacity="${f1(0.3 + rnd() * 0.6)}"/>`;
+        for (let c = 0; c < 2; c++) {
+          let x = X + 20 + rnd() * W * 0.45 + c * W * 0.4, y = Y + 20 + rnd() * (H - 40); const pts = [];
+          for (let i = 0; i < 5; i++) { pts.push([f1(x), f1(y)]); x = Math.min(X + W - 12, x + 22 + rnd() * 40); y = Math.min(Y + H - 12, Math.max(Y + 12, y + (rnd() - 0.5) * 60)); }
+          d.mid += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" style="stroke:var(--id-d1)" stroke-width="1" opacity=".35"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" ${S('--id-d1')} opacity=".7"/>`).join('');
+        }
+        d.post = `<path d="${idStar4(X + W / 2, Y, 10)}" ${S('--id-acc')}/><path d="${idStar4(X + W / 2 - 22, Y + 2, 4)}" ${S('--id-d1')} opacity=".8"/><path d="${idStar4(X + W / 2 + 22, Y + 2, 4)}" ${S('--id-d1')} opacity=".8"/>`;
+        d.m = [12, 3, 3, 3];
+        break;
+      }
+      case 'stained': {
+        const cx = X + W / 2;
+        d.mid = `<rect x="${X + 5}" y="${Y + 5}" width="${W - 10}" height="${H - 10}" rx="14" fill="none" style="stroke:var(--id-d1)" stroke-width="1.5" opacity=".75"/>`;
+        d.post = `<path d="M${cx} ${Y - 11}L${cx + 13} ${Y}L${cx} ${Y + 11}L${cx - 13} ${Y}Z" style="fill:var(--id-d1);stroke:var(--id-edge)" stroke-width="2"/><circle cx="${cx}" cy="${Y}" r="3" style="fill:var(--id-edge)"/>`;
+        d.m = [13, 3, 3, 3];
+        break;
+      }
+      case 'jelly':
+        for (let i = 0; i < 6; i++) {
+          const cx = i % 2 ? X + W - 10 - rnd() * W * 0.18 : X + 10 + rnd() * W * 0.18, cy = Y + 8 + rnd() * (H - 16), r = 2.5 + rnd() * 5;
+          d.mid += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="#fff" fill-opacity=".3" stroke="#fff" stroke-opacity=".75" stroke-width="1.2"/>`;
+        }
+        d.bg = `<rect class="id-bg" x="${X}" y="${Y}" width="${W}" height="${H}" rx="26"/>`;
+        break;
+      case 'cat': {
+        const E = Math.max(26, Math.min(58, W * 0.11)), h = E * 0.85;
+        const ear = (a, flip) => {
+          const t = flip ? a + E * 0.75 : a + E * 0.25, ti = flip ? a + E * 0.7 : a + E * 0.3;
+          return `<path d="M${f1(a)} ${Y + 3}L${f1(t)} ${f1(Y - h)}L${f1(a + E)} ${Y + 3}Z" class="id-bg"/>`
+            + `<path d="M${f1(a)} ${Y + 1}L${f1(t)} ${f1(Y - h)}L${f1(a + E)} ${Y + 1}" fill="none" style="stroke:var(--id-edge)" stroke-width="2" stroke-linejoin="round"/>`
+            + `<path d="M${f1(a + E * 0.24)} ${Y + 1}L${f1(ti)} ${f1(Y - h * 0.58)}L${f1(a + E * 0.76)} ${Y + 1}Z" ${S('--id-d1')} opacity=".85"/>`;
+        };
+        d.pre = ear(X + W * 0.07, false) + ear(X + W * 0.93 - E, true);
+        const paw = (cx, cy, s) => `<ellipse cx="${f1(cx)}" cy="${f1(cy + s * 0.35)}" rx="${f1(s * 0.6)}" ry="${f1(s * 0.48)}"/>` + [[-0.62, -0.22], [-0.22, -0.62], [0.22, -0.62], [0.62, -0.22]].map(([a, b]) => `<circle cx="${f1(cx + a * s)}" cy="${f1(cy + b * s)}" r="${f1(s * 0.22)}"/>`).join('');
+        let p = ''; for (let i = 0; i < 4; i++) p += paw(X + 24 + i * 17, Y + H - 7 + (i % 2 ? -2 : 2), 4.6);
+        d.mid = `<g ${S('--id-d1')} opacity=".55">${p}</g>`;
+        d.m = [Math.ceil(h) + 3, 3, 3, 3];
+        break;
+      }
+      case 'angel': {
+        const L = Math.max(26, Math.min(52, H * 0.3)), cy = Y + H * 0.42;
+        const wing = (sx) => {
+          const x0 = sx > 0 ? X + W - 4 : X + 4; let out = '';
+          for (let i = 0; i < 3; i++) {
+            const l = L * (1 - i * 0.2), y0 = cy - 12 + i * 11, ty = cy - L * 0.55 + i * L * 0.42;
+            out += `<path d="M${x0} ${f1(y0)}Q${f1(x0 + sx * l * 0.45)} ${f1(y0 - l * 0.3)} ${f1(x0 + sx * l)} ${f1(ty)}Q${f1(x0 + sx * l * 0.55)} ${f1(ty + l * 0.32)} ${x0} ${f1(y0 + 10)}Z"/>`;
+          }
+          return out;
+        };
+        d.pre = `<g style="fill:var(--id-d1);stroke:var(--id-edge)" stroke-width="1.6" stroke-linejoin="round">${wing(-1)}${wing(1)}</g>`;
+        d.post = `<ellipse cx="${X + W / 2}" cy="${Y - 11}" rx="${f1(Math.min(58, W * 0.11))}" ry="6" fill="none" style="stroke:var(--id-d2)" stroke-width="4"/>`;
+        for (let i = 0; i < 3; i++) d.mid += `<path d="${idStar4(f1(X + 18 + rnd() * (W - 36)), f1(Y + 10 + rnd() * (H - 20)), 5)}" ${S('--id-d2')} opacity=".55"/>`;
+        d.m = [22, Math.ceil(L) + 2, 3, Math.ceil(L) + 2];
+        break;
+      }
+      case 'hud': {
+        const g = 8, l = 24, br = (x, y, sx, sy) => `M${x} ${y + sy * l}V${y}H${x + sx * l}`;
+        d.post = `<path d="${br(X - g, Y - g, 1, 1)}${br(X + W + g, Y - g, -1, 1)}${br(X - g, Y + H + g, 1, -1)}${br(X + W + g, Y + H + g, -1, -1)}" fill="none" style="stroke:var(--id-d1)" stroke-width="3"/>`;
+        let t = ''; const a = X + W * 0.18, b = X + W * 0.82;
+        for (let x = a, i = 0; x <= b; x += 8, i++) t += `M${f1(x)} ${Y + H + 5}v${i % 5 ? 4 : 9}`;
+        d.post += `<path d="${t}" style="stroke:var(--id-d1)" stroke-width="1.4" opacity=".7"/><path d="M${X + W / 2 - 5} ${Y + H + 17}L${X + W / 2} ${Y + H + 11}L${X + W / 2 + 5} ${Y + H + 17}Z" ${S('--id-acc')}/>`;
+        d.mid = [0, 1, 2].map(i => `<rect x="${X + W - 44 + i * 11}" y="${Y + 4}" width="7" height="5" ${S(i === 2 ? '--id-acc' : '--id-d1')} opacity="${i === 2 ? 1 : 0.6}"/>`).join('');
+        d.m = [11, 11, 20, 11];
+        break;
+      }
+      case 'choco': {
+        d.defs += `<clipPath id="${uid}c"><rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="18"/></clipPath>`;
+        let p = `M${X} ${Y}H${X + W}V${Y + 5}`, x = X + W;
+        while (x > X + 10) {   // drips from right to left, none past the left edge
+          const gap = 6 + rnd() * 16, s0 = x - gap * 0.2, w = Math.min(s0 - X - 2, 10 + rnd() * 16), dep = 3 + rnd() * 8;
+          if (w < 4) break;
+          p += `L${f1(s0)} ${Y + 5}Q${f1(s0)} ${f1(Y + 5 + dep)} ${f1(s0 - w / 2)} ${f1(Y + 5 + dep)}Q${f1(s0 - w)} ${f1(Y + 5 + dep)} ${f1(s0 - w)} ${Y + 5}`;
+          x -= w + gap;
+        }
+        d.mid = `<path d="${p}L${X} ${Y + 5}Z" clip-path="url(#${uid}c)" ${S('--id-d1')}/>`;
+        break;
+      }
+      case 'macaron': {
+        const cx = X + W / 2;
+        d.defs += `<pattern id="${uid}s" width="18" height="10" patternUnits="userSpaceOnUse"><rect width="9" height="10" style="fill:var(--id-d2)"/></pattern>`;
+        d.mid = `<rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="18" fill="url(#${uid}s)" opacity=".6"/>`;
+        d.post = `<g style="fill:var(--id-d1)" stroke="rgba(0,0,0,.15)" stroke-width="1.2"><path d="M${cx - 4} ${Y + 3}L${cx - 13} ${Y + 17}L${cx - 6} ${Y + 15}L${cx - 3} ${Y + 21}L${cx + 1} ${Y + 4}Z"/><path d="M${cx + 4} ${Y + 3}L${cx + 13} ${Y + 17}L${cx + 6} ${Y + 15}L${cx + 3} ${Y + 21}L${cx - 1} ${Y + 4}Z"/>`
+          + `<path d="M${cx} ${Y}Q${cx - 20} ${Y - 17} ${cx - 25} ${Y - 3}Q${cx - 22} ${Y + 11} ${cx} ${Y}Z"/><path d="M${cx} ${Y}Q${cx + 20} ${Y - 17} ${cx + 25} ${Y - 3}Q${cx + 22} ${Y + 11} ${cx} ${Y}Z"/><circle cx="${cx}" cy="${Y}" r="5"/></g>`;
+        d.m = [15, 3, 3, 3];
+        break;
+      }
+      case 'neon': {
+        d.post = `<path d="M${X} ${Y + 44}V${Y + 18}Q${X} ${Y} ${X + 18} ${Y}H${X + 56}" fill="none" style="stroke:var(--id-edge)" stroke-width="4" stroke-linecap="round"/>`
+          + `<path d="M${X + W} ${Y + H - 44}V${Y + H - 18}Q${X + W} ${Y + H} ${X + W - 18} ${Y + H}H${X + W - 56}" fill="none" style="stroke:var(--id-d1)" stroke-width="4" stroke-linecap="round"/>`
+          + [0, 1, 2].map(i => `<path d="M${X + 16 + i * 12} ${Y + H + 12}h6l6 -8h-6Z" ${S('--id-d1')}/>`).join('')
+          + [0, 1, 2].map(i => `<path d="M${X + W - 40 + i * 12} ${Y - 4}h6l6 -8h-6Z" ${S('--id-edge')}/>`).join('');
+        d.m = [14, 3, 14, 3];
+        break;
+      }
+      case 'racing': {
+        d.defs += `<pattern id="${uid}w" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="4" height="4" style="fill:var(--id-d2)"/><rect x="4" y="4" width="4" height="4" style="fill:var(--id-d2)"/></pattern>`;
+        d.mid = `<rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="18" fill="url(#${uid}w)"/>`;
+        const n = 12, w = 9, g = 3, x0 = X + W / 2 - (n * w + (n - 1) * g) / 2;
+        for (let i = 0; i < n; i++) d.post += `<rect x="${f1(x0 + i * (w + g))}" y="${Y + 4}" width="${w}" height="5" rx="1.5" fill="${i < 6 ? '#22c55e' : i < 9 ? '#facc15' : '#ef4444'}"/>`;
+        d.post += [0, 1].map(i => `<path d="M${X + 14 + i * 13} ${Y + H + 12}h7l7 -10h-7Z" ${S('--id-acc')}/><path d="M${X + W - 42 + i * 13} ${Y + H + 12}h7l7 -10h-7Z" ${S('--id-acc')}/>`).join('');
+        d.m = [3, 3, 14, 3];
+        break;
+      }
+    }
+    return d;
+  }
+  // background, skin drawing and the keys in one picture; the view box grows to hold what a skin draws outside
+  function idWrap(o, X, Y, W, H, inner, vbOverride) {
+    const d = o.sk ? idDeco(o, X, Y, W, H) : null, m = d ? d.m : [0, 0, 0, 0];
+    const vb = vbOverride || [X - m[3], Y - m[0], W + m[1] + m[3], H + m[0] + m[2]];
+    const bg = (d && d.bg) || `<rect class="id-bg" x="${X}" y="${Y}" width="${W}" height="${H}" rx="18"/>`;
+    return `<svg class="id-svg" viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"${d && d.style ? ` style="${d.style}"` : ''}>${d && d.defs ? `<defs>${d.defs}</defs>` : ''}${d ? d.pre : ''}${bg}${d ? d.mid : ''}${inner}${d ? d.post : ''}</svg>`;
+  }
   const ID_THEME = Object.fromEntries(ID_THEMES.map(t => [t[0], t[2]]));
   // rows of [label, key, width in key units]; a null key is an empty gap
   const ID_ROWS = {
@@ -4410,14 +4618,17 @@
   const idCol = (c, fb) => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : fb);
   function idOpts(w) {
     const layout = ['fps', 'fps_plus', 'wasd', 'arrows', 'mouse', 'pad', 'custom'].includes(w.idLayout) ? w.idLayout : 'fps';
-    const theme = ID_THEME[w.idStyle] ? w.idStyle : 'dark', t = ID_THEME[theme];
+    const theme = ID_THEME[w.idStyle] ? w.idStyle : 'dark', vars = ID_THEME_VARS[theme];
+    const vr = vars ? (vars.find(v => v[0] === w.idVar) || vars[0]) : null, t = vr ? { ...ID_THEME[theme], ...vr[2] } : ID_THEME[theme];
     const op = Math.min(100, Math.max(0, Number.isFinite(Number(w.idBgOp)) && w.idBgOp !== '' && w.idBgOp != null ? Number(w.idBgOp) : 100));
     const press = ID_PRESS.some(x => x[0] === w.idPress) && w.idPress !== 'theme' ? w.idPress : (t.fx || 'fill');
     return {
-      layout, theme, t, press, mouse: w.idMouse !== false, line: w.idLine !== false,
+      layout, theme, t, press, mouse: w.idMouse !== false, line: w.idLine !== false, padLab: w.idPadLab !== false,
       pad: ID_PADS.some(x => x[0] === w.idPad) ? w.idPad : 'auto', padDev: String(w.idPadDev || ''),
-      shape: ID_SHAPES.some(x => x[0] === w.idShape) ? w.idShape : 'rounded',
-      font: ID_FONTS.includes(w.idFont) ? w.idFont : 'Kanit',
+      shape: ID_SHAPES.some(x => x[0] === w.idShape) ? w.idShape : (t.shape || 'rounded'),
+      font: ID_FONTS.includes(w.idFont) ? w.idFont : (t.font || 'Kanit'),
+      sk: t.sk || '', vari: vr ? vr[0] : '', gloss: t.gloss || '', d1: t.d1 || t.edge, d2: t.d2 || t.acc,
+      pal: t.pal && !w.idCap ? [t.g1, t.g2, t.g3, t.g4] : null,
       bgOp: op,
       bg: idCol(w.idBg, t.bg), bga: (w.idBg && !t.bga ? 0.85 : t.bga) * op / 100,
       cap: idCol(w.idCap, t.cap), edge: idCol(w.idEdge, t.edge), txt: idCol(w.idTxt, t.txt), body: idCol(w.idBody, t.body),
@@ -4495,7 +4706,7 @@
     const p = c.pad, b = new Set((p && p.b) || []), ps = lab === 'ps';
     const on = (k) => (b.has(k) ? ' on' : '');
     const tv = (k) => (p ? Math.max(0, Math.min(1, Number(p[k]) || 0)) : 0);
-    const btn = (k, cx, cy, r, t, attr) => `<g class="id-k${attr ? (tv(attr) > 0.5 ? ' on' : '') : on(k)}" ${attr ? `data-pb="${attr}"` : `data-pk="${k}"`}><circle class="id-cap" cx="${cx}" cy="${cy}" r="${r}"/>${t ? `<text class="id-lab" x="${cx}" y="${cy}" font-size="${t.length > 1 ? r * 0.78 : r * 0.95}">${t}</text>` : ''}</g>`;
+    const btn = (k, cx, cy, r, t, attr) => `<g class="id-k${attr ? (tv(attr) > 0.5 ? ' on' : '') : on(k)}" ${attr ? `data-pb="${attr}"` : `data-pk="${k}"`}><circle class="id-cap" cx="${cx}" cy="${cy}" r="${r}"/>${t ? `<text class="id-lab id-flab" x="${cx}" y="${cy}" font-size="${t.length > 1 ? r * 0.78 : r * 0.95}">${t}</text>` : ''}</g>`;
     const [lx, ly] = idLeverXY(p), T = 36, cx = 140, cy = 192, bx = cx + lx * T, by = cy + ly * T, moved = !!(lx || ly);
     const L = ps ? ['□', '△', 'R1', 'L1', '✕', '○', 'R2', 'L2'] : ['X', 'Y', 'RB', 'LB', 'A', 'B', 'RT', 'LT'];
     return `<g class="id-pad id-arcade"><rect class="id-body" x="8" y="46" width="504" height="250" rx="30"/>`
@@ -4520,7 +4731,7 @@
   function idPad(c, kind) {
     const ps = kind === 'ps', p = c.pad, b = new Set((p && p.b) || []);
     const on = (k) => (b.has(k) ? ' on' : '');
-    const btn = (k, cx, cy, r, lab) => `<g class="id-k${on(k)}" data-pk="${k}"><circle class="id-cap" cx="${cx}" cy="${cy}" r="${r}"/>${lab ? `<text class="id-lab" x="${cx}" y="${cy}" font-size="${r * 0.95}">${lab}</text>` : ''}</g>`;
+    const btn = (k, cx, cy, r, lab) => `<g class="id-k${on(k)}" data-pk="${k}"><circle class="id-cap" cx="${cx}" cy="${cy}" r="${r}"/>${lab ? `<text class="id-lab id-flab" x="${cx}" y="${cy}" font-size="${r * 0.95}">${lab}</text>` : ''}</g>`;
     const rect = (k, x, y, w, h, rx, lab, fs) => `<g class="id-k${on(k)}" data-pk="${k}"><rect class="id-cap" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>${lab ? `<text class="id-lab" x="${x + w / 2}" y="${y + h / 2}" font-size="${fs || 12}">${lab}</text>` : ''}</g>`;
     const tv = (k) => (p ? Math.max(0, Math.min(1, Number(p[k]) || 0)) : 0);
     const trig = (k, x, lab) => `<g class="id-trig${tv(k) > 0.05 ? ' on' : ''}" data-pt="${k}"><rect class="id-cap" x="${x}" y="8" width="70" height="34" rx="9"/><rect class="id-fill" x="${x}" y="8" width="${Math.round(70 * tv(k))}" height="34" rx="9"/><text class="id-lab" x="${x + 35}" y="25" font-size="14">${lab}</text></g>`;
@@ -4586,8 +4797,8 @@
     const layout = demo && demo.layout ? demo.layout : o.layout;
     let inner = '', W = 0, H = 0;
     if (layout === 'custom') {
-      const cu = idClean(w.idCustom), b = idCustomBox(cu), P = 14, v = vbOverride || [b[0] - P, b[1] - P, b[2] + P * 2, b[3] + P * 2];   // the background is the widget's real size, also inside the editor's bigger frame
-      return `<svg class="id-svg" viewBox="${v.join(' ')}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><rect class="id-bg" x="${b[0] - P}" y="${b[1] - P}" width="${b[2] + P * 2}" height="${b[3] + P * 2}" rx="18"/>${idCustomInner(c, cu)}</svg>`;
+      const cu = idClean(w.idCustom), b = idCustomBox(cu), P = 14;   // the background is the widget's real size, also inside the editor's bigger frame
+      return idWrap(o, b[0] - P, b[1] - P, b[2] + P * 2, b[3] + P * 2, idCustomInner(c, cu), vbOverride);
     }
     if (layout === 'pad') {
       const [kind, lab] = idPadDraw(o, c.pad);
@@ -4602,13 +4813,14 @@
       }
     }
     const P = 14;
-    return `<svg class="id-svg" viewBox="${-P} ${-P} ${W + P * 2} ${H + P * 2}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><rect class="id-bg" x="${-P}" y="${-P}" width="${W + P * 2}" height="${H + P * 2}" rx="18"/>${inner}</svg>`;
+    return idWrap(o, -P, -P, W + P * 2, H + P * 2, inner);
   }
   // the look goes on the host as CSS variables, so every theme and every own colour needs no extra CSS
   function idHostAttrs(o) {
     const v = { '--id-bg': o.bg, '--id-bga': o.bga.toFixed(3), '--id-cap': o.cap, '--id-edge': o.edge, '--id-txt': o.txt, '--id-body': o.body, '--id-ring': o.ring,
-      '--id-acc': o.acc, '--id-acct': o.acct, '--id-dep': o.dep, '--id-font': `'${o.font}', 'Kanit', 'Segoe UI', sans-serif` };
-    const cls = `id-s-${o.theme} id-p-${o.press}${o.ts ? ' id-ts' : ''}${o.press === 'sink' ? ' id-depth' : ''}`;
+      '--id-acc': o.acc, '--id-acct': o.acct, '--id-dep': o.dep, '--id-font': `'${o.font}', 'Kanit', 'Segoe UI', sans-serif`, '--id-d1': o.d1, '--id-d2': o.d2 };
+    if (o.pal) o.pal.forEach((g, i) => { v['--id-g' + (i + 1)] = g; });
+    const cls = `id-s-${o.theme} id-p-${o.press}${o.ts ? ' id-ts' : ''}${o.press === 'sink' ? ' id-depth' : ''}${o.layout === 'pad' && !o.padLab ? ' id-nolab' : ''}${o.sk ? ' id-sk id-sk-' + o.sk : ''}${o.gloss ? ' id-gloss-' + o.gloss : ''}${o.pal ? ' id-pal' : ''}`;
     return [cls, Object.entries(v).map(([k, x]) => `${k}:${x}`).join(';').replace(/"/g, '&quot;')];
   }
   function idRender(w) {
@@ -4764,17 +4976,26 @@
     const chk = (id, on, label) => `<label class="mk-chk"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span>${label}</span></label>`;
     const layoutVal = o.layout === 'pad' ? 'pad:' + o.pad : o.layout;
     const layoutName = (ID_LAYOUTS.find(x => x[0] === layoutVal) || [, ''])[1];
-    const themeName = (ID_THEMES.find(x => x[0] === o.theme) || [, ''])[1];
+    const vars = ID_THEME_VARS[o.theme] || null, varName = vars ? (vars.find(v => v[0] === o.vari) || vars[0])[1] : '';
+    const themeName = (ID_THEMES.find(x => x[0] === o.theme) || [, ''])[1] + (varName ? ' · ' + varName : '');
     const demo = o.layout === 'pad' ? { ...ID_DEMO_PAD, pad: { ...ID_DEMO_PAD.pad, kind: o.pad === 'ps' ? 'ps' : 'xbox' } } : ID_DEMO_KB;   // arcade tiles use Xbox names
     // each tile shows the theme with this widget's own shape, press look and font, and the theme's own colours
-    const tiles = ID_THEMES.map(([id, name]) => {
-      const tw = { ...w, idStyle: id, idAcc: undefined, idAccTxt: undefined, idCap: undefined, idTxt: undefined, idEdge: undefined, idBody: undefined, idBg: undefined, idBgOp: 100 };
+    // skins show their own font and key shape, and the colour set in use on the current one
+    const tile = ([id, name]) => {
+      const b = ID_THEME[id], tw = { ...w, idStyle: id, idVar: id === o.theme ? o.vari : undefined, idAcc: undefined, idAccTxt: undefined, idCap: undefined, idTxt: undefined, idEdge: undefined, idBody: undefined, idBg: undefined, idBgOp: 100 };
+      if (b.font) { tw.idFont = undefined; ensureWebFont(b.font); }
+      if (b.shape) tw.idShape = undefined;
       const [cls, style] = idHostAttrs(idOpts(tw));
       return `<button type="button" class="pi-style-tile id-theme-tile${o.theme === id ? ' active' : ''}" data-id-theme="${id}" title="${name}">
                 <span class="id-tile-stage"><span class="widget-type-input-display id-host-demo ${cls}" style="${style}">${idSvg(tw, demo)}</span></span>
                 <span class="pi-tile-name">${name}</span>
               </button>`;
-    }).join('');
+    };
+    const tiles = ID_THEMES.filter(t => !t[2].sk).map(tile).join('') + `<div class="id-grid-head">สกินลวดลาย</div>` + ID_THEMES.filter(t => t[2].sk).map(tile).join('');
+    const varRow = vars ? `<div class="mk-lab id-var-lab">สีของลวดลาย</div><div class="id-vars" id="idVars">${vars.map(([v, n, c]) => {
+      const t = { ...ID_THEME[o.theme], ...c };
+      return `<button type="button" class="id-var${o.vari === v ? ' active' : ''}" data-id-var="${v}"><span class="id-var-sw" style="background:linear-gradient(90deg,${t.bg} 0 34%,${t.g1 || t.cap} 34% 67%,${t.acc} 67%)"></span><span>${n}</span></button>`;
+    }).join('')}</div>` : '';
     const sw = ID_ACCENTS.map(c => `<button type="button" class="mk-tone${o.acc.toLowerCase() === c ? ' active' : ''}" data-id-acc="${c}" style="background:${c}" title="${c}"></button>`).join('');
     const hex = (c, fb) => (/^#[0-9a-f]{6}$/i.test(c) ? c : fb);
     const pick = (id, label, val, fb) => `<label class="mk-mini"><span>${label}</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="${id}" value="${hex(val, fb)}"></div></label>`;
@@ -4788,9 +5009,10 @@
             ${seg('idLayout', ID_LAYOUTS, layoutVal)}
             ${o.layout === 'pad' ? idPadDevHtml(w, o) : `<button type="button" class="mk-small-btn id-open-editor" id="idOpenEditor">🧩 เปิดหน้าจัดปุ่มเอง</button>`}
             ${o.layout === 'pad' || o.layout === 'mouse' || o.layout === 'custom' ? '' : `<div class="mk-row">${chk('idMouse', o.mouse, 'แสดงเมาส์')}</div>`}
+            ${o.layout === 'pad' ? `<div class="mk-row">${chk('idPadLab', !o.padLab, 'ซ่อนตัวอักษรบนปุ่มจอย')}</div>` : ''}
             ${o.layout !== 'pad' ? `<div class="mk-row">${chk('idLine', o.line, 'วงกลมทิศทางเมาส์มีเส้นชี้')}</div>` : ''}
             <div class="pi-hint">ปุ่มติดสีตอนกดค้าง กดรัวก็กระพริบตาม ส่งเฉพาะปุ่มที่อยู่บน widget และไม่บันทึกสิ่งที่พิมพ์ เกมที่มีระบบกันโกงบางเกมอาจไม่ให้โปรแกรมเห็นปุ่มขณะเล่น ถ้าเกมเปิดแบบ Administrator ให้เปิดโปรแกรมนี้แบบ Administrator ด้วย</div>`)
-      + sec('theme', '🖼 ธีม', E(themeName), `<div class="pi-style-grid id-theme-grid" id="idThemes">${tiles}</div>`)
+      + sec('theme', '🖼 ธีม', E(themeName), `<div class="pi-style-grid id-theme-grid" id="idThemes">${tiles}</div>${varRow}`)
       + sec('look', '🎨 สีและรูปทรง', `<span class="mk-dot" style="background:${o.acc}"></span><span class="mk-dot" style="background:${o.cap}"></span>`, `
             <div class="mk-row"><span class="mk-lab">ทรงปุ่ม</span>${seg('idShape', ID_SHAPES, o.shape)}</div>
             <div class="mk-row"><span class="mk-lab">ตอนกด</span>${seg('idPress', ID_PRESS, ID_PRESS.some(x => x[0] === w.idPress) ? w.idPress : 'theme')}</div>
@@ -4833,12 +5055,19 @@
       }));
     });
     document.querySelectorAll('#idThemes [data-id-theme]').forEach(b => b.addEventListener('click', () => {
-      if (w.idStyle !== b.dataset.idTheme) { w.idStyle = b.dataset.idTheme; ID_COLS.forEach(([, k]) => delete w[k]); }   // colours follow the new theme
+      if (w.idStyle !== b.dataset.idTheme) {   // colours follow the new theme; a skin also brings its own font and key shape
+        w.idStyle = b.dataset.idTheme; delete w.idVar; ID_COLS.forEach(([, k]) => delete w[k]);
+        const t = ID_THEME[w.idStyle]; if (t.font) delete w.idFont; if (t.shape) delete w.idShape;
+      }
       commit(true);
+    }));
+    document.querySelectorAll('#idVars [data-id-var]').forEach(b => b.addEventListener('click', () => {
+      w.idVar = b.dataset.idVar; ID_COLS.forEach(([, k]) => delete w[k]); commit(true);
     }));
     document.getElementById('idFont')?.addEventListener('change', (e) => { w.idFont = e.target.value; commit(true); });
     document.getElementById('idMouse')?.addEventListener('change', (e) => { w.idMouse = e.target.checked; commit(false); });
     document.getElementById('idLine')?.addEventListener('change', (e) => { w.idLine = e.target.checked; commit(false); });
+    document.getElementById('idPadLab')?.addEventListener('change', (e) => { if (e.target.checked) w.idPadLab = false; else delete w.idPadLab; commit(false); });
     document.querySelectorAll('#idAccs [data-id-acc]').forEach(b => b.addEventListener('click', () => { w.idAcc = b.dataset.idAcc; commit(true); }));
     ID_COLS.forEach(([id, key]) => {
       const el = document.getElementById(id);
