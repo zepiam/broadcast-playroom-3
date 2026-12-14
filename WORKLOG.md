@@ -5830,3 +5830,22 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_input_display_skins 27/27. The switch is ticked by default, unticks and saves, and ticks back to running.
   - verify_input_display 63/63; verify_i18n_coverage passes; build gates passed; no key reader process left behind.
 - **Still for the owner:** the real Windows prompt with NTE in front.
+
+## 2026-12-14 — v3.144 released and verified (Input Display reads keys in games run as administrator)
+- Owner tried the dev version with NTE and said "Works, release". Version bumped to 3.144 in all 9 places, then built; gates passed.
+- **Tests on 3.144, BP3_TEST_ISOLATE=1, all exit 0:**
+  - verify_input_admin 27/27, verify_input_display_skins 27/27, verify_input_display 63/63;
+  - verify_i18n_coverage, verify_discord_plugin, verify_goal, verify_events_panel_memory 5/5;
+  - verify_tts_save 52/52, verify_voice_profiles 36/36, verify_event_chat_and_tts 12/12;
+  - verify_dictionary_preview, verify_blacklist_tts_queue, verify_rvc_startup_readiness. The Traceback in the log is the simulated RVC error those tests use.
+- The owner's layout changed at 18:19 while they used the dev version; the widgets themselves were unchanged. Left as is, and the comparison copy refreshed.
+- **publish_release_v3144.py:**
+  - Changed-files gate: 3 files. SHA-256 gate passed.
+  - Lite and Full patches plus version.json on GitHub and the HF mirror; tag and release v3.144; jsDelivr purged; private-data guard passed; composer_layout.json excluded.
+  - Release commit 670d7de.
+- **Real update test, C:\p3u46, System32-first PATH, 8801 free (the dev version was closed first): ALL PASS.**
+  - v3.108 → v3.144; patch 45.6 MB.
+  - /api/input/admin answers on by default with nothing started.
+  - The installed BroadcastPlayroom3-Lite.exe, started with `--bp3-input-helper`, sent its token in 0.3 s and quit with code 0 when told. This was run with normal rights, so no Windows prompt.
+  - Earlier checks passed; owner data folders untouched.
+- Test folder to delete: C:\p3u46.
