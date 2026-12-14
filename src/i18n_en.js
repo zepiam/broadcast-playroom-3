@@ -4624,5 +4624,8 @@ window.BP3_I18N_EN = {
 "BP3 เปิดแบบ Administrator อยู่แล้ว อ่านปุ่มในเกมได้เลย": "BP3 already runs as Administrator, so keys in games show already.",
 "ปิดอยู่ ปุ่มในเกมที่เปิดแบบ Administrator จะไม่ติด": "Off. Keys in games run as Administrator won't show.",
 "เปิดอยู่ ตัวอ่านปุ่มจะเริ่มเมื่อ widget นี้แสดงบนจอ Windows จะถามสิทธิ์ครั้งแรกหลังเปิด BP3": "On. The key reader starts when this widget shows. Windows asks for permission the first time after BP3 opens.",
+"ตัวอย่าง · บนจอ OBS จะขึ้นเมื่อมีอีเวนต์จริง": "Example · shows on OBS once a real event comes in",
+"ยังไม่มีอีเวนต์ widget นี้จะยังไม่ขึ้นบนจอ OBS จนกว่าจะมีโดเนท ซับ ฟอลโลว์ หรืออีเวนต์จริงเข้ามา อยากเห็นหน้าตาก่อน กด ➕ ใส่รายชื่อตัวอย่าง ด้านล่าง": "No events yet. This widget won't show on OBS until a real donation, sub, follow or other event comes in. To see how it looks first, press ➕ Add sample names below.",
+"เพิ่ม Event List แล้ว จะขึ้นบนจอ OBS เมื่อมีอีเวนต์จริงเข้ามา": "Event List added. It shows on OBS once a real event comes in.",
 "ตัวเลข 0–9": "Numbers 0–9"
 };

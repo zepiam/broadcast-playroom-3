@@ -5894,3 +5894,18 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Installed: widget_patch.js with the editor-preview rule; composer_studio.js with piRemember and the OBS hold ignored; layout_migration.py with _widget_memory.
   - The v3.144 and v3.143 checks still pass; owner data folders untouched.
 - Test folder to delete: C:\p3u47.
+
+## 2026-12-14 — after v3.145 (not released): Event List says it shows on OBS only once real events come in
+- **Owner:** Event List showed nothing on OBS. The check found their running app's list empty (0 names, 0 samples); test alerts and Demos are left out by design, and the empty box hides itself on OBS. The owner asked for a warning when the widget is added.
+- **src/composer_studio.js:**
+  - **Canvas:** when the preview uses example names (nothing stored yet, or nothing in this mode), a small label shows in the corner: "ตัวอย่าง · บนจอ OBS จะขึ้นเมื่อมีอีเวนต์จริง". It is editor only; OBS renders an empty host.
+  - **Settings:** while the stored list is empty, a yellow notice at the top says the widget will not show on OBS until a real donation, sub, follow or other event comes in, and points to ➕ for sample names.
+  - **Adding the widget:** the toast says "เพิ่ม Event List แล้ว จะขึ้นบนจอ OBS เมื่อมีอีเวนต์จริงเข้ามา" when there are no real names yet.
+- **src/composer_widget_themes.css:** `.el-sample-note` (corner pill, no pointer events) and `.el-empty-note`.
+- **src/i18n_en.js:** English for all three texts.
+- **tests/verify_event_list.py: ALL PASS.** New checks:
+  - with real names: no notice and no label;
+  - after clearing: the notice and the label show;
+  - adding an Event List while the list is empty gives the toast.
+- verify_i18n_coverage passes; build gates passed.
+- Not committed, not released. Next version is v3.146.

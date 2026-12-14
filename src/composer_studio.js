@@ -2392,8 +2392,11 @@
     }
     const data = (EL_DATA.recent.length || EL_DATA.totals.length) ? EL_DATA : elSampleData();
     let items = elItems(o, data);
+    const sample = data !== EL_DATA || !items.length;
     if (!items.length) items = elItems(o, elSampleData());
+    // the names here are only an example: OBS shows nothing until a real event comes in (or this mode has none)
     return `<div class="composer-widget-inner widget-type-event-list el-host" data-el="${piEsc(w.id)}" style="justify-content:${justify}">`
+      + (sample && EL_DATA.loaded ? `<div class="el-sample-note">ตัวอย่าง · บนจอ OBS จะขึ้นเมื่อมีอีเวนต์จริง</div>` : '')
       + `<div class="${elBoxClass(o)}" style="${elBoxStyle(o, o.size)}"><div class="el-inner">${elInnerHtml(o, items)}</div></div></div>`;
   }
   // OBS pages: content and the show / hide rounds, checked twice a second
@@ -2508,7 +2511,9 @@
     const sw = (id, on) => `<label class="cwc-switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span class="cwc-switch-slider"></span></label>`;
     const rng = (id, label, min, max, v, suf) => `<div class="comp-field-row"><span class="comp-field-label">${label}</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="${id}" min="${min}" max="${max}" value="${v}"><span class="cwc-slider-val" id="${id}Val">${v}${suf}</span></div></div>`;
     const timed = o.show === 'timed';
+    const empty = EL_DATA.loaded && !EL_DATA.recent.length;
     return `
+        ${empty ? `<div class="el-empty-note" id="elEmptyNote">ยังไม่มีอีเวนต์ widget นี้จะยังไม่ขึ้นบนจอ OBS จนกว่าจะมีโดเนท ซับ ฟอลโลว์ หรืออีเวนต์จริงเข้ามา อยากเห็นหน้าตาก่อน กด ➕ ใส่รายชื่อตัวอย่าง ด้านล่าง</div>` : ''}
         <div class="comp-card-section">
           <div class="comp-card-header"><span class="comp-card-title">📋 ข้อมูลที่แสดง</span></div>
           <div class="comp-card-body">
@@ -6519,7 +6524,8 @@
     }, 50);
 
     if (window.showToast) {
-      window.showToast(`เพิ่ม${preset.title}บนหน้าจอแล้ว`);
+      const elEmpty = type === 'event_list' && !(EL_DATA.loaded && EL_DATA.recent.some(r => !r.sample));
+      window.showToast(elEmpty ? 'เพิ่ม Event List แล้ว จะขึ้นบนจอ OBS เมื่อมีอีเวนต์จริงเข้ามา' : `เพิ่ม${preset.title}บนหน้าจอแล้ว`);
     }
   }
 
