@@ -5745,3 +5745,17 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - Pictures in scratchpad out/: input_display_skins.png, input_display_skin_colours.png.
 - Not checked: the owner's real OBS with a game behind it; skins on the owner's own widgets.
 - Not committed, not released. Next version is v3.143.
+
+## 2026-12-14 — v3.143 released and verified (Input Display skins, hide letters on pad buttons)
+- Owner checked the skins in the dev app, then said "release ได้เลย". Version bumped to 3.143 in all 9 places, then built; gates passed.
+- **Tests on 3.143, BP3_TEST_ISOLATE=1, all exit 0:** verify_input_display_skins 26/26, verify_input_display 63/63, verify_i18n_coverage, verify_discord_plugin, verify_goal, verify_events_panel_memory 5/5, verify_tts_save 52/52, verify_voice_profiles 36/36. The scope is front-end only.
+- **The owner-layout check differed.** That came from the owner's own work in the dev app at 17:31: one Input Display widget with the sk_stars skin added, and an event_alert changed. The tests use their own temp layout. The file was left as is and the comparison copy refreshed.
+- **publish_release_v3143.py:**
+  - Changed-files gate: 1 file. The SHA-256 gate passed.
+  - Lite and Full patches plus version.json went to GitHub and the HF mirror. Tag and release v3.143 created, jsDelivr purged, the private-data guard passed, composer_layout.json excluded.
+  - Release commit 2602c82.
+- **Real update test, C:\p3u45, System32-first PATH, 8801 free (the dev app had already closed): ALL PASS.**
+  - v3.108 → v3.143, patch 45.6 MB.
+  - The installed composer_studio.js has the skins, colour sets and idPadLab; the CSS has the hide-letters and many-colour rules.
+  - Every earlier check passed, and the owner's data folders are untouched.
+- Test folder to delete: C:\p3u45.
