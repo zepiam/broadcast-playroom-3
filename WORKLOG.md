@@ -6236,3 +6236,17 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_event_alerts: the other 12 suites passed in the full run. sl_test failed there only on the test's own window-reopen step, which was fixed and passed on its own rerun.
   - verify_i18n_coverage ALL PASS; verify_connection_budget ALL PASS; build gates passed.
 - Not committed, not released. Next version v3.154.
+
+## 2026-12-15 — v3.154 released and verified (Streamlabs: how-to clip for copying the API token)
+- **Version bumped to 3.154 and built:** build gates passed. The owner's source clip `assets/streamlab token api.webm` was added to .gitignore. The app ships its copy, src/assets/streamlabs_token_howto.webm.
+- **Tests on the 3.154 build:**
+  - verify_event_alerts: all 13 suites passed, including sl_test 26.
+  - verify_i18n_coverage ALL PASS, verify_connection_budget ALL PASS.
+  - verify_app_presence and verify_app_lifecycle exit 0.
+- **Publish:** publish_release_v3154.py.
+  - Gates OK: changed-files gate (updater.py), SHA-256, private-data guard, composer_layout.json left out.
+  - Lite and full patches uploaded to GitHub and Hugging Face; jsDelivr purged.
+  - Commit 9774e98 and tag v3.154 pushed; GitHub Release created.
+- **Real update test** (C:\p3u56, port 8801 checked free): v3.108 → v3.154, ALL PASS, 59 checks.
+  - The v3.154 check found the how-to link and the Esc fix, and the clip was served at 442561 bytes as a real webm.
+- **Test folder for the owner to delete:** C:\p3u56. Next version v3.155, test folder C:\p3u57.
