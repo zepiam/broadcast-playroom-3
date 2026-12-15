@@ -1618,7 +1618,7 @@
   .mk-seg-btn.active { background: #38bdf8; border-color: #38bdf8; color: #0f172a; font-weight: 700; }
 /* ═══ Viewer widget themes ═══ */
 
-/* ═══ Goal widget (goal_bar): a bar towards a donation or subscriber goal, 20 styles ═══
+/* ═══ Goal widget (goal_bar): a bar towards a donation or subscriber goal, 56 styles ═══
    --a1 / --a2 = bar colours, --tr = track, --bh = bar height. Nothing animates except the fill sliding once to a new total. */
 .gl-host { width: 100%; height: 100%; display: flex; align-items: center; box-sizing: border-box; contain: layout style paint; }
 .gl-box { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: .3em; line-height: 1.2; }
@@ -1708,6 +1708,152 @@
 .gl-s-slab { background: linear-gradient(135deg, var(--tr), #000); border: 1px solid rgba(255,255,255,.12); border-radius: .8em; padding: .55em .9em; }
 .gl-s-slab .gl-track { background: rgba(255,255,255,.14); }
 .gl-s-slab .gl-pct { font-size: 1.45em; }
+/* ── 21–56: 36 more styles (v3.156) ── */
+.gl-box .gl-fill.gl-pend::before, .gl-box .gl-fill.gl-pend::after { content: none; }   /* a knob or a tip belongs only on the real fill */
+/* 21 chrome */
+.gl-s-chrome .gl-track { border-radius: .3em; background: linear-gradient(180deg, #111827, var(--tr) 50%, #0b0f19); box-shadow: 0 0 0 .12em #9ca3af, 0 0 0 .2em #f9fafb, 0 .2em .4em rgba(0,0,0,.5); }
+.gl-s-chrome .gl-fill { border-radius: .2em; background: linear-gradient(180deg, #f8fafc 0%, var(--a1) 25%, var(--a2) 60%, #e2e8f0 85%, var(--a1) 100%); }
+/* 22 wood */
+.gl-s-wood .gl-track { border-radius: .35em; border: .14em solid #3b2414; box-shadow: inset 0 .15em .2em rgba(0,0,0,.45);
+  background: repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 .1em, transparent .1em 1.7em), repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 .15em, transparent .15em .4em), var(--tr); }
+.gl-s-wood .gl-fill { border-radius: .2em; background: linear-gradient(180deg, rgba(255,255,255,.28), transparent 50%, rgba(0,0,0,.2)), linear-gradient(90deg, var(--a1), var(--a2)); }
+/* 23 lava */
+.gl-s-lava .gl-track { border: .12em solid #0c0a09; background: radial-gradient(circle at 20% 70%, #44403c 0 .2em, transparent .25em) 0 0 / 2.2em 100%, radial-gradient(circle at 70% 30%, #3f3f46 0 .25em, transparent .3em) 0 0 / 3.1em 100%, var(--tr); }
+.gl-s-lava .gl-fill { background: linear-gradient(180deg, rgba(254,240,138,.75), transparent 45%), linear-gradient(90deg, var(--a1), var(--a2)); box-shadow: 0 0 .7em var(--a2), inset 0 -.2em .3em rgba(127,29,29,.6); }
+/* 24 ice */
+.gl-s-ice .gl-track { border-radius: .25em; border: .12em solid rgba(224,242,254,.9); box-shadow: 0 0 .4em rgba(186,230,253,.6); background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.06)), var(--tr); }
+.gl-s-ice .gl-fill { border-radius: .15em; background: linear-gradient(115deg, rgba(255,255,255,.65) 0 8%, transparent 8% 30%, rgba(255,255,255,.35) 30% 34%, transparent 34% 60%, rgba(255,255,255,.45) 60% 63%, transparent 63%), linear-gradient(90deg, var(--a1), var(--a2)); }
+/* 25 matcha */
+.gl-s-matcha .gl-track { border: .14em solid #fff; box-shadow: inset 0 .1em .2em rgba(0,0,0,.12), 0 .1em .3em rgba(0,0,0,.15); }
+.gl-s-matcha .gl-fill { box-shadow: inset 0 -.15em 0 rgba(0,0,0,.08); }
+/* 26 retro 80s */
+.gl-s-retro .gl-track { border-radius: .2em; background: linear-gradient(180deg, var(--tr), #312e81); border: .12em solid #f472b6; }
+.gl-s-retro .gl-fill { border-radius: 0; background: linear-gradient(180deg, var(--a1) 0 20%, #fb923c 20% 40%, #f472b6 40% 60%, var(--a2) 60% 80%, #6366f1 80%); }
+.gl-s-retro .gl-title { font-style: italic; letter-spacing: .05em; }
+/* 27 terminal */
+.gl-s-terminal .gl-track { border-radius: 0; border: .1em solid var(--a1); overflow: visible; }
+.gl-s-terminal .gl-fill { border-radius: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 3px), linear-gradient(90deg, var(--a2), var(--a1)); box-shadow: 0 0 .35em var(--a1); }
+.gl-s-terminal .gl-fill::after { content: ''; position: absolute; right: -.55em; top: 12%; bottom: 12%; width: .4em; background: var(--a1); opacity: .65; }
+.gl-s-terminal .gl-title::before { content: '> '; }
+/* 28 blueprint */
+.gl-s-blueprint .gl-track { border-radius: 0; border: .1em solid rgba(255,255,255,.85);
+  background: linear-gradient(rgba(255,255,255,.16) 1px, transparent 1px) 0 0 / .6em .6em, linear-gradient(90deg, rgba(255,255,255,.16) 1px, transparent 1px) 0 0 / .6em .6em, var(--tr); }
+.gl-s-blueprint .gl-fill { border-radius: 0; box-sizing: border-box; border-right: .12em dashed var(--a2); background: repeating-linear-gradient(45deg, var(--a1) 0 .1em, transparent .1em .55em); }
+/* 29 bubbles */
+.gl-s-bubble .gl-track { border: .12em solid var(--a1); }
+.gl-s-bubble .gl-fill { background: radial-gradient(circle at 30% 40%, transparent .18em, rgba(255,255,255,.75) .2em .26em, transparent .28em) 0 0 / 1.3em 100%,
+  radial-gradient(circle at 75% 70%, transparent .1em, rgba(255,255,255,.6) .12em .17em, transparent .19em) 0 0 / 1.9em 100%, linear-gradient(180deg, rgba(255,255,255,.35), transparent 60%), linear-gradient(90deg, var(--a1), var(--a2)); }
+/* 30 ten steps */
+.gl-s-segment .gl-track { border-radius: .2em; }
+.gl-s-segment .gl-fill { border-radius: 0; }
+.gl-s-segment .gl-track::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - .2em), rgba(0,0,0,.8) calc(10% - .2em) 10%); }
+/* 31 ruler */
+.gl-s-ruler .gl-track { border-radius: 0; border: .1em solid #e5e7eb; overflow: visible; margin-bottom: .5em; }
+.gl-s-ruler .gl-track::after { content: ''; position: absolute; left: -.1em; right: -.1em; top: calc(100% + .1em); height: .45em; background-repeat: no-repeat;
+  background-image: repeating-linear-gradient(90deg, #e5e7eb 0 1px, transparent 1px 10%), repeating-linear-gradient(90deg, rgba(229,231,235,.7) 0 1px, transparent 1px 2%); background-size: 100% 100%, 100% 50%; }
+.gl-s-ruler .gl-fill { border-radius: 0; }
+/* 32 notebook */
+.gl-s-paper { background: #fffdf5 linear-gradient(rgba(59,130,246,.2) 1px, transparent 1px) 0 .2em / 100% 1.1em; border-left: .3em solid #fca5a5; border-radius: .3em; padding: .45em .75em; box-shadow: .15em .2em 0 rgba(0,0,0,.25); }
+.gl-s-paper .gl-track { border-radius: .45em .2em .5em .15em; border: .12em solid #374151; }
+.gl-s-paper .gl-fill { border-radius: .35em .15em .4em .1em; }
+/* 33 highlighter */
+.gl-s-highlight .gl-track { border-radius: 0; background: transparent; border-bottom: .14em solid var(--tr); overflow: visible; }
+.gl-s-highlight .gl-fill { border-radius: .15em .5em .2em .6em; opacity: .88; transform: skewX(-8deg); transform-origin: 0 100%; }
+/* 34 ribbon */
+.gl-s-ribbon .gl-track { border-radius: 0; clip-path: polygon(0 0, 100% 0, calc(100% - .6em) 50%, 100% 100%, 0 100%, .6em 50%); }
+.gl-s-ribbon .gl-fill { border-radius: 0; background: linear-gradient(180deg, rgba(255,255,255,.28), transparent 45%, rgba(0,0,0,.18)), linear-gradient(90deg, var(--a1), var(--a2)); }
+.gl-s-ribbon .gl-in { padding: 0 1em; }
+/* 35 capsule */
+.gl-s-capsule .gl-track { background: linear-gradient(90deg, transparent 50%, rgba(255,255,255,.3) 50%), var(--tr); border: .1em solid rgba(0,0,0,.35); box-shadow: inset 0 .15em .25em rgba(255,255,255,.5), inset 0 -.15em .25em rgba(0,0,0,.25); }
+.gl-s-capsule .gl-fill { background: linear-gradient(180deg, rgba(255,255,255,.55) 0 30%, transparent 30%), linear-gradient(90deg, var(--a1), var(--a2)); }
+/* 36 slider */
+.gl-s-knob .gl-track { overflow: visible; margin: 0 calc(var(--bh) * .7 + .2em); }
+.gl-s-knob .gl-fill::after { content: ''; position: absolute; right: calc(var(--bh) * -.7 - .2em); top: 50%; width: calc(var(--bh) * 1.4 + .4em); height: calc(var(--bh) * 1.4 + .4em);
+  transform: translateY(-50%); border-radius: 50%; background: #fff; box-shadow: 0 0 0 .18em var(--a2), 0 .15em .3em rgba(0,0,0,.4); }
+/* 37 striped outline */
+.gl-s-outline .gl-track { border-radius: .35em; background: transparent; border: .14em solid var(--tr); }
+.gl-s-outline .gl-fill { top: .18em; bottom: .18em; left: .18em; max-width: calc(100% - .36em); border-radius: .18em; background: repeating-linear-gradient(-45deg, var(--a1) 0 .3em, var(--a2) .3em .6em); }
+/* 38 halloween */
+.gl-s-halloween .gl-track { overflow: visible; border: .14em solid #1c1917; box-shadow: 0 0 .45em var(--a1); margin-right: calc(var(--bh) * .6); }
+.gl-s-halloween .gl-fill::after { content: '🎃'; position: absolute; right: calc(var(--bh) * -.75); top: 50%; transform: translateY(-50%); font-size: max(1.2em, calc(var(--bh) * 1.45)); line-height: 1;
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif; -webkit-text-stroke: 0; text-shadow: none; }
+/* 39 christmas snow */
+.gl-s-snow .gl-track { border: .12em solid #e0f2fe; }
+.gl-s-snow .gl-track::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 45%; pointer-events: none; background: radial-gradient(circle at 50% 0, #fff 0 .34em, transparent .36em) 0 0 / 1.2em 100% repeat-x; }
+.gl-s-snow .gl-fill { background: radial-gradient(circle, rgba(255,255,255,.8) 0 .06em, transparent .09em) 0 0 / .7em .7em, linear-gradient(90deg, var(--a1), var(--a2)); }
+/* 40 ocean waves */
+.gl-s-ocean .gl-track { border: .1em solid rgba(165,243,252,.7); }
+.gl-s-ocean .gl-fill { background: radial-gradient(circle at 50% 0, transparent .3em, rgba(255,255,255,.45) .32em .42em, transparent .44em) 0 -.05em / .9em .9em repeat-x, linear-gradient(180deg, rgba(255,255,255,.2), transparent 60%), linear-gradient(90deg, var(--a1), var(--a2)); }
+/* 41 flames */
+.gl-s-fire .gl-track { overflow: visible; border: .1em solid #451a03; margin-right: calc(var(--bh) * .5); }
+.gl-s-fire .gl-fill { background: linear-gradient(0deg, rgba(185,28,28,.65), transparent 70%), linear-gradient(90deg, var(--a1), var(--a2)); box-shadow: 0 0 .8em var(--a2), 0 0 .3em #fde047; }
+.gl-s-fire .gl-fill::after { content: '🔥'; position: absolute; right: calc(var(--bh) * -.6); top: 50%; transform: translateY(-58%); font-size: max(1.1em, calc(var(--bh) * 1.35)); line-height: 1;
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif; -webkit-text-stroke: 0; text-shadow: none; }
+/* 42 arrow */
+.gl-s-arrow .gl-track { border-radius: .2em; background: repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 .5em, transparent .5em 1em), var(--tr); }
+.gl-s-arrow .gl-fill { border-radius: 0; clip-path: polygon(0 0, calc(100% - var(--bh) * .6) 0, 100% 50%, calc(100% - var(--bh) * .6) 100%, 0 100%); }
+/* 43 steampunk */
+.gl-s-steampunk .gl-track { border-radius: .25em; border: .16em solid #b45309; box-shadow: inset 0 0 0 .1em #78350f, 0 0 0 .1em #fbbf24; }
+.gl-s-steampunk .gl-track::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, #fcd34d 0 .1em, #92400e .12em .15em, transparent .17em) .4em 50% / 1.6em 100% repeat-x; }
+.gl-s-steampunk .gl-fill { border-radius: .1em; background: linear-gradient(180deg, rgba(255,255,255,.35), transparent 40%, rgba(0,0,0,.25)), linear-gradient(90deg, var(--a1), var(--a2)); }
+/* 44 jelly */
+.gl-s-jelly .gl-track { box-shadow: inset 0 .2em .3em rgba(0,0,0,.3); }
+.gl-s-jelly .gl-fill { background: linear-gradient(180deg, rgba(255,255,255,.65) 0 18%, rgba(255,255,255,.1) 45%, transparent 55%, rgba(255,255,255,.25) 90%), linear-gradient(90deg, var(--a1), var(--a2)); box-shadow: inset 0 -.25em .3em rgba(0,0,0,.2); }
+/* 45 latte */
+.gl-s-coffee .gl-track { border-radius: .4em; border: .14em solid #f5f5f4; }
+.gl-s-coffee .gl-fill { border-radius: .25em; background: linear-gradient(180deg, #fef3c7 0 22%, #fde68a 22% 28%, transparent 28%), linear-gradient(90deg, var(--a1), var(--a2)); }
+/* 46 hologram */
+.gl-s-holo .gl-track { border-radius: .4em; border: 1px solid rgba(255,255,255,.4); }
+.gl-s-holo .gl-fill { border-radius: .3em; background: linear-gradient(180deg, rgba(255,255,255,.45), transparent 50%), linear-gradient(115deg, var(--a1), #a7f3d0, var(--a2), #fde68a, var(--a1)); box-shadow: 0 0 .5em rgba(196,181,253,.7); }
+/* 47 film strip */
+.gl-s-film .gl-track { border-radius: 0; }
+.gl-s-film .gl-track::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(255,255,255,.85) 0 .3em, transparent .3em) .1em .1em / .6em .2em repeat-x, linear-gradient(90deg, rgba(255,255,255,.85) 0 .3em, transparent .3em) .1em calc(100% - .1em) / .6em .2em repeat-x; }
+.gl-s-film .gl-fill { border-radius: 0; top: .4em; bottom: .4em; }
+/* 48 vaporwave */
+.gl-s-vapor .gl-track { border-radius: 0; border-top: .1em solid #22d3ee; border-bottom: .1em solid #f472b6;
+  background: linear-gradient(transparent 55%, rgba(244,114,182,.35)), repeating-linear-gradient(90deg, rgba(34,211,238,.35) 0 1px, transparent 1px .8em), var(--tr); }
+.gl-s-vapor .gl-fill { border-radius: 0; background: linear-gradient(180deg, #fbcfe8, var(--a1) 50%, var(--a2)); }
+.gl-s-vapor .gl-title { font-style: italic; letter-spacing: .15em; }
+/* 49 bamboo */
+.gl-s-bamboo .gl-track { border-radius: .4em; border: .12em solid #365314; }
+.gl-s-bamboo .gl-fill { border-radius: .3em; background: repeating-linear-gradient(90deg, transparent 0 calc(2.2em - .18em), rgba(20,83,45,.75) calc(2.2em - .18em) 2.2em),
+  linear-gradient(180deg, rgba(255,255,255,.35), transparent 40%, rgba(0,0,0,.15)), linear-gradient(90deg, var(--a1), var(--a2)); }
+/* 50 thai pattern */
+.gl-s-thai .gl-track { border-radius: .2em; box-shadow: 0 0 0 .12em #d4af37, 0 0 0 .22em #7f1d1d, 0 0 0 .3em #d4af37; margin: 0 .3em; }
+.gl-s-thai .gl-fill { border-radius: .1em; background: radial-gradient(circle, rgba(255,240,200,.6) 0 .1em, transparent .12em) 0 0 / .8em .8em,
+  conic-gradient(from 45deg, rgba(255,255,255,.2) 25%, transparent 0 50%, rgba(255,255,255,.2) 0 75%, transparent 0) .4em .4em / .8em .8em, linear-gradient(90deg, var(--a1), var(--a2)); }
+.gl-s-thai .gl-title { letter-spacing: .04em; }
+/* 51 row of stars (the star shape comes from glBoxHtml as --gl-star: a url() here would make the build re-parse this whole file) */
+.gl-s-stars .gl-track, .gl-s-coins .gl-track { border-radius: 0; background: transparent; }
+.gl-s-stars .gl-track::before, .gl-s-coins .gl-track::before { content: ''; position: absolute; inset: 0; background: var(--tr); }
+.gl-s-stars .gl-track::before, .gl-s-stars .gl-fill { border-radius: 0;
+  -webkit-mask: var(--gl-star) 0 50% / var(--bh) var(--bh) repeat-x;
+  mask: var(--gl-star) 0 50% / var(--bh) var(--bh) repeat-x; }
+/* 52 gold coins */
+.gl-s-coins .gl-track::before, .gl-s-coins .gl-fill { border-radius: 0;
+  -webkit-mask: radial-gradient(circle closest-side, #000 88%, transparent 92%) 0 50% / var(--bh) var(--bh) repeat-x; mask: radial-gradient(circle closest-side, #000 88%, transparent 92%) 0 50% / var(--bh) var(--bh) repeat-x; }
+.gl-s-coins .gl-fill { background: radial-gradient(circle closest-side, #fff7cc 0 18%, var(--a1) 24% 60%, var(--a2) 66% 100%) 0 50% / var(--bh) var(--bh) repeat-x; }
+/* 53 HUD */
+.gl-s-hud .gl-track { border-radius: 0; overflow: visible; margin: .3em; }
+.gl-s-hud .gl-track::after { content: ''; position: absolute; inset: -.3em; pointer-events: none; background-repeat: no-repeat;
+  background-image: linear-gradient(var(--a1), var(--a1)), linear-gradient(var(--a1), var(--a1)), linear-gradient(var(--a1), var(--a1)), linear-gradient(var(--a1), var(--a1)),
+    linear-gradient(var(--a1), var(--a1)), linear-gradient(var(--a1), var(--a1)), linear-gradient(var(--a1), var(--a1)), linear-gradient(var(--a1), var(--a1));
+  background-size: .8em .12em, .12em .8em, .8em .12em, .12em .8em, .8em .12em, .12em .8em, .8em .12em, .12em .8em;
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%; }
+.gl-s-hud .gl-fill { border-radius: 0; background: linear-gradient(90deg, transparent, var(--a1) 60%, var(--a2)); box-shadow: 0 0 .4em var(--a1); }
+.gl-s-hud .gl-title { text-transform: uppercase; letter-spacing: .2em; }
+/* 54 chalkboard */
+.gl-s-chalk { background: var(--tr); border: .3em solid #8b5a2b; border-radius: .3em; padding: .45em .75em; box-shadow: inset 0 0 1em rgba(0,0,0,.45); }
+.gl-s-chalk .gl-track { border-radius: .3em; background: transparent; border: .12em dashed rgba(255,255,255,.85); }
+.gl-s-chalk .gl-fill { border-radius: .2em; opacity: .9; background: repeating-linear-gradient(-35deg, var(--a1) 0 .12em, transparent .12em .3em), repeating-linear-gradient(35deg, var(--a2) 0 .06em, transparent .06em .5em); }
+/* 55 sticker */
+.gl-s-sticker .gl-track { border: .22em solid #fff; box-shadow: 0 .18em .35em rgba(0,0,0,.35); transform: rotate(-1.2deg); }
+.gl-s-sticker .gl-fill { box-shadow: inset 0 .15em 0 rgba(255,255,255,.35); }
+.gl-s-sticker .gl-head .gl-title, .gl-s-sticker .gl-foot .gl-title { background: var(--a1); padding: .05em .5em; border-radius: .4em; border: .15em solid #fff; transform: rotate(-2deg); box-shadow: 0 .12em .25em rgba(0,0,0,.3); }
+/* 56 clouds */
+.gl-s-cloud .gl-track { box-shadow: 0 0 0 .14em #fff, 0 .2em .5em rgba(147,197,253,.6); }
+.gl-s-cloud .gl-fill { background: radial-gradient(circle at 30% 115%, rgba(255,255,255,.85) 0 .55em, transparent .6em) 0 0 / 1.7em 100%, radial-gradient(circle at 75% 120%, rgba(255,255,255,.7) 0 .45em, transparent .5em) 0 0 / 1.7em 100%, linear-gradient(90deg, var(--a1), var(--a2)); }
 /* a soft light sweeps over the filled part once every 7 s (1.4 s sweep, then a long pause); transform only, so it stays cheap on OBS */
 .gl-shine { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .gl-shine::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; transform: translateX(-110%); will-change: transform;

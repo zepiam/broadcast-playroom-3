@@ -6305,3 +6305,18 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - A test Composer with the owner's exact Goal widget and then all of page 2 (MASK, alert, viewer, Goal) did not flip over 70–90 s. That included the settings panel open and GOAL_UPDATE / EVENT_ALERT events firing.
 - **Lead if it comes back:** glRefresh redraws from GL_REG, the widget object from the last glRender. renderCanvasWidgets reuses an element whose signature is unchanged and does not call glRender again. A stale object there would draw old settings. Looking up the widget from the current page state in glRefresh would rule this out.
 - No code changed.
+
+## 2026-12-16 — Goal bar: 36 new styles, 6 more picker pages (for v3.156, not released)
+- **Request:** the owner asked for 6 more pages of Donate Goal styles, all different. The picker shows 6 per page, so that is 36 styles, 56 in total. Pure CSS, no looping animation.
+  - The 36: chrome, wood, lava, ice, matcha, retro 80s, terminal, blueprint, bubbles, ten steps, ruler, notebook, highlighter, ribbon, capsule, slider knob, striped outline, halloween 🎃, christmas snow, ocean waves, flames 🔥, arrow, steampunk, jelly, latte, hologram, film strip, vaporwave, bamboo, thai pattern, row of stars, gold coins, HUD, chalkboard, sticker, clouds.
+  - Each has its own GL_TONE colours. English names were added to i18n_en.js for the 17 Thai names that were not there yet.
+- **Pending part:** a knob, pumpkin, flame or cursor is drawn only on the real fill. `.gl-box .gl-fill.gl-pend::before/::after` turns them off on the grey pending part.
+- **Build trap:**
+  - A `url()` inside composer_widget_themes.css makes Vite run PostCSS over the whole file. That fails on old lines with a missing `;`; line 532, `border-color: transparent animation: …`, was already there.
+  - The star shape is therefore passed from glBoxHtml as an inline `--gl-star` variable, and the CSS has no url().
+  - The old broken lines were left as they are. Fixing line 532 would switch on a never-ending animation that currently doesn't run.
+- **Readability:** text colours were tuned after screenshots with the name and summary both above and inside the bar, on a dark background.
+- **Tests:**
+  - verify_goal updated: draws all 56 in batches of 20, and all 56 look different. ALL PASS.
+  - verify_i18n_coverage: ALL PASS. m9_test: ALL PASS. Build gates passed.
+- Not committed, not released.

@@ -3,7 +3,7 @@ YouTube members, gift subs optional).
 Server: running totals per source (real events only: no tests, demos, doubles, or other event types), saved in the test
 folder and read back; the owner's own goal_counts.json is never touched.
 OBS page: amounts from the chosen sources since each goal's starting point plus its starting amount, unit before / after,
-percent, goal reached, a new event arriving live (the bar slides once to its new width), all 20 styles drawn and looking
+percent, goal reached, a new event arriving live (the bar slides once to its new width), all 56 styles drawn and looking
 different, the 3 text layouts, the text look (font, colour, stroke, shadow), the owner's words never translated, no
 never-ending animations.
 Composer: the toolbar button (a new goal starts counting now), the 4 folding cards, every setting saved, ↺ start again.
@@ -25,7 +25,7 @@ OE._goal = None   # start from this test folder's (empty) totals
 src = (ROOT / 'src' / 'composer_studio.js').read_text(encoding='utf-8')
 blk = src[src.index('const GL_STYLES = ['):src.index('];', src.index('const GL_STYLES = ['))]
 import re
-STYLES = re.findall(r"\['([a-z]+)', '", blk)
+STYLES = re.findall(r"\['([a-z0-9]+)', '", blk)
 res, errors = [], []
 def check(name, ok, detail=''):
     res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if detail else ''), flush=True)
@@ -98,20 +98,21 @@ with sync_playwright() as p:
     rm = o.evaluate("document.getAnimations().filter(a=>a.animationName==='gl-shine').length")
     o.emulate_media(reduced_motion='no-preference')
     check('with Windows animation effects off (reduced motion) the shine still runs: its own switch decides', rm == 7, str(rm))
-    # all 20 styles, name / summary placement, the text look
+    # all 56 styles, name / summary placement, the text look
     PLACES = [{}, {'goalTitlePos': 'inside', 'goalTitleAlign': 'center', 'goalSumPos': 'inside', 'goalSumAlign': 'right'},
               {'goalTitleAlign': 'center', 'goalSumPos': 'below', 'goalSumAlign': 'left', 'goalShowPct': False}]
-    ws = [W(f'x{i}', x=(i % 2) * 960, y=(i // 2) * 105, width=900, height=100, goalStyle=st, goalBase={}, goalTarget=4000, goalTitle=st, **PLACES[i % 3]) for i, st in enumerate(STYLES)]
-    ws[0].update(goalFont='Orbitron', goalColor='#ff00aa', goalStroke=True, goalStrokeW=2, goalStrokeC='#112233', goalShadow=True, goalShadowB=6, goalShadowC='#445566', goalSize=30)
-    save(ws)
-    o.goto(B + '/overlay.html'); o.wait_for_function(f"document.querySelectorAll('.gl-host').length==={len(STYLES)}", timeout=15000); o.wait_for_timeout(800)
-    o.evaluate("(()=>{const s=document.createElement('style');s.textContent='html,body{background:#00ff00!important}';document.head.append(s)})()"); o.wait_for_timeout(200)
     hashes = []
-    for i in range(len(STYLES)):
-        bb = o.evaluate(f"(()=>{{const r=document.querySelector('.gl-host[data-gl=\"x{i}\"] .gl-track').getBoundingClientRect();return {{x:r.x,y:r.y,width:r.width,height:r.height}}}})()")
-        hashes.append(hashlib.md5(o.screenshot(clip={'x': bb['x'] + 20, 'y': bb['y'], 'width': 400, 'height': max(8, bb['height'])})).hexdigest())
+    for c0 in range(len(STYLES) - (len(STYLES) - 1) % 20 - 1, -1, -20):   # 20 at a time (one 1080 px screen); the first batch is drawn last, the checks below read it
+        ws = [W(f'x{i}', x=(i % 2) * 960, y=((i - c0) // 2) * 105, width=900, height=100, goalStyle=STYLES[i], goalBase={}, goalTarget=4000, goalTitle=STYLES[i], **PLACES[i % 3]) for i in range(c0, min(c0 + 20, len(STYLES)))]
+        if c0 == 0: ws[0].update(goalFont='Orbitron', goalColor='#ff00aa', goalStroke=True, goalStrokeW=2, goalStrokeC='#112233', goalShadow=True, goalShadowB=6, goalShadowC='#445566', goalSize=30)
+        save(ws)
+        o.goto(B + '/overlay.html'); o.wait_for_function(f"document.querySelectorAll('.gl-host').length==={len(ws)}", timeout=15000); o.wait_for_timeout(800)
+        o.evaluate("(()=>{const s=document.createElement('style');s.textContent='html,body{background:#00ff00!important}';document.head.append(s)})()"); o.wait_for_timeout(200)
+        for i in range(c0, min(c0 + 20, len(STYLES))):
+            bb = o.evaluate(f"(()=>{{const r=document.querySelector('.gl-host[data-gl=\"x{i}\"] .gl-track').getBoundingClientRect();return {{x:r.x,y:r.y,width:r.width,height:r.height}}}})()")
+            hashes.append(hashlib.md5(o.screenshot(clip={'x': bb['x'] + 20, 'y': bb['y'], 'width': 400, 'height': max(8, bb['height'])})).hexdigest())
     lay = o.evaluate("[0,1,2].map(i=>{const b=document.querySelector('.gl-host[data-gl=\"x'+i+'\"]');const at=e=>e?[...['gl-head','gl-in','gl-foot']].find(c=>e.closest('.'+c))+'/'+e.parentElement.className:'-';return [at(b.querySelector('.gl-title')),at(b.querySelector('.gl-sum')),!!b.querySelector('.gl-pct'),!!b.querySelector('.gl-nums')]})")
-    check(f'all {len(STYLES)} bar styles drawn and each looks different', len(STYLES) == 20 and len(set(hashes)) == 20, f'{len(set(hashes))} different')
+    check(f'all {len(STYLES)} bar styles drawn and each looks different', len(STYLES) == 56 and len(set(hashes)) == 56, f'{len(set(hashes))} different')
     check('goal name and summary each go above, inside or below the bar, left / centre / right; % can be turned off',
           lay == [['gl-head/gl-sl', 'gl-head/gl-sr', True, True], ['gl-in/gl-sc', 'gl-in/gl-sr', True, True], ['gl-head/gl-sc', 'gl-foot/gl-sl', False, True]], str(lay))
     al = o.evaluate("(()=>{const r=s=>document.querySelector('.gl-host[data-gl=\"x2\"] '+s).getBoundingClientRect(),t=r('.gl-title'),k=r('.gl-track'),m=r('.gl-sum');return {mid:Math.abs((t.left+t.right)/2-(k.left+k.right)/2),left:m.left-k.left,below:m.top-k.bottom}})()")

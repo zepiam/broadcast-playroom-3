@@ -4464,7 +4464,13 @@
     ['neon', 'นีออน'], ['glass', 'กระจกใส'], ['candy', 'ลูกกวาด'], ['pixel', 'พิกเซลเกม'], ['esports', 'อีสปอร์ต'], ['minimal', 'มินิมอล'],
     ['gold', 'หรูหราทอง'], ['battery', 'แบตเตอรี่'], ['hp', 'หลอดเลือด RPG'], ['led', 'บล็อก LED'], ['cyber', 'ไซเบอร์พังก์'], ['liquid', 'ของเหลว'],
     ['sakura', 'ซากุระ'], ['comic', 'การ์ตูนป๊อป'], ['galaxy', 'กาแล็กซี่'], ['thermo', 'เทอร์โมมิเตอร์'], ['heart', 'หัวใจคาวาอี้'], ['racing', 'ธงแข่งรถ'],
-    ['rainbow', 'สายรุ้ง'], ['slab', 'การ์ดตัวเลข']
+    ['rainbow', 'สายรุ้ง'], ['slab', 'การ์ดตัวเลข'],
+    ['chrome', 'โครเมียม'], ['wood', 'ลายไม้'], ['lava', 'ลาวา'], ['ice', 'น้ำแข็ง'], ['matcha', 'มัทฉะ'], ['retro', 'เรโทร 80s'],
+    ['terminal', 'เทอร์มินัล'], ['blueprint', 'พิมพ์เขียว'], ['bubble', 'ฟองสบู่'], ['segment', 'สิบช่อง'], ['ruler', 'ไม้บรรทัด'], ['paper', 'สมุดโน้ต'],
+    ['highlight', 'ปากกาเน้นข้อความ'], ['ribbon', 'ริบบิ้น'], ['capsule', 'แคปซูล'], ['knob', 'สไลเดอร์'], ['outline', 'เส้นขอบลายทาง'], ['halloween', 'ฮาโลวีน'],
+    ['snow', 'หิมะคริสต์มาส'], ['ocean', 'คลื่นทะเล'], ['fire', 'เปลวไฟ'], ['arrow', 'ลูกศรพุ่ง'], ['steampunk', 'สตีมพังก์'], ['jelly', 'เยลลี่'],
+    ['coffee', 'ลาเต้'], ['holo', 'โฮโลแกรม'], ['film', 'ฟิล์มหนัง'], ['vapor', 'เวเปอร์เวฟ'], ['bamboo', 'ไม้ไผ่'], ['thai', 'ลายไทย'],
+    ['stars', 'ดาวเรียง'], ['coins', 'เหรียญทอง'], ['hud', 'จอ HUD'], ['chalk', 'กระดานชอล์ก'], ['sticker', 'สติกเกอร์'], ['cloud', 'ปุยเมฆ']
   ];
   const GL_PER_PAGE = 6;
   // each style's own colours: bar start, bar end, track, text
@@ -4475,7 +4481,19 @@
     led: ['#22d3ee', '#3b82f6', '#0b1220', '#e0f2fe'], cyber: ['#fde047', '#ec4899', '#0d0d12', '#fde047'], liquid: ['#38bdf8', '#6366f1', '#0c1a2e', '#ffffff'],
     sakura: ['#f472b6', '#fbcfe8', '#fff1f5', '#ffffff'], comic: ['#ef4444', '#facc15', '#ffffff', '#ffffff'], galaxy: ['#a78bfa', '#22d3ee', '#0b0820', '#ffffff'],
     thermo: ['#ef4444', '#f59e0b', '#f1f5f9', '#ffffff'], heart: ['#f472b6', '#fb7185', '#fff1f5', '#ffffff'], racing: ['#ef4444', '#b91c1c', '#18181b', '#ffffff'],
-    rainbow: ['#ef4444', '#8b5cf6', '#111827', '#ffffff'], slab: ['#8b5cf6', '#ec4899', '#1e1b4b', '#ffffff']
+    rainbow: ['#ef4444', '#8b5cf6', '#111827', '#ffffff'], slab: ['#8b5cf6', '#ec4899', '#1e1b4b', '#ffffff'],
+    chrome: ['#cbd5e1', '#64748b', '#1f2937', '#ffffff'], wood: ['#f59e0b', '#84cc16', '#7c4a24', '#fff7ed'], lava: ['#dc2626', '#fb923c', '#1c1917', '#fed7aa'],
+    ice: ['#7dd3fc', '#0284c7', '#0c2a3f', '#f0f9ff'], matcha: ['#86efac', '#4d7c0f', '#f7f3e3', '#65a30d'], retro: ['#fde047', '#a855f7', '#1e1b4b', '#fdf4ff'],
+    terminal: ['#22c55e', '#14532d', '#020617', '#86efac'], blueprint: ['#ffffff', '#bfdbfe', '#1d4ed8', '#ffffff'], bubble: ['#67e8f9', '#a78bfa', '#0e2a3a', '#ffffff'],
+    segment: ['#f97316', '#ec4899', '#1f2937', '#ffffff'], ruler: ['#facc15', '#f59e0b', '#1f2937', '#ffffff'], paper: ['#2563eb', '#7c3aed', '#fffdf5', '#1f2937'],
+    highlight: ['#fde047', '#facc15', '#ffffff', '#ffffff'], ribbon: ['#f43f5e', '#be123c', '#4c0519', '#ffffff'], capsule: ['#a3e635', '#16a34a', '#be123c', '#ffffff'],
+    knob: ['#6366f1', '#06b6d4', '#1e293b', '#ffffff'], outline: ['#f472b6', '#c084fc', '#ffffff', '#ffffff'], halloween: ['#f97316', '#fb923c', '#3b0764', '#fed7aa'],
+    snow: ['#ef4444', '#16a34a', '#0f3b2e', '#ffffff'], ocean: ['#22d3ee', '#0369a1', '#082f49', '#ffffff'], fire: ['#f59e0b', '#ef4444', '#1c0a00', '#fff7ed'],
+    arrow: ['#a3e635', '#22c55e', '#14281d', '#ffffff'], steampunk: ['#14b8a6', '#0f766e', '#292524', '#fde68a'], jelly: ['#e879f9', '#a21caf', '#3b0a45', '#ffffff'],
+    coffee: ['#a16207', '#713f12', '#292524', '#fef3c7'], holo: ['#f0abfc', '#93c5fd', '#111827', '#ffffff'], film: ['#f59e0b', '#ef4444', '#0a0a0a', '#ffffff'],
+    vapor: ['#f472b6', '#8b5cf6', '#120326', '#fdf2f8'], bamboo: ['#84cc16', '#65a30d', '#1a2e05', '#ecfccb'], thai: ['#dc2626', '#f59e0b', '#1c0a0a', '#fde68a'],
+    stars: ['#fde047', '#f59e0b', '#475569', '#ffffff'], coins: ['#fcd34d', '#b45309', '#3f3f46', '#ffffff'], hud: ['#22d3ee', '#a5f3fc', '#04131a', '#a5f3fc'],
+    chalk: ['#ffffff', '#fde68a', '#1f3b2c', '#ffffff'], sticker: ['#38bdf8', '#a78bfa', '#1e293b', '#ffffff'], cloud: ['#93c5fd', '#c4b5fd', '#dbeafe', '#3b82f6']
   };
   const GL_SRC = { donate: [['easydonate', 'EasyDonate'], ['hiwdo', 'Hiwdo'], ['men9ch', 'men9ch']], subs: [['twitch', 'Twitch ซับ'], ['kick', 'Kick ซับ'], ['youtube', 'YouTube สมาชิก']] };
   // where the goal name and the summary (amount so far / goal, then the percent) sit, and how they line up
@@ -4542,6 +4560,7 @@
     const w = Math.min(100, pct + o.pend / o.target * 100);
     return w > pct ? `<div class="gl-fill gl-pend" data-pend="${o.pend}" style="width:${w.toFixed(2)}%"></div>` : '';
   }
+  const GL_STAR = `--gl-star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5l3.2 6.6 7.3 1-5.3 5.1 1.3 7.2L12 18l-6.5 3.4 1.3-7.2L1.5 9.1l7.3-1z'/%3E%3C/svg%3E");`.replace(/"/g, '&quot;');
   const glKey = (o, cur) => `${cur}|${o.pend}|${o.target}`;
   function glBoxHtml(o, cur) {
     const pct = glPct(o, cur), done = cur >= o.target, E = piEsc;
@@ -4558,7 +4577,7 @@
     };
     const inside = row('inside', 'gl-in');
     const body = row('above', 'gl-head') + `<div class="gl-track${inside ? ' gl-has-in' : ''}">${glPendHtml(o, pct)}<div class="gl-fill" data-w="${pct.toFixed(2)}%" style="width:${pct.toFixed(2)}%">${o.showShine ? '<div class="gl-shine"></div>' : ''}</div>${inside}</div>` + row('below', 'gl-foot');
-    return `<div data-i18n-skip class="gl-box gl-s-${o.style}${done ? ' gl-done' : ''}" style="--a1:${o.a1};--a2:${o.a2};--tr:${o.track};--bh:${o.barH}px;${glTextCss(o)}">${body}</div>`;
+    return `<div data-i18n-skip class="gl-box gl-s-${o.style}${done ? ' gl-done' : ''}" style="--a1:${o.a1};--a2:${o.a2};--tr:${o.track};--bh:${o.barH}px;${o.style === 'stars' ? GL_STAR : ''}${glTextCss(o)}">${body}</div>`;
   }
   function glRender(w) {
     GL_REG.set(String(w.id), w);
