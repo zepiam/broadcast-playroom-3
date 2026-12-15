@@ -6218,3 +6218,21 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Commit 802a87a and tag v3.153 pushed; GitHub Release created.
 - **Real update test** (C:\p3u55, port 8801 checked free): v3.108 → v3.153, ALL PASS, 58 checks, including the v3.153 check.
 - **Test folders for the owner to delete:** C:\p3u54, C:\p3u55. Next version v3.154, test folder C:\p3u56.
+
+## 2026-12-15 — Streamlabs: how-to clip instead of written steps (for v3.154, not released)
+- **Why:** the Streamlabs page has no link of its own for the API Tokens tab. The address stays the same when you click the tab, so our button can only open API Settings. The owner recorded a clip of where to click.
+- **src/alert_studio.js:**
+  - The button is renamed "เปิดหน้า API Settings".
+  - A small yellow link "วิธีก๊อป API Tokens" sits right under it, with tight spacing as the owner asked.
+  - Pressing the link opens a box inside the alert window that plays src/assets/streamlabs_token_howto.webm, muted and looping. It is the owner's file assets/streamlab token api.webm, 432 KB.
+  - The box closes with ✕, a click outside it, or Esc. On close the video is removed, so nothing keeps playing.
+  - The written numbered steps are removed for Streamlabs, as the owner asked: the clip shows it.
+- **src/index.html:** the app-wide Esc handler, which closes windows, now skips while a box marked data-esc-own is on screen. Before this, Esc closed the whole alert window along with the clip.
+  - Only boxes that are actually visible count, so a box left in a window closed another way never blocks Esc for other windows.
+  - In that case the box drops itself and lets Esc through.
+- **src/i18n_en.js:** English for the new link and button.
+- **Tests:**
+  - tests/event_alerts/sl_test.py now checks the link, the clip, the three ways to close, that the alert window stays open, and that a box left behind does not block Esc. ALL PASS 26.
+  - verify_event_alerts: the other 12 suites passed in the full run. sl_test failed there only on the test's own window-reopen step, which was fixed and passed on its own rerun.
+  - verify_i18n_coverage ALL PASS; verify_connection_budget ALL PASS; build gates passed.
+- Not committed, not released. Next version v3.154.

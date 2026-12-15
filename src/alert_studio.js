@@ -27,13 +27,12 @@
       link: 'https://hiwdo.com/dashboard', linkLabel: 'เปิดหน้า Hiwdo', pollNote: '' },
     streamlabs: { name: 'Streamlabs', api: '/api/streamlabs', field: 'token', placeholder: 'Socket API Token',
       intro: 'เชื่อม Streamlabs ที่ผูก Twitch, Kick หรือ YouTube ไว้ เพื่อรับแจ้งเตือนผู้ติดตามใหม่ ซึ่งแชทไม่ได้บอก',
-      how: 'คัดลอก Socket API Token จาก Streamlabs ที่ Settings › API Settings › API Tokens แล้ววางที่นี่ โปรแกรมรับเฉพาะอีเวนต์ผู้ติดตาม',
-      // v3.147: the steps show at once (no extra click); pasting the token is the only way (no login button)
+      // v3.154: no written steps; the owner's clip under the open-page button shows where to click (the page has no
+      // link of its own for the API Tokens tab). The token box and 📋 paste show at once, no extra click.
       direct: true,
-      steps: ['กดปุ่ม เปิดหน้า API Tokens ด้านล่าง แล้วล็อกอิน Streamlabs ถ้ายังไม่ได้ล็อกอิน',
-        'ที่แท็บ API Tokens กดคัดลอก Your Socket API Token',
-        'กลับมาที่นี่ แล้วกด 📋 วางและเชื่อมต่อ'],
-      link: 'https://streamlabs.com/dashboard#/settings/api-settings', linkLabel: 'เปิดหน้า API Tokens', pollNote: '' },
+      link: 'https://streamlabs.com/dashboard#/settings/api-settings', linkLabel: 'เปิดหน้า API Settings', pollNote: '',
+      // the owner's screen recording of where to click; plays in a box only while it is open
+      howto: { label: 'วิธีก๊อป API Tokens', video: 'assets/streamlabs_token_howto.webm' } },
   };
   const needOf = (k) => (EA().KEYS[k] || {}).needs || (EA().PLATFORM[k.split(':')[0]]?.needsConnection ? k.split(':')[0] : '');
   // the donation alert opens once any donation service is connected
@@ -48,7 +47,7 @@
 
   const CSS = `
 #win-alerts .floating-body.ast-body { padding: 0 !important; overflow: hidden !important; display: flex; }
-.ast-root { display: flex; flex: 1; min-height: 0; min-width: 0; background: #1e1f22; color: #dbdee1; font-size: 12.5px; }
+.ast-root { position: relative; display: flex; flex: 1; min-height: 0; min-width: 0; background: #1e1f22; color: #dbdee1; font-size: 12.5px; }
 .ast-left { width: 360px; flex-shrink: 0; background: #232428; border-right: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; min-height: 0; }
 .ast-right { width: 250px; flex-shrink: 0; background: #1e1f22; border-left: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; min-height: 0; }
 .ast-side-header { padding: 10px 14px; font-size: 12px; font-weight: 700; color: #dbdee1; background: #191a1d; border-bottom: 1px solid rgba(255,255,255,.06); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
@@ -67,6 +66,12 @@
 .ast-val { flex: 0 0 46px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #b5bac1; }
 .ast-color { width: 34px; height: 26px; padding: 0; border: 1px solid rgba(255,255,255,.15); border-radius: 4px; background: none; }
 .ast-hint { font-size: 11px; color: #949ba4; line-height: 1.45; }
+.ast-howto { display: block; margin: -5px 0 -3px; padding: 0; font: inherit; font-size: 11px; color: #fbbf24; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.ast-howto:hover { color: #fde68a; }
+.ast-vid-ov { position: absolute; inset: 0; z-index: 50; container-type: size; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.72); }
+.ast-vid-box { position: relative; max-width: 92cqw; max-height: 88cqh; padding: 10px; background: #1e1f22; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; }
+.ast-vid-box video { display: block; max-width: calc(92cqw - 20px); max-height: calc(88cqh - 20px); border-radius: 4px; }
+.ast-vid-x { position: absolute; top: -12px; right: -12px; width: 28px; height: 28px; font-size: 14px; color: #fff; background: #2b2d31; border: 1px solid rgba(255,255,255,.2); border-radius: 50%; cursor: pointer; }
 .ast-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0 10px; }
 .ast-theme { display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 6px; background: #1e1f22; border: 2px solid transparent; color: #b5bac1; font: inherit; font-size: 10.5px; cursor: pointer; min-width: 0; }
 .ast-theme:hover { border-color: #4e5058; }
@@ -402,6 +407,29 @@
       if (conns[kind].state !== 'authorizing') { renderAll(); return; }
     }
   }
+  // how-to clip in a box over the window: loops muted while open, and is removed (stops, frees the file) when closed
+  function showHowto(doc, src) {
+    doc.querySelectorAll('.ast-vid-ov').forEach(o => o.remove());
+    const ov = el(doc, 'div', 'ast-vid-ov'), bx = el(doc, 'div', 'ast-vid-box');
+    ov.dataset.escOwn = '1';   // the app's Esc-closes-windows key leaves this to us
+    const v = el(doc, 'video'); v.src = src; v.autoplay = true; v.loop = true; v.muted = true; v.playsInline = true;
+    const x = el(doc, 'button', 'ast-vid-x', '✕'); x.type = 'button'; x.title = 'ปิด';
+    const win = doc.defaultView || window;   // window, capture: runs before the app's own Escape handlers
+    const close = () => { v.pause(); v.removeAttribute('src'); v.load(); ov.remove(); win.removeEventListener('keydown', onKey, true); };
+    // Esc: closes the box. If its window was closed some other way the box is hidden: drop it quietly and let Esc
+    // do its usual job for the other windows
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      const shown = ov.getClientRects().length > 0;
+      close();
+      if (shown) { e.stopPropagation(); e.preventDefault(); }
+    };
+    ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+    x.addEventListener('click', close);
+    win.addEventListener('keydown', onKey, true);
+    bx.append(v, x); ov.append(bx); (root || doc.body).append(ov);   // inside the alert window: covers it, under other app windows
+  }
+
   function renderConn(doc, kind) {
     const C = CONN[kind], st = conns[kind] || {};
     const box = el(doc, 'div', 'ast-card-b'); box.id = 'astConn-' + kind; box.style.margin = '2px 8px 6px'; box.style.padding = '8px 10px';
@@ -459,9 +487,13 @@
     if (C.direct) box.append(el(doc, 'div', 'ast-hint', C.intro));
     if (C.steps) {
       const ol = el(doc, 'ol', 'ast-steps'); ol.style.margin = '4px 0 6px'; ol.style.paddingLeft = '20px';
-      C.steps.forEach(t => { const li = el(doc, 'li', 'ast-hint', t); li.style.margin = '2px 0'; ol.append(li); });
+      C.steps.forEach(s => {
+        const li = el(doc, 'li', 'ast-hint', typeof s === 'string' ? s : s.t); li.style.margin = '2px 0';
+        if (s.hi) { li.style.color = '#fbbf24'; li.style.fontWeight = '700'; li.dataset.stepHi = '1'; }
+        ol.append(li);
+      });
       box.append(ol);
-    } else box.append(el(doc, 'div', 'ast-hint', C.how));
+    } else if (C.how) box.append(el(doc, 'div', 'ast-hint', C.how));
     const link = el(doc, 'button', 'ast-btn', C.linkLabel); link.type = 'button'; link.dataset.connLink = kind;
     link.addEventListener('click', () => fetch('/api/open-external', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: C.link }) }).then(r=>r.text()).catch(() => {}));
     const key = el(doc, 'input', 'ast-in ast-secret'); key.type = 'text'; key.dataset.connKey = kind; key.placeholder = C.placeholder; key.autocomplete = 'off';
@@ -492,7 +524,13 @@
       finally { connBusy = false; }
     });
     const row = el(doc, 'div', 'ast-row'); row.append(go); if (!C.direct) row.append(cancel);
-    box.append(link, paste, key, row, msg);
+    box.append(link);
+    if (C.howto) {
+      const how = el(doc, 'button', 'ast-howto', C.howto.label); how.type = 'button'; how.dataset.connHowto = kind;
+      how.addEventListener('click', () => showHowto(doc, C.howto.video));
+      box.append(how);
+    }
+    box.append(paste, key, row, msg);
     if (C.direct && st.error && st.state !== 'authorizing') { const er = el(doc, 'div', 'ast-hint', st.error); er.style.color = '#f87171'; box.append(er); }
     // v3.147: no Streamlabs login button any more (the owner: pasting the token is the one way)
     return box;

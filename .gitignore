@@ -76,3 +76,6 @@ settings_backup/
 
 # Input Display: the owner's switch for games run as administrator (v3.144)
 input_display.json
+
+# owner's source clip; the app uses src/assets/streamlabs_token_howto.webm
+assets/streamlab token api.webm

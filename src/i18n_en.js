@@ -4780,6 +4780,8 @@ window.BP3_I18N_EN = {
 "เพิ่ม Event List แล้ว จะขึ้นบนจอ OBS เมื่อมีอีเวนต์จริงเข้ามา": "Event List added. It shows on OBS once a real event comes in.",
 "กดปุ่ม เปิดหน้า API Tokens ด้านล่าง แล้วล็อกอิน Streamlabs ถ้ายังไม่ได้ล็อกอิน": "Press Open the API Tokens page below, and log in to Streamlabs if you aren't already.",
 "ที่แท็บ API Tokens กดคัดลอก Your Socket API Token": "On the API Tokens tab, copy Your Socket API Token.",
+"เปิดหน้า API Settings": "Open the API Settings page",
+"วิธีก๊อป API Tokens": "How to copy the API token",
 "กลับมาที่นี่ แล้วกด 📋 วางและเชื่อมต่อ": "Come back here and press 📋 Paste and connect.",
 "📋 วางและเชื่อมต่อ": "📋 Paste and connect",
 "คลิกช่องด้านล่างแล้วกด Ctrl+V ได้เลย": "Click the box below and press Ctrl+V.",

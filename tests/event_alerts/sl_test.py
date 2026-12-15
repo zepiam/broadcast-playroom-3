@@ -119,7 +119,34 @@ with sync_playwright() as p:
     rec('other alerts are not locked', not st.locator('.ast-item[data-key="twitch:sub"] input[type=checkbox]').is_disabled())
     st.screenshot(path=os.path.join(OUT, 'sl_locked.png'))
     # v3.147: the steps, the page button and 📋 paste show at once, no extra click
-    rec('steps shown at once: 3 numbered steps, open-page button, paste button, token box', st.locator('#astConn-streamlabs ol.ast-steps li').count() == 3
+    # v3.154: a small yellow "how to copy" link under the open-page button plays the owner's clip in a box
+    how = st.locator('[data-conn-howto=streamlabs]')
+    rec('how-to link sits right under the open-page button, yellow', how.count() == 1 and 'API Tokens' in how.text_content()
+        and st.evaluate("() => { const l = document.querySelector('[data-conn-link=streamlabs]'); return l.nextElementSibling && l.nextElementSibling.dataset.connHowto === 'streamlabs'; }")
+        and how.evaluate("e => getComputedStyle(e).color") == 'rgb(251, 191, 36)')
+    how.click(); st.wait_for_timeout(1500)
+    vid = st.evaluate("() => { const v = document.querySelector('.ast-vid-ov video'); return v ? {ok: v.readyState >= 2 && !v.error, t: v.currentTime, w: v.videoWidth, h: v.videoHeight, loop: v.loop, muted: v.muted} : null; }")
+    rec('how-to box plays the clip, muted and looping (%s)' % vid, bool(vid) and vid['ok'] and vid['w'] > 0 and vid['t'] > 0 and vid['loop'] and vid['muted'])
+    top = st.evaluate("""() => { const o = document.querySelector('.ast-vid-ov'); if (!o) return null; const r = o.getBoundingClientRect(), cs = getComputedStyle(o);
+      const hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return {r: [r.x, r.y, r.width, r.height], pos: cs.position, z: cs.zIndex, parent: o.parentElement.tagName, onTop: !!hit && o.contains(hit), hit: hit && (hit.id || hit.className) }; }""")
+    rec('how-to box covers the window and is on top (%s)' % top, bool(top) and top['onTop'] and top['r'][2] >= 1300)
+    st.screenshot(path=os.path.join(OUT, 'sl_howto.png'))
+    st.keyboard.press('Escape'); st.wait_for_timeout(200)
+    rec('Escape closes only the box, the alert window stays open', st.locator('.ast-vid-ov').count() == 0 and st.locator('#win-alerts.active').count() == 1)
+    how.click(timeout=5000); st.wait_for_timeout(300); st.locator('.ast-vid-x').click(timeout=5000); st.wait_for_timeout(200)
+    rec('✕ closes the box', st.locator('.ast-vid-ov').count() == 0 and st.locator('#win-alerts.active').count() == 1)
+    how.click(); st.wait_for_timeout(300); st.mouse.click(5, 5); st.wait_for_timeout(200)
+    rec('clicking outside closes the box', st.locator('.ast-vid-ov').count() == 0 and st.locator('#win-alerts.active').count() == 1)
+    # the box left open when its window is closed another way must not block Esc for the rest of the app
+    how.click(); st.wait_for_timeout(300)
+    st.evaluate("() => { closeToolWindow('alerts'); const m = document.createElement('div'); m.className = 'modal-backdrop active'; m.id = 'tEscProbe'; document.body.append(m); }")
+    st.wait_for_timeout(200); st.keyboard.press('Escape'); st.wait_for_timeout(200)
+    rec('a box left in a closed window does not block Esc for other windows', st.evaluate("() => !document.getElementById('tEscProbe').classList.contains('active')")
+        and st.locator('.ast-vid-ov').count() == 0)
+    st.goto(BASE + '/index.html?popout=alerts'); st.wait_for_timeout(3500)   # a pop-out page opens its window on load
+    rec('alert window is back for the rest of the test', st.locator('#win-alerts.active').count() == 1 and st.locator('[data-conn-howto=streamlabs]').is_visible())
+    # v3.154: no written steps any more (the owner: the clip shows it); open-page button, paste button and token box at once
+    rec('no written steps; open-page button, paste button, token box', st.locator('#astConn-streamlabs ol.ast-steps').count() == 0
         and st.locator('[data-conn-link=streamlabs]').count() == 1 and st.locator('[data-conn-paste=streamlabs]').count() == 1 and st.locator('[data-conn-key=streamlabs]').count() == 1
         and st.locator('[data-conn-open=streamlabs]').count() == 0)
     st.locator('[data-conn-go=streamlabs]').click(); st.wait_for_timeout(300)

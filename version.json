@@ -1,39 +1,39 @@
 {
-  "version": "3.153",
-  "latest_version": "3.153",
+  "version": "3.154",
+  "latest_version": "3.154",
   "release_date": "2026-12-08",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.153\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.153:\n- Input Display: เพิ่มสวิตช์ แสดงฉากหลัง ปิดแล้วเหลือแค่จอย คีย์บอร์ด หรือเมาส์\n- สกินจอยใหม่ 20 แบบ ใช้ได้ทั้ง Xbox, PlayStation และจอยอาร์เคด แต่ละแบบมีชุดสีให้เลือก\n- สกินปุ่มสีคลาสสิก ลงสีปุ่มหน้าตามจอยจริงของแต่ละเครื่อง\n",
+  "changelog": "# Broadcast Playroom v3.154\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.154:\n- เชื่อม Streamlabs: เพิ่มลิงก์ วิธีก๊อป API Tokens กดแล้วมีคลิปสอนว่าต้องกดตรงไหน\n- ปุ่มเปิดหน้าเปลี่ยนชื่อเป็น เปิดหน้า API Settings ให้ตรงกับหน้าที่เปิด\n- กด Esc ตอนดูคลิปจะปิดแค่คลิป หน้าต่างแจ้งเตือนไม่ปิดตาม\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.153-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.153/patch-v3.153-lite.zip",
-      "sha256": "40b3c5a128ad21e51ab23c31eb27020cc4d26fa846e1c18e77c7473e1164a67d",
-      "size": 45641477,
+      "file": "patch-v3.154-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.154/patch-v3.154-lite.zip",
+      "sha256": "97d647927d03f76b7c33617a88f5664586a8a26043a0d7825a21108bd517f892",
+      "size": 46077990,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.153-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.154-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.153-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.153/patch-v3.153-full.zip",
-      "sha256": "40b3c5a128ad21e51ab23c31eb27020cc4d26fa846e1c18e77c7473e1164a67d",
-      "size": 45641477,
+      "file": "patch-v3.154-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.154/patch-v3.154-full.zip",
+      "sha256": "97d647927d03f76b7c33617a88f5664586a8a26043a0d7825a21108bd517f892",
+      "size": 46077990,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.153-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.154-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.153-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.153/patch-v3.153-lite.zip",
-    "sha256": "40b3c5a128ad21e51ab23c31eb27020cc4d26fa846e1c18e77c7473e1164a67d",
-    "size": 45641477
+    "file": "patch-v3.154-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.154/patch-v3.154-lite.zip",
+    "sha256": "97d647927d03f76b7c33617a88f5664586a8a26043a0d7825a21108bd517f892",
+    "size": 46077990
   },
   "full": {
-    "file": "patch-v3.153-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.153/patch-v3.153-full.zip",
-    "sha256": "40b3c5a128ad21e51ab23c31eb27020cc4d26fa846e1c18e77c7473e1164a67d",
-    "size": 45641477
+    "file": "patch-v3.154-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.154/patch-v3.154-full.zip",
+    "sha256": "97d647927d03f76b7c33617a88f5664586a8a26043a0d7825a21108bd517f892",
+    "size": 46077990
   }
 }
