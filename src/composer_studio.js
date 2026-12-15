@@ -2700,7 +2700,7 @@
   }
   const mkIconSvg = (ic, size, color = 'currentColor') => `<svg viewBox="0 0 24 24" width="${size}" height="${size}">${mkIconPath(ic, color)}</svg>`;
   // what the settings panel remembers between redraws: the open card, the icon group, the icon being moved
-  const MK_UI = { open: 'style', tab: 'live', edit: '', txt: false };
+  const MK_UI = { open: 'style', tab: 'live', edit: '', txt: false, itxt: false };
   function mkIconList(v) {
     const out = {};
     if (v && typeof v === 'object') MK_ICONS.forEach(([k]) => { const q = v[k]; if (q && typeof q === 'object') {
@@ -2708,6 +2708,13 @@
       if (q.text) out[k].text = String(q.text).slice(0, 40);
       if (MK_TEXT_POS.some(([v]) => v === q.pos)) out[k].pos = q.pos;
       if (dgSafeColor(q.color, '')) out[k].color = dgSafeColor(q.color, '');   // this icon's own colour (else the shared icon colour)
+      if (q.tOwn) {   // this icon's own caption look (font, colour, stroke, shadow, size); else the shared caption look
+        out[k].tOwn = true;
+        if (typeof q.tFont === 'string' && q.tFont) out[k].tFont = q.tFont.slice(0, 60);
+        ['tColor', 'tStrokeC', 'tShadowC'].forEach(f => { if (dgSafeColor(q[f], '')) out[k][f] = dgSafeColor(q[f], ''); });
+        ['tStroke', 'tShadow'].forEach(f => { if (q[f] != null) out[k][f] = !!q[f]; });
+        ['tStrokeW', 'tShadowB', 'tSize'].forEach(f => { if (Number.isFinite(Number(q[f])) && q[f] !== '' && q[f] != null) out[k][f] = Number(q[f]); });
+      }
     } });
     return out;
   }
@@ -2734,26 +2741,39 @@
     }
     return { a, def };
   }
-  function mkIconsSvg(o, W, H, s, fx) {
+  // one icon's own caption look: its t* keys, each falling back to the shared caption look
+  function mkIconTextStyle(o, q) {
+    const sh = o.its, n = (v, lo, hi, d) => { const x = Number(v); return Number.isFinite(x) && v !== '' && v != null ? Math.max(lo, Math.min(hi, x)) : d; };
+    return {
+      font: BP3_WEB_FONTS.includes(q.tFont) ? q.tFont : sh.font, color: dgSafeColor(q.tColor, sh.color), ownColor: !!dgSafeColor(q.tColor, ''),
+      stroke: q.tStroke != null ? !!q.tStroke : sh.stroke, sw: n(q.tStrokeW, 1, 8, sh.sw), sc: dgSafeColor(q.tStrokeC, sh.sc),
+      shadow: q.tShadow != null ? !!q.tShadow : sh.shadow, sb: n(q.tShadowB, 0, 20, sh.sb), shc: dgSafeColor(q.tShadowC, sh.shc),
+      size: n(q.tSize, 10, 120, sh.size)
+    };
+  }
+  function mkIconsSvg(o, W, H, s, fx, fid = 'mk') {
     const z = o.iconSize * s, fs = o.its.size * s, gap = 8 * s;
     return MK_ICONS.filter(([k]) => o.icons[k]).map((ic) => {
       const q = o.icons[ic[0]], t = String(q.text || '').trim(), col = q.color || o.iconColor;
       let cap = '';
       if (t) {   // the caption moves with its icon
+        const own = q.tOwn ? mkIconTextStyle(o, q) : null;
+        const fs = (own ? own.size : o.its.size) * s, ofx = own ? mkTextFx(own, s, fid + 'ti' + ic[0]) : null;
         const pos = q.pos || 'right';
         const x = pos === 'left' ? -z / 2 - gap : pos === 'right' ? z / 2 + gap : 0;
         const y = pos === 'top' ? -z / 2 - gap - fs / 2 : pos === 'bottom' ? z / 2 + gap + fs / 2 : 0;
-        cap = `<text class="mk-icon-text" data-i18n-skip x="${mkR(x)}" y="${mkR(y)}" font-size="${mkR(fs)}" text-anchor="${pos === 'left' ? 'end' : pos === 'right' ? 'start' : 'middle'}" dominant-baseline="central"${q.color && !o.its.ownColor ? fx.a.replace(/ fill="[^"]*"/, ` fill="${q.color}"`) : fx.a}>${piEsc(t)}</text>`;
+        cap = `<text class="mk-icon-text" data-i18n-skip x="${mkR(x)}" y="${mkR(y)}" font-size="${mkR(fs)}" text-anchor="${pos === 'left' ? 'end' : pos === 'right' ? 'start' : 'middle'}" dominant-baseline="central"${ofx ? ofx.a : fx.a}>${piEsc(t)}</text>`;
+        if (ofx && ofx.def) cap = `<defs>${ofx.def}</defs>` + cap;
       }
       return `<g class="mk-icon" data-mk-icon="${ic[0]}" transform="translate(${mkR(q.x / 1000 * W)} ${mkR(q.y / 1000 * H)})"><g transform="translate(${mkR(-z / 2)} ${mkR(-z / 2)}) scale(${mkR(z / 24 * 100) / 100})">${mkIconPath(ic, col)}</g>${cap}</g>`;
     }).join('');
   }
   // each style's own label, used when the owner leaves the label text empty
   const MK_BADGE_TEXT = {
-    techwhite: 'LIVE', neon: 'ON AIR', pastel: 'ON AIR ♡', hud: 'SYS.ONLINE // REC', glass: 'LIVE', pixel: 'PLAYER 1', minimal: 'LIVE STREAM', washi: '配信',
-    comic: 'LIVE!', royal: 'ROYAL STREAM', techwear: '▶ LIVE', rpg: '▶ 配信中', sakura: 'LIVE', candy: 'LIVE ♥', cyberpunk: 'ONLINE_', galaxy: 'LIVE',
-    cafe: 'NOW LIVE', carbon: 'LIVE', vaporwave: 'LIVE', idol: 'LIVE ♡', sumi: '配信中', esports: 'LIVE', frost: 'LIVE', blueprint: 'REC LIVE',
-    aurora: 'LIVE', deepsea: 'LIVE', lava: 'LIVE', circuit: 'ONLINE', terminal: '> LIVE_', handheld: 'PRESS START', arcade: 'INSERT COIN', chalk: 'LIVE', notebook: 'LIVE', cork: 'LIVE', denim: 'LIVE', leather: 'LIVE', marble: 'LIVE', tropical: 'SUMMER LIVE', spooky: 'SPOOKY LIVE', xmas: 'MERRY LIVE', fireworks: 'LIVE', songkran: 'LIVE', thaigold: 'LIVE', lunar: '福 LIVE',
+    techwhite: 'LIVE', neon: 'ON AIR', pastel: 'ON AIR ♡', hud: 'SYS.ONLINE // REC', glass: 'LIVE', pixel: 'PLAYER 1', minimal: 'LIVE STREAM', washi: 'LIVE',
+    comic: 'LIVE!', royal: 'ROYAL STREAM', techwear: '▶ LIVE', rpg: '▶ LIVE', sakura: 'LIVE', candy: 'LIVE ♥', cyberpunk: 'ONLINE_', galaxy: 'LIVE',
+    cafe: 'NOW LIVE', carbon: 'LIVE', vaporwave: 'LIVE', idol: 'LIVE ♡', sumi: 'LIVE', esports: 'LIVE', frost: 'LIVE', blueprint: 'REC LIVE',
+    aurora: 'LIVE', deepsea: 'LIVE', lava: 'LIVE', circuit: 'ONLINE', terminal: '> LIVE_', handheld: 'PRESS START', arcade: 'INSERT COIN', chalk: 'LIVE', notebook: 'LIVE', cork: 'LIVE', denim: 'LIVE', leather: 'LIVE', marble: 'LIVE', tropical: 'SUMMER LIVE', spooky: 'SPOOKY LIVE', xmas: 'MERRY LIVE', fireworks: 'LIVE', songkran: 'LIVE', thaigold: 'LIVE', lunar: 'LUCKY LIVE',
     pharaoh: 'LIVE', steampunk: 'LIVE', station: 'LIVE', hazard: 'CAUTION LIVE', camo: 'ON MISSION', graffiti: 'LIVE', watercolor: 'LIVE', origami: 'LIVE', lowpoly: 'LIVE', memphis: 'LIVE', bauhaus: 'LIVE', artdeco: 'LIVE', stained: 'LIVE', honeycomb: 'LIVE', digirain: 'SYSTEM LIVE', glitch: 'LIVE', hologram: 'LIVE', amethyst: 'LIVE', cloudy: 'LIVE', nightcity: 'LIVE',
     moonlight: 'NIGHT LIVE', rainy: 'LIVE', autumn: 'LIVE', knit: 'LIVE', gingham: 'LIVE', seventies: 'LIVE', millennium: 'LIVE', retroos: 'LIVE.EXE', manga: 'LIVE!!', studio: 'ON AIR', ninja: 'LIVE', arcane: 'LIVE', biolab: 'LIVE', papercut: 'LIVE', scrapbook: 'LIVE', botanical: 'LIVE', mecha: 'LIVE', gothic: 'LIVE', zen: 'LIVE', radar: 'SCANNING'
   };
@@ -2761,8 +2781,8 @@
   const MK_WORDS = {
     pixel: [['pixHearts', 'ใต้ป้าย', '♥♥♥']],
     techwear: [['twTop', 'หัวแผง', 'CURRENT'], ['twNum', 'มุมขวาแผง', '// 0303'], ['twStrip', 'แถบล่าง', '#0303 // STREAM']],
-    rpg: [['rpgChat', 'หัวช่องแชท', 'コメント']],
-    sumi: [['sumiSeal', 'ตราประทับ', '生']],
+    rpg: [['rpgChat', 'หัวช่องแชท', 'COMMENT']],
+    sumi: [['sumiSeal', 'ตราประทับ', 'ON AIR']],
     blueprint: [['bpScreen', 'ป้ายจอเกม', 'SCREEN']]
   };
   // each style's own colours: a1 / a2 = accent colours, base = the frame
@@ -2794,6 +2814,11 @@
       style, side: w.maskSide === 'left' ? 'left' : 'right', game: w.maskGame === '4:3' ? '4:3' : '16:9',
       cam: ['1:1', '4:3', '16:9'].includes(w.maskCam) ? w.maskCam : '1:1', camOn: w.maskCamOn !== false,
       badgeOn: w.maskBadgeOn !== false, btext: String(w.maskBadgeText || '').trim().slice(0, 80), marquee: w.maskBadgeMarquee !== false,
+      // the owner emptied the label on purpose: an empty plate, no style word (older layouts: empty text = the style's word)
+      bblank: w.maskBadgeBlank === true && !String(w.maskBadgeText || '').trim(),
+      // chat area: height as % of the room it has, and where it sits in that room (0 = top, 1000 = bottom)
+      chatH: Math.max(15, Math.min(100, Number(w.maskChatH) || 100)), chatY: Math.max(0, Math.min(1000, Number(w.maskChatY) || 0)),
+      wts: mkTextStyle(w, 'maskWord', '', ''),
       words: w.maskWords && typeof w.maskWords === 'object' ? w.maskWords : {},
       bx: Number.isFinite(Number(w.maskBadgeX)) && w.maskBadgeX !== '' && w.maskBadgeX != null ? Math.max(0, Math.min(1000, Number(w.maskBadgeX))) : null,
       by: Number.isFinite(Number(w.maskBadgeY)) && w.maskBadgeY !== '' && w.maskBadgeY != null ? Math.max(0, Math.min(1000, Number(w.maskBadgeY))) : null,
@@ -2820,7 +2845,8 @@
     // no webcam: no camera slot, the chat area runs down to the bottom of the panel
     const cam = o.camOn ? { x: panel.x + Math.round((panel.w - cw) / 2), y: panel.y + panel.h - pad - ch, w: cw, h: ch } : null;
     const head = Math.round(118 * s), chatEnd = cam ? cam.y - pad : panel.y + panel.h - pad;
-    const chat = { x: panel.x + pad, y: panel.y + head, w: panel.w - 2 * pad, h: Math.max(0, chatEnd - panel.y - head) };
+    const room = Math.max(0, chatEnd - panel.y - head), chH = Math.round(room * (o.chatH || 100) / 100);
+    const chat = { x: panel.x + pad, y: panel.y + head + Math.round((room - chH) * (o.chatY || 0) / 1000), w: panel.w - 2 * pad, h: chH };
     const stripY = game.y + game.h + m, stripH = H - m - stripY;
     const strip = stripH > 50 * s ? { x: m, y: stripY, w: gw, h: stripH } : null;
     const g = { W, H, s, m, pad, game, panel, cam, chat, strip, left: o.side === 'left' };
@@ -2852,7 +2878,7 @@
     const glow = (n) => `<filter id="${id}g" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${S(n)}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
     const dots = (gap, r, color) => `<pattern id="${id}d" width="${S(gap)}" height="${S(gap)}" patternUnits="userSpaceOnUse"><circle cx="${S(gap / 2)}" cy="${S(gap / 2)}" r="${S(r)}" fill="${color}"/></pattern>`;
     const star = (cx, cy, r, fill) => `<path d="M${mkR(cx)} ${mkR(cy - r)}Q${mkR(cx + r * .15)} ${mkR(cy - r * .15)} ${mkR(cx + r)} ${mkR(cy)}Q${mkR(cx + r * .15)} ${mkR(cy + r * .15)} ${mkR(cx)} ${mkR(cy + r)}Q${mkR(cx - r * .15)} ${mkR(cy + r * .15)} ${mkR(cx - r)} ${mkR(cy)}Q${mkR(cx - r * .15)} ${mkR(cy - r * .15)} ${mkR(cx)} ${mkR(cy - r)}Z" fill="${fill}"/>`;
-    const T = o.btext || MK_BADGE_TEXT[st] || 'LIVE';   // the label's words
+    const T = o.bblank ? '' : (o.btext || MK_BADGE_TEXT[st] || 'LIVE');   // the label's words ('' = the owner's empty plate)
     const twRaw = (t, size, ls = 0) => { let n = 0, c = 0; for (const ch of String(t)) { c++; n += /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1 : /[A-Z0-9@#%&]/.test(ch) ? 0.72 : /[\u0E00-\u0E7F]/.test(ch) ? 0.5 : 0.58; } return (n * size + c * ls) * s; };
     // the label's frame never grows wider than this; longer words slide or shrink inside it. Styles whose label has
     // extra pieces beside the words (seal, stripes, sun) set a smaller room so the whole label stays inside the panel.
@@ -3013,7 +3039,7 @@
       roomFor(2 * g.pad + S(52));   // long words run to the right end of the box, the same 26 px gap as on the left
       const hw3 = P.w - 2 * g.pad, head = { x: hx - hw3 / 2, y: P.y + S(12), w: hw3, h: S(84) };
       lines = both((r) => `<path d="${holeD(mkGrow(r, S(3)), rad)}" fill="none" stroke="${A1}" stroke-width="${S(1.5)}" stroke-opacity=".8"/><path d="${holeD(mkGrow(r, S(10)), rad + 6)}" fill="none" stroke="${A1}" stroke-width="${S(5)}"/>`)
-        + (g.chat.h > S(60) ? box(mkGrow(g.chat, S(4)), W_('rpgChat', 'コメント')) : '');
+        + (g.chat.h > S(60) ? box(mkGrow(g.chat, S(4)), W_('rpgChat', 'COMMENT')) : '');
       badge = box(head) + text(head.x + S(26), head.y + head.h / 2, T, 28, A1, `dominant-baseline="central" ${pf}`);
       if (g.strip) { const t = mkGrow(g.strip, -S(8)); lines += box(t) + text(t.x + t.w / 2, t.y + t.h - S(18), '▼', 18, A1, mid); }
     } else if (st === 'sakura') {
@@ -3085,7 +3111,7 @@
       lines = both((r) => `<path d="${holeD(mkGrow(r, S(5)), rad + 5)}" fill="none" stroke="url(#${id}a)" stroke-width="${S(6)}"/><path d="${holeD(mkGrow(r, S(15)), rad + 15)}" fill="none" stroke="${A2}" stroke-width="${S(4)}" stroke-dasharray="0 ${S(11)}" stroke-linecap="round"/>`);
     } else if (st === 'sumi') {
       rad = 4;
-      const sealT = W_('sumiSeal', '生'), sealW = Math.max(S(40), twRaw(sealT, 26) + S(14));
+      const sealT = W_('sumiSeal', 'ON AIR'), sealW = Math.max(S(40), twRaw(sealT, 26) + S(14));
       roomFor(sealW / 2 + S(190));
       const uw = tw(T, 30, S(6)), gw_ = uw + sealW / 2 + S(102), ut = hx - gw_ / 2 + S(46) + uw / 2, uk = ut + uw / 2 + sealW / 2 + S(20);
       const u0 = Math.max(P.x + S(26), Math.min(hx - S(150), ut - uw / 2 - S(46))), u1 = Math.min(P.x + P.w - S(26), Math.max(hx + S(150), uk + S(36)));
@@ -3840,9 +3866,12 @@
       badge = badge.replace(/<text\b([^>]*)>/g, (m, at) => `<text${set.reduce((x, k) => x.replace(new RegExp('\\s' + k + '="[^"]*"', 'g'), ''), at)}${bfx.a}>`);
     }
     let deco = p.deco, lines = p.lines;
-    if (bfx.a) {
-      const set = [...bfx.a.matchAll(/\s([a-z-]+)="/g)].map(m => m[1]);
-      const own = (str) => str.replace(/<text\b([^>]*\bdata-mkw\b[^>]*)>/g, (m, at) => `<text${set.reduce((x, k) => x.replace(new RegExp('\\s' + k + '="[^"]*"', 'g'), ''), at)}${bfx.a}>`);
+    // the style's other words (chat header and so on): the label's look, then their own look on top of it
+    const wfx = mkTextFx(o.wts, s, id + 'tw');
+    for (const fx of [bfx, wfx]) {
+      if (!fx.a) continue;
+      const set = [...fx.a.matchAll(/\s([a-z-]+)="/g)].map(m => m[1]);
+      const own = (str) => str.replace(/<text\b([^>]*\bdata-mkw\b[^>]*)>/g, (m, at) => `<text${set.reduce((x, k) => x.replace(new RegExp('\\s' + k + '="[^"]*"', 'g'), ''), at)}${fx.a}>`);
       deco = own(deco); lines = own(lines);
     }
     // the owner's picture fills the frame (cover), zoomed and moved with the sliders. Style tiles keep the style's own look.
@@ -3859,8 +3888,8 @@
     }
     const open = (cls) => `<svg class="${cls}" viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">`;
     const top = (o.badgeOn && badge ? `<g class="mk-badge" data-i18n-skip transform="translate(${mkR(o.bx == null ? 0 : o.bx / 1000 * W - p.hx)} ${mkR(o.by == null ? 0 : o.by / 1000 * H - p.hy)})">${badge}</g>` : '')
-      + mkIconsSvg(o, W, H, s, ifx) + guide;
-    const base = open('mk-svg') + `<defs>${p.defs}${bfx.def}${ifx.def}<clipPath id="${id}c"><path d="${frame}" clip-rule="evenodd"/></clipPath></defs>`
+      + mkIconsSvg(o, W, H, s, ifx, id) + guide;
+    const base = open('mk-svg') + `<defs>${p.defs}${bfx.def}${wfx.def}${ifx.def}<clipPath id="${id}c"><path d="${frame}" clip-rule="evenodd"/></clipPath></defs>`
       + `<path d="${frame}" fill-rule="evenodd" fill="${p.fill}"/>`
       + `<g clip-path="url(#${id}c)">${bgImg || deco}${lines}</g>`;
     if (!p.anims.length || bgImg) return base + top + `</svg>`;   // the owner's picture replaces the style's patterns, moving ones too
@@ -3884,6 +3913,8 @@
     const o = mkOpts(w);   // load the chosen Google fonts
     if (o.badgeOn && o.bts.font) ensureWebFont(o.bts.font);
     if (Object.values(o.icons).some(q => String(q.text || '').trim())) ensureWebFont(o.its.font);
+    Object.values(o.icons).forEach(q => { if (q.tOwn && q.tFont && String(q.text || '').trim()) ensureWebFont(q.tFont); });
+    if (o.wts.font) ensureWebFont(o.wts.font);
     return `<div class="composer-widget-inner widget-type-mask mk-host">${mkSvg(w, W, H, editor)}</div>`;
   }
   // where the holes are on the 1920×1080 screen (for placing the game and camera sources in OBS)
@@ -3966,17 +3997,21 @@
               <label class="mk-mini"><span>จอเกม</span><select class="cwc-select" id="mkGame">${opt([['16:9', '16:9'], ['4:3', '4:3']], o.game)}</select></label>
             </div>
             <div class="comp-field-row"><span class="comp-field-label">ช่องเว็บแคม</span><label class="cwc-switch"><input type="checkbox" id="mkCamOn" ${o.camOn ? 'checked' : ''}><span class="cwc-switch-slider"></span></label>
-              <span id="mkCamRow" style="${o.camOn ? '' : 'display:none;'}"><select class="cwc-select" id="mkCam" title="ช่องกล้อง">${opt([['1:1', '1:1'], ['4:3', '4:3'], ['16:9', '16:9']], o.cam)}</select></span></div>`)
-      + sec('badge', '🏷 ป้ายข้อความ', o.badgeOn ? piEsc(o.btext || MK_BADGE_TEXT[o.style] || 'LIVE') : 'ปิด', `
+              <span id="mkCamRow" style="${o.camOn ? '' : 'display:none;'}"><select class="cwc-select" id="mkCam" title="ช่องกล้อง">${opt([['1:1', '1:1'], ['4:3', '4:3'], ['16:9', '16:9']], o.cam)}</select></span></div>
+            <div class="mk-row"><span class="mk-lab">ความสูงช่องแชท</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkChatH" min="15" max="100" value="${o.chatH}"><span class="cwc-slider-val">${o.chatH}%</span></div>
+              <button type="button" class="mk-small-btn" id="mkChatReset" title="สูงเต็มพื้นที่"${o.chatH < 100 || o.chatY ? '' : ' disabled'}>↺</button></div>
+            <div class="mk-row" id="mkChatYRow" style="${o.chatH < 100 ? '' : 'display:none;'}"><span class="mk-lab">ตำแหน่งช่องแชท</span><span class="mk-lab">บน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkChatY" min="0" max="1000" value="${o.chatY}"></div><span class="mk-lab">ล่าง</span></div>`)
+      + sec('badge', '🏷 ป้ายข้อความ', o.badgeOn ? (o.bblank ? 'ป้ายว่าง' : piEsc(o.btext || MK_BADGE_TEXT[o.style] || 'LIVE')) : 'ปิด', `
             <div class="comp-field-row"><span class="comp-field-label">แสดงป้าย</span><label class="cwc-switch"><input type="checkbox" id="mkBadgeOn" ${o.badgeOn ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
             <div id="mkBadgeBox" style="${o.badgeOn ? '' : 'display:none;'}">
-              <div class="mk-row"><input type="text" class="cwc-input" id="mkBadgeText" data-i18n-own maxlength="80" value="${piEsc(o.btext)}" placeholder="${piEsc(MK_BADGE_TEXT[o.style] || 'LIVE')}" title="ข้อความบนป้าย เว้นว่างไว้ จะใช้คำเดิมของสไตล์"><button type="button" class="mk-small-btn" id="mkBadgeReset" title="กลับตำแหน่งเดิม">↺</button></div>
+              <div class="mk-row"><input type="text" class="cwc-input" id="mkBadgeText" data-i18n-own maxlength="80" value="${piEsc(o.bblank ? '' : (o.btext || MK_BADGE_TEXT[o.style] || 'LIVE'))}" placeholder="ป้ายว่าง" title="ข้อความบนป้าย ลบให้ว่าง ป้ายจะเป็นช่องเปล่า"><button type="button" class="mk-small-btn" id="mkBadgeTextReset" style="flex:none;white-space:nowrap;width:auto;padding:0 10px;" title="ใช้คำเดิมของสไตล์"${w.maskBadgeText != null || w.maskBadgeBlank ? '' : ' disabled'}>คำเดิม</button><button type="button" class="mk-small-btn" id="mkBadgeReset" title="กลับตำแหน่งเดิม">↺</button></div>
               <div class="comp-field-row"><span class="comp-field-label">ข้อความยาวเลื่อนวิ่งช้าๆ</span><label class="cwc-switch" title="ปิดไว้ ข้อความยาวจะย่อให้พอดีกรอบ"><input type="checkbox" id="mkBadgeMarquee" ${o.marquee ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
               ${mkXY('mkBadgeX', 'mkBadgeY', o.bx == null ? bd.x : o.bx, o.by == null ? bd.y : o.by)}
               ${mkTextCtl('mkB', o.bts, o.bts.color || '#ffffff', 'ตามสไตล์')}
             </div>
             ${(MK_WORDS[o.style] || []).length ? `<div class="mk-words" id="mkWords"><div class="mk-picked-lab">คำอื่นในสไตล์นี้ · เว้นว่างไว้ จะไม่แสดงคำนั้น</div>
-              ${MK_WORDS[o.style].map(([k, n, d]) => `<div class="mk-row"><span class="mk-lab mk-word-lab">${n}</span><input type="text" class="cwc-input" data-mk-word="${k}" data-i18n-own maxlength="30" value="${piEsc(o.words[k] == null ? d : o.words[k])}" placeholder="ไม่แสดง"><button type="button" class="mk-small-btn" data-mk-word-reset="${k}" title="กลับคำเดิม"${o.words[k] == null ? ' disabled' : ''}>↺</button></div>`).join('')}</div>` : ''}`)
+              ${MK_WORDS[o.style].map(([k, n, d]) => `<div class="mk-row"><span class="mk-lab mk-word-lab">${n}</span><input type="text" class="cwc-input" data-mk-word="${k}" data-i18n-own maxlength="30" value="${piEsc(o.words[k] == null ? d : o.words[k])}" placeholder="ไม่แสดง"><button type="button" class="mk-small-btn" data-mk-word-reset="${k}" title="กลับคำเดิม"${o.words[k] == null ? ' disabled' : ''}>↺</button></div>`).join('')}
+              <div class="mk-picked-lab">รูปแบบคำเหล่านี้</div>${mkTextCtl('mkW', o.wts, o.wts.color || '#ffffff', 'ตามป้าย')}</div>` : ''}`)
       + sec('icons', '✨ ไอคอนตกแต่ง', picked.length ? `${picked.length} ไอคอน` : 'ยังไม่มี', `
             <div class="mk-tabs" id="mkIconTabs">${MK_ICON_TABS.map(([k, n]) => `<button type="button" class="mk-tab${MK_UI.tab === k ? ' active' : ''}" data-mk-tab="${k}">${n}</button>`).join('')}</div>
             <div class="mk-icons" id="mkIcons">${MK_ICONS.map(ic => `<button type="button" class="mk-icon-chip${o.icons[ic[0]] ? ' active' : ''}" data-mk-icon="${ic[0]}" data-mk-cat="${ic[3]}" title="${ic[1]}" style="${ic[3] === MK_UI.tab ? '' : 'display:none;'}">${mkIconSvg(ic, 20)}</button>`).join('')}</div>
@@ -3990,8 +4025,12 @@
                 <button type="button" class="mk-small-btn" id="mkIconDel" title="เอาออก">✕</button></div>
               ${ed ? mkXY('mkIconX', 'mkIconY', o.icons[ed[0]].x, o.icons[ed[0]].y, `data-mk-k="${ed[0]}"`) : ''}
               ${ed ? `<div class="mk-row"><input type="text" class="cwc-input" id="mkIconText" data-i18n-own data-mk-k="${ed[0]}" maxlength="40" value="${piEsc(o.icons[ed[0]].text || '')}" placeholder="ข้อความข้างไอคอน ไม่ใส่ก็ได้">
-                <div class="mk-seg" id="mkIconPos">${MK_TEXT_POS.map(([v, n]) => `<button type="button" class="mk-seg-btn${(o.icons[ed[0]].pos || 'right') === v ? ' active' : ''}" data-mk-pos="${v}">${n}</button>`).join('')}</div></div>` : ''}</div>
-            ${picked.some(([k]) => String(o.icons[k].text || '').trim()) ? `<button type="button" class="mk-sub${MK_UI.txt ? ' open' : ''}" id="mkTTxtBtn"><span>🔤 รูปแบบข้อความไอคอน</span><span class="mk-acc-arrow">▾</span></button>
+                <div class="mk-seg" id="mkIconPos">${MK_TEXT_POS.map(([v, n]) => `<button type="button" class="mk-seg-btn${(o.icons[ed[0]].pos || 'right') === v ? ' active' : ''}" data-mk-pos="${v}">${n}</button>`).join('')}</div></div>` : ''}
+              ${ed && String(o.icons[ed[0]].text || '').trim() ? (() => { const q = o.icons[ed[0]], st = q.tOwn ? mkIconTextStyle(o, q) : { ...o.its };
+                return `<button type="button" class="mk-sub${MK_UI.itxt ? ' open' : ''}" id="mkI1Btn"><span>🔤 ข้อความของไอคอนนี้${q.tOwn ? ' · ปรับเอง' : ''}</span><span class="mk-acc-arrow">▾</span></button>
+              <div id="mkI1Wrap" data-mk-k="${ed[0]}" style="${MK_UI.itxt ? '' : 'display:none;'}">${mkTextCtl('mkI1', st, st.color, '', `<div class="mk-row"><span class="mk-lab">ขนาด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkI1Size" min="10" max="120" value="${st.size}"><span class="cwc-slider-val">${st.size}px</span></div></div>`)}
+                <div class="mk-row"><button type="button" class="mk-small-btn" id="mkI1Reset"${q.tOwn ? '' : ' disabled'}>↺ ใช้แบบเดียวกับทุกไอคอน</button></div></div>`; })() : ''}</div>
+            ${picked.some(([k]) => String(o.icons[k].text || '').trim()) ? `<button type="button" class="mk-sub${MK_UI.txt ? ' open' : ''}" id="mkTTxtBtn"><span>🔤 รูปแบบข้อความทุกไอคอน</span><span class="mk-acc-arrow">▾</span></button>
             <div id="mkTTxtWrap" style="${MK_UI.txt ? '' : 'display:none;'}">${mkTextCtl('mkT', o.its, o.its.color, '', `<div class="mk-row"><span class="mk-lab">ขนาด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkTSize" min="10" max="120" value="${o.its.size}"><span class="cwc-slider-val">${o.its.size}px</span></div></div>`)}</div>` : ''}` : '<div class="pi-hint">กดไอคอนเพื่อใส่ลงในหน้ากาก กดซ้ำเพื่อเอาออก</div>'}`)
       + sec('bg', '🌄 ภาพพื้นหลัง', o.bg.url ? 'ภาพของคุณ' : 'ตามสไตล์', `
             <div class="mk-row"><button type="button" class="mk-small-btn mk-bg-pick" id="mkBgPick">📂 เลือกภาพจากเครื่อง</button>${o.bg.url ? `<button type="button" class="mk-small-btn" id="mkBgClear" title="กลับไปใช้พื้นหลังของสไตล์">🗑 ลบภาพ</button>` : ''}</div>
@@ -4032,7 +4071,7 @@
     }));
     const showVal = (el) => { const v = el.parentElement?.querySelector('.cwc-slider-val'); if (v) v.textContent = (Number(el.value) / 10).toFixed(1) + '%'; };
     $('mkBadgeOn')?.addEventListener('change', (e) => { w.maskBadgeOn = !!e.target.checked; commit(true); });
-    $('mkBadgeText')?.addEventListener('input', (e) => { w.maskBadgeText = e.target.value.slice(0, 80); live(); });
+    $('mkBadgeText')?.addEventListener('input', (e) => { w.maskBadgeText = e.target.value.slice(0, 80); w.maskBadgeBlank = !w.maskBadgeText.trim(); live(); });
     $('mkBadgeMarquee')?.addEventListener('change', (e) => { w.maskBadgeMarquee = !!e.target.checked; commit(false); });
     $('mkAnim')?.addEventListener('change', (e) => { w.maskAnim = !!e.target.checked; commit(false); });
     // background picture: pick a file, import it into the app, keep its size for the zoom / X / Y sums
@@ -4069,7 +4108,15 @@
     document.querySelectorAll('[data-mk-word-reset]').forEach(b => b.addEventListener('click', () => {
       const m = { ...(w.maskWords || {}) }; delete m[b.dataset.mkWordReset]; w.maskWords = m; commit(true);
     }));
-    $('mkBadgeText')?.addEventListener('change', () => save());
+    $('mkBadgeText')?.addEventListener('change', () => { const r = $('mkBadgeTextReset'); if (r) r.disabled = false; save(); });
+    $('mkBadgeTextReset')?.addEventListener('click', () => { delete w.maskBadgeText; delete w.maskBadgeBlank; commit(true); });
+    // chat area: shorter, then moved between the top and the bottom of its room
+    $('mkChatH')?.addEventListener('input', (e) => { w.maskChatH = Number(e.target.value); e.target.parentElement.querySelector('.cwc-slider-val').textContent = e.target.value + '%';
+      const r = $('mkChatYRow'); if (r) r.style.display = w.maskChatH < 100 ? '' : 'none'; const b = $('mkChatReset'); if (b) b.disabled = false; live(); });
+    $('mkChatH')?.addEventListener('change', () => save());
+    $('mkChatY')?.addEventListener('input', (e) => { w.maskChatY = Number(e.target.value); const b = $('mkChatReset'); if (b) b.disabled = false; live(); });
+    $('mkChatY')?.addEventListener('change', () => save());
+    $('mkChatReset')?.addEventListener('click', () => { delete w.maskChatH; delete w.maskChatY; commit(true); });
     [['mkBadgeX', 'maskBadgeX'], ['mkBadgeY', 'maskBadgeY']].forEach(([id, key]) => {
       $(id)?.addEventListener('input', (e) => { w[key] = Number(e.target.value); showVal(e.target); live(); });
       $(id)?.addEventListener('change', () => save());
@@ -4115,6 +4162,22 @@
     $('mkResetTone')?.addEventListener('click', () => { delete w.maskA1; delete w.maskA2; delete w.maskBase; commit(true); });
     // text look: label (mkB -> maskBadge...) and icon captions (mkT -> maskIT...)
     mkBindText(w, 'mkB', 'maskBadge', commit, live, save); mkBindText(w, 'mkT', 'maskIT', commit, live, save);
+    mkBindText(w, 'mkW', 'maskWord', commit, live, save);
+    // one icon's caption look: any change makes it this icon's own (the rest still follows the shared look)
+    const i1 = $('mkI1Wrap'), i1k = i1 && i1.dataset.mkK;
+    if (i1k && w.maskIcons && w.maskIcons[i1k]) {
+      const q = w.maskIcons[i1k];
+      const mine = () => { if (!q.tOwn) { q.tOwn = true; const r = $('mkI1Reset'); if (r) r.disabled = false; } };
+      i1.addEventListener('input', mine, true); i1.addEventListener('change', mine, true);
+      mkBindText(q, 'mkI1', 't', commit, live, save);
+      $('mkI1Size')?.addEventListener('input', (e) => { q.tSize = Number(e.target.value); e.target.parentElement.querySelector('.cwc-slider-val').textContent = e.target.value + 'px'; live(); });
+      $('mkI1Size')?.addEventListener('change', () => save());
+      $('mkI1Reset')?.addEventListener('click', () => { Object.keys(q).filter(k => /^t[A-Z]/.test(k)).forEach(k => delete q[k]); commit(true); });
+    }
+    $('mkI1Btn')?.addEventListener('click', (e) => {
+      MK_UI.itxt = !MK_UI.itxt; e.currentTarget.classList.toggle('open', MK_UI.itxt);
+      const b = $('mkI1Wrap'); if (b) b.style.display = MK_UI.itxt ? '' : 'none';
+    });
     $('mkTSize')?.addEventListener('input', (e) => { w.maskITSize = Number(e.target.value); e.target.parentElement.querySelector('.cwc-slider-val').textContent = e.target.value + 'px'; live(); });
     $('mkTSize')?.addEventListener('change', () => save());
     // an icon's caption: typing redraws; the caption style controls appear once the first caption exists

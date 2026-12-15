@@ -56,6 +56,9 @@ def save(widgets):
         except PermissionError:
             if k == 19: raise
             time.sleep(0.1)
+def BP3sp_full(cp, short):
+    full = cp.evaluate("BP3MaskSpaces('k')")
+    return bool(full and short) and full['chat']['h'] > short['chat']['h'] * 2 and short['chat']['y'] > full['chat']['y']
 def layout_widgets():
     return json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())['pages'][0]['widgets']
 GREEN = "(()=>{const s=document.createElement('style');s.textContent='html,body{background:#00ff00!important}';document.head.append(s)})()"
@@ -244,6 +247,22 @@ with sync_playwright() as p:
     save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'neon', 'maskBadgeOn': False}])
     o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(300)
     check('label switched off is gone', o.evaluate("document.querySelectorAll('.mk-badge').length") == 0)
+    # the switch takes the whole label away, frame and all, in every style (room for the streamer's own logo)
+    BB = "(()=>{const b=document.querySelector('.mk-badge');if(!b)return null;const r=b.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)})()"
+    left = []
+    for sid in STYLES:
+        shots = {}
+        for on in (True, False):
+            save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': sid, 'maskBadgeOn': on, 'maskAnim': False}])
+            o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(200)
+            if on: box = o.evaluate(BB)
+            shots[on] = Image.open(io.BytesIO(o.screenshot())).convert('RGB')
+        if not box: left.append(sid + ':nobox'); continue
+        x, y, bw, bh = box; area = (max(0, x), max(0, y), min(1920, x + bw), min(1080, y + bh))
+        a_on, a_off = shots[True].crop(area), shots[False].crop(area)
+        diff = sum(1 for p1, p2 in zip(a_on.getdata(), a_off.getdata()) if sum(abs(u - v) for u, v in zip(p1, p2)) > 60)
+        if diff < max(200, 0.015 * bw * bh): left.append(f'{sid}:{diff}')
+    check('label switch off removes the whole label frame in every style', not left, str(left))
     # a long label: the frame stays the same width, the words slide slowly inside it (or shrink to fit when sliding is off)
     LONG = 'fasasfafsasfasfasfasfasf ยินดีต้อนรับทุกคนครับ'
     FR = "(()=>{const b=document.querySelector('.mk-badge');const f=[...b.querySelectorAll('rect,path,circle')].filter(e=>!e.closest('clipPath')).map(e=>e.getBoundingClientRect().width);const g=b.querySelector('.mk-marq');const t=b.querySelector('text');return {frame:Math.round(Math.max(0,...f)),marq:!!g,dur:g?parseFloat(getComputedStyle(g).animationDuration):0,clip:!!t.closest('[clip-path]'),fs:parseFloat(t.getAttribute('font-size')),txt:t.textContent}})()"
@@ -263,10 +282,10 @@ with sync_playwright() as p:
     check('a short label stays still (no sliding)', o.evaluate("document.querySelectorAll('.mk-marq').length") == 0 and o.evaluate("document.getAnimations().length") == 0)
     # the other words inside the styles can be changed or hidden
     WORDS = "[...document.querySelectorAll('.mk-svg text')].map(t=>t.textContent)"
-    for st, words, want, gone in (('rpg', {'rpgChat': 'แชทสด'}, ['แชทสด'], ['コメント']), ('rpg', {'rpgChat': ''}, [], ['コメント']),
+    for st, words, want, gone in (('rpg', {'rpgChat': 'แชทสด'}, ['แชทสด'], ['COMMENT']), ('rpg', {'rpgChat': ''}, [], ['COMMENT']),
                                   ('techwear', {'twTop': 'NOW PLAYING', 'twNum': '// EP.12', 'twStrip': 'MEN9CH // STREAM'}, ['NOW PLAYING', '// EP.12', 'MEN9CH // STREAM'], ['CURRENT', '// 0303', '#0303 // STREAM']),
-                                  ('sumi', {'sumiSeal': 'สด'}, ['สด'], ['生']), ('blueprint', {'bpScreen': 'จอเกม'}, ['จอเกม 16:9'], ['SCREEN 16:9']), ('blueprint', {'bpScreen': ''}, [], ['SCREEN 16:9']),
-                                  ('pixel', {'pixHearts': '★★★'}, ['★★★'], ['♥♥♥']), ('rpg', {}, ['コメント'], [])):
+                                  ('sumi', {'sumiSeal': 'สด'}, ['สด'], ['ON AIR']), ('blueprint', {'bpScreen': 'จอเกม'}, ['จอเกม 16:9'], ['SCREEN 16:9']), ('blueprint', {'bpScreen': ''}, [], ['SCREEN 16:9']),
+                                  ('pixel', {'pixHearts': '★★★'}, ['★★★'], ['♥♥♥']), ('rpg', {}, ['COMMENT'], [])):
         save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': st, 'maskWords': words}])
         o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(250)
         got = o.evaluate(WORDS)
@@ -282,6 +301,34 @@ with sync_playwright() as p:
            'maskIcons': {'chat': {'x': 100, 'y': 500, 'color': '#00ff00', 'text': 'แชท'}, 'youtube': {'x': 900, 'y': 100, 'text': 'YT'}, 'heart': {'x': 500, 'y': 500, 'color': 'nope'}}}])
     o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-icon')", timeout=15000); o.wait_for_timeout(250)
     icf = o.evaluate("Object.fromEntries([...document.querySelectorAll('.mk-icon')].map(g=>[g.dataset.mkIcon,[g.querySelector('path').getAttribute('fill'),g.querySelector('text')&&g.querySelector('text').getAttribute('fill')]]))")
+    # v3.150: one icon's own caption look (font, colour, size, stroke) next to an icon using the shared look
+    save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'techwhite', 'maskIconColor': '#ff0000',
+           'maskIcons': {'chat': {'x': 100, 'y': 500, 'color': '#00ff00', 'text': 'แชท', 'tOwn': True, 'tColor': '#0000ff', 'tFont': 'Orbitron', 'tSize': 50, 'tStroke': True},
+                         'youtube': {'x': 900, 'y': 100, 'text': 'YT'}}}])
+    o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-icon text')", timeout=15000); o.wait_for_timeout(250)
+    ict = o.evaluate("Object.fromEntries([...document.querySelectorAll('.mk-icon')].map(g=>{const t=g.querySelector('text');return [g.dataset.mkIcon,[g.querySelector('path').getAttribute('fill'),t.getAttribute('fill'),t.getAttribute('font-family'),t.getAttribute('font-size'),t.getAttribute('stroke')]]}))")
+    check('an icon can have its own caption font, colour, size and stroke; the icon keeps its own colour; other icons keep the shared look',
+          ict['chat'][0] == '#00ff00' and ict['chat'][1] == '#0000ff' and ict['chat'][2].startswith("'Orbitron'") and ict['chat'][3] == '50' and ict['chat'][4]
+          and ict['youtube'][1] == '#ff0000' and ict['youtube'][3] == '28' and not ict['youtube'][4], str(ict))
+    # v3.150: an emptied label is an empty plate; older layouts with empty text still show the style's word
+    BT = "[...document.querySelectorAll('.mk-badge text')].map(t=>t.textContent).join('|')"
+    for blank, want in ((True, ''), (False, 'LIVE')):
+        save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'techwhite', 'maskBadgeText': '', 'maskBadgeBlank': blank}])
+        o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-badge')", timeout=15000); o.wait_for_timeout(250)
+        got = o.evaluate(BT)
+        check(f"label text emptied on purpose={blank}: the plate shows {want or 'nothing'}", got == want and o.evaluate("!!document.querySelector('.mk-badge rect, .mk-badge path')"), repr(got))
+    # v3.150: the chat area can be shorter and sit higher or lower; the rpg chat header moves with it and takes its own look
+    HD = "(()=>{const t=[...document.querySelectorAll('.mk-svg text')].find(t=>t.textContent==='COMMENT');return t&&{y:+t.getAttribute('y'),ff:t.getAttribute('font-family'),fill:t.getAttribute('fill')}})()"
+    ys = {}
+    for key, extra in (('full', {}), ('top', {'maskChatH': 50, 'maskChatY': 0}), ('bottom', {'maskChatH': 50, 'maskChatY': 1000}), ('mid', {'maskChatH': 50, 'maskChatY': 500})):
+        save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'rpg', **extra}])
+        o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(250)
+        ys[key] = (o.evaluate(HD) or {}).get('y')
+    check('a shorter chat area at the top keeps the header in place; at the bottom and middle it moves down', ys['full'] is not None and ys['top'] == ys['full'] and ys['bottom'] > ys['mid'] > ys['top'], str(ys))
+    save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'rpg', 'maskWordFont': 'Orbitron', 'maskWordColor': '#00ffcc', 'maskBadgeFont': 'Bungee'}])
+    o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(250)
+    hd = o.evaluate(HD); bd_ = o.evaluate("document.querySelector('.mk-badge text').getAttribute('font-family')")
+    check("the chat header takes its own font and colour; the label keeps its own font", bool(hd) and hd['ff'].startswith("'Orbitron'") and hd['fill'] == '#00ffcc' and bd_.startswith("'Bungee'"), str((hd, bd_)))
     # the owner's own background picture: fills the frame, zoom and X / Y move it, holes stay see-through, patterns give way
     req = urllib.request.Request(B + '/api/playroom/import', data=BGPNG.read_bytes(), headers={'Content-Type': 'application/octet-stream', 'X-Filename': 'bg%20test.png'})
     bgu = json.loads(urllib.request.urlopen(req).read())['url']
@@ -302,8 +349,8 @@ with sync_playwright() as p:
         save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'aurora', 'maskBgImg': bad}])
         o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(200)
         check(f'a picture address from outside the app is ignored: {bad[:24]}', o.evaluate("!document.querySelector('.mk-bg-img') && document.querySelectorAll('.mk-anim').length > 0"))
-    check("each icon in its own colour (its caption too); icons without one use the shared colour; a bad colour is ignored",
-          icf.get('chat', [None])[0] == '#00ff00' and icf['chat'][1] == '#00ff00' and icf.get('youtube') == ['#ff0000', '#ff0000'] and icf.get('heart', [None])[0] == '#ff0000', str(icf))
+    check("each icon in its own colour, its caption keeps the text colour (v3.150); icons without one use the shared colour; a bad colour is ignored",
+          icf.get('chat', [None])[0] == '#00ff00' and icf['chat'][1] == '#ff0000' and icf.get('youtube') == ['#ff0000', '#ff0000'] and icf.get('heart', [None])[0] == '#ff0000', str(icf))
     o.close()
     # ── Composer ──
     save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'isFullScreen': True, 'maskStyle': 'techwhite', 'z': 1},
@@ -415,9 +462,9 @@ with sync_playwright() as p:
         cp.fill('[data-mk-word="rpgChat"]', 'แชทสด'); cp.dispatch_event('[data-mk-word="rpgChat"]', 'change'); cp.wait_for_timeout(2800)
         w = [x for x in layout_widgets() if x['id'] == 'k'][0]
         cvw = cp.evaluate("[...document.querySelectorAll('#widget-k .mk-svg text')].map(t=>t.textContent)")
-        check("RPG style: the chat box word is in the label card; typing changes the canvas and is saved", inp == [['rpgChat', 'コメント']] and (w.get('maskWords') or {}).get('rpgChat') == 'แชทสด' and 'แชทสด' in cvw and 'コメント' not in cvw, str((inp, w.get('maskWords'), cvw[:5])))
+        check("RPG style: the chat box word is in the label card; typing changes the canvas and is saved", inp == [['rpgChat', 'COMMENT']] and (w.get('maskWords') or {}).get('rpgChat') == 'แชทสด' and 'แชทสด' in cvw and 'COMMENT' not in cvw, str((inp, w.get('maskWords'), cvw[:5])))
         cp.click('[data-mk-word-reset="rpgChat"]'); cp.wait_for_timeout(2800)
-        check('↺ brings the style word back', 'rpgChat' not in ([x for x in layout_widgets() if x['id'] == 'k'][0].get('maskWords') or {}) and cp.evaluate("document.querySelector('[data-mk-word=\"rpgChat\"]').value") == 'コメント')
+        check('↺ brings the style word back', 'rpgChat' not in ([x for x in layout_widgets() if x['id'] == 'k'][0].get('maskWords') or {}) and cp.evaluate("document.querySelector('[data-mk-word=\"rpgChat\"]').value") == 'COMMENT')
     else:
         check(f'(style is {st_now}, expected rpg for the words step)', False)
     pick_style(st_before); opn('badge')
@@ -455,6 +502,17 @@ with sync_playwright() as p:
     shut = cp.evaluate("document.getElementById('mkTTxtWrap').style.display")
     cp.click('#mkTTxtBtn'); cp.wait_for_timeout(200)
     check('the caption look folds and unfolds', shut == 'none' and cp.evaluate("document.getElementById('mkTTxtWrap').style.display") == '', shut)
+    # v3.150: this icon's own caption look, apart from the shared one and from the icon's colour
+    cp.click('#mkI1Btn'); cp.wait_for_timeout(200)
+    cp.select_option('#mkI1Font', 'Bungee'); cp.wait_for_timeout(300)
+    cp.fill('#mkI1Color', '#123456'); cp.dispatch_event('#mkI1Color', 'change'); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]; hq = w['maskIcons']['heart']
+    cap = cp.evaluate("(()=>{const g=document.querySelector('#widget-k .mk-icon[data-mk-icon=\"heart\"]');const t=g.querySelector('text');return [t.getAttribute('font-family'),t.getAttribute('fill'),g.querySelector('path').getAttribute('fill')]})()")
+    check("one icon's caption gets its own font and colour; the icon keeps its colour", hq.get('tOwn') is True and hq.get('tFont') == 'Bungee' and hq.get('tColor') == '#123456'
+          and cap[0].startswith("'Bungee'") and cap[1] == '#123456' and cap[2] != '#123456', str((hq, cap)))
+    cp.click('#mkI1Reset'); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]; hq = w['maskIcons']['heart']
+    check("↺ puts the caption back on the shared look", not any(k.startswith('t') and k != 'text' for k in hq), str(hq))
     cp.click('#mkIconPos [data-mk-pos="top"]'); cp.wait_for_timeout(400)
     check('side button puts the caption above the icon', cp.evaluate("(()=>{const g=document.querySelector('#widget-k .mk-icon[data-mk-icon=\"heart\"]');return g.querySelector('text').getBoundingClientRect().bottom<=g.querySelector('path').getBoundingClientRect().top && document.querySelector('#mkIconPos .mk-seg-btn.active').dataset.mkPos==='top'})()"))
     fg = cp.evaluate("[...document.querySelectorAll('#mkTFont optgroup')].map(g=>[...g.children].map(x=>x.value))")
@@ -468,7 +526,28 @@ with sync_playwright() as p:
     cp.fill('#mkBColor', '#ff8800'); cp.dispatch_event('#mkBColor', 'change'); cp.wait_for_timeout(400)
     bt = cp.evaluate("(()=>{const t=document.querySelector('#widget-k .mk-badge text');return {ff:t.getAttribute('font-family'),fill:t.getAttribute('fill'),f:t.getAttribute('filter')}})()")
     check("label on the canvas takes the chosen font, colour and shadow", 'Bungee' in bt['ff'] and bt['fill'] == '#ff8800' and (bt['f'] or '').startswith('url(#'), str(bt))
+    # v3.150: the label box shows the real words; emptying it saves an empty plate; "คำเดิม" brings the style's word back
+    cp.fill('#mkBadgeText', ''); cp.dispatch_event('#mkBadgeText', 'change'); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    check('emptying the label saves an empty plate', w.get('maskBadgeBlank') is True and w.get('maskBadgeText') == '' and cp.evaluate("document.querySelector('#widget-k .mk-badge text').textContent") == '', str((w.get('maskBadgeText'), w.get('maskBadgeBlank'))))
+    cp.click('#mkBadgeTextReset'); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    bv = cp.evaluate("[document.getElementById('mkBadgeText').value, document.querySelector('#widget-k .mk-badge text').textContent]")
+    check("คำเดิม brings the style's word back, shown in the box", 'maskBadgeText' not in w and 'maskBadgeBlank' not in w and bv[0] and bv[0] == bv[1], str((w.get('maskBadgeText'), bv)))
+    # v3.150: chat area height and place
+    opn('layout')
+    hidden = cp.evaluate("getComputedStyle(document.getElementById('mkChatYRow')).display")
+    cp.evaluate("(()=>{const e=document.getElementById('mkChatH');e.value=40;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))})()"); cp.wait_for_timeout(300)
+    cp.evaluate("(()=>{const e=document.getElementById('mkChatY');e.value=800;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))})()"); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    sp = cp.evaluate("BP3MaskSpaces('k')")
+    check('chat height and place sliders save; the place slider shows only for a shorter chat area', hidden == 'none' and w.get('maskChatH') == 40 and w.get('maskChatY') == 800
+          and cp.evaluate("getComputedStyle(document.getElementById('mkChatYRow')).display") != 'none', str((hidden, w.get('maskChatH'), w.get('maskChatY'), sp)))
+    cp.click('#mkChatReset'); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    check('↺ makes the chat area full height again', 'maskChatH' not in w and 'maskChatY' not in w and BP3sp_full(cp, sp), str(cp.evaluate("BP3MaskSpaces('k')")))
     cp.wait_for_timeout(2500)
+    opn('badge')
     w = [x for x in layout_widgets() if x['id'] == 'k'][0]
     sv = {k: w.get(k) for k in ('maskITFont', 'maskITStroke', 'maskITSize', 'maskBadgeFont', 'maskBadgeShadow', 'maskBadgeColor')}
     check('caption and text look saved', sv == {'maskITFont': 'Orbitron', 'maskITStroke': True, 'maskITSize': 60, 'maskBadgeFont': 'Bungee', 'maskBadgeShadow': True, 'maskBadgeColor': '#ff8800'}

@@ -6036,3 +6036,34 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - **Still not tried in real OBS with two scenes.**
 - **Test folders for the owner to delete:** C:\p3u49, C:\p3u50, C:\p3u51. Next version v3.150, test folder C:\p3u52.
 - The owner asked for the PC to be shut down after this release.
+
+## 2026-12-15 — MASK: empty label, chat box height/position, chat header look, per-icon text look (not released)
+- **Owner asked (MASK widget):**
+  1. The label text can be left empty for an empty plate instead of the style's default word.
+  2. The chat box can be shorter than full height and moved up or down within its space.
+  3. The chat header word gets its own font and colour.
+  4. Each decoration icon's text gets its own font and look, and the icon colour no longer recolours its text.
+  - Later in the same session: a show/hide for the whole label frame, so the streamer can put their own logo there.
+- **src/composer_studio.js:**
+  - **Label:** `maskBadgeBlank` (true with empty text = an empty plate; older layouts with empty text still show the style word). The box now shows the real words. The "คำเดิม" button deletes maskBadgeText/maskBadgeBlank.
+  - **Chat box:** `maskChatH` (15–100 % of the room, default 100) and `maskChatY` (0 top – 1000 bottom) applied in mkGeo, so the header, outlines and slot follow. Two sliders in the layout card; the position slider shows only below 100 %; ↺ resets both.
+  - **Chat header and other style words:** new text style `maskWord*` (mkTextCtl 'mkW', "ตามป้าย" = follow the label), applied after the label look on data-mkw texts. Fonts load with ensureWebFont.
+  - **Icons:** per-icon caption look kept on the icon: tOwn, tFont, tColor, tStroke/W/C, tShadow/B/C, tSize (mkIconList keeps them; mkIconTextStyle falls back key by key to the shared look). The icon's own colour now paints only the icon. There is a new "🔤 ข้อความของไอคอนนี้" fold under the caption box, and "↺ ใช้แบบเดียวกับทุกไอคอน" clears the t* keys. The shared fold is renamed "🔤 รูปแบบข้อความทุกไอคอน".
+  - **Label show/hide:** the existing "แสดงป้าย" switch already removes the whole label (plate, frame and words) in every style. Checked in code: every style draws all label pieces into `badge`. A new test confirms it on screen.
+- **src/i18n_en.js:** English for all new text.
+- **tests/verify_mask.py:**
+  - Changed: an icon's own colour no longer colours its caption.
+  - New checks: per-icon caption font/colour/size/stroke on OBS; empty plate vs old layouts; chat header y moves with height/position; header font and colour separate from the label; in the Composer, empty label saved, "คำเดิม" restores, chat sliders save, ↺ full height, per-icon caption font/colour saved and its ↺; the label switch removes the label in all styles (pixel diff).
+- **Verified:**
+  - Build gates passed.
+  - verify_mask ALL PASS, 393 checks.
+  - verify_i18n_coverage ALL PASS.
+  - Example images were checked by eye (scratchpad mask_shots).
+- **Noticed, not changed:** in the rpg style the bottom edge of the small "コメント" header looks clipped. It is identical in v3.149, so it is not from this change.
+- Not committed, not released. Next version v3.150, test folder C:\p3u52.
+- **Same day, owner asked:** the Japanese default words in MASK styles should be English.
+  - Labels: washi 配信 → LIVE, rpg ▶ 配信中 → ▶ LIVE, sumi 配信中 → LIVE, lunar 福 LIVE → LUCKY LIVE.
+  - Words: rpgChat コメント → COMMENT, sumiSeal 生 → ON AIR.
+  - tests/verify_mask.py updated to match. Images of the 4 styles checked by eye (scratchpad mask_shots/9_english_words.png).
+  - Owner's own typed words are untouched. Only the style defaults changed.
+- Owner said "Release v3.150". The version is bumped to 3.150 and built.
