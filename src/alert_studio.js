@@ -15,7 +15,7 @@
   }
   function shareCfg() { const o = mainWin(); try { o && o.BP3EventAlert && o.BP3EventAlert.setConfig(JSON.parse(JSON.stringify(cfg))); } catch (_) {} }
   const W = 1920, H = 1080;
-  const conns = { easydonate: { connected: false, state: 'disabled' }, streamlabs: { connected: false, state: 'disabled' }, hiwdo: { connected: false, state: 'disabled' } };
+  const conns = { easydonate: { connected: false, state: 'disabled' }, streamlabs: { connected: false, state: 'disabled' }, hiwdo: { connected: false, state: 'disabled' }, men9ch: { enabled: false, connected: false, state: 'disabled' } };
   const connForm = {}; let connBusy = false;
   const CONN = {
     easydonate: { name: 'EasyDonate', api: '/api/easydonate', field: 'api_key', placeholder: 'ezdn_v1_...',
@@ -33,13 +33,17 @@
       link: 'https://streamlabs.com/dashboard#/settings/api-settings', linkLabel: 'เปิดหน้า API Settings', pollNote: '',
       // the owner's screen recording of where to click; plays in a box only while it is open
       howto: { label: 'วิธีก๊อป API Tokens', video: 'assets/streamlabs_token_howto.webm' } },
+    // the owner's own site (men9ch.com): TrueMoney and transfer notices; hidden unless this PC has men9ch.enable
+    men9ch: { name: 'men9ch', api: '/api/men9ch', field: 'secret', placeholder: 'รหัสลับ BP3 จาก men9ch',
+      intro: 'รับโดเนท TrueMoney และแจ้งโอนจากเว็บ men9ch.com มาขึ้นแจ้งเตือน และใช้ยอดเป้าหมายจากเว็บในแถบ Goal',
+      how: 'วางรหัสลับ BP3 จากหน้าแอดมินของ men9ch.com', direct: true, test: true, pollNote: ' · เช็คโดเนทใหม่ทุก 7 วิ' },
   };
   const needOf = (k) => (EA().KEYS[k] || {}).needs || (EA().PLATFORM[k.split(':')[0]]?.needsConnection ? k.split(':')[0] : '');
   // the donation alert opens once any donation service is connected
-  const NEED_ANY = { easydonate: ['easydonate', 'hiwdo'] };
+  const NEED_ANY = { easydonate: ['easydonate', 'hiwdo', 'men9ch'] };
   const needList = (n) => NEED_ANY[n] || [n];
   const lockedKey = (k) => { const n = needOf(k); return !!n && !needList(n).some(x => conns[x] && conns[x].connected); };
-  const needName = (n) => needList(n).map(x => CONN[x].name).join(' / ');
+  const needName = (n) => needList(n).filter(x => x !== 'men9ch' || (conns.men9ch && conns.men9ch.enabled)).map(x => CONN[x].name).join(' / ');
   let zoomMode = 'fit', snapOn = true;
   try { snapOn = localStorage.getItem('bp3_alert_snap') !== '0'; } catch (_) {}
   const ZOOM_STEPS = [0.1, 0.15, 0.2, 0.25, 0.33, 0.4, 0.5, 0.67, 0.75, 0.9, 1, 1.25, 1.5, 2];
@@ -389,6 +393,7 @@
         list.append(it);
       }
       if (p === 'easydonate') list.append(renderConn(doc, 'easydonate'), renderHiwdo(doc));   // both donation services, one alert
+      if (p === 'easydonate' && conns.men9ch && conns.men9ch.enabled) list.append(renderConn(doc, 'men9ch'));   // the owner's own site: only on the PC that has men9ch.enable
     }
     const h = el(doc, 'div', 'ast-plat'); const dot = el(doc, 'span', 'ast-dot'); dot.style.background = '#80f5d2'; h.append(dot, 'Streamlabs'); list.append(h);
     list.append(renderConn(doc, 'streamlabs'));
@@ -430,6 +435,27 @@
     bx.append(v, x); ov.append(bx); (root || doc.body).append(ov);   // inside the alert window: covers it, under other app windows
   }
 
+  // men9ch: which goal is open on the site, or a warning to make one first, with a button to look again
+  function men9chGoalInfo(doc, st) {
+    const wrap = el(doc, 'div', 'ast-m9-goal'); wrap.dataset.m9Goal = '1';
+    const g = st.goal;
+    const baht = (n) => '฿' + Number(n || 0).toLocaleString('en-US');
+    const line = el(doc, 'div', 'ast-hint');
+    if (g) {
+      line.append(el(doc, 'span', null, 'เป้าหมายบนเว็บ'), el(doc, 'span', null, `: ${g.title || ''} ${baht(g.raised)} / ${baht(g.target)}`));
+      if (st.pending) line.append(el(doc, 'span', null, ' · '), el(doc, 'span', null, 'รออนุมัติ'), el(doc, 'span', null, ' ' + baht(st.pending)));
+    } else line.textContent = st.has_goal_info ? 'ยังไม่มีเป้าหมายบนเว็บ men9ch ไปสร้างเป้าหมายที่เว็บก่อน แล้วกดรีเฟรชหาเป้าหมาย' : 'กำลังหาเป้าหมายบนเว็บ';
+    if (!g && st.has_goal_info) { line.style.color = '#fbbf24'; line.dataset.m9NoGoal = '1'; }
+    const btn = el(doc, 'button', 'ast-btn', '🔄 รีเฟรชหาเป้าหมาย'); btn.type = 'button'; btn.dataset.m9Refresh = '1';
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try { const r = await fetch('/api/men9ch/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); const out = await r.json().catch(() => ({})); if (r.ok) conns.men9ch = out; } catch (_) {}
+      btn.disabled = false; renderAll();
+    });
+    wrap.append(line, btn);
+    return wrap;
+  }
+
   function renderConn(doc, kind) {
     const C = CONN[kind], st = conns[kind] || {};
     const box = el(doc, 'div', 'ast-card-b'); box.id = 'astConn-' + kind; box.style.margin = '2px 8px 6px'; box.style.padding = '8px 10px';
@@ -439,6 +465,7 @@
       box.append(el(doc, 'div', 'ast-hint', ok ? `เชื่อมต่อ ${C.name} แล้ว${st.account ? ' · ' + st.account : ''}${C.pollNote}` : `เชื่อมต่อ ${C.name} มีปัญหา: ${st.error || ''}`));
       const off = el(doc, 'button', 'ast-btn danger', 'ตัดการเชื่อมต่อ'); off.type = 'button'; off.dataset.connOff = kind;
       off.addEventListener('click', async () => { await fetch(C.api + '/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(r=>r.text()).catch(() => {}); await refreshConns(); renderAll(); });
+      if (kind === 'men9ch') box.append(men9chGoalInfo(doc, st));
       if (!C.test) { box.append(off); return box; }
       // test button: a sample donation alert on OBS to check its place and look (the key is still checked once)
       const msg = el(doc, 'div', 'ast-hint'); msg.dataset.connMsg = kind;
@@ -524,7 +551,7 @@
       finally { connBusy = false; }
     });
     const row = el(doc, 'div', 'ast-row'); row.append(go); if (!C.direct) row.append(cancel);
-    box.append(link);
+    if (C.link) box.append(link);
     if (C.howto) {
       const how = el(doc, 'button', 'ast-howto', C.howto.label); how.type = 'button'; how.dataset.connHowto = kind;
       how.addEventListener('click', () => showHowto(doc, C.howto.video));

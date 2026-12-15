@@ -4477,7 +4477,7 @@
     thermo: ['#ef4444', '#f59e0b', '#f1f5f9', '#ffffff'], heart: ['#f472b6', '#fb7185', '#fff1f5', '#ffffff'], racing: ['#ef4444', '#b91c1c', '#18181b', '#ffffff'],
     rainbow: ['#ef4444', '#8b5cf6', '#111827', '#ffffff'], slab: ['#8b5cf6', '#ec4899', '#1e1b4b', '#ffffff']
   };
-  const GL_SRC = { donate: [['easydonate', 'EasyDonate'], ['hiwdo', 'Hiwdo']], subs: [['twitch', 'Twitch ซับ'], ['kick', 'Kick ซับ'], ['youtube', 'YouTube สมาชิก']] };
+  const GL_SRC = { donate: [['easydonate', 'EasyDonate'], ['hiwdo', 'Hiwdo'], ['men9ch', 'men9ch']], subs: [['twitch', 'Twitch ซับ'], ['kick', 'Kick ซับ'], ['youtube', 'YouTube สมาชิก']] };
   // where the goal name and the summary (amount so far / goal, then the percent) sit, and how they line up
   const GL_POS = [['above', 'บนหลอด'], ['inside', 'ในหลอด'], ['below', 'ใต้หลอด']];
   const GL_ALIGN = [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']];
@@ -4496,10 +4496,14 @@
     const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && v !== '' && v != null ? Math.min(hi, Math.max(lo, n)) : d; };
     const kind = w.goalKind === 'subs' ? 'subs' : 'donate', D = GL_DEF[kind];
     const style = GL_STYLES.some(x => x[0] === w.goalStyle) ? w.goalStyle : 'neon', t = GL_TONE[style];
-    const src = {}; GL_SRC[kind].forEach(([k]) => { src[k] = !(w.goalSrc && w.goalSrc[k] === false); });
+    const src = {}; GL_SRC[kind].forEach(([k]) => { src[k] = k === 'men9ch' ? !!(w.goalSrc && w.goalSrc.men9ch === true) : !(w.goalSrc && w.goalSrc[k] === false); });
+    // men9ch (the owner's own site, only on the PC with men9ch.enable): the site's goal sets the target, its latest
+    // total is added as it is, and slips still waiting for approval show grey
+    const gc = GL.counts || {}, m9 = kind === 'donate' && src.men9ch && gc.men9ch_on === 1 && gc.men9ch_goal === 1 && Number(gc.men9ch_target) > 0;
     return {
       kind, style, src, gifts: w.goalGifts !== false,
-      target: num(w.goalTarget, D.target, 1, 1e9), start: num(w.goalStart, 0, 0, 1e9),
+      target: m9 ? Number(gc.men9ch_target) : num(w.goalTarget, D.target, 1, 1e9), start: m9 ? 0 : num(w.goalStart, 0, 0, 1e9),
+      m9, pend: m9 ? Math.max(0, Number(gc.men9ch_pending) || 0) : 0,
       base: w.goalBase && typeof w.goalBase === 'object' ? w.goalBase : null,
       title: String(w.goalTitle ?? elW(D.title, D.titleEn)).slice(0, 60), unit: String(w.goalUnit ?? elW(D.unit, D.unitEn)).slice(0, 12),
       before: typeof w.goalUnitBefore === 'boolean' ? w.goalUnitBefore : D.before,
@@ -4517,7 +4521,7 @@
     const c = counts || {}, b = o.base || c;
     const d = (k) => Math.max(0, (Number(c[k]) || 0) - (Number(b[k]) || 0));
     let n = 0;
-    if (o.kind === 'donate') { if (o.src.easydonate) n += d('easydonate'); if (o.src.hiwdo) n += d('hiwdo'); }
+    if (o.kind === 'donate') { if (o.src.easydonate) n += d('easydonate'); if (o.src.hiwdo) n += d('hiwdo'); if (o.m9) n += Math.max(0, Number(c.men9ch_raised) || 0); }
     else ['twitch', 'kick', 'youtube'].forEach(p => { if (o.src[p]) { n += d(p + '_sub'); if (o.gifts) n += d(p + '_gift'); } });
     return Math.round((o.start + n) * 100) / 100;
   }
@@ -4531,6 +4535,14 @@
     if (ts.shadow) c += `text-shadow:0 2px ${ts.sb}px ${ts.shc};`;
     return c;
   }
+  // money still waiting for the owner's approval on men9ch: drawn as the style's own fill in grey, under the real
+  // fill and reaching past it by the waiting amount, so it keeps the look of the chosen style (owner's wish)
+  function glPendHtml(o, pct) {
+    if (!o.pend || pct >= 100) return '';
+    const w = Math.min(100, pct + o.pend / o.target * 100);
+    return w > pct ? `<div class="gl-fill gl-pend" data-pend="${o.pend}" style="width:${w.toFixed(2)}%"></div>` : '';
+  }
+  const glKey = (o, cur) => `${cur}|${o.pend}|${o.target}`;
   function glBoxHtml(o, cur) {
     const pct = glPct(o, cur), done = cur >= o.target, E = piEsc;
     const title = o.showTitle && o.title.trim() ? `<span class="gl-title">${E(o.title)}</span>` : '';
@@ -4545,7 +4557,7 @@
       return slot.left || slot.center || slot.right ? `<div class="gl-row ${cls}"><span class="gl-sl">${slot.left}</span><span class="gl-sc">${slot.center}</span><span class="gl-sr">${slot.right}</span></div>` : '';
     };
     const inside = row('inside', 'gl-in');
-    const body = row('above', 'gl-head') + `<div class="gl-track${inside ? ' gl-has-in' : ''}"><div class="gl-fill" data-w="${pct.toFixed(2)}%" style="width:${pct.toFixed(2)}%">${o.showShine ? '<div class="gl-shine"></div>' : ''}</div>${inside}</div>` + row('below', 'gl-foot');
+    const body = row('above', 'gl-head') + `<div class="gl-track${inside ? ' gl-has-in' : ''}">${glPendHtml(o, pct)}<div class="gl-fill" data-w="${pct.toFixed(2)}%" style="width:${pct.toFixed(2)}%">${o.showShine ? '<div class="gl-shine"></div>' : ''}</div>${inside}</div>` + row('below', 'gl-foot');
     return `<div data-i18n-skip class="gl-box gl-s-${o.style}${done ? ' gl-done' : ''}" style="--a1:${o.a1};--a2:${o.a2};--tr:${o.track};--bh:${o.barH}px;${glTextCss(o)}">${body}</div>`;
   }
   function glRender(w) {
@@ -4556,7 +4568,7 @@
     // a goal with no starting point yet starts now (set once, in the editor)
     if (!w.goalBase && GL.counts && document.getElementById('composerCanvasStage')) { w.goalBase = glSnap(); setTimeout(() => { try { saveState(); } catch (_) {} }, 0); }
     const cur = glAmount(o, GL.counts);
-    return `<div class="composer-widget-inner widget-type-goal-bar gl-host" data-gl="${piEsc(String(w.id))}" data-gl-cur="${cur}">${glBoxHtml(o, cur)}</div>`;
+    return `<div class="composer-widget-inner widget-type-goal-bar gl-host" data-gl="${piEsc(String(w.id))}" data-gl-cur="${glKey(o, cur)}">${glBoxHtml(o, cur)}</div>`;
   }
   // new totals: each bar slides from its old width to the new one (once), and its words are rewritten
   function glRefresh() {
@@ -4565,12 +4577,12 @@
       const o = glOpts(w);
       if (!w.goalBase && GL.counts && document.getElementById('composerCanvasStage')) { w.goalBase = glSnap(); try { saveState(); } catch (_) {} }
       const cur = glAmount(o, GL.counts);
-      if (String(cur) === h.dataset.glCur) return;
+      if (glKey(o, cur) === h.dataset.glCur) return;
       const t = document.createElement('div'); t.innerHTML = glBoxHtml(o, cur);
-      const nb = t.firstElementChild, ob = h.querySelector('.gl-box'), of = ob && ob.querySelector('.gl-fill'), nf = nb.querySelector('.gl-fill');
+      const nb = t.firstElementChild, ob = h.querySelector('.gl-box'), of = ob && ob.querySelector('.gl-fill:not(.gl-pend)'), nf = nb.querySelector('.gl-fill:not(.gl-pend)');
       if (of && nf) nf.style.width = of.style.width;
       if (ob) ob.replaceWith(nb); else h.appendChild(nb);
-      h.dataset.glCur = String(cur);
+      h.dataset.glCur = glKey(o, cur);
       if (of && nf) requestAnimationFrame(() => requestAnimationFrame(() => { nf.style.width = nf.dataset.w; }));
       const now = document.getElementById('glNow');
       if (now && now.dataset.gl === h.dataset.gl) now.textContent = glNowText(o, cur);
@@ -4578,10 +4590,20 @@
   }
   window.addEventListener('bp3:remote-event', (e) => {
     const ev = e.detail && e.detail.event;
-    if (ev === 'EVENT_ALERT' && document.querySelector('.gl-host')) setTimeout(() => glFetch().then(glRefresh), 300);   // the server counted it before passing it on
+    if ((ev === 'EVENT_ALERT' || ev === 'GOAL_UPDATE') && document.querySelector('.gl-host')) setTimeout(() => glFetch().then(glRefresh), 300);   // the server counted it before passing it on (GOAL_UPDATE: the men9ch goal or its waiting slips changed)
   });
   setInterval(() => { if (document.querySelector('.gl-host')) glFetch().then(glRefresh); }, 30000);
   const glNowText = (o, cur) => `${elW('ตอนนี้', 'Now')} ${glNum(o, cur)} / ${glNum(o, o.target)} · ${Math.floor(glPct(o, cur))}%`;
+  // men9ch picked: say where the target comes from, or what is missing (connect first / make a goal on the site)
+  function glM9Note(o) {
+    const gc = GL.counts || {};
+    if (o.kind !== 'donate' || !o.src.men9ch || gc.men9ch_on !== 1) return '';
+    const fmt = (n) => '฿' + glFmt(n);
+    if (o.m9) return `<div class="pi-hint gl-m9-note" data-gl-m9="goal"><span>ใช้เป้าหมายจากเว็บ men9ch</span> ${fmt(gc.men9ch_target)} · <span>ยอดบนเว็บ</span> ${fmt(gc.men9ch_raised)}${o.pend ? ` · <span>รออนุมัติ</span> ${fmt(o.pend)}` : ''}<br><span>บวกยอดจากช่องทางอื่นที่ติ๊กไว้ ยอดที่รออนุมัติแสดงเป็นสีเทา</span></div>`;
+    const btn = `<button type="button" class="mk-small-btn" id="glM9Refresh">🔄 รีเฟรชหาเป้าหมาย</button>`;
+    if (!('men9ch_goal' in gc)) return `<div class="pi-hint gl-m9-note" data-gl-m9="off" style="color:#fbbf24">เชื่อม men9ch ในหน้าตั้งค่าแจ้งเตือนก่อน</div>`;
+    return `<div class="mk-row gl-m9-note" data-gl-m9="nogoal"><span class="pi-hint" style="color:#fbbf24">ยังไม่มีเป้าหมายบนเว็บ men9ch ไปสร้างเป้าหมายที่เว็บก่อน แล้วกดรีเฟรชหาเป้าหมาย</span>${btn}</div>`;
+  }
   function glSettingsHtml(w) {
     const o = glOpts(w), cur = glAmount(o, GL.counts), E = piEsc;
     const page = Math.floor(GL_STYLES.findIndex(x => x[0] === o.style) / GL_PER_PAGE), pages = Math.ceil(GL_STYLES.length / GL_PER_PAGE);
@@ -4605,12 +4627,13 @@
         </div>`;
     return sec('goal', '🎯 เป้าหมาย', E(`${o.kind === 'donate' ? elW('โดเนท', 'Donations') : elW('ซับ', 'Subs')} · ${Math.floor(glPct(o, cur))}%`), `
             <div class="mk-tabs" id="glKind"><button type="button" class="mk-tab${o.kind === 'donate' ? ' active' : ''}" data-gl-kind="donate">💰 โดเนท</button><button type="button" class="mk-tab${o.kind === 'subs' ? ' active' : ''}" data-gl-kind="subs">⭐ ซับ / สมาชิก</button></div>
-            <div class="gl-srcs">${GL_SRC[o.kind].map(([k, n]) => chk(`data-gl-src="${k}"`, o.src[k], n)).join('')}</div>
+            <div class="gl-srcs">${GL_SRC[o.kind].filter(([k]) => k !== 'men9ch' || (GL.counts && GL.counts.men9ch_on === 1)).map(([k, n]) => chk(`data-gl-src="${k}"`, o.src[k], n)).join('')}</div>
+            ${glM9Note(o)}
             ${o.kind === 'subs' ? `<div class="gl-srcs">${chk('id="glGifts"', o.gifts, 'นับซับของขวัญด้วย')}</div>` : ''}
-            <div class="mk-grid2">
+            ${o.m9 ? '' : `<div class="mk-grid2">
               <label class="mk-mini"><span>เป้าหมาย</span><input type="number" class="cwc-input" id="glTarget" min="1" step="any" value="${o.target}"></label>
               <label class="mk-mini"><span>ยอดตั้งต้น</span><input type="number" class="cwc-input" id="glStart" min="0" step="any" value="${o.start}" title="ยอดที่ได้มาก่อนเริ่มนับ"></label>
-            </div>
+            </div>`}
             <div class="mk-row gl-now"><span id="glNow" data-gl="${E(String(w.id))}">${E(glNowText(o, cur))}</span><button type="button" class="mk-small-btn gl-reset" id="glReset" title="ตั้งยอดที่นับได้กลับเป็นศูนย์">↺ เริ่มนับใหม่</button></div>
             <div class="pi-hint">นับโดเนทและซับจริงที่เข้ามาตั้งแต่เริ่มนับ แม้ตอนที่ปิด OBS อยู่ ปุ่มทดสอบแจ้งเตือนไม่ถูกนับ ยอดตั้งต้นใช้ใส่ยอดที่ได้มาก่อนแล้ว</div>`)
       + sec('style', '🖼 สไตล์หลอด', E(styleName), `<div class="pi-style-grid mk-style-grid gl-style-grid" id="glStyleGrid">${tiles}</div>
@@ -4653,6 +4676,11 @@
     }));
     document.querySelectorAll('[data-gl-src]').forEach(b => b.addEventListener('change', () => { w.goalSrc = { ...(w.goalSrc || {}), [b.dataset.glSrc]: b.checked }; commit(true); }));
     $('glGifts')?.addEventListener('change', (e) => { w.goalGifts = e.target.checked; commit(true); });
+    $('glM9Refresh')?.addEventListener('click', async (e) => {
+      e.currentTarget.disabled = true;
+      try { await fetch('/api/men9ch/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (_) {}
+      await glFetch(); glRefresh(); renderWidgetCustomizerPanel(w.id);
+    });
     [['glTarget', 'goalTarget', 1], ['glStart', 'goalStart', 0]].forEach(([id, key, lo]) => {
       $(id)?.addEventListener('input', (e) => { const n = Number(e.target.value); if (e.target.value !== '' && Number.isFinite(n) && n >= lo) { w[key] = n; live(); } });
       $(id)?.addEventListener('change', () => commit(true));
@@ -7178,6 +7206,11 @@
     if (!page || !id) return;
 
     const idx = page.widgets.findIndex(w => w.id === id);
+    // a locked widget stays: every way to delete (Delete key, layer bin, right-click menu) comes through here
+    if (idx !== -1 && page.widgets[idx].locked) {
+      if (window.showToast) window.showToast('วิดเจ็ตนี้ล็อคอยู่ ปลดล็อคก่อนจึงจะลบได้');
+      return;
+    }
     if (idx !== -1) {
       const removed = page.widgets.splice(idx, 1)[0];
       if (removed && removed.type === 'popup_info') piRemember(removed);
@@ -7261,7 +7294,7 @@
           <button type="button" class="composer-btn-layer-action" data-action="toggle-lock" title="${w.locked ? 'ปลดล็อค' : 'ล็อค'}">
             ${w.locked ? svgLock : svgUnlock}
           </button>
-          <button type="button" class="composer-btn-layer-action btn-layer-delete" data-action="delete" title="ลบวิดเจ็ต">
+          <button type="button" class="composer-btn-layer-action btn-layer-delete${w.locked ? ' is-locked' : ''}" data-action="delete" title="${w.locked ? 'ล็อคอยู่ ปลดล็อคก่อนจึงจะลบได้' : 'ลบวิดเจ็ต'}"${w.locked ? ' aria-disabled="true" style="opacity:.35;cursor:not-allowed"' : ''}>
             ${svgTrash}
           </button>
         </div>
@@ -7598,7 +7631,7 @@
               <div class="composer-ctx-action" data-action="toggle-hide">${targetW.hidden ? '👁️‍🗨️ แสดงวิดเจ็ต' : '👁️ ซ่อนวิดเจ็ต'}</div>
               <div class="composer-ctx-action" data-action="toggle-lock">${targetW.locked ? '🔓 ปลดล็อควิดเจ็ต' : '🔒 ล็อควิดเจ็ต'}</div>
               <div class="composer-ctx-divider"></div>
-              <div class="composer-ctx-action danger" data-action="delete">🗑️ ลบวิดเจ็ต</div>
+              <div class="composer-ctx-action danger${targetW.locked ? ' is-locked' : ''}" data-action="delete"${targetW.locked ? ' aria-disabled="true" title="ล็อคอยู่ ปลดล็อคก่อนจึงจะลบได้" style="opacity:.4;cursor:not-allowed"' : ''}>🗑️ ลบวิดเจ็ต</div>
             </div>
           </div>
         `;

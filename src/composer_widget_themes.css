@@ -1632,6 +1632,7 @@
 .gl-foot { font-size: .82em; }
 .gl-track { position: relative; height: var(--bh); border-radius: 999px; background: var(--tr); overflow: hidden; box-sizing: border-box; flex: none; }
 .gl-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, var(--a1), var(--a2)); transition: width .9s cubic-bezier(.2, .8, .2, 1); }
+.gl-fill.gl-pend { filter: grayscale(1) brightness(.8); opacity: .75; transition: none; }   /* men9ch: waiting for approval, the style's own fill in grey */
 .gl-in { position: absolute; inset: 0; padding: 0 .6em; z-index: 1; font-size: .8em; }
 .gl-place { flex-wrap: wrap; gap: 6px; }
 .gl-has-in { height: max(var(--bh), 1.6em); }

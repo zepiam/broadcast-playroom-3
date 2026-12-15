@@ -6250,3 +6250,40 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - **Real update test** (C:\p3u56, port 8801 checked free): v3.108 → v3.154, ALL PASS, 59 checks.
   - The v3.154 check found the how-to link and the Esc fix, and the clip was served at 442561 bytes as a real webm.
 - **Test folder for the owner to delete:** C:\p3u56. Next version v3.155, test folder C:\p3u57.
+
+## 2026-12-16 — men9ch.com donations in BP3; locked widgets can't be deleted (for v3.155, not released)
+- **men9ch, the owner's own site** (design agreed with the owner; the site side was built by the men9ch.com session and is live at `https://www.men9ch.com/api/bp3/donations`):
+  - **New men9ch_alerts.py:**
+    - Polls every 7 s with a Bearer key. The owner makes the key on the site's Donate Goal admin page, in the "เชื่อมต่อ Broadcast Playroom" card. BP3 stores it with DPAPI.
+    - Read-only: nothing is ever sent back to the site.
+    - Hidden on every PC whose data folder has no `men9ch.enable` file.
+  - **Alerts:**
+    - TrueMoney alerts once the donor fills in a name, or after 60 s with the default name.
+    - A slip transfer alerts at once while still pending. Approving or rejecting it never alerts again.
+    - ฿0 gift pledges are skipped.
+    - Alerts use the shared donation alert (platform easydonate, source men9ch). They never add to BP3's own goal_counts.
+  - **Staying up:**
+    - Site down, restarting or 5xx: keeps the cursor and retries every 5 s, doubling up to 60 s, forever.
+    - 429: waits 60 s. A bad cursor starts again from now.
+    - 401: stops polling and tells the owner to paste a new key.
+    - "more": fetches the following pages straight away.
+    - The cursor is saved with the key. After BP3 restarts, donations from the last 10 minutes still alert; older ones only count.
+  - **Goal bar:**
+    - New men9ch source, offered only on the unlocked PC. The target comes from the site goal.
+    - Amount = the site's latest raised + EasyDonate/Hiwdo since the goal started.
+    - Pending slips are drawn as the chosen style's own fill in grey, under the real fill. This was the owner's wish so it stays in theme.
+    - With no site goal, the settings and the alert window warn the owner to create one, with a 🔄 refresh button.
+    - The new GOAL_UPDATE event makes bars look again when only the goal or pending amount changed.
+  - **Wiring:** launch_dev.py adds the /api/men9ch/{status,connect,disconnect,test,refresh} routes (Origin-checked), men9ch numbers in /api/goal-counts, and start/stop. overlay_events.py adds GOAL_UPDATE.
+  - **Alert window:** the men9ch box with the goal line. The donation alert unlocks with men9ch too.
+- **Composer, locked widgets:** deleteWidget refuses a locked widget, so the Delete key, the layer bin, the right-click menu and the ComposerStudio API all leave it. The bin and the menu item look disabled, with a tooltip saying to unlock first. Toasts are off app-wide, so the tooltip is the cue.
+- **Tests:**
+  - New tests/event_alerts/m9_test.py, ALL PASS. It uses a fake men9ch and covers: hidden or unlocked, wrong key, the key never shown or stored plain, no old alerts, the TrueMoney name wait, slip pending → approved / rejected, the grey part in the style's own fill, BP3 totals untouched, the alert-window warning and refresh, Composer sources, outage backoff, 429, paging, the saved cursor, the restart catch-up window, 401 stop, and bad cursor.
+  - verify_composer_delete_settings ALL PASS, with new locked-widget checks.
+  - verify_goal ALL PASS. verify_event_alerts: the 13 older suites passed; m9_test was added to SUITES and passed on its own after the last edits.
+  - verify_i18n_coverage ALL PASS; verify_connection_budget ALL PASS. Build gates passed.
+- **For the release:**
+  - Add men9ch_alerts.py to CORE_FILES in the publish script.
+  - Create `men9ch.enable` in the owner's data folder `E:\DOCS\Documents\BroadcastPlayroom3\data`.
+  - The owner then makes the key on the site and pastes it in the alert window.
+- Not committed, not released.

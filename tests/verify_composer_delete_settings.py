@@ -14,6 +14,7 @@ launch_dev.LAYOUT_FILE = str(tmp / 'layout.json'); launch_dev._LAYOUT_CACHE = No
 TYPES = ['popup_info', 'event_list', 'goal_bar', 'mask', 'text', 'clock', 'viewer', 'image']
 widgets = [{'id': f'w{i}', 'type': t, 'x': 40 + (i % 4) * 300, 'y': 40 + (i // 4) * 300, 'width': 260, 'height': 120} for i, t in enumerate(TYPES)]
 widgets += [{'id': 'keep1', 'type': 'text', 'x': 1300, 'y': 40, 'width': 300, 'height': 100}, {'id': 'keep2', 'type': 'clock', 'x': 1300, 'y': 300, 'width': 300, 'height': 100}]
+widgets += [{'id': 'lock1', 'type': 'text', 'x': 1300, 'y': 600, 'width': 300, 'height': 100, 'locked': True}]
 launch_dev.save_layout({'activePageId': 'p1', 'pages': [{'id': 'p1', 'name': 'one', 'widgets': widgets},
                                                          {'id': 'p2', 'name': 'two', 'widgets': [{'id': 'other', 'type': 'text', 'x': 0, 'y': 0, 'width': 300, 'height': 100}]}]})
 srv = ThreadingHTTPServer(('127.0.0.1', 0), launch_dev.QuietHandler); threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -49,6 +50,27 @@ with sync_playwright() as p:
         cp.evaluate(f"ComposerStudio.deleteWidget('w{i}')"); cp.wait_for_timeout(350)
         st = cp.evaluate(PANEL)
         check(f'{t}: settings were open, deleted -> settings closed', before['open'] and before['id'] == f'w{i}' and not st['open'] and not st['filled'], f'{before} -> {st}')
+    # a locked widget cannot be deleted, whichever way the owner tries; unlocked it deletes as usual
+    TOAST = "(()=>{const t=document.getElementById('toast')||document.querySelector('.toast');return t?t.textContent:''})()"
+    cp.evaluate("ComposerStudio.selectWidget('lock1')"); cp.wait_for_timeout(300)
+    cp.evaluate("document.activeElement && document.activeElement.blur()"); cp.keyboard.press('Delete'); cp.wait_for_timeout(500)
+    by_key = 'lock1' in ids() and cp.evaluate("!!document.getElementById('widget-lock1')")
+    toast = cp.evaluate(TOAST) + app.evaluate(TOAST)
+    cp.evaluate("document.querySelector('#composerLayersList [data-id=\"lock1\"] [data-action=\"delete\"]').click()"); cp.wait_for_timeout(500)
+    by_bin = 'lock1' in ids()
+    binbtn = cp.evaluate("(()=>{const b=document.querySelector('#composerLayersList [data-id=\"lock1\"] [data-action=\"delete\"]');return [b.getAttribute('aria-disabled'),b.title]})()")
+    box = cp.evaluate("(()=>{const r=document.getElementById('widget-lock1').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+    cp.mouse.click(box[0], box[1], button='right'); cp.wait_for_timeout(400)
+    ctxdel = cp.evaluate("(()=>{const row=[...document.querySelectorAll('.composer-ctx-widget-row')].find(r=>r.dataset.widgetId==='lock1');const d=row&&row.querySelector('[data-action=\"delete\"]');if(!d)return null;const st=d.getAttribute('aria-disabled');d.click();return st})()")
+    cp.wait_for_timeout(500)
+    by_menu = 'lock1' in ids()
+    cp.evaluate("ComposerStudio.deleteWidget('lock1')"); cp.wait_for_timeout(500)
+    by_call = 'lock1' in ids()
+    check('locked widget: Delete key, layer bin, right-click menu and delete all leave it in place (%s)' % [by_key, by_bin, by_menu, by_call], by_key and by_bin and by_menu and by_call)
+    check('locked widget: the bin and the menu item look disabled, the bin says to unlock first (%s %s)' % (binbtn, ctxdel), binbtn[0] == 'true' and 'ปลดล็อค' in binbtn[1] and ctxdel == 'true')   # toasts are switched off in the app (owner's choice), so the disabled look and its tooltip are the cue
+    cp.evaluate("document.querySelector('#composerLayersList [data-id=\"lock1\"] [data-action=\"toggle-lock\"]').click()"); cp.wait_for_timeout(400)
+    cp.evaluate("document.querySelector('#composerLayersList [data-id=\"lock1\"] [data-action=\"delete\"]').click()"); cp.wait_for_timeout(1500)
+    check('unlocked: the layer bin deletes it as before', 'lock1' not in ids())
     # deleting another widget keeps the open settings
     cp.evaluate("ComposerStudio.openWidgetSettings('keep1')"); cp.wait_for_timeout(350)
     cp.evaluate("ComposerStudio.deleteWidget('keep2')"); cp.wait_for_timeout(350)

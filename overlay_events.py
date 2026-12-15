@@ -14,7 +14,7 @@ class OverlayEvents:
     """Process-local event relay shared by the desktop app and OBS browser."""
     allowed = {'UI_LANG', 'ASK_UPDATE', 'GIVEAWAY_UPDATE', 'CHAT_MESSAGE', 'CHAT_CLEAR', 'CHAT_DELETE',
                'RANDOMIZER_SPIN', 'REPLIE_ACTION', 'REPLIE_DISMISS',
-               'DESKTOP_CHAT_MESSAGE','DESKTOP_CHAT_CLEAR','DESKTOP_OVERLAY_STATE','DESKTOP_OVERLAY_SETTINGS', 'PLAYROOM_PLAY_CLIP', 'AVATAR_STATE', 'VIEWERS_UPDATE', 'DOCK_CONTROL', 'CANVAS_LAYOUT_SAVED', 'EVENT_ALERT', 'EVENT_ALERT_CONFIG', 'EVENT_ALERT_SPEAK', 'EVENT_ALERT_START', 'EVENT_ALERT_SPOKEN', 'EVENT_LIST_UPDATE', 'POPUP_INFO'}
+               'DESKTOP_CHAT_MESSAGE','DESKTOP_CHAT_CLEAR','DESKTOP_OVERLAY_STATE','DESKTOP_OVERLAY_SETTINGS', 'PLAYROOM_PLAY_CLIP', 'AVATAR_STATE', 'VIEWERS_UPDATE', 'DOCK_CONTROL', 'CANVAS_LAYOUT_SAVED', 'EVENT_ALERT', 'EVENT_ALERT_CONFIG', 'EVENT_ALERT_SPEAK', 'EVENT_ALERT_START', 'EVENT_ALERT_SPOKEN', 'EVENT_LIST_UPDATE', 'POPUP_INFO', 'GOAL_UPDATE'}
 
     def __init__(self):
         self.chat_log_path = None   # the old single log.txt (still used when no folder is set, e.g. some tests)
@@ -288,6 +288,8 @@ class OverlayEvents:
         ev, plat = str(payload.get('event') or ''), str(payload.get('platform') or '')
         key, add = None, 0
         if ev == 'donation' and plat == 'easydonate':
+            if payload.get('source') == 'men9ch':
+                return          # the site's own goal counts these; the Goal bar adds the site's total itself
             key = 'hiwdo' if payload.get('source') == 'hiwdo' else 'easydonate'
             add = self._el_num(payload.get('amount'))
         elif ev in ('sub', 'giftsub') and plat in ('twitch', 'kick', 'youtube'):

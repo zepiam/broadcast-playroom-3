@@ -21,7 +21,7 @@ def _layout_stamp():
         return None
 
 
-SUITES = ['alert_studio_test', 'roster_events_test', 'ezd_test', 'sl_test', 'defaults_test', 'gaps_test', 'zoom_test', 'chroma_test', 'soop_test', 'tts_test', 'popout_tts_test', 'hiwdo_test', 'pages_test']
+SUITES = ['alert_studio_test', 'roster_events_test', 'ezd_test', 'sl_test', 'defaults_test', 'gaps_test', 'zoom_test', 'chroma_test', 'soop_test', 'tts_test', 'popout_tts_test', 'hiwdo_test', 'pages_test', 'm9_test']
 
 
 def main():

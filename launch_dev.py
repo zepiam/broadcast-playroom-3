@@ -2453,6 +2453,11 @@ try:
 except Exception:  # missing module must never stop the app
     hiwdo_alerts = None
 try:
+    from men9ch_alerts import Men9chAlerts
+    men9ch_alerts = Men9chAlerts(_alerts_dir / 'men9ch_alerts.dat', overlay_events.publish)
+except Exception:  # missing module must never stop the app
+    men9ch_alerts = None
+try:
     from streamlabs_alerts import StreamlabsAlerts
     streamlabs_alerts = StreamlabsAlerts(_alerts_dir / 'streamlabs_alerts.dat', overlay_events.publish)
 except Exception:  # missing module must never stop the app
@@ -6003,6 +6008,8 @@ class QuietHandler(SimpleHTTPRequestHandler):
             self.send_json(streamlabs_alerts.public() if streamlabs_alerts is not None else {'connected': False, 'state': 'unavailable'}); return
         if path == '/api/easydonate/status':
             self.send_json(easydonate_alerts.public() if easydonate_alerts is not None else {'connected': False, 'state': 'unavailable'}); return
+        if path == '/api/men9ch/status':
+            self.send_json(men9ch_alerts.public() if men9ch_alerts is not None else {'enabled': False, 'connected': False, 'state': 'unavailable'}); return
         if path == '/api/hiwdo/status':
             self.send_json(hiwdo_alerts.public() if hiwdo_alerts is not None else {'connected': False, 'state': 'unavailable'}); return
         if path == '/api/event-alerts/config':
@@ -6012,7 +6019,11 @@ class QuietHandler(SimpleHTTPRequestHandler):
         if path == '/api/event-list':
             self.send_json(overlay_events.event_list()); return
         if path == '/api/goal-counts':
-            self.send_json(overlay_events.goal_counts()); return
+            _gc = overlay_events.goal_counts()
+            if men9ch_alerts is not None:
+                try: _gc.update(men9ch_alerts.goal_numbers())
+                except Exception: pass
+            self.send_json(_gc); return
         if path == '/api/composer/layout':
 
 
@@ -11152,6 +11163,29 @@ class QuietHandler(SimpleHTTPRequestHandler):
             except Exception as error:
                 self.send_json({'error': str(error)[:300] or 'เชื่อมต่อไม่สำเร็จ'}, 400)
             return
+        if path in ('/api/men9ch/connect', '/api/men9ch/disconnect', '/api/men9ch/test', '/api/men9ch/refresh'):
+            _o = self.headers.get('Origin')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            if men9ch_alerts is None or not men9ch_alerts.enabled():
+                self.send_json({'error': 'men9ch unavailable'}, 503); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                data = json.loads(self.rfile.read(size).decode('utf-8')) if 0 < size <= 4096 else {}
+                if not isinstance(data, dict):
+                    data = {}
+                action = path.rsplit('/', 1)[1]
+                if action == 'connect':
+                    self.send_json(men9ch_alerts.connect(data.get('secret', '')))
+                elif action == 'test':
+                    self.send_json(men9ch_alerts.test())
+                elif action == 'refresh':
+                    self.send_json(men9ch_alerts.refresh())
+                else:
+                    self.send_json(men9ch_alerts.disconnect())
+            except Exception as error:
+                self.send_json({'error': str(error)[:300] or 'เชื่อมต่อไม่สำเร็จ'}, 400)
+            return
         if path in ('/api/easydonate/connect', '/api/easydonate/disconnect', '/api/easydonate/test'):
             _o = self.headers.get('Origin')
             if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
@@ -13945,6 +13979,8 @@ def main():
         hiwdo_alerts.start()
     if streamlabs_alerts is not None and streamlabs_alerts.public()['connected']:
         streamlabs_alerts.start()
+    if men9ch_alerts is not None and men9ch_alerts.public()['connected']:
+        men9ch_alerts.start()
 
 
 
@@ -14469,6 +14505,7 @@ def main():
 
         donation_goal_service.stop()
         if easydonate_alerts is not None: easydonate_alerts.stop()
+        if men9ch_alerts is not None: men9ch_alerts.stop()
         if hiwdo_alerts is not None: hiwdo_alerts.stop()
         if streamlabs_alerts is not None: streamlabs_alerts.stop()
 
