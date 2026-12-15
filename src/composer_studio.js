@@ -6382,7 +6382,9 @@
     acts.append(cancel);
     box.append(icon, title, msg, acts); ov.append(box);
     ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
-    document.body.append(ov);
+    // same place as the Composer's own confirm box (inside the Composer window); on the page body it sat behind the window
+    const host = document.getElementById('composerConfirmModal')?.parentElement || document.getElementById('win-composer') || document.body;
+    host.append(ov);
   }
 
   function addWidget(type, chatMode = null, extra = null) {
@@ -6833,6 +6835,12 @@
   }
 
   const openWidgetCustomizer = openWidgetSettings;
+  // alert pages added, renamed or removed in the alert settings window: an open alert widget panel redraws its page
+  // dropdown at once (the Composer stays open)
+  window.addEventListener('bp3:alert-pages', () => {
+    const w = getSelectedWidget();
+    if (w && w.type === 'event_alert' && document.getElementById('btnCompOpenAlertStudio')) renderWidgetCustomizerPanel(w.id);
+  });
 
   // Setup Canvas Events with flicker-free deselect, Ctrl+Wheel Zoom, and Overlapping Context Menu
   function setupCanvasEvents() {

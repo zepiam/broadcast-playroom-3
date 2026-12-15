@@ -927,7 +927,8 @@
   function reloadConfig() {
     if (loading) return loading;
     loading = fetch('/api/event-alerts/config', { cache: 'no-store' }).then(r => r.ok ? r.json() : null)
-      .then(c => { if (c && c.alerts) config = c; return config; }).catch(() => config).finally(() => { loading = null; });
+      .then(c => { if (c && c.alerts) { const before = JSON.stringify(pages()); config = c; if (JSON.stringify(pages()) !== before) window.dispatchEvent(new Event('bp3:alert-pages')); } return config; })
+      .catch(() => config).finally(() => { loading = null; });
     return loading;
   }
   function setConfig(c) { if (c && c.alerts) config = c; }

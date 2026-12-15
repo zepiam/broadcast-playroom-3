@@ -37,6 +37,7 @@
   // except Replie; events published by another pop-out (Giveaway, ASK, Replie windows) never reached it.
   // Alerts stay with the OBS page, which times the alert sound and the main window's read-aloud.
   function composerNeeds(item, fromPopout) {
+    if (item.event === 'EVENT_ALERT_CONFIG') return true;   // alert settings changed (pages too): the Composer reloads them, nothing plays
     if (String(item.event).startsWith('EVENT_ALERT')) return false;
     return fromPopout || item.event === 'REPLIE_ACTION' || item.event === 'REPLIE_DISMISS';
   }

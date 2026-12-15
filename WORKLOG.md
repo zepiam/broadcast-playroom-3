@@ -6003,3 +6003,14 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - **Real update test** (scratchpad update_check_v3148.py, C:\p3u50, port 8801 checked free): v3.108 → finds v3.148 → patch checked → restarts as v3.148. ALL PASS, 53 checks, including "v3.148: alert pages and the off-air OBS guard installed" and the fixed v3.147 check.
 - **Still not tried in a real OBS with two scenes.** The off-air guard is tested with simulated OBS events only.
 - **Test folders for the owner to delete:** C:\p3u49 and C:\p3u50. Next version v3.149, test folder C:\p3u51.
+
+## 2026-12-15 — after v3.148 (not released): fix, the "which alert page" question was hidden in the Composer window
+- **Owner:** after making alert page 2, pressing the 🔔 alert widget in Overlay Composer did nothing.
+- **Cause:** `pickAlertPage()` added its box to `document.body`. The class `.composer-confirm-overlay` is `position:absolute; z-index:2000`, but on the body it sat behind the Composer floating window. So the question opened unseen and nothing got added.
+  - pages_test missed it: it ran in the main window and only checked that the box existed, never that it was visible or clickable.
+- **Fix (src/composer_studio.js):** the box goes in the same parent as the Composer's own `#composerConfirmModal`, inside the Composer window. Fallback: `#win-composer`, then body.
+- **Test (tests/event_alerts/pages_test.py):** now opens the Composer pop-out as the owner does (`openToolWindow('composer')`), adds an alert widget and checks:
+  - the page button is visible and on top (`elementFromPoint`);
+  - a real mouse click adds the widget with `alertPage` p2.
+  - pages_test: ALL PASS, 27 checks. Build gates passed.
+- Not committed, not released. Next version v3.149, test folder C:\p3u51.

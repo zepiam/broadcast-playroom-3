@@ -141,10 +141,43 @@ with sync_playwright() as p:
 
     # ---- Composer: ask which page when adding ----
     m.evaluate("window.BP3EventAlert.reloadConfig()"); m.wait_for_timeout(500)
+    # the owner's order: the Composer window is already open while there is only one alert page,
+    # then a page is added in the alert settings window, then the alert widget is added in that same Composer window
+    keep = api('/api/event-alerts/config'); one = json.loads(json.dumps(keep)); one['extraPages'] = []; api('/api/event-alerts/config', one)
+    m.evaluate("window.BP3EventAlert.reloadConfig()"); m.wait_for_timeout(300)
+    with m.expect_popup() as info: m.evaluate("openToolWindow('composer')")
+    cp = info.value; cp.on('pageerror', lambda e: errs.append('composer: ' + str(e)[:150])); cp.wait_for_load_state('domcontentloaded'); cp.wait_for_timeout(3000)
+    cp.evaluate("window.BP3EventAlert.reloadConfig()"); cp.wait_for_timeout(500)
+    rec('Composer window opened with one alert page', len(cp.evaluate("window.BP3EventAlert.pages()")) == 1)
+    oldw = [w for w in cp.evaluate("ComposerStudio.getActivePage().widgets") if w['type'] == 'event_alert'][0]
+    cp.evaluate("(id) => ComposerStudio.openWidgetSettings(id)", oldw['id']); cp.wait_for_timeout(800)
+    rec('one page: the alert widget panel has no page dropdown', cp.locator('#compAlertPage').count() == 0 and cp.locator('#btnCompOpenAlertStudio').count() == 1)
+    st2 = ctx.new_page(); st2.on('pageerror', lambda e: errs.append('alerts2: ' + str(e)[:150])); st2.set_viewport_size({'width': 1360, 'height': 900})
+    st2.goto(BASE + '/index.html?popout=alerts'); st2.wait_for_timeout(3000)
+    st2.locator('#astPageAdd').click(); st2.wait_for_timeout(1500)
+    st2.locator('#astPageRename').click(); st2.wait_for_timeout(300); st2.locator('.ast-page-name').fill('ช่วงพัก'); st2.keyboard.press('Enter'); st2.wait_for_timeout(1500)
+    newid = api('/api/event-alerts/config')['extraPages'][0]['id']
+    st2.close()
+    cp.bring_to_front()
+    cp.wait_for_timeout(1500)
+    rec('the open alert widget panel shows the page dropdown by itself', cp.locator('#compAlertPage').count() == 1 and cp.locator('#compAlertPage option').all_text_contents() == ['หน้า 1', 'ช่วงพัก'])
+    cp.evaluate("ComposerStudio.addWidget('event_alert')"); cp.wait_for_timeout(1500)
+    rec('the open Composer asks right away, without reopening %s' % cp.locator('#composerAlertPagePick [data-pick-alert-page]').all_text_contents(),
+        cp.locator('#composerAlertPagePick [data-pick-alert-page]').all_text_contents() == ['หน้า 1', 'ช่วงพัก'])
+    vis = cp.locator('#composerAlertPagePick [data-pick-alert-page=%s]' % newid)
+    rec('Composer window: the page question is visible on top', vis.count() == 1 and vis.is_visible() and cp.evaluate("(() => { const b = document.querySelector('#composerAlertPagePick [data-pick-alert-page]:nth-child(2)').getBoundingClientRect(); const top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!top && !!top.closest('#composerAlertPagePick'); })()"))
+    vis.click(); cp.wait_for_timeout(800)
+    nw = [w for w in cp.evaluate("ComposerStudio.getActivePage().widgets") if w['type'] == 'event_alert'][-1]
+    rec('Composer window: a real click adds the widget on the new page', nw.get('alertPage') == newid)
+    cp.evaluate("(id) => ComposerStudio.openWidgetSettings(id)", nw['id']); cp.wait_for_timeout(800)
+    rec('its settings show the page dropdown on the new page', cp.locator('#compAlertPage').count() == 1 and cp.locator('#compAlertPage').input_value() == newid)
+    cp.screenshot(path=os.path.join(OUT, 'alert_page_pick.png'))
+    cp.close()
+    api('/api/event-alerts/config', keep); m.evaluate("window.BP3EventAlert.reloadConfig()"); m.wait_for_timeout(500)
     m.evaluate("ComposerStudio.addWidget('event_alert')"); m.wait_for_timeout(1500)
     names = m.locator('#composerAlertPagePick [data-pick-alert-page]').all_text_contents()
     rec('adding an alert widget asks which page %s' % names, names == ['หน้า 1', 'ช่วงพัก'])
-    m.locator('#composerAlertPagePick [data-pick-alert-page=p2]').click(); m.wait_for_timeout(800)
+    m.evaluate("document.querySelector('#composerAlertPagePick [data-pick-alert-page=p2]').click()"); m.wait_for_timeout(800)
     ws = [w for w in m.evaluate("ComposerStudio.getActivePage().widgets") if w['type'] == 'event_alert']
     rec('the new widget uses the chosen page', ws[-1].get('alertPage') == 'p2')
     m.evaluate("(id) => ComposerStudio.openWidgetSettings(id)", ws[-1]['id']); m.wait_for_timeout(800)
