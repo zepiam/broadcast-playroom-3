@@ -6297,3 +6297,11 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The one FAIL, the v3.143 check, was a test-script bug: the new v3.155 line reused the variable `_cs`. Checked by hand in the installed `_internal/dist`: all the v3.143 strings are there. The script is fixed.
 - **Owner's PC:** created `E:\DOCS\Documents\BroadcastPlayroom3\data\men9ch.enable`, which unlocks the men9ch box. The owner still needs to make the key on the site and paste it.
 - **Test folder for the owner to delete:** C:\p3u57. Next version v3.156, test folder C:\p3u58.
+
+## 2026-12-16 — Goal bar flipping in the Composer (v3.155): not reproduced, owner closed it
+- **Owner's report:** in the Composer only, every 20–23 s the men9ch Goal bar showed the default "เป้าหมายโดเนท" look, then came back. OBS was correct. It stopped after the owner restarted the app, and the owner said to leave it.
+- **Checked:**
+  - The live /api/goal-counts stayed steady: men9ch goal 1,600 / 10,000.
+  - A test Composer with the owner's exact Goal widget and then all of page 2 (MASK, alert, viewer, Goal) did not flip over 70–90 s. That included the settings panel open and GOAL_UPDATE / EVENT_ALERT events firing.
+- **Lead if it comes back:** glRefresh redraws from GL_REG, the widget object from the last glRender. renderCanvasWidgets reuses an element whose signature is unchanged and does not call glRender again. A stale object there would draw old settings. Looking up the widget from the current page state in glRefresh would rule this out.
+- No code changed.
