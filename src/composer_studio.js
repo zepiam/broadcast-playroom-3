@@ -4790,7 +4790,94 @@
       ['stealth', 'ดำล่องหน', { ...ID_RACE, acc: '#f2f2f2', acct: '#111111' }]]]
   ];
   ID_SKINS.forEach(([id, name, base, vars]) => ID_THEMES.push([id, name, { ...vars[0][2], ...base }]));
-  const ID_THEME_VARS = Object.fromEntries(ID_SKINS.map(s => [s[0], s[3]]));
+  // ── controller skins: a pattern on the controller's own body (camo, denim, circuit board...), for Xbox, PlayStation and arcade ──
+  // d1 / d2 are the pattern colours; fc colours the face button letters the way each console does
+  const idPK = (bg, body, cap, edge, txt, acc, acct, d1, d2, x) => ({ bg, body, cap, edge, txt, ring: edge, acc, acct, d1, d2, ...(x || {}) });
+  const ID_PAD_SKINS = [
+    ['pk_camo', 'ลายพราง', { pk: 'camo', font: 'Black Ops One', bga: 0.9 }, [
+      ['forest', 'ป่าทึบ', idPK('#141a12', '#4b5a33', '#2c3522', '#1c2316', '#e4ead2', '#b6e35a', '#141a12', '#2f3b22', '#7a6a43')],
+      ['desert', 'ทะเลทราย', idPK('#2a2318', '#c8ad7f', '#8f7450', '#6b553a', '#fff6e2', '#ff8a3d', '#2a2318', '#a3845a', '#e3d1a8')],
+      ['urban', 'ป่าคอนกรีต', idPK('#15171b', '#7c818a', '#3d4148', '#2a2d33', '#f1f3f6', '#38bdf8', '#0b1220', '#4a4f57', '#b3b8c0')],
+      ['snow', 'พรางหิมะ', idPK('#1b2129', '#e9edf2', '#c3cad4', '#8d97a5', '#2a3340', '#3b82f6', '#ffffff', '#b8c1cc', '#8d97a5')]]],
+    ['pk_denim', 'ยีนส์', { pk: 'denim', bga: 0.9 }, [
+      ['indigo', 'อินดิโก', idPK('#0a0f1c', '#2b4a7a', '#1e3558', '#16263f', '#e8eefc', '#f59e0b', '#1a1206', '#3d6299', '#1b2f4f')],
+      ['washed', 'ฟอกซีด', idPK('#0e141f', '#7f9cc4', '#4f6d99', '#3d5880', '#ffffff', '#f59e0b', '#1a1206', '#9db5d6', '#6683ab')],
+      ['black', 'ยีนส์ดำ', idPK('#0a0a0c', '#2e3036', '#1f2126', '#17181c', '#e5e7eb', '#f97316', '#ffffff', '#3c3f46', '#202227')]]],
+    ['pk_clear', 'ใสเห็นวงจร', { pk: 'clear', bga: 0.85 }, [
+      ['smoke', 'ควันดำ', idPK('#0b0d12', 'rgba(40,46,58,.55)', 'rgba(30,34,44,.75)', 'rgba(255,255,255,.35)', '#ffffff', '#22d3ee', '#04121a', '#2dd4bf', '#94a3b8', { ts: 1 })],
+      ['atomic', 'ม่วงอะตอม', idPK('#120b1c', 'rgba(126,87,194,.45)', 'rgba(90,60,150,.6)', 'rgba(216,180,254,.6)', '#ffffff', '#e879f9', '#1a0b24', '#f0abfc', '#c4b5fd', { ts: 1 })],
+      ['ice', 'น้ำแข็งใส', idPK('#0a1620', 'rgba(186,230,253,.35)', 'rgba(186,230,253,.45)', 'rgba(255,255,255,.7)', '#0c4a6e', '#0ea5e9', '#ffffff', '#38bdf8', '#e0f2fe', { ts: 0 })]]],
+    ['pk_twotone', 'ทูโทน', { pk: 'twotone', bga: 0.9 }, [
+      ['candy', 'ฟ้าชมพู', idPK('#10121a', '#22b8e6', '#1a1d29', '#0e7fa3', '#ffffff', '#ffffff', '#111111', '#ff5fa2', '#ffffff')],
+      ['lemon', 'มะนาวม่วง', idPK('#121016', '#c7e94a', '#24202c', '#7a8f2a', '#ffffff', '#ffffff', '#111111', '#8b5cf6', '#ffffff')],
+      ['mono', 'ขาวดำ', idPK('#0e0f12', '#f2f3f5', '#8b9099', '#5f646d', '#ffffff', '#facc15', '#111111', '#1d1f24', '#9aa0a8')]]],
+    ['pk_grip', 'กริปยาง', { pk: 'grip', fx: 'sink', bga: 0.9 }, [
+      ['graphite', 'กราไฟต์', idPK('#0e1014', '#30343c', '#262a31', '#4a505b', '#e5e7eb', '#22d3ee', '#04121a', '#14161a', '#5b616c', { dep: '#0a0b0d' })],
+      ['sport', 'ขาวส้มสปอร์ต', idPK('#100d0a', '#e8eaed', '#2c2f35', '#b9bec6', '#ffffff', '#f97316', '#ffffff', '#f97316', '#c2c6cc', { dep: '#8f949b' })],
+      ['army', 'เขียวทหาร', idPK('#0f120c', '#4a5536', '#2f3624', '#6b7a4c', '#eef2e0', '#d9f99d', '#1a2010', '#252b1b', '#7a8a58', { dep: '#1a1f12' })]]],
+    ['pk_marble', 'หินอ่อน', { pk: 'marble', bga: 0.9 }, [
+      ['carrara', 'ขาวคาร์รารา', idPK('#1a1a1c', '#f1f0ec', '#ffffff', '#c9c6be', '#3a3833', '#c9a227', '#ffffff', '#9a968c', '#c9a227')],
+      ['noir', 'ดำทองคำ', idPK('#0b0b0c', '#18181a', '#222225', '#3a3a3e', '#f5e6b8', '#e0b84a', '#18181a', '#d4af37', '#6b6b70')],
+      ['jade', 'หยกเขียว', idPK('#0b1611', '#2f7a5a', '#1f5a42', '#5fae8a', '#eafff5', '#b8ffde', '#0b1611', '#a8e6c8', '#0f3d2b')]]],
+    ['pk_galaxy', 'กาแล็กซี', { pk: 'galaxy', fx: 'glow', ts: 1, bga: 0.9 }, [
+      ['nebula', 'เนบิวลา', idPK('#07061a', '#15113a', '#1d1850', '#5b4bd6', '#e9e5ff', '#c084fc', '#12062a', '#a855f7', '#22d3ee')],
+      ['cosmic', 'คอสมิกพิงก์', idPK('#12061a', '#2a0f3a', '#3a1650', '#d946ef', '#ffe4fb', '#f472b6', '#1a0516', '#f472b6', '#fb923c')],
+      ['deep', 'อวกาศลึก', idPK('#030712', '#0b1730', '#11214a', '#3b82f6', '#dbeafe', '#60a5fa', '#020617', '#2563eb', '#14b8a6')]]],
+    ['pk_wood', 'ลายไม้', { pk: 'wood', fx: 'sink', bga: 0.9 }, [
+      ['oak', 'โอ๊ก', idPK('#1a120b', '#b07a45', '#8a5a30', '#6b4423', '#fff3e0', '#fbbf24', '#3a240f', '#8a5a30', '#6b4423', { dep: '#5a3a1c' })],
+      ['walnut', 'วอลนัท', idPK('#140d08', '#5e3b22', '#4a2e1a', '#3a2312', '#f5e1c8', '#f59e0b', '#2a180b', '#3f2716', '#7a5034', { dep: '#2a180b' })],
+      ['birch', 'เบิร์ชขาว', idPK('#1c1a16', '#e9dcc3', '#f6efe0', '#c2ab86', '#5a4630', '#d97706', '#ffffff', '#c7b08a', '#a88b62', { dep: '#c2ab86' })]]],
+    ['pk_sakura', 'ซากุระ', { pk: 'sakura', font: 'Fredoka', bga: 0.9 }, [
+      ['sweet', 'ชมพูหวาน', idPK('#2a1420', '#ffe1ec', '#ffffff', '#f4a6c1', '#b4466f', '#ff6f9f', '#ffffff', '#ff9cc0', '#ffffff')],
+      ['night', 'ซากุระกลางคืน', idPK('#0d0a1a', '#231a3d', '#2e2350', '#7b5fbf', '#ffe4f0', '#ff8fbf', '#1a0f24', '#ffb3d1', '#e879f9')],
+      ['matcha', 'ชาเขียวซากุระ', idPK('#11180f', '#d4e8c2', '#f3faea', '#94b77a', '#3f5a2a', '#ff8fab', '#ffffff', '#ffb3c6', '#ffffff')]]],
+    ['pk_flame', 'เปลวไฟ', { pk: 'flame', fx: 'glow', font: 'Russo One', bga: 0.9 }, [
+      ['fire', 'ไฟแดง', idPK('#0b0606', '#1a0d0b', '#251310', '#5a1d12', '#ffe0cc', '#ff6a1a', '#1a0606', '#ff3b1a', '#ffb01a')],
+      ['plasma', 'ไฟฟ้า', idPK('#050812', '#0c1226', '#121a36', '#1e3a8a', '#dbeafe', '#38bdf8', '#03101c', '#2563eb', '#67e8f9')],
+      ['ghost', 'ไฟปีศาจ', idPK('#050b06', '#0b160d', '#102014', '#14532d', '#dcfce7', '#4ade80', '#031007', '#16a34a', '#bef264')]]],
+    ['pk_topo', 'เส้นชั้นความสูง', { pk: 'topo', font: 'Chakra Petch', bga: 0.9 }, [
+      ['sand', 'ผืนทราย', idPK('#1b1710', '#e8dcc0', '#f6efdf', '#b49e72', '#4a3c24', '#e06c2c', '#ffffff', '#a88f5e', '#c9b48a')],
+      ['night', 'แผนที่กลางคืน', idPK('#070b12', '#121a26', '#1a2433', '#2d3e55', '#cfe3ff', '#5eead4', '#04131a', '#3b6e8f', '#2d4a66')],
+      ['forest', 'เขาเขียว', idPK('#0c140e', '#2b4a33', '#203a28', '#4f7a5a', '#e7f5e9', '#fde047', '#1a2410', '#6e9a76', '#4a7253')]]],
+    ['pk_hex', 'รังผึ้ง', { pk: 'hex', font: 'Orbitron', bga: 0.9 }, [
+      ['honey', 'น้ำผึ้ง', idPK('#160f05', '#f2b632', '#2a1e0a', '#b07d14', '#fff7db', '#ffffff', '#2a1e0a', '#a8740f', '#ffe08a')],
+      ['tech', 'เทคโน', idPK('#05080d', '#111925', '#182232', '#22d3ee', '#cffafe', '#22d3ee', '#04121a', '#22d3ee', '#0e7490', { fx: 'glow' })],
+      ['shield', 'โล่แดง', idPK('#0d0506', '#2a0b0e', '#3a1015', '#ef4444', '#fee2e2', '#f87171', '#1a0506', '#ef4444', '#7f1d1d')]]],
+    ['pk_classic', 'ปุ่มสีคลาสสิก', { pk: 'gloss', fc: 1, bga: 0.9 }, [
+      ['black', 'ดำเงา', idPK('#0b0c0f', '#2a2d34', '#15171b', '#555a64', '#e5e7eb', '#ffffff', '#111111', '#ffffff', '#ffffff')],
+      ['white', 'ขาวเงา', idPK('#15171b', '#f3f4f6', '#1f2228', '#c9ccd2', '#e5e7eb', '#22d3ee', '#04121a', '#ffffff', '#ffffff')],
+      ['grey', 'เทาเรโทร', idPK('#121316', '#b9bcc2', '#3a3d44', '#8a8e96', '#e5e7eb', '#facc15', '#111111', '#ffffff', '#ffffff')]]],
+    ['pk_chrome', 'โครเมียม', { pk: 'chrome', ts: 1, bga: 0.9 }, [
+      ['silver', 'เงินขัดเงา', idPK('#0d0f12', '#9aa3ad', '#5f6873', '#dfe4ea', '#ffffff', '#22d3ee', '#04121a', '#f4f7fa', '#4b545e')],
+      ['gold', 'ทองขัดเงา', idPK('#120e05', '#c79a2e', '#7a5a14', '#ffe8a3', '#fff8e1', '#ffffff', '#3a2a05', '#fff2c2', '#6b4c10')],
+      ['rose', 'โรสโกลด์', idPK('#140b0c', '#d39a8f', '#8f5f58', '#ffe0d8', '#ffffff', '#ffffff', '#3a1a17', '#fff0ec', '#7a4a44')]]],
+    ['pk_splash', 'สาดสี', { pk: 'splash', font: 'Bungee', bga: 0.9 }, [
+      ['party', 'ปาร์ตี้', idPK('#101014', '#f5f5f5', '#1f2026', '#c8c8cc', '#ffffff', '#ff3ea5', '#ffffff', '#ff3ea5', '#22d3ee')],
+      ['citrus', 'มะนาวส้ม', idPK('#0f100c', '#1d1f22', '#2a2d31', '#44474d', '#f5f5f5', '#a3e635', '#111111', '#a3e635', '#fb923c')],
+      ['ink', 'หมึกจีน', idPK('#121212', '#f3efe6', '#ffffff', '#bdb6a6', '#1f1f1f', '#111111', '#ffffff', '#1f1f1f', '#e11d48')]]],
+    ['pk_tiger', 'ลายเสือ', { pk: 'tiger', bga: 0.9 }, [
+      ['bengal', 'เสือโคร่ง', idPK('#120a04', '#f28c28', '#2a1a0c', '#a85a12', '#fff1e0', '#ffffff', '#2a1a0c', '#1a0f06', '#ffd08a')],
+      ['white', 'เสือขาว', idPK('#121316', '#f1f2f4', '#2a2c31', '#b9bdc4', '#ffffff', '#60a5fa', '#0b1220', '#1b1d22', '#d4d7dc')],
+      ['neon', 'เสือนีออน', idPK('#07060d', '#14111f', '#1c1830', '#c026d3', '#fae8ff', '#e879f9', '#14111f', '#e879f9', '#22d3ee', { fx: 'glow' })]]],
+    ['pk_glitch', 'กลิตช์', { pk: 'glitch', font: 'Oxanium', bga: 0.9 }, [
+      ['rgb', 'แดงฟ้าเหลื่อม', idPK('#06070b', '#1a1d28', '#2a2f40', '#4a5270', '#e5e7eb', '#22d3ee', '#04121a', '#ff2bd6', '#22d3ee', { fx: 'glow' })],
+      ['matrix', 'รหัสเขียว', idPK('#020803', '#0a1c0d', '#123a1a', '#1f7a3a', '#bbf7d0', '#4ade80', '#021006', '#22c55e', '#86efac', { fx: 'glow' })],
+      ['vapor', 'เวเปอร์เวฟ', idPK('#140a24', '#2a1450', '#36206a', '#a78bfa', '#fdf4ff', '#f472b6', '#1a0b2e', '#f472b6', '#67e8f9', { fx: 'fill' })]]],
+    ['pk_aurora', 'ออโรรา', { pk: 'aurora', bga: 0.9 }, [
+      ['north', 'ขั้วโลกเหนือ', idPK('#03101a', '#0a1f33', '#0f2a44', '#2dd4bf', '#e0fffb', '#5eead4', '#03101a', '#34d399', '#818cf8', { ts: 1 })],
+      ['dusk', 'ฟ้ายามเย็น', idPK('#160a14', '#2a1130', '#3a1840', '#fb923c', '#fff1e6', '#fdba74', '#1a0a10', '#fb7185', '#fbbf24', { ts: 1 })],
+      ['candy', 'ลูกกวาด', idPK('#f7f2ff', '#efe7ff', '#ffffff', '#c4b5fd', '#5b3fa0', '#a855f7', '#ffffff', '#f9a8d4', '#93c5fd', { ts: 0 })]]],
+    ['pk_comic', 'คอมิก', { pk: 'halftone', font: 'Bungee', bga: 0.92 }, [
+      ['pop', 'ป๊อปอาร์ต', idPK('#111111', '#ffd23f', '#ffffff', '#111111', '#111111', '#ff3b3b', '#ffffff', '#ff3b3b', '#111111')],
+      ['sky', 'ฟ้าการ์ตูน', idPK('#0b1220', '#38bdf8', '#ffffff', '#0b1220', '#0b1220', '#facc15', '#0b1220', '#1d4ed8', '#0b1220')],
+      ['manga', 'ขาวดำมังงะ', idPK('#ffffff', '#ffffff', '#f3f3f3', '#111111', '#111111', '#111111', '#ffffff', '#111111', '#111111')]]],
+    ['pk_leather', 'หนังเย็บ', { pk: 'leather', fx: 'sink', bga: 0.9 }, [
+      ['vintage', 'น้ำตาลวินเทจ', idPK('#140c07', '#6b3f22', '#4a2a15', '#3a1f0e', '#f5e1c8', '#e0a050', '#2a1608', '#f0c890', '#3a1f0e', { dep: '#2a1608' })],
+      ['sport', 'ดำด้ายแดง', idPK('#0b0b0c', '#222225', '#333338', '#4a4a50', '#e5e5e5', '#ef4444', '#ffffff', '#ef4444', '#0a0a0b', { dep: '#050505' })],
+      ['cream', 'ครีม', idPK('#1a160f', '#e8d8b8', '#f5ead2', '#b39a6c', '#5a4528', '#a0522d', '#ffffff', '#8a5a30', '#b39a6c', { dep: '#b39a6c' })]]]
+  ];
+  ID_PAD_SKINS.forEach(([id, name, base, vars]) => ID_THEMES.push([id, name, { ...vars[0][2], ...base }]));
+  const ID_THEME_VARS = Object.fromEntries([...ID_SKINS, ...ID_PAD_SKINS].map(s => [s[0], s[3]]));
   let ID_UID = 0;
   // a fixed pseudo-random sequence, so stars and drips stay put each time the widget is drawn again
   const idRand = (seed) => { let s = (Math.abs(Math.round(seed)) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
@@ -4928,9 +5015,13 @@
   }
   // background, skin drawing and the keys in one picture; the view box grows to hold what a skin draws outside
   function idWrap(o, X, Y, W, H, inner, vbOverride) {
-    const d = o.sk ? idDeco(o, X, Y, W, H) : null, m = d ? d.m : [0, 0, 0, 0];
+    let d = o.sk ? idDeco(o, X, Y, W, H) : null;
+    // background off: only the keys, mouse and pad. The panel and every skin piece around it (ears, wings, brackets,
+    // patterns) go, as the owner chose: pieces floating round the device did not look good. Gradients stay (keys use them).
+    if (d && !o.bgOn) d = { ...d, pre: '', mid: '', post: '', m: [0, 0, 0, 0] };
+    const m = d ? d.m : [0, 0, 0, 0];
     const vb = vbOverride || [X - m[3], Y - m[0], W + m[1] + m[3], H + m[0] + m[2]];
-    const bg = (d && d.bg) || `<rect class="id-bg" x="${X}" y="${Y}" width="${W}" height="${H}" rx="18"/>`;
+    const bg = !o.bgOn ? '' : (d && d.bg) || `<rect class="id-bg" x="${X}" y="${Y}" width="${W}" height="${H}" rx="18"/>`;
     return `<svg class="id-svg" viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"${d && d.style ? ` style="${d.style}"` : ''}>${d && d.defs ? `<defs>${d.defs}</defs>` : ''}${d ? d.pre : ''}${bg}${d ? d.mid : ''}${inner}${d ? d.post : ''}</svg>`;
   }
   const ID_THEME = Object.fromEntries(ID_THEMES.map(t => [t[0], t[2]]));
@@ -4963,9 +5054,9 @@
       pad: ID_PADS.some(x => x[0] === w.idPad) ? w.idPad : 'auto', padDev: String(w.idPadDev || ''),
       shape: ID_SHAPES.some(x => x[0] === w.idShape) ? w.idShape : (t.shape || 'rounded'),
       font: ID_FONTS.includes(w.idFont) ? w.idFont : (t.font || 'Kanit'),
-      sk: t.sk || '', vari: vr ? vr[0] : '', gloss: t.gloss || '', d1: t.d1 || t.edge, d2: t.d2 || t.acc,
+      sk: t.sk || '', pk: t.pk || '', fc: !!t.fc, vari: vr ? vr[0] : '', gloss: t.gloss || '', d1: t.d1 || t.edge, d2: t.d2 || t.acc,
       pal: t.pal && !w.idCap ? [t.g1, t.g2, t.g3, t.g4] : null,
-      bgOp: op,
+      bgOp: op, bgOn: w.idBgOn !== false,
       bg: idCol(w.idBg, t.bg), bga: (w.idBg && !t.bga ? 0.85 : t.bga) * op / 100,
       cap: idCol(w.idCap, t.cap), edge: idCol(w.idEdge, t.edge), txt: idCol(w.idTxt, t.txt), body: idCol(w.idBody, t.body),
       ring: t.ring, acc: idCol(w.idAcc, t.acc), acct: idCol(w.idAccTxt, t.acct), dep: t.dep || 'rgba(0,0,0,.45)', ts: !!t.ts
@@ -5045,7 +5136,7 @@
     const btn = (k, cx, cy, r, t, attr) => `<g class="id-k${attr ? (tv(attr) > 0.5 ? ' on' : '') : on(k)}" ${attr ? `data-pb="${attr}"` : `data-pk="${k}"`}><circle class="id-cap" cx="${cx}" cy="${cy}" r="${r}"/>${t ? `<text class="id-lab id-flab" x="${cx}" y="${cy}" font-size="${t.length > 1 ? r * 0.78 : r * 0.95}">${t}</text>` : ''}</g>`;
     const [lx, ly] = idLeverXY(p), T = 36, cx = 140, cy = 192, bx = cx + lx * T, by = cy + ly * T, moved = !!(lx || ly);
     const L = ps ? ['□', '△', 'R1', 'L1', '✕', '○', 'R2', 'L2'] : ['X', 'Y', 'RB', 'LB', 'A', 'B', 'RT', 'LT'];
-    return `<g class="id-pad id-arcade"><rect class="id-body" x="8" y="46" width="504" height="250" rx="30"/>`
+    return `<g class="id-pad id-arcade id-pad-${ps ? 'ps' : 'xbox'}"><rect class="id-body" x="8" y="46" width="504" height="250" rx="30"/>${idPadSkin(c.o, ID_ARC_BODY, [8, 46, 512, 296])}`
       + btn('BACK', 52, 82, 10, '') + btn('HOME', 84, 82, 10, '') + btn('START', 116, 82, 10, '')
       + `<g class="id-lever" data-lever="1" data-cx="${cx}" data-cy="${cy}" data-t="${T}"><circle class="id-cap id-stick-base" cx="${cx}" cy="${cy}" r="60"/>`
       + `<circle class="id-shaft-hole" cx="${cx}" cy="${cy}" r="11"/><line class="id-shaft" x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}"/>`
@@ -5063,6 +5154,171 @@
     const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
     return [x, y];
   }
+  // a controller skin's pattern, inside the body outline (bodyD) whose box is [x0, y0, x1, y1]; drawn over the body,
+  // under the buttons. Fixed pseudo-random numbers, so it looks the same every time it is drawn. Nothing moves.
+  function idPadSkin(o, bodyD, box) {
+    if (!o.pk) return '';
+    const [x0, y0, x1, y1] = box, W = x1 - x0, H = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const uid = 'idp' + (++ID_UID), rnd = idRand(W * 7 + H * 13 + o.pk.length * 977);
+    const F = (v, op) => `style="fill:var(${v})"${op != null ? ` opacity="${op}"` : ''}`;
+    const K = (v, w, op) => `fill="none" style="stroke:var(${v})" stroke-width="${w}"${op != null ? ` opacity="${op}"` : ''} stroke-linecap="round" stroke-linejoin="round"`;
+    const R = (a, b) => a + rnd() * (b - a);
+    const blob = (bx, by, r, n, sq) => {   // a soft closed shape round bx, by
+      const p = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, k = r * R(0.55, 1.1); p.push([bx + Math.cos(a) * k, by + Math.sin(a) * k * (sq || 0.8)]); }
+      const mid = (a, b) => `${f1((a[0] + b[0]) / 2)} ${f1((a[1] + b[1]) / 2)}`;
+      return `M${mid(p[n - 1], p[0])}` + p.map((q, i) => `Q${f1(q[0])} ${f1(q[1])} ${mid(q, p[(i + 1) % n])}`).join('') + 'Z';
+    };
+    let defs = '', n = 0, inn = '';
+    const pat = (w, h, body) => { const id = `${uid}p${++n}`; defs += `<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${body}</pattern>`; return `url(#${id})`; };
+    const grad = (tag, attrs, stops) => { const id = `${uid}g${++n}`; defs += `<${tag} id="${id}" ${attrs}>${stops.map(([at, v, op]) => `<stop offset="${at}" style="stop-color:${v.startsWith('#') ? v : `var(${v})`};stop-opacity:${op == null ? 1 : op}"/>`).join('')}</${tag}>`; return `url(#${id})`; };
+    const full = (fill, op, extra) => `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="${fill}"${op != null ? ` opacity="${op}"` : ''}${extra || ''}/>`;
+    const shine = (op) => `<ellipse cx="${cx}" cy="${f1(y0 + H * 0.2)}" rx="${f1(W * 0.42)}" ry="${f1(H * 0.17)}" fill="#fff" opacity="${op}"/>`;
+    switch (o.pk) {
+      case 'camo':
+        for (let i = 0; i < 18; i++) inn += `<path d="${blob(R(x0, x1), R(y0, y1), R(22, 48), 7)}" ${F(i % 2 ? '--id-d1' : '--id-d2', 0.92)}/>`;
+        break;
+      case 'denim':
+        inn = full(pat(6, 6, `<path d="M-1 1L1 -1M0 6L6 0M5 7L7 5" style="stroke:var(--id-d1)" stroke-width="1.6"/>`), 0.75)
+          + full(pat(6, 6, `<path d="M-1 5L1 7M0 0L6 6M5 -1L7 1" style="stroke:var(--id-d2)" stroke-width=".8"/>`), 0.45) + shine(0.1);
+        break;
+      case 'clear':
+        for (let i = 0; i < 10; i++) {
+          let x = R(x0 + 20, x1 - 20), y = R(y0 + 20, y1 - 20), d = `M${f1(x)} ${f1(y)}`;
+          for (let s = 0; s < 4; s++) { if (s % 2) y = Math.min(y1 - 8, Math.max(y0 + 8, y + R(-60, 60))); else x = Math.min(x1 - 8, Math.max(x0 + 8, x + R(-70, 70))); d += `L${f1(x)} ${f1(y)}`; }
+          inn += `<path d="${d}" ${K('--id-d1', 1.6, 0.75)}/><circle cx="${f1(x)}" cy="${f1(y)}" r="3" ${F('--id-d1', 0.9)}/>`;
+        }
+        [[cx - 26, y0 + H * 0.62], [cx + 36, y0 + H * 0.32]].forEach(([qx, qy]) => {
+          inn += `<rect x="${f1(qx - 14)}" y="${f1(qy - 10)}" width="28" height="20" rx="2" ${F('--id-d2', 0.55)}/>`;
+          for (let k = 0; k < 4; k++) inn += `<path d="M${f1(qx - 9 + k * 6)} ${f1(qy - 10)}v-5M${f1(qx - 9 + k * 6)} ${f1(qy + 10)}v5" ${K('--id-d2', 1.4, 0.6)}/>`;
+        });
+        inn += shine(0.12);
+        break;
+      case 'twotone':
+        inn = `<rect x="${cx}" y="${y0}" width="${f1(W / 2)}" height="${H}" ${F('--id-d1')}/><path d="M${cx} ${y0}V${y1}" ${K('--id-d2', 2, 0.35)}/>`;
+        break;
+      case 'grip': {
+        const dots = pat(7, 7, `<circle cx="3.5" cy="3.5" r="1.7" style="fill:var(--id-d1)"/>`);
+        const gy = f1(y1 - H * 0.27), gr = f1(H * 0.27);   // the two handles, bottom left and right
+        [x0 + W * 0.16, x1 - W * 0.16].forEach(gx => {
+          inn += `<ellipse cx="${f1(gx)}" cy="${gy}" rx="${f1(W * 0.15)}" ry="${gr}" ${F('--id-d2', 0.45)}/>`
+            + `<ellipse cx="${f1(gx)}" cy="${gy}" rx="${f1(W * 0.15)}" ry="${gr}" fill="${dots}"/>`;
+        });
+        break;
+      }
+      case 'marble':
+        for (let i = 0; i < 10; i++) {
+          const a = R(y0, y1), b = R(y0, y1);
+          inn += `<path d="M${x0 - 10} ${f1(a)}C${f1(R(x0, cx))} ${f1(R(y0, y1))} ${f1(R(cx, x1))} ${f1(R(y0, y1))} ${x1 + 10} ${f1(b)}" ${K(i < 7 ? '--id-d1' : '--id-d2', f1(R(0.8, 2.6)), i < 7 ? 0.55 : 0.75)}/>`;
+        }
+        inn += shine(0.08);
+        break;
+      case 'galaxy': {
+        const g1 = grad('radialGradient', '', [[0, '--id-d1', 0.75], [1, '--id-d1', 0]]), g2 = grad('radialGradient', '', [[0, '--id-d2', 0.6], [1, '--id-d2', 0]]);
+        inn = `<ellipse cx="${f1(x0 + W * 0.3)}" cy="${f1(y0 + H * 0.45)}" rx="${f1(W * 0.32)}" ry="${f1(H * 0.42)}" fill="${g1}"/>`
+          + `<ellipse cx="${f1(x0 + W * 0.72)}" cy="${f1(y0 + H * 0.6)}" rx="${f1(W * 0.28)}" ry="${f1(H * 0.38)}" fill="${g2}"/>`
+          + `<ellipse cx="${f1(x0 + W * 0.55)}" cy="${f1(y0 + H * 0.25)}" rx="${f1(W * 0.2)}" ry="${f1(H * 0.2)}" fill="${g1}" opacity=".7"/>`;
+        for (let i = 0; i < 46; i++) inn += `<circle cx="${f1(R(x0, x1))}" cy="${f1(R(y0, y1))}" r="${f1(R(0.5, 1.6))}" fill="#fff" opacity="${f1(R(0.35, 0.95))}"/>`;
+        for (let i = 0; i < 4; i++) inn += `<path d="${idStar4(f1(R(x0 + 30, x1 - 30)), f1(R(y0 + 20, y1 - 30)), 5)}" fill="#fff" opacity=".85"/>`;
+        break;
+      }
+      case 'wood': {
+        const kx = x0 + W * R(0.25, 0.75), ky = y0 + H * R(0.3, 0.7);
+        for (let i = 0; i <= 24; i++) {
+          const by = y0 + i * H / 24; let d = '';
+          for (let x = x0 - 10; x <= x1 + 10; x += 20) {
+            const pull = Math.exp(-((x - kx) ** 2) / 1800) * Math.sign(by - ky || 1) * Math.max(0, 22 - Math.abs(by - ky) * 0.3);
+            d += `${x === x0 - 10 ? 'M' : 'L'}${f1(x)} ${f1(by + Math.sin(x / 70 + i * 0.7) * 3 + pull)}`;
+          }
+          inn += `<path d="${d}" ${K(i % 3 ? '--id-d1' : '--id-d2', f1(R(1, 2.4)), 0.5)}/>`;
+        }
+        for (let k = 1; k <= 3; k++) inn += `<ellipse cx="${f1(kx)}" cy="${f1(ky)}" rx="${k * 7}" ry="${k * 4}" ${K('--id-d2', 1.6, 0.6)}/>`;
+        break;
+      }
+      case 'sakura': {
+        const flower = (fx, fy, s, rot) => `<g transform="translate(${f1(fx)} ${f1(fy)}) rotate(${f1(rot)})">` + [0, 1, 2, 3, 4].map(k => `<ellipse cx="0" cy="${f1(-s * 0.55)}" rx="${f1(s * 0.34)}" ry="${f1(s * 0.55)}" transform="rotate(${k * 72})" ${F('--id-d1', 0.9)}/>`).join('') + `<circle r="${f1(s * 0.22)}" ${F('--id-d2')}/></g>`;
+        for (let i = 0; i < 9; i++) inn += flower(R(x0 + 10, x1 - 10), R(y0 + 10, y1 - 10), R(10, 20), R(0, 72));
+        for (let i = 0; i < 12; i++) { const px = f1(R(x0, x1)), py = f1(R(y0, y1)); inn += `<ellipse cx="${px}" cy="${py}" rx="3" ry="5.5" transform="rotate(${f1(R(0, 180))} ${px} ${py})" ${F('--id-d1', 0.6)}/>`; }
+        break;
+      }
+      case 'flame': {
+        const tongues = (scale, v, op) => {
+          let d = `M${x0} ${y1}`, x = x0 - 10;
+          while (x < x1) {
+            const w = Math.min(R(34, 58), x1 + 10 - x), h = H * R(0.3, 0.6) * scale, tx = x + w * R(0.35, 0.75);
+            d += `C${f1(x + w * 0.1)} ${f1(y1 - h * 0.5)} ${f1(tx - w * 0.35)} ${f1(y1 - h * 0.7)} ${f1(tx)} ${f1(y1 - h)}C${f1(tx + w * 0.05)} ${f1(y1 - h * 0.55)} ${f1(x + w * 0.95)} ${f1(y1 - h * 0.4)} ${f1(x + w)} ${y1}`;
+            x += w * 0.8;
+          }
+          return `<path d="${d}Z" ${F(v, op)}/>`;
+        };
+        inn = tongues(1, '--id-d1', 0.85) + tongues(0.6, '--id-d2', 0.9);
+        break;
+      }
+      case 'topo':
+        [[x0 + W * 0.3, y0 + H * 0.55], [x0 + W * 0.74, y0 + H * 0.4]].forEach(([tx, ty]) => {
+          const nz = Array.from({ length: 10 }, () => R(-1, 1));
+          for (let k = 1; k <= 9; k++) {
+            const r = 10 + k * 15, p = nz.map((z, i) => { const a = i / 10 * Math.PI * 2, rr = r * (1 + 0.18 * z); return [tx + Math.cos(a) * rr, ty + Math.sin(a) * rr * 0.75]; });
+            const mid = (a, b) => `${f1((a[0] + b[0]) / 2)} ${f1((a[1] + b[1]) / 2)}`;
+            inn += `<path d="M${mid(p[9], p[0])}${p.map((q, i) => `Q${f1(q[0])} ${f1(q[1])} ${mid(q, p[(i + 1) % 10])}`).join('')}Z" ${K(k % 3 ? '--id-d1' : '--id-d2', k % 3 ? 1.3 : 2.2, 0.6)}/>`;
+          }
+        });
+        break;
+      case 'hex': {
+        const s = 12, w = f1(Math.sqrt(3) * s);
+        inn = full(pat(w, s * 3, `<path d="M0 ${s / 2}L${f1(w / 2)} 0L${w} ${s / 2}V${s * 1.5}L${f1(w / 2)} ${s * 2}L0 ${s * 1.5}ZM${f1(w / 2)} ${s * 2}V${s * 3}" fill="none" style="stroke:var(--id-d1)" stroke-width="1.4"/>`), 0.5)
+          + `<ellipse cx="${cx}" cy="${cy}" rx="${f1(W * 0.35)}" ry="${f1(H * 0.35)}" fill="${grad('radialGradient', '', [[0, '--id-d2', 0.45], [1, '--id-d2', 0]])}"/>`;
+        break;
+      }
+      case 'gloss':
+        inn = shine(0.09);
+        break;
+      case 'chrome':
+        inn = full(grad('linearGradient', 'x1="0" y1="0" x2="1" y2="1"', [[0, '--id-d2'], [0.22, '--id-d1'], [0.42, '--id-d2'], [0.6, '--id-d1'], [0.82, '--id-d2'], [1, '--id-d1']]), 0.7)
+          + `<path d="M${f1(x0 + W * 0.12)} ${f1(y0 + H * 0.12)}Q${cx} ${f1(y0 - H * 0.02)} ${f1(x1 - W * 0.12)} ${f1(y0 + H * 0.12)}" ${K('--id-d1', 5, 0.55)}/>`;
+        break;
+      case 'splash':
+        for (let i = 0; i < 8; i++) {
+          const sx = R(x0 + 20, x1 - 20), sy = R(y0 + 20, y1 - 20), r = R(20, 38), v = i % 2 ? '--id-d2' : '--id-d1';
+          inn += `<path d="${blob(sx, sy, r, 11, 1)}" ${F(v, 0.9)}/>`;
+          for (let k = 0; k < 6; k++) { const a = R(0, Math.PI * 2), dd = r * R(1.25, 2); inn += `<circle cx="${f1(Math.min(x1, Math.max(x0, sx + Math.cos(a) * dd)))}" cy="${f1(Math.min(y1, Math.max(y0, sy + Math.sin(a) * dd)))}" r="${f1(R(1.5, 4.5))}" ${F(v, 0.9)}/>`; }
+        }
+        break;
+      case 'tiger':
+        for (let i = 0; i < 20; i++) {
+          const side = i % 3, len = R(40, 105), th = R(6, 14);
+          const [sx, sy, dx, dy] = side === 0 ? [x0 - 4, R(y0, y1), 1, R(-0.35, 0.35)] : side === 1 ? [x1 + 4, R(y0, y1), -1, R(-0.35, 0.35)] : [R(x0, x1), y0 - 4, R(-0.3, 0.3), 1];
+          const nx = -dy, ny = dx, ex = Math.min(x1 + 4, Math.max(x0 - 4, sx + dx * len)), ey = Math.min(y1 + 4, Math.max(y0 - 4, sy + dy * len)), mx = sx + dx * len * 0.5, my = sy + dy * len * 0.5;
+          inn += `<path d="M${f1(sx + nx * th / 2)} ${f1(sy + ny * th / 2)}Q${f1(mx + nx * th * 0.7)} ${f1(my + ny * th * 0.7)} ${f1(ex)} ${f1(ey)}Q${f1(mx - nx * th * 0.2)} ${f1(my - ny * th * 0.2)} ${f1(sx - nx * th / 2)} ${f1(sy - ny * th / 2)}Z" ${F('--id-d1', 0.95)}/>`;
+        }
+        break;
+      case 'glitch':
+        inn = full(pat(4, 4, `<rect width="4" height="1.2" style="fill:var(--id-d2)"/>`), 0.14);
+        for (let i = 0; i < 28; i++) inn += `<rect x="${f1(R(x0, x1 - 30))}" y="${f1(R(y0, y1))}" width="${f1(R(10, 70))}" height="${f1(R(3, 9))}" ${F(i % 2 ? '--id-d2' : '--id-d1', f1(R(0.4, 0.85)))}/>`;
+        break;
+      case 'aurora': {
+        const g = grad('linearGradient', 'x1="0" y1="0" x2="1" y2="0"', [[0, '--id-d1', 0], [0.3, '--id-d1', 0.8], [0.65, '--id-d2', 0.8], [1, '--id-d2', 0]]);
+        for (let k = 0; k < 3; k++) {
+          const base = y0 + H * (0.22 + k * 0.2), amp = R(10, 22), ph = R(0, 6), th = R(18, 30); let top = '', bot = '';
+          for (let x = x0 - 10; x <= x1 + 10; x += 20) { const yy = base + Math.sin(x / 60 + ph) * amp; top += `${top ? 'L' : 'M'}${f1(x)} ${f1(yy)}`; bot = `L${f1(x)} ${f1(yy + th + Math.sin(x / 45 + ph) * 6)}` + bot; }
+          inn += `<path d="${top}${bot}Z" fill="${g}" opacity="${f1(0.75 - k * 0.15)}"/>`;
+        }
+        break;
+      }
+      case 'halftone': {
+        const g = grad('linearGradient', 'x1="0" y1="0" x2="1" y2="1"', [[0, '#ffffff', 0], [1, '#ffffff', 1]]);
+        defs += `<mask id="${uid}m"><rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="${g}"/></mask>`;
+        inn = full(pat(10, 10, `<circle cx="5" cy="5" r="2.8" style="fill:var(--id-d1)"/>`), 0.75, ` mask="url(#${uid}m)"`);
+        break;
+      }
+      case 'leather':
+        inn = full(pat(5, 5, `<circle cx="1.5" cy="1.5" r=".8" style="fill:var(--id-d2)"/><circle cx="4" cy="3.6" r=".6" style="fill:var(--id-d2)"/>`), 0.35)
+          + `<path d="${bodyD}" transform="translate(${cx} ${cy}) scale(.92) translate(${-cx} ${-cy})" ${K('--id-d2', 4, 0.35)}/>`
+          + `<path d="${bodyD}" transform="translate(${cx} ${cy}) scale(.92) translate(${-cx} ${-cy})" ${K('--id-d1', 2)} stroke-dasharray="7 5"/>`;
+        break;
+    }
+    return `<g class="id-pskin" pointer-events="none"><defs><clipPath id="${uid}c"><path d="${bodyD}"/></clipPath>${defs}</defs><g clip-path="url(#${uid}c)">${inn}</g><path class="id-body-line" d="${bodyD}"/></g>`;
+  }
+  const ID_ARC_BODY = 'M38 46H482Q512 46 512 76V266Q512 296 482 296H38Q8 296 8 266V76Q8 46 38 46Z';
   const ID_PAD_BODY = 'M122 72 C84 72 58 92 47 130 C30 190 20 258 31 298 C42 334 94 340 120 312 C142 288 160 268 192 266 L328 266 C360 268 378 288 400 312 C426 340 478 334 489 298 C500 258 490 190 473 130 C462 92 436 72 398 72 Z';
   function idPad(c, kind) {
     const ps = kind === 'ps', p = c.pad, b = new Set((p && p.b) || []);
@@ -5090,7 +5346,7 @@
       : stick('l', 132, 142, 36) + dpad(196, 214) + face(388, 142) + stick('r', 324, 214, 34)
         + btn('BACK', 230, 140, 11, '') + btn('START', 290, 140, 11, '') + btn('HOME', 260, 102, 16, '');
     const bump = (k, x, lab) => rect(k, x, 52, 90, 16, 8, lab, 11);
-    return `<g class="id-pad">${trig('lt', 95, ps ? 'L2' : 'LT')}${trig('rt', 355, ps ? 'R2' : 'RT')}${bump('LB', 85, ps ? 'L1' : 'LB')}${bump('RB', 345, ps ? 'R1' : 'RB')}<path class="id-body" d="${ID_PAD_BODY}"/>${parts}</g>`;
+    return `<g class="id-pad id-pad-${ps ? 'ps' : 'xbox'}">${trig('lt', 95, ps ? 'L2' : 'LT')}${trig('rt', 355, ps ? 'R2' : 'RT')}${bump('LB', 85, ps ? 'L1' : 'LB')}${bump('RB', 345, ps ? 'R1' : 'RB')}<path class="id-body" d="${ID_PAD_BODY}"/>${idPadSkin(c.o, ID_PAD_BODY, [20, 72, 500, 340])}${parts}</g>`;
   }
   // ── own layout ("จัดเอง"): keys anywhere at any size, plus the mouse block, made in input_layout_editor.html ──
   // w.idCustom = { keys: [{ k, l, x, y, w, h }], mouse: { x, y, s } | null }; coordinates in the same units as the presets
@@ -5156,7 +5412,7 @@
     const v = { '--id-bg': o.bg, '--id-bga': o.bga.toFixed(3), '--id-cap': o.cap, '--id-edge': o.edge, '--id-txt': o.txt, '--id-body': o.body, '--id-ring': o.ring,
       '--id-acc': o.acc, '--id-acct': o.acct, '--id-dep': o.dep, '--id-font': `'${o.font}', 'Kanit', 'Segoe UI', sans-serif`, '--id-d1': o.d1, '--id-d2': o.d2 };
     if (o.pal) o.pal.forEach((g, i) => { v['--id-g' + (i + 1)] = g; });
-    const cls = `id-s-${o.theme} id-p-${o.press}${o.ts ? ' id-ts' : ''}${o.press === 'sink' ? ' id-depth' : ''}${o.layout === 'pad' && !o.padLab ? ' id-nolab' : ''}${o.sk ? ' id-sk id-sk-' + o.sk : ''}${o.gloss ? ' id-gloss-' + o.gloss : ''}${o.pal ? ' id-pal' : ''}`;
+    const cls = `id-s-${o.theme} id-p-${o.press}${o.ts ? ' id-ts' : ''}${o.press === 'sink' ? ' id-depth' : ''}${o.layout === 'pad' && !o.padLab ? ' id-nolab' : ''}${o.sk ? ' id-sk id-sk-' + o.sk : ''}${o.pk ? ' id-pk id-pk-' + o.pk : ''}${o.fc ? ' id-fc' : ''}${o.gloss ? ' id-gloss-' + o.gloss : ''}${o.pal ? ' id-pal' : ''}`;
     return [cls, Object.entries(v).map(([k, x]) => `${k}:${x}`).join(';').replace(/"/g, '&quot;')];
   }
   function idRender(w) {
@@ -5354,7 +5610,10 @@
                 <span class="pi-tile-name">${name}</span>
               </button>`;
     };
-    const tiles = ID_THEMES.filter(t => !t[2].sk).map(tile).join('') + `<div class="id-grid-head">สกินลวดลาย</div>` + ID_THEMES.filter(t => t[2].sk).map(tile).join('');
+    // controller skins draw on the controller's body, so they are offered on the controller layout only
+    const tiles = ID_THEMES.filter(t => !t[2].sk && !t[2].pk).map(tile).join('')
+      + (o.layout === 'pad' ? `<div class="id-grid-head">สกินจอย</div>` + ID_THEMES.filter(t => t[2].pk).map(tile).join('') : '')
+      + `<div class="id-grid-head">สกินลวดลาย</div>` + ID_THEMES.filter(t => t[2].sk).map(tile).join('');
     const varRow = vars ? `<div class="mk-lab id-var-lab">สีของลวดลาย</div><div class="id-vars" id="idVars">${vars.map(([v, n, c]) => {
       const t = { ...ID_THEME[o.theme], ...c };
       return `<button type="button" class="id-var${o.vari === v ? ' active' : ''}" data-id-var="${v}"><span class="id-var-sw" style="background:linear-gradient(90deg,${t.bg} 0 34%,${t.g1 || t.cap} 34% 67%,${t.acc} 67%)"></span><span>${n}</span></button>`;
@@ -5386,10 +5645,11 @@
               ${pick('idAcc', 'สีตอนกด', o.acc, '#22d3ee')}${pick('idAccTxt', 'ตัวอักษรตอนกด', o.acct, '#0b0f17')}
               ${pick('idCap', 'สีปุ่ม', o.cap, '#262c3c')}${pick('idTxt', 'สีตัวอักษร', o.txt, '#e5e7eb')}
               ${pick('idEdge', 'สีขอบ', o.edge, '#3a3f4b')}${pick('idBody', 'สีตัวเมาส์และจอย', o.body, '#1e2332')}
-              ${pick('idBg', 'สีพื้นหลัง', o.bg, '#0f121c')}
+              ${o.bgOn ? pick('idBg', 'สีพื้นหลัง', o.bg, '#0f121c') : ''}
               <button type="button" class="mk-small-btn" id="idResetCol" title="ใช้สีของธีม">↺</button>
             </div>
-            <div class="mk-row"><span class="mk-lab">ความทึบพื้นหลัง</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="idBgOp" min="0" max="100" value="${o.bgOp}"><span class="cwc-slider-val">${o.bgOp}%</span></div></div>`);
+            <div class="mk-row">${chk('idBgOn', o.bgOn, 'แสดงฉากหลัง')}</div>
+            ${o.bgOn ? `<div class="mk-row"><span class="mk-lab">ความทึบพื้นหลัง</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="idBgOp" min="0" max="100" value="${o.bgOp}"><span class="cwc-slider-val">${o.bgOp}%</span></div></div>` : ''}`);
   }
   const ID_COLS = [['idAcc', 'idAcc'], ['idAccTxt', 'idAccTxt'], ['idCap', 'idCap'], ['idTxt', 'idTxt'], ['idEdge', 'idEdge'], ['idBody', 'idBody'], ['idBg', 'idBg']];
   function idBindSettings(w, redraw, save) {
@@ -5438,6 +5698,7 @@
       fetch('/api/input/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on }) })
         .then(r => r.json()).then(st => { if (st && !st.error) idAdminShow(st); }).catch(() => {});
     });
+    document.getElementById('idBgOn')?.addEventListener('change', (e) => { if (e.target.checked) delete w.idBgOn; else w.idBgOn = false; commit(true); });
     document.getElementById('idPadLab')?.addEventListener('change', (e) => { if (e.target.checked) w.idPadLab = false; else delete w.idPadLab; commit(false); });
     document.querySelectorAll('#idAccs [data-id-acc]').forEach(b => b.addEventListener('click', () => { w.idAcc = b.dataset.idAcc; commit(true); }));
     ID_COLS.forEach(([id, key]) => {

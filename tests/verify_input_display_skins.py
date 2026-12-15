@@ -178,7 +178,7 @@ with sync_playwright() as p:
     check('the hide-letters box shows only for pads, saves, and the canvas follows', no_box and pad_no_admin and w1.get('idPadLab') is False and hid == [True, True] and 'idPadLab' not in w2, f'{no_box} {hid} {w2.get("idPadLab")}')
     cp.evaluate("BP3I18N.setLang('en')"); cp.wait_for_timeout(1200)
     opn('theme')
-    en = cp.evaluate("""({h:document.querySelector('#idThemes .id-grid-head').textContent.trim(), l:document.querySelector('.id-var-lab').textContent.trim(),
+    en = cp.evaluate("""({h:[...document.querySelectorAll('#idThemes .id-grid-head')].pop().textContent.trim(), l:document.querySelector('.id-var-lab').textContent.trim(),
         t:document.querySelector('#idThemes [data-id-theme="sk_angel"] .pi-tile-name').textContent.trim(), v:[...document.querySelectorAll('#idVars [data-id-var]')].map(b=>b.textContent.trim())})""")
     check('skins in English', en == {'h': 'Skins', 'l': 'Skin colours', 't': 'Angel', 'v': ['Sky Blue', 'Pure White', 'Lavender', 'Shadow Wings']}, str(en))
     cp.evaluate("BP3I18N.setLang('th')"); cp.wait_for_timeout(400)

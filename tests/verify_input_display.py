@@ -217,7 +217,7 @@ with sync_playwright() as p:
         cp.evaluate("k=>{const s=document.querySelector('[data-id-sec=\"'+k+'\"]');if(!s.classList.contains('open'))s.querySelector('[data-id-acc-sec]').click()}", k); cp.wait_for_timeout(200)
     opn('theme')
     tiles = cp.evaluate("[...document.querySelectorAll('#idThemes [data-id-theme]')].map(t=>[t.dataset.idTheme,!!t.querySelector('svg .id-pad'),getComputedStyle(t.querySelector('.id-host-demo')).getPropertyValue('--id-acc').trim()])")
-    check('16 theme tiles and 12 skins, each a small picture of this widget in that theme', len(tiles) == 28 and all(t[1] for t in tiles) and len({t[2] for t in tiles}) >= 10, str(tiles[:3]))
+    check('16 theme tiles, 20 controller skins (on the controller layout) and 12 skins, each a small picture of this widget in that theme', len(tiles) == 48 and all(t[1] for t in tiles) and len({t[2] for t in tiles}) >= 10, str(tiles[:3]))
     cp.click('#idThemes [data-id-theme="neon"]'); cp.wait_for_timeout(400)
     opn('look')
     cp.click('#idShape [data-id-v="square"]'); cp.wait_for_timeout(300)

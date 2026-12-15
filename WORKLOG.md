@@ -6172,3 +6172,31 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - tests/verify_connection_budget.py went in with the release commit.
 - **Real update test** (scratchpad update_check_v3152.py, C:\p3u54, port 8801 checked free): v3.108 → v3.152, ALL PASS, 57 checks, including the v3.152 fix check.
 - **Test folder for the owner to delete:** C:\p3u54. Next version v3.153, test folder C:\p3u55.
+
+## 2026-12-15 — Input Display: background on/off switch and 20 controller skins (not released)
+- **Owner asked:**
+  - A switch to turn the background off on controller, keyboard and mouse displays, so only the device shows.
+  - 20 more controller styles, on both the Xbox and PlayStation layouts.
+- **Background switch** (src/composer_studio.js):
+  - New "แสดงฉากหลัง" box in the colours section, saved as `idBgOn: false`; on by default.
+  - When off, idWrap draws no panel and no skin pieces around it (ears, wings, brackets, patterns). The picture shrinks to the keys, mouse or controller, and the colour and opacity controls hide.
+- **20 controller skins** (ID_PAD_SKINS), each with 3–4 colour sets, 61 in all:
+  - ลายพราง, ยีนส์, ใสเห็นวงจร, ทูโทน, กริปยาง, หินอ่อน, กาแล็กซี, ลายไม้, ซากุระ, เปลวไฟ
+  - เส้นชั้นความสูง, รังผึ้ง, ปุ่มสีคลาสสิก, โครเมียม, สาดสี, ลายเสือ, กลิตช์, ออโรรา, คอมิก, หนังเย็บ
+- **How the skins draw:**
+  - idPadSkin draws the pattern inside the controller body outline, over the body and under the buttons, then redraws the outline.
+  - Works on Xbox, PlayStation and the arcade stick.
+  - Fixed pseudo-random numbers, so the picture is the same every time; nothing animates.
+  - ปุ่มสีคลาสสิก colours the face buttons like each console: Xbox A green, B red, X blue, Y yellow; PlayStation cross blue, circle red, square pink, triangle green. With letters hidden, the buttons themselves are coloured.
+  - The pad group now carries id-pad-xbox / id-pad-ps classes.
+- **Settings:**
+  - The theme list shows a "สกินจอย" heading and the 20 tiles only on the controller layout, before the other skins.
+  - Keyboard layouts list the same 16 themes and 12 skins as before.
+- **English:** all names added to src/i18n_en.js. **CSS:** src/composer_widget_themes.css.
+- **New test** tests/verify_input_display_pad_skins.py: ALL PASS 18/18, covering all 61 colour sets on Xbox, PlayStation and arcade, patterns inside the picture, pressed colour, classic colours, background off, the settings list and English.
+- **Looked at by eye** in a gallery screenshot. Classic black, black/white two-tone, the glitch skins and black leather were too dark at first and were brightened.
+- **Old tests updated for the longer list on the controller layout:**
+  - verify_input_display: 48 tiles, ALL PASS 63/63.
+  - verify_input_display_skins: last heading, ALL PASS 27/27.
+- verify_i18n_coverage ALL PASS; verify_connection_budget ALL PASS; build gates passed.
+- Not committed, not released. Next version v3.153.
