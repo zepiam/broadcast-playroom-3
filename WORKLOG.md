@@ -6110,3 +6110,20 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_event_alerts: all suites PASS. gaps_test first stopped on a dropped connection at the streamlabs/login origin check, which is not theme code. Run alone it passed ALL PASS, 45 checks, including the 86-theme and 15-page checks.
   - Example images of all 4 sets were checked by eye and sent to the owner (scratchpad mask_shots).
 - Not committed, not released. Next version v3.151, test folder C:\p3u53.
+
+## 2026-12-15 — v3.151 released and verified (20 new styles each: chat themes, clock, alert, MASK)
+- **Tests after the 3.151 bump:**
+  - Build gates passed.
+  - verify_i18n_coverage, verify_clock_designs and verify_clock_digital ALL PASS.
+  - verify_game_overlay_settings PASS.
+  - verify_event_alerts: all suites passed.
+  - verify_mask ALL PASS, 453 checks.
+- **Publish:** publish_release_v3151.py, added to DEV_ONLY.
+  - game_overlay_themes.py added to CORE_FILES; the changed-files gate would have stopped the release without it.
+  - All gates OK: changed-files gate (3 .py: event_alert_store.py, game_overlay_themes.py, updater.py), SHA-256, private-data guard, composer_layout.json left out.
+  - Lite and full patches uploaded to GitHub and Hugging Face; jsDelivr purged.
+  - Commit 8a20282 and tag v3.151 pushed; GitHub Release created.
+- **Real update test** (scratchpad update_check_v3151.py, C:\p3u53, port 8801 checked free):
+  - v3.108 → v3.151, ALL PASS, 56 checks, including the new v3.151 styles check.
+  - Installed game_overlay_themes.py and event_alert_store.py hold the new themes.
+- **Test folder for the owner to delete:** C:\p3u53. Next version v3.152, test folder C:\p3u54.
