@@ -6200,3 +6200,21 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_input_display_skins: last heading, ALL PASS 27/27.
 - verify_i18n_coverage ALL PASS; verify_connection_budget ALL PASS; build gates passed.
 - Not committed, not released. Next version v3.153.
+
+## 2026-12-15 — v3.153 released and verified (Input Display: background switch, 20 controller skins)
+- **Background off, owner's choice:**
+  - The owner asked whether angel wings vanish with the background off. A version that kept wings, ears, halo, bow and brackets round the device itself was built and shown.
+  - The owner then chose: with the background off, everything goes, since pieces floating round the device do not look good.
+  - idWrap is back to dropping the panel and every skin piece (pre/mid/post); a comment records why.
+  - tests/verify_input_display_pad_skins.py checks it on a cat keyboard and an angel controller.
+- **Tests after the 3.153 bump:**
+  - verify_input_display_pad_skins 18/18, verify_input_display 63/63, verify_input_display_skins 27/27.
+  - verify_i18n_coverage ALL PASS, verify_connection_budget ALL PASS.
+  - verify_event_alerts: all suites passed.
+  - verify_app_presence and verify_app_lifecycle exit 0. Build gates passed.
+- **Publish:** publish_release_v3153.py.
+  - All gates OK: changed-files gate (updater.py), SHA-256, private-data guard, composer_layout.json left out.
+  - Lite and full patches uploaded to GitHub and Hugging Face; jsDelivr purged.
+  - Commit 802a87a and tag v3.153 pushed; GitHub Release created.
+- **Real update test** (C:\p3u55, port 8801 checked free): v3.108 → v3.153, ALL PASS, 58 checks, including the v3.153 check.
+- **Test folders for the owner to delete:** C:\p3u54, C:\p3u55. Next version v3.154, test folder C:\p3u56.
