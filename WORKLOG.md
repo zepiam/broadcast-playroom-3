@@ -6155,3 +6155,20 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_services PASS; verify_event_alerts all suites PASS.
   - verify_compatibility 137/1: the 1 failure is the known "Lite does not import the heavy inference engine", the saved RVC model loaded at import, already recorded earlier in this log.
 - Not committed, not released. Next version v3.152, test folder C:\p3u54.
+
+## 2026-12-15 — v3.152 released and verified (fix: add alert did nothing when many windows were open)
+- Owner said: release if confident in the fix, and talk in Thai again.
+- **Tests after the 3.152 bump:**
+  - Build gates passed.
+  - verify_connection_budget ALL PASS.
+  - verify_input_display 63/63 and verify_input_display_skins 27/27.
+  - verify_event_alerts: all suites passed.
+  - verify_i18n_coverage ALL PASS.
+  - verify_app_presence and verify_app_lifecycle exit 0.
+- **Publish:** publish_release_v3152.py, added to DEV_ONLY.
+  - All gates OK: changed-files gate (1 .py, updater.py), SHA-256, private-data guard, composer_layout.json left out.
+  - Lite and full patches uploaded to GitHub and Hugging Face; jsDelivr purged.
+  - Commit 6a2f031 and tag v3.152 pushed; GitHub Release created.
+  - tests/verify_connection_budget.py went in with the release commit.
+- **Real update test** (scratchpad update_check_v3152.py, C:\p3u54, port 8801 checked free): v3.108 → v3.152, ALL PASS, 57 checks, including the v3.152 fix check.
+- **Test folder for the owner to delete:** C:\p3u54. Next version v3.153, test folder C:\p3u55.
