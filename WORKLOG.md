@@ -6287,3 +6287,13 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Create `men9ch.enable` in the owner's data folder `E:\DOCS\Documents\BroadcastPlayroom3\data`.
   - The owner then makes the key on the site and pastes it in the alert window.
 - Not committed, not released.
+
+## 2026-12-16 — v3.155 released and verified
+- **Contents:** locked widgets can't be deleted; men9ch.com donations and goal for the owner's PC; the Goal pending part uses the chosen style's fill in grey.
+- **Before publishing, on the 3.155 build:** verify_event_alerts, all 14 suites including m9_test with 39 checks. verify_goal, verify_composer_delete_settings, verify_i18n_coverage and verify_connection_budget: ALL PASS. verify_app_presence and verify_app_lifecycle: exit 0.
+- **Publish:** publish_release_v3155.py with men9ch_alerts.py added to CORE_FILES. Private-data guard OK; composer_layout.json left out. Patches went to GitHub and Hugging Face and jsDelivr was purged. Commit abda356 and tag v3.155 pushed; GitHub Release created.
+- **Real update test, C:\p3u57, port 8801 checked free:** v3.108 → v3.155.
+  - 59 checks ran; 58 passed. The app restarted as 3.155, `_internal/men9ch_alerts.py` was installed and /api/men9ch/status answered.
+  - The one FAIL, the v3.143 check, was a test-script bug: the new v3.155 line reused the variable `_cs`. Checked by hand in the installed `_internal/dist`: all the v3.143 strings are there. The script is fixed.
+- **Owner's PC:** created `E:\DOCS\Documents\BroadcastPlayroom3\data\men9ch.enable`, which unlocks the men9ch box. The owner still needs to make the key on the site and paste it.
+- **Test folder for the owner to delete:** C:\p3u57. Next version v3.156, test folder C:\p3u58.
