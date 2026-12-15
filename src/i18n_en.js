@@ -4627,5 +4627,14 @@ window.BP3_I18N_EN = {
 "ตัวอย่าง · บนจอ OBS จะขึ้นเมื่อมีอีเวนต์จริง": "Example · shows on OBS once a real event comes in",
 "ยังไม่มีอีเวนต์ widget นี้จะยังไม่ขึ้นบนจอ OBS จนกว่าจะมีโดเนท ซับ ฟอลโลว์ หรืออีเวนต์จริงเข้ามา อยากเห็นหน้าตาก่อน กด ➕ ใส่รายชื่อตัวอย่าง ด้านล่าง": "No events yet. This widget won't show on OBS until a real donation, sub, follow or other event comes in. To see how it looks first, press ➕ Add sample names below.",
 "เพิ่ม Event List แล้ว จะขึ้นบนจอ OBS เมื่อมีอีเวนต์จริงเข้ามา": "Event List added. It shows on OBS once a real event comes in.",
+"กดปุ่ม เปิดหน้า API Tokens ด้านล่าง แล้วล็อกอิน Streamlabs ถ้ายังไม่ได้ล็อกอิน": "Press Open the API Tokens page below, and log in to Streamlabs if you aren't already.",
+"ที่แท็บ API Tokens กดคัดลอก Your Socket API Token": "On the API Tokens tab, copy Your Socket API Token.",
+"กลับมาที่นี่ แล้วกด 📋 วางและเชื่อมต่อ": "Come back here and press 📋 Paste and connect.",
+"📋 วางและเชื่อมต่อ": "📋 Paste and connect",
+"คลิกช่องด้านล่างแล้วกด Ctrl+V ได้เลย": "Click the box below and press Ctrl+V.",
+"วาง token ก่อนแล้วกดเชื่อมต่อ": "Paste the token first, then press Connect.",
+"หรือเข้าสู่ระบบด้วยบัญชี Streamlabs": "Or log in with your Streamlabs account",
+"วางและเชื่อมต่อ": "Paste and connect",
+"หรือเข้าสู่ระบบด้วยบัญชี": "Or log in with your account on",
 "ตัวเลข 0–9": "Numbers 0–9"
 };

@@ -28,6 +28,11 @@
     streamlabs: { name: 'Streamlabs', api: '/api/streamlabs', field: 'token', placeholder: 'Socket API Token',
       intro: 'เชื่อม Streamlabs ที่ผูก Twitch, Kick หรือ YouTube ไว้ เพื่อรับแจ้งเตือนผู้ติดตามใหม่ ซึ่งแชทไม่ได้บอก',
       how: 'คัดลอก Socket API Token จาก Streamlabs ที่ Settings › API Settings › API Tokens แล้ววางที่นี่ โปรแกรมรับเฉพาะอีเวนต์ผู้ติดตาม',
+      // v3.147: the steps show at once (no extra click); pasting the token is the only way (no login button)
+      direct: true,
+      steps: ['กดปุ่ม เปิดหน้า API Tokens ด้านล่าง แล้วล็อกอิน Streamlabs ถ้ายังไม่ได้ล็อกอิน',
+        'ที่แท็บ API Tokens กดคัดลอก Your Socket API Token',
+        'กลับมาที่นี่ แล้วกด 📋 วางและเชื่อมต่อ'],
       link: 'https://streamlabs.com/dashboard#/settings/api-settings', linkLabel: 'เปิดหน้า API Tokens', pollNote: '' },
   };
   const needOf = (k) => (EA().KEYS[k] || {}).needs || (EA().PLATFORM[k.split(':')[0]]?.needsConnection ? k.split(':')[0] : '');
@@ -404,9 +409,9 @@
     }
     if (st.state === 'authorizing') {
       box.append(el(doc, 'div', 'ast-hint', `กำลังรอเข้าสู่ระบบ ${C.name} ในเบราว์เซอร์... กดอนุญาตแล้วกลับมาที่โปรแกรมได้เลย`));
-      return box;
+      if (!C.direct) return box;   // the token steps stay below, in case the login never comes back
     }
-    if (!connForm[kind]) {
+    if (!connForm[kind] && !C.direct) {
       box.append(el(doc, 'div', 'ast-hint', C.intro));
       if (st.login_available) {
         // one-click: log in on the service's own site, it sends the user back to the app
@@ -429,8 +434,13 @@
       if (st.error) { const er = el(doc, 'div', 'ast-hint', st.error); er.style.color = '#f87171'; box.append(er); }
       return box;
     }
-    box.append(el(doc, 'div', 'ast-hint', C.how));
-    const link = el(doc, 'button', 'ast-btn', C.linkLabel); link.type = 'button';
+    if (C.direct) box.append(el(doc, 'div', 'ast-hint', C.intro));
+    if (C.steps) {
+      const ol = el(doc, 'ol', 'ast-steps'); ol.style.margin = '4px 0 6px'; ol.style.paddingLeft = '20px';
+      C.steps.forEach(t => { const li = el(doc, 'li', 'ast-hint', t); li.style.margin = '2px 0'; ol.append(li); });
+      box.append(ol);
+    } else box.append(el(doc, 'div', 'ast-hint', C.how));
+    const link = el(doc, 'button', 'ast-btn', C.linkLabel); link.type = 'button'; link.dataset.connLink = kind;
     link.addEventListener('click', () => fetch('/api/open-external', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: C.link }) }).then(r=>r.text()).catch(() => {}));
     const key = el(doc, 'input', 'ast-in ast-secret'); key.type = 'text'; key.dataset.connKey = kind; key.placeholder = C.placeholder; key.autocomplete = 'off';
     key.spellcheck = false; key.setAttribute('autocapitalize', 'off'); key.setAttribute('data-lpignore', 'true'); key.setAttribute('data-1p-ignore', '');   // text field drawn as dots: no "save password" prompt
@@ -438,7 +448,18 @@
     const go = el(doc, 'button', 'ast-btn primary', 'เชื่อมต่อ'); go.type = 'button'; go.dataset.connGo = kind;
     const cancel = el(doc, 'button', 'ast-btn', 'ยกเลิก'); cancel.type = 'button';
     cancel.addEventListener('click', () => { connForm[kind] = false; renderList(); });
+    // 📋 paste and connect: read the copied token, put it in the box and connect in one press
+    const paste = el(doc, 'button', 'ast-btn primary', '📋 วางและเชื่อมต่อ'); paste.type = 'button'; paste.dataset.connPaste = kind;
+    paste.addEventListener('click', async () => {
+      let text = '';
+      try { text = String(await (doc.defaultView || window).navigator.clipboard.readText() || '').trim(); } catch (_) {}
+      if (!text || /\s/.test(text) || text.length > 4096) { msg.style.color = ''; msg.textContent = 'คลิกช่องด้านล่างแล้วกด Ctrl+V ได้เลย'; key.focus(); return; }
+      key.value = text; go.click();
+    });
+    // a token pasted into the box connects by itself
+    key.addEventListener('paste', () => setTimeout(() => { if (key.value.trim()) go.click(); }, 0));
     go.addEventListener('click', async () => {
+      if (!key.value.trim()) { msg.style.color = ''; msg.textContent = 'วาง token ก่อนแล้วกดเชื่อมต่อ'; return; }
       if (connBusy) return; connBusy = true; msg.style.color = ''; msg.textContent = 'กำลังตรวจสอบ...';
       try {
         const r = await fetch(C.api + '/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [C.field]: key.value.trim() }) });
@@ -448,8 +469,10 @@
       } catch (e) { msg.textContent = e.message; msg.style.color = '#f87171'; }
       finally { connBusy = false; }
     });
-    const row = el(doc, 'div', 'ast-row'); row.append(go, cancel);
-    box.append(link, key, row, msg);
+    const row = el(doc, 'div', 'ast-row'); row.append(go); if (!C.direct) row.append(cancel);
+    box.append(link, paste, key, row, msg);
+    if (C.direct && st.error && st.state !== 'authorizing') { const er = el(doc, 'div', 'ast-hint', st.error); er.style.color = '#f87171'; box.append(er); }
+    // v3.147: no Streamlabs login button any more (the owner: pasting the token is the one way)
     return box;
   }
 

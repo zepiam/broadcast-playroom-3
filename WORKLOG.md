@@ -5922,3 +5922,27 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The notices are installed: el-sample-note and elEmptyNote in composer_studio.js, .el-empty-note in the CSS.
   - The v3.143–v3.145 checks still pass; owner data folders untouched.
 - Test folder to delete: C:\p3u48.
+
+## 2026-12-15 — after v3.146 (not released): Streamlabs by pasted token, without waiting for the app review
+- **Owner:** the Streamlabs app review (submitted 2026-11-30) still hasn't happened. Asked whether StreamElements offers follower data, and wants the setup as easy as possible for users.
+- **StreamElements:** follower events are available with each user's own JWT token, with no app review. Its OAuth login would need its own application; Kick is not documented.
+- **Decision:** keep Streamlabs, put a pasted Socket API Token first, and keep the login (only 10 whitelisted accounts until approved) under it. The backend (`StreamlabsAlerts.connect(token)`) and a hidden "ใช้ token แทน" form already existed.
+- **src/alert_studio.js (alert settings window), Streamlabs box when not connected:**
+  - The 3 numbered steps show at once (`CONN.streamlabs.direct` + `steps`):
+    1. press เปิดหน้า API Tokens and log in;
+    2. on the API Tokens tab copy Your Socket API Token;
+    3. come back and press 📋 วางและเชื่อมต่อ.
+  - "เปิดหน้า API Tokens" opens https://streamlabs.com/dashboard#/settings/api-settings.
+  - **New "📋 วางและเชื่อมต่อ"** (all token boxes, EasyDonate too): reads the clipboard, fills the box and connects. If reading is refused, it asks for Ctrl+V in the box. A token pasted into the box connects by itself.
+  - Connect with an empty box says to paste first.
+  - The login is now a secondary button, "หรือเข้าสู่ระบบด้วยบัญชี Streamlabs".
+  - While a login is waiting, the token steps stay visible, so a login that never comes back no longer blocks anyone.
+- **src/i18n_en.js:** English for the steps, buttons and messages.
+- **Tests:**
+  - tests/event_alerts/sl_test.py ALL PASS. New checks: steps, page button, paste button and box shown at once; an empty box says to paste first; 📋 with the token on the clipboard connects; Ctrl+V into the box connects by itself; the login button sits below the steps. The old login flow still passes.
+  - ezd_test, hiwdo_test, alert_studio_test, defaults_test and gaps_test pass. verify_i18n_coverage passes after adding "วางและเชื่อมต่อ" and "หรือเข้าสู่ระบบด้วยบัญชี". Build gates passed.
+- Not committed, not released. Next version is v3.147.
+- **Follow-up, same day:** the owner said that if pasting works, drop the login button and use only this. Done:
+  - the Streamlabs box has no login button any more; the steps with 📋 are the only way;
+  - the backend login code and the /api/streamlabs/login endpoint stay, unused by the UI.
+  - **sl_test:** checks there is no login button even when the app is registered; the backend login is still checked through the API (opens the authorize page, connects, a follow arrives). ALL PASS. verify_i18n_coverage passes; rebuilt.
