@@ -5990,3 +5990,16 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - **Not verified in real OBS yet:** the off-air behaviour is tested with simulated OBS events, not a real OBS with two scenes.
 - **Note:** an older app version that saves the alert settings would drop the extra pages.
 - Not committed, not released. Next version v3.148.
+
+## 2026-12-15 — v3.148 released and verified (alert pages; a hidden OBS scene stays silent)
+- **Version bump:** 3.148 in package.json, version.json, updater.py, copy_dist_assets.py and src/index.html (9 places). Build: both gates passed.
+- **Tests on the bumped build** (BP3_TEST_ISOLATE=1):
+  - verify_event_alerts.py: ALL EVENT ALERT SUITES PASSED (13 suites including pages_test, 25 checks);
+  - verify_i18n_coverage: ALL PASS.
+- **Publish:** publish_release_v3148.py, added to DEV_ONLY.
+  - Gates: changed-files gate (2 runtime .py: event_alert_store.py and updater.py), SHA-256 gate, private-data guard, composer_layout.json left out.
+  - Lite and full patches uploaded to GitHub and Hugging Face; version.json uploaded, jsDelivr purged.
+  - Commit a6805b7 and tag v3.148 pushed; GitHub Release created.
+- **Real update test** (scratchpad update_check_v3148.py, C:\p3u50, port 8801 checked free): v3.108 → finds v3.148 → patch checked → restarts as v3.148. ALL PASS, 53 checks, including "v3.148: alert pages and the off-air OBS guard installed" and the fixed v3.147 check.
+- **Still not tried in a real OBS with two scenes.** The off-air guard is tested with simulated OBS events only.
+- **Test folders for the owner to delete:** C:\p3u49 and C:\p3u50. Next version v3.149, test folder C:\p3u51.
