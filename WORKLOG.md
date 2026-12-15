@@ -6127,3 +6127,31 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - v3.108 → v3.151, ALL PASS, 56 checks, including the new v3.151 styles check.
   - Installed game_overlay_themes.py and event_alert_store.py hold the new themes.
 - **Test folder for the owner to delete:** C:\p3u53. Next version v3.152, test folder C:\p3u54.
+
+## 2026-12-15 — fix: "add alert" did nothing (browser connection limit used up) (not released)
+- **Owner reported (v3.151):**
+  - Clicking the alert widget button in the Composer did nothing, and the alert page question never showed.
+- **Cause, reproduced with read-only copies of the owner's layout and alert settings:**
+  - The browser keeps at most 6 connections open to the app.
+  - In v3.151 every app window held 2 that never close: the presence stream (src/app_presence.js) and the Input Display key stream.
+  - The key stream opened even for a hidden Composer canvas. The main window and every tool window load one, so it opened there too.
+  - The owner's page 2 has an Input Display. With the main window, the Composer and the alert settings window open, all 6 were taken.
+  - The alert page request (reloadConfig in addWidget → alertPagesNow) then waited forever, so the click did nothing.
+  - Present since the Input Display streams came in, around v3.143–v3.144. Shown by the owner's window set.
+- **Fix:**
+  - src/composer_studio.js idConnect: only Input Display widgets with a real on-screen size count, so a hidden canvas opens no key stream.
+  - alertPagesNow waits at most 1.5 s for the fresh list, then uses the known one. Errors still add the widget.
+  - src/app_presence.js: a tool window opened from the main window holds no presence stream while the main window is there. If the main window goes, it starts its own. The app already closes tool windows with the main window, so presence and app exit behave as before.
+- **New test** tests/verify_connection_budget.py:
+  - Setup: Input Display, 2 alert pages, main window + Composer + 5 tool windows.
+  - Checks: at most 3 never-ending connections, a single presence stream, requests answer at once, the real add-alert button asks the page and adds the widget, OBS page shown.
+  - Against the old v3.151 files (copied from the owner's install into dist, then rebuilt) it fails as reported: 6 connections, request stuck, no question after 6 s.
+  - With the fix: ALL PASS.
+- **Verified:**
+  - Build gates passed.
+  - verify_connection_budget ALL PASS.
+  - verify_app_presence and verify_app_lifecycle exit 0, production files unchanged.
+  - verify_input_display 63/63 and verify_input_display_skins 27/27.
+  - verify_services PASS; verify_event_alerts all suites PASS.
+  - verify_compatibility 137/1: the 1 failure is the known "Lite does not import the heavy inference engine", the saved RVC model loaded at import, already recorded earlier in this log.
+- Not committed, not released. Next version v3.152, test folder C:\p3u54.

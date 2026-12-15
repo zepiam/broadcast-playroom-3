@@ -1,8 +1,14 @@
 /* Overlay visibility follows the main window without reloading its content. */
 (()=>{'use strict';const role=document.currentScript?.dataset.role;
 if(role==='app'){
- const client=crypto.randomUUID();const stream=new EventSource('/api/app-presence/stream?client='+encodeURIComponent(client));
- function leave(){stream.close();navigator.sendBeacon('/api/app-presence/leave',new Blob([JSON.stringify({client})],{type:'application/json'}));}
+ // Presence is the main window's job. A tool window opened from the main window holds no stream of its own while the
+ // main window is there: each stream keeps one of the browser's 6 connections to the app busy for good, and with
+ // several tool windows open other requests waited forever (v3.152 fix). When the main window goes, it takes over.
+ const client=crypto.randomUUID();let stream=null;
+ function start(){if(!stream)stream=new EventSource('/api/app-presence/stream?client='+encodeURIComponent(client));}
+ function mainAlive(){try{const o=window.opener;return !!(o&&!o.closed&&o.location.origin===location.origin&&!new URLSearchParams(o.location.search).has('popout'));}catch(e){return false;}}
+ if(new URLSearchParams(location.search).has('popout')&&mainAlive()){const t=setInterval(()=>{if(!mainAlive()){clearInterval(t);start();}},1000);}else start();
+ function leave(){if(stream)stream.close();navigator.sendBeacon('/api/app-presence/leave',new Blob([JSON.stringify({client})],{type:'application/json'}));}
  window.addEventListener('pagehide',leave,{once:true});return;
 }
 const style=document.createElement('style');style.textContent='html.bp3-app-offline{background:transparent!important}html.bp3-app-offline body{background:transparent!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}';document.head.append(style);

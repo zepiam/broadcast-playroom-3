@@ -5215,9 +5215,11 @@
     const win = window.open('/input_layout_editor.html?w=' + encodeURIComponent(String(w.id)), 'bp3_input_layout', 'width=1360,height=880,menubar=no,toolbar=no,status=no,resizable=yes');
     try { win && win.focus(); } catch (_) {}
   }
-  // one stream per page, asking only for the keys the widgets on this page show
+  // one stream per page, asking only for the keys the widgets on this page show. Only widgets that are really on screen
+  // count: the main window and tool windows also hold a hidden Composer canvas, and a stream each there used up the
+  // browser's 6 connections to the app, so other requests (the alert page list) waited forever (v3.152 fix).
   function idConnect() {
-    const hosts = [...document.querySelectorAll('.id-host')];
+    const hosts = [...document.querySelectorAll('.id-host')].filter(h => { const r = h.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
     const keys = new Set(); let mouse = false, pad = false;
     hosts.forEach(h => {
       h.querySelectorAll('[data-k]').forEach(g => { const k = g.dataset.k; if (k && !/^(M\d|WU|WD)$/.test(k)) keys.add(k); });
@@ -6680,8 +6682,9 @@
   // Alert pages: with more than one, a new alert widget first asks which page of alerts it shows.
   async function alertPagesNow() {
     const EAx = window.BP3EventAlert; if (!EAx || !EAx.pages) return [];
-    try { await EAx.reloadConfig(); } catch (_) {}
-    return EAx.pages();
+    // the latest list, but never wait long: a slow or stuck request must not swallow the click (it did in v3.151)
+    try { await Promise.race([EAx.reloadConfig(), new Promise(r => setTimeout(r, 1500))]); } catch (_) {}
+    try { return EAx.pages() || []; } catch (_) { return []; }
   }
   function pickAlertPage(list, onPick) {
     const old = document.getElementById('composerAlertPagePick'); if (old) old.remove();
@@ -6714,7 +6717,7 @@
       alertPagesNow().then(list => {
         if (list.length > 1) pickAlertPage(list, id => addWidget(type, chatMode, { alertPage: id }));
         else addWidget(type, chatMode, { alertPage: '' });
-      });
+      }).catch(() => addWidget(type, chatMode, { alertPage: '' }));
       return;
     }
 
