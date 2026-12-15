@@ -99,23 +99,47 @@ def default_alert(platform, event):
     return a
 
 
-def normalize(data):
-    data = data if isinstance(data, dict) else {}
-    src_alerts = data.get('alerts') if isinstance(data.get('alerts'), dict) else {}
+def _alerts(src):
+    src = src if isinstance(src, dict) else {}
     alerts = {}
     for plat in PLATFORMS:
         for ev in EVENTS[plat]:
             key = f'{plat}:{ev}'
-            raw = src_alerts.get(key) if isinstance(src_alerts.get(key), dict) else {}
+            raw = src.get(key) if isinstance(src.get(key), dict) else {}
             base = default_alert(plat, ev)
             alerts[key] = {k: (_clean(ALERT_FIELDS[k], raw[k]) if k in raw else base[k]) for k in ALERT_FIELDS}
+    return alerts
+
+
+# Alert pages (v3.148): page 1 stays in 'alerts' (older files and versions keep working); more pages go in
+# 'extraPages', each with its own id, name and full alert set. An alert widget picks its page by id ('' = page 1).
+MAX_EXTRA_PAGES = 9
+_PAGE_ID = re.compile(r'^[a-z0-9-]{1,24}$')
+
+
+def _name(value):
+    return re.sub(r'\s+', ' ', str(value or '')).strip()[:40]
+
+
+def normalize(data):
+    data = data if isinstance(data, dict) else {}
+    alerts = _alerts(data.get('alerts'))
     g = data.get('global') if isinstance(data.get('global'), dict) else {}
     glob = {k: (_clean(spec, g[k]) if k in g else spec[1]) for k, spec in GLOBAL_FIELDS.items()}
     try:
         rev = int(data.get('rev') or 0)
     except (TypeError, ValueError):
         rev = 0
-    return {'version': 1, 'rev': rev, 'global': glob, 'alerts': alerts}
+    extra, ids = [], set()
+    for pg in data.get('extraPages') if isinstance(data.get('extraPages'), list) else []:
+        if not isinstance(pg, dict) or len(extra) >= MAX_EXTRA_PAGES:
+            continue
+        pid = str(pg.get('id') or '')
+        if not _PAGE_ID.match(pid) or pid in ids or pid == 'main':
+            continue
+        ids.add(pid)
+        extra.append({'id': pid, 'name': _name(pg.get('name')), 'alerts': _alerts(pg.get('alerts'))})
+    return {'version': 1, 'rev': rev, 'global': glob, 'alerts': alerts, 'mainName': _name(data.get('mainName')), 'extraPages': extra}
 
 
 def path_for(layout_file):

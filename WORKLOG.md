@@ -5962,3 +5962,31 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Inspected the installed C:\p3u49\lite\dist\alert_studio.js by hand: connPaste and `direct: true` present, the "หรือเข้าสู่ระบบด้วยบัญชี" login button absent, same as the source.
   - The check is now fixed in the scratchpad script (it looks for the login button text instead). It has not been rerun.
 - **Test folder for the owner to delete:** C:\p3u49. Next version v3.148, test folder C:\p3u50.
+
+## 2026-12-15 — after v3.147 (not released): alert pages, and a hidden OBS scene stays silent
+- **Owner:** with more than one alert page, adding an alert widget to an Overlay must ask which page to use. Page 1's sound must never play over page 2. Follow-up: when OBS scene 2 is on air, scene 1, which is not shown, must make no alert sound.
+- **event_alert_store.py:**
+  - Page 1 stays in `alerts`, so older files and other code keep working.
+  - New `mainName`, plus `extraPages` (up to 9), each `{id, name, alerts}`. Ids are checked: `[a-z0-9-]{1,24}`, unique, not 'main'.
+- **src/event_alert.js:**
+  - A widget uses `w.alertPage`; a page that no longer exists falls back to page 1. New `pages()`, `pageOf()`, `pageId()`, `pageAlerts()`, and `alertCfg(key, page)`.
+  - `show()` checks on/off and the minimum amount per widget page. A sound plays only from the widget's own page. SPEAK carries `page`, and `test(which, page)` plays only on widgets using that page.
+  - **OBS:** a page with `window.obsstudio` skips alerts while `document.visibilityState === 'hidden'`, or after an `obsSourceActiveChanged {active:false}`. It shows no card, plays no sound, does not hold chat reading and sends no read-aloud. A queued alert is dropped when the scene leaves the screen.
+  - From the obs-browser source: OBS calls WasHidden for a source that is not showing, and sends the active event only on change.
+- **src/index.html:** the main window reads aloud using the alert page the widget used.
+- **src/alert_studio.js:**
+  - Page tabs above the canvas: ＋ เพิ่มหน้า copies the open page; ✎ เปลี่ยนชื่อ or a double-click renames; 🗑 ลบหน้านี้ confirms, and widgets using that page go back to page 1.
+  - Everything edits the open page through `AL()`. Tests play on the open page only.
+  - With more than one page, the no-widget warning is per page. The widget's ⚙️ button opens its own page.
+- **src/composer_studio.js:**
+  - `addWidget('event_alert')` with more than one page shows the "ใช้แจ้งเตือนหน้าไหน" picker; with one page it adds without asking.
+  - Widget settings get a "ใช้แจ้งเตือนหน้า" dropdown, shown only with more than one page. Test buttons use the widget's page.
+- **English:** src/i18n_en.js has all the new text.
+- **Tests:**
+  - New tests/event_alerts/pages_test.py, 25 checks, ALL PASS. It covers: each Overlay page its own alert page and sound; alert off on page 2 only; scene 1 off air gives no card and no sound while scene 2 plays and reads in page 2 words; switching scenes; a hidden source is silent; a normal browser tab still plays; tabs add, rename and delete; a page test plays only on its own page; the add-widget picker; the widget dropdown; one page asks nothing; a deleted page falls back.
+  - Added to verify_event_alerts.py: all 13 suites PASS. verify_i18n_coverage passes; build gates passed.
+  - verify_widget_additions and verify_event_list pass.
+  - verify_popup_info: the first run had 1 timing FAIL (countdown read 8, the check wants 4–7; style and end time were right). The rerun was ALL PASS, 70 checks.
+- **Not verified in real OBS yet:** the off-air behaviour is tested with simulated OBS events, not a real OBS with two scenes.
+- **Note:** an older app version that saves the alert settings would drop the extra pages.
+- Not committed, not released. Next version v3.148.

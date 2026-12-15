@@ -4636,5 +4636,17 @@ window.BP3_I18N_EN = {
 "หรือเข้าสู่ระบบด้วยบัญชี Streamlabs": "Or log in with your Streamlabs account",
 "วางและเชื่อมต่อ": "Paste and connect",
 "หรือเข้าสู่ระบบด้วยบัญชี": "Or log in with your account on",
+"ดับเบิลคลิกเพื่อเปลี่ยนชื่อ": "Double-click to rename",
+"⚠️ ยังไม่มีวิดเจ็ต 🔔 แจ้งเตือนที่ใช้หน้านี้ใน Overlay Composer แจ้งเตือนหน้านี้จะยังไม่ขึ้นบนจอ OBS": "⚠️ No 🔔 alert widget in Overlay Composer uses this page yet, so this page's alerts won't show on OBS",
+"ยังไม่มีวิดเจ็ต 🔔 แจ้งเตือนที่ใช้หน้านี้ใน Overlay Composer แจ้งเตือนหน้านี้จะยังไม่ขึ้นบนจอ OBS": "No 🔔 alert widget in Overlay Composer uses this page yet, so this page's alerts won't show on OBS",
+"ลบแจ้งเตือน \"{0}\" ใช่ไหมครับ วิดเจ็ตที่ใช้หน้านี้จะกลับไปใช้หน้าแรก": "Delete the alerts \"{0}\"? Widgets using this page will go back to the first page.",
+"สร้างหน้าใหม่แล้ว เลือกใช้หน้านี้ได้ที่วิดเจ็ต 🔔 แจ้งเตือนใน Overlay Composer": "New page created. Pick it on a 🔔 alert widget in Overlay Composer.",
+"สร้างแจ้งเตือนอีกชุด โดยคัดลอกจากหน้าที่เปิดอยู่": "Make another set of alerts, copied from the page that's open",
+"ใช้แจ้งเตือนหน้าไหน": "Which alert page should this use?",
+"วิดเจ็ตนี้จะขึ้นแจ้งเตือนและเล่นเสียงตามหน้าที่เลือก เปลี่ยนภายหลังได้ที่การตั้งค่าวิดเจ็ต": "This widget shows the alerts and plays the sounds of the page you pick. You can change it later in the widget settings.",
+"ใช้แจ้งเตือนหน้า": "Alert page",
+"＋ เพิ่มหน้า": "＋ Add page",
+"✎ เปลี่ยนชื่อ": "✎ Rename",
+"🗑 ลบหน้านี้": "🗑 Delete this page",
 "ตัวเลข 0–9": "Numbers 0–9"
 };

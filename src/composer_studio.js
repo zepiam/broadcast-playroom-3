@@ -6358,10 +6358,44 @@
   }
 
   // Add a new Widget to canvas
-  function addWidget(type, chatMode = null) {
+  // Alert pages: with more than one, a new alert widget first asks which page of alerts it shows.
+  async function alertPagesNow() {
+    const EAx = window.BP3EventAlert; if (!EAx || !EAx.pages) return [];
+    try { await EAx.reloadConfig(); } catch (_) {}
+    return EAx.pages();
+  }
+  function pickAlertPage(list, onPick) {
+    const old = document.getElementById('composerAlertPagePick'); if (old) old.remove();
+    const ov = document.createElement('div'); ov.className = 'composer-confirm-overlay'; ov.id = 'composerAlertPagePick'; ov.style.display = 'flex';
+    const box = document.createElement('div'); box.className = 'composer-confirm-box';
+    const icon = document.createElement('div'); icon.className = 'composer-confirm-icon'; icon.textContent = '🔔';
+    const title = document.createElement('div'); title.className = 'composer-confirm-title'; title.textContent = 'ใช้แจ้งเตือนหน้าไหน';
+    const msg = document.createElement('div'); msg.className = 'composer-confirm-message'; msg.textContent = 'วิดเจ็ตนี้จะขึ้นแจ้งเตือนและเล่นเสียงตามหน้าที่เลือก เปลี่ยนภายหลังได้ที่การตั้งค่าวิดเจ็ต';
+    const acts = document.createElement('div'); acts.className = 'composer-confirm-actions'; acts.style.flexWrap = 'wrap';
+    const close = () => ov.remove();
+    list.forEach(pg => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-comp-demo-action'; b.textContent = pg.name; b.dataset.pickAlertPage = pg.id || 'main';
+      b.addEventListener('click', () => { close(); onPick(pg.id || ''); });
+      acts.append(b);
+    });
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'composer-btn-confirm-cancel'; cancel.textContent = 'ยกเลิก'; cancel.addEventListener('click', close);
+    acts.append(cancel);
+    box.append(icon, title, msg, acts); ov.append(box);
+    ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+    document.body.append(ov);
+  }
+
+  function addWidget(type, chatMode = null, extra = null) {
     if(type==='character')type='replie';
     const page = getActivePage();
     if (!page) return;
+    if (type === 'event_alert' && !extra) {
+      alertPagesNow().then(list => {
+        if (list.length > 1) pickAlertPage(list, id => addWidget(type, chatMode, { alertPage: id }));
+        else addWidget(type, chatMode, { alertPage: '' });
+      });
+      return;
+    }
 
     const presets = {
       chat: {
@@ -6410,7 +6444,7 @@
       playroom: { title: 'Playroom Studio มินิเกม', width: 480, height: 320 }
     };
 
-    const preset = presets[type] || { title: 'วิดเจ็ตใหม่', width: 300, height: 200 };
+    const preset = { ...(presets[type] || { title: 'วิดเจ็ตใหม่', width: 300, height: 200 }), ...(extra || {}) };
     if (type === 'popup_info') { const kept = piRemembered(); if (kept) preset.piMessages = kept; }
 
     if (type === 'chat') {
@@ -8491,6 +8525,8 @@
           <div class="comp-card-header"><span class="comp-card-title">🔔 ชั้นแจ้งเตือน</span></div>
           <div class="comp-card-body">
             <p style="font-size:12px; color:#94a3b8; margin:0 0 10px; line-height:1.5;">วิดเจ็ตนี้เป็นชั้นว่างเต็มจอ ภาพ ข้อความ เสียง และตำแหน่งของแต่ละอีเวนต์ ตั้งได้ในหน้าตั้งค่าแจ้งเตือน</p>
+            ${(() => { const list = window.BP3EventAlert?.pages ? window.BP3EventAlert.pages() : []; if (list.length < 2) return ''; const curP = window.BP3EventAlert.pageOf(w); const escapeHtml = (v) => String(v).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+              return `<label style="display:flex; align-items:center; gap:8px; margin:0 0 10px; font-size:12px; color:#cbd5e1;">ใช้แจ้งเตือนหน้า <select id="compAlertPage" class="cwc-input" style="flex:1;">${list.map(pg => `<option value="${escapeHtml(pg.id)}"${pg.id === curP ? ' selected' : ''}>${escapeHtml(pg.name)}</option>`).join('')}</select></label>`; })()}
             <button type="button" class="btn-comp-demo-action" id="btnCompOpenAlertStudio" style="width:100%; justify-content:center;">⚙️ เปิดหน้าตั้งค่าแจ้งเตือน</button>
           </div>
         </div>`;
@@ -9253,7 +9289,10 @@
       `;
 
     } else if (w.type === 'event_alert') {
-      document.querySelectorAll('[data-ea-test]').forEach(b => b.addEventListener('click', () => window.BP3EventAlert?.test(b.dataset.eaTest)));
+      // tests from this widget play its own alert page (only widgets on that page show them)
+      document.querySelectorAll('[data-ea-test]').forEach(b => b.addEventListener('click', () => window.BP3EventAlert?.test(b.dataset.eaTest, window.BP3EventAlert.pageOf(w))));
+      document.getElementById('compAlertPage')?.addEventListener('change', (e) => { w.alertPage = e.target.value || ''; saveState(); });
+      document.getElementById('btnCompOpenAlertStudio')?.addEventListener('click', () => { try { localStorage.setItem('bp3_alert_page_open', window.BP3EventAlert?.pageOf(w) || ''); } catch (_) {} }, true);
       document.getElementById('btnCompOpenAlertStudio')?.addEventListener('click', () => { try { (window.opener && !window.opener.closed && window.opener.openToolWindow ? window.opener : window).openToolWindow('alerts'); } catch (_) { window.openToolWindow?.('alerts'); } });
     } else if (w.type === 'emote_party') {
       bindField('compEpAnimation', 'epAnimation');

@@ -94,6 +94,11 @@
 .ast-media-prev { height: 84px; border-radius: 4px; background: #141517; border: 1px dashed rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; overflow: hidden; color: #949ba4; font-size: 11px; }
 .ast-media-prev img, .ast-media-prev video { max-width: 100%; max-height: 100%; object-fit: contain; }
 .ast-center { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #101114; }
+.ast-pages { display: flex; align-items: center; gap: 4px; padding: 6px 12px; background: #16171a; border-bottom: 1px solid rgba(255,255,255,.06); flex-wrap: wrap; }
+.ast-page { padding: 5px 12px; border-radius: 5px; border: 1px solid rgba(255,255,255,.08); background: #232428; color: #b5bac1; font: inherit; font-size: 12px; cursor: pointer; }
+.ast-page:hover { color: #fff; }
+.ast-page.on { background: #5865f2; border-color: #5865f2; color: #fff; font-weight: 600; }
+.ast-page-name { width: 140px; }
 .ast-toolbar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: #191a1d; border-bottom: 1px solid rgba(255,255,255,.06); flex-wrap: wrap; }
 .ast-toolbar .ast-title { font-weight: 700; color: #f2f3f5; margin-right: auto; display: flex; align-items: center; gap: 8px; }
 .ast-viewport { flex: 1; min-height: 0; position: relative; overflow: auto; }
@@ -154,14 +159,30 @@
   const STYLE_KEYS = ['cardStyle', 'fontFamily', 'titleColor', 'nameColor', 'subtitleColor', 'messageColor', 'layout', 'enterAnim', 'exitAnim', 'duration', 'fontSize', 'subtitleSize', 'messageSize', 'fontWeight', 'textColor', 'highlightColor', 'textAnim', 'animTarget', 'showMessage', 'mediaSize'];
 
   const el = (doc, tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const cur = () => cfg.alerts[selected];
+  // alert pages: '' = page 1 (cfg.alerts), else an id in cfg.extraPages. Everything below edits the open page.
+  let curPage = '';
+  const extraOf = (id) => (id && cfg && Array.isArray(cfg.extraPages)) ? cfg.extraPages.find(x => x && x.id === id) : null;
+  const AL = () => { const pg = extraOf(curPage); return pg ? pg.alerts : cfg.alerts; };
+  const MAX_PAGES = 10;
+  function pageList() {
+    const list = [{ id: '', name: String(cfg.mainName || '').trim() || 'หน้า 1' }];
+    (cfg.extraPages || []).forEach((pg, i) => list.push({ id: pg.id, name: String(pg.name || '').trim() || 'หน้า ' + (i + 2) }));
+    return list;
+  }
+  const cur = () => AL()[selected];
   const platOf = (k) => k.split(':')[0];
 
   // ---- persistence ----------------------------------------------------------------------------
   async function load() {
     try { const r = await fetch('/api/event-alerts/config', { cache: 'no-store' }); if (r.ok) cfg = await r.json(); } catch (_) {}
     if (!cfg || !cfg.alerts) cfg = { rev: 0, global: { gap: 1 }, alerts: {} };
-    for (const k of Object.keys(EA().KEYS)) cfg.alerts[k] = { ...EA().defaultsFor(k), ...(cfg.alerts[k] || {}) };
+    if (!Array.isArray(cfg.extraPages)) cfg.extraPages = [];
+    for (const set of [cfg.alerts, ...cfg.extraPages.map(pg => (pg.alerts = pg.alerts || {}))])
+      for (const k of Object.keys(EA().KEYS)) set[k] = { ...EA().defaultsFor(k), ...(set[k] || {}) };
+    // open on the page the Composer widget asked for (its ⚙️ button), else the page used last
+    let want = curPage;
+    try { const w = localStorage.getItem('bp3_alert_page_open'); if (w != null) { want = w; localStorage.removeItem('bp3_alert_page_open'); } } catch (_) {}
+    curPage = extraOf(want) ? want : '';
     EA().setConfig(cfg);
   }
   function setStatus(t) { const s = root && root.querySelector('#astStatus'); if (s) s.textContent = t; }
@@ -209,22 +230,22 @@
     const old = btn.textContent; btn.classList.add('busy'); btn.disabled = true; btn.textContent = label;
     try { await work(); } catch (_) {} finally { btn.classList.remove('busy'); btn.disabled = false; btn.textContent = old; }
   }
-  const showMs = (k) => (0.6 + Math.max(2, Math.min(30, Number(cfg.alerts[k]?.duration) || 6)) + 0.5) * 1000;   // lead + on screen + exit
-  function runTest(k) { const o = mainWin(); return String((o && o.BP3EventAlert ? o.BP3EventAlert : EA()).test(k) || ''); }   // from the main window: it also reads aloud when no OBS page is open
+  const showMs = (k) => (0.6 + Math.max(2, Math.min(30, Number(AL()[k]?.duration) || 6)) + 0.5) * 1000;   // lead + on screen + exit
+  function runTest(k) { const o = mainWin(); return String((o && o.BP3EventAlert ? o.BP3EventAlert : EA()).test(k, curPage) || ''); }   // from the main window: it also reads aloud when no OBS page is open
   async function testAlert(key, btn) {
     await busy(btn, '⏳ กำลังเล่น...', async () => {
       if (saveTimer) await flush(); else await saving;
       hookSpoken();
       afterTest();
       const id = runTest(key), ms = showMs(key);
-      await Promise.all([sleep(ms), cfg.alerts[key]?.ttsOn ? waitSpokenOf(id, ms + 25000) : null]);
+      await Promise.all([sleep(ms), AL()[key]?.ttsOn ? waitSpokenOf(id, ms + 25000) : null]);
     });
   }
   async function testAll(btn) {
     await busy(btn, '⏳ กำลังเล่นทั้งหมด...', async () => {
       if (saveTimer) await flush(); else await saving;
       hookSpoken();
-      const keys = Object.keys(EA().KEYS).filter((k) => cfg.alerts[k].enabled && !lockedKey(k));
+      const keys = Object.keys(EA().KEYS).filter((k) => AL()[k].enabled && !lockedKey(k));
       if (!keys.length) return;
       const gap = Math.max(0, Number(cfg.global?.gap ?? 1)) * 1000;
       const total = keys.reduce((s, k) => s + showMs(k) + gap, 0);
@@ -268,7 +289,7 @@
     stage.querySelectorAll('.ast-box').forEach(b => b.remove());
     const keys = [selected];   // only the selected alert is drawn; pick others from the list on the right
     for (const k of keys) {
-      const a = cfg.alerts[k], meta = EA().KEYS[k], plat = EA().PLATFORM[platOf(k)];
+      const a = AL()[k], meta = EA().KEYS[k], plat = EA().PLATFORM[platOf(k)];
       const box = el(doc, 'div', 'ast-box' + (k === selected ? ' sel' : '') + (a.enabled ? '' : ' off'));
       box.dataset.key = k;
       Object.assign(box.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px' });
@@ -295,8 +316,8 @@
       box.setPointerCapture(ev.pointerId);
       // snap lines: canvas edges + centre, and edges/centres of the other alert boxes
       const xs = [0, W / 2, W], ys = [0, H / 2, H];
-      for (const k of Object.keys(cfg.alerts)) {
-        if (k === selected) continue; const o = cfg.alerts[k]; if (!o.enabled) continue;
+      for (const k of Object.keys(AL())) {
+        if (k === selected) continue; const o = AL()[k]; if (!o.enabled) continue;
         xs.push(o.x, o.x + o.w / 2, o.x + o.w); ys.push(o.y, o.y + o.h / 2, o.y + o.h);
       }
       const TH = 10 / Math.max(scale, 0.25) * 0.5 + 4;                 // ~ the same screen distance at any zoom
@@ -348,7 +369,7 @@
       const plat = EA().PLATFORM[p];
       const h = el(doc, 'div', 'ast-plat'); const dot = el(doc, 'span', 'ast-dot'); dot.style.background = plat.color; h.append(dot, plat.name); list.append(h);
       for (const k of keys) {
-        const a = cfg.alerts[k], meta = EA().KEYS[k];
+        const a = AL()[k], meta = EA().KEYS[k];
         const it = el(doc, 'div', 'ast-item' + (k === selected ? ' sel' : '') + (a.enabled ? '' : ' off')); it.dataset.key = k;
         const locked = lockedKey(k), need = needOf(k);
         if (locked) it.classList.add('off');
@@ -610,12 +631,12 @@
     const ph = el(doc, 'option', null, 'เลือกแจ้งเตือน'); ph.value = ''; s.append(ph);
     for (const k of Object.keys(EA().KEYS)) {
       if (k === selected || lockedKey(k)) continue;
-      const o = cfg.alerts[k]; if (!o) continue;
+      const o = AL()[k]; if (!o) continue;
       const op = el(doc, 'option', null, `${EA().PLATFORM[platOf(k)].name} · ${EA().KEYS[k].label}` + (describe ? ' · ' + describe(o) : '')); op.value = k; s.append(op);
     }
     s.value = '';
     s.addEventListener('change', () => {
-      const o = cfg.alerts[s.value]; if (!o) return;
+      const o = AL()[s.value]; if (!o) return;
       for (const k of keys) if (o[k] !== undefined) a[k] = o[k];
       changed(true);
     });
@@ -831,7 +852,7 @@
         if (saveTimer) await flush(); else await saving;
         hookSpoken();
         const id = 'demo-tts-' + Date.now(), done = waitSpokenOf(id, 20000);
-        toMain('EVENT_ALERT_SPEAK', { id, key: selected, payload: { ...sample, demo: true } });
+        toMain('EVENT_ALERT_SPEAK', { id, key: selected, payload: { ...sample, demo: true }, page: curPage });
         await Promise.all([done, sleep(800)]);
       }));
       rb.append(listen);
@@ -864,12 +885,12 @@
     const ph = el(doc, 'option', null, 'เลือกแจ้งเตือน'); ph.value = ''; same.append(ph);
     for (const k of Object.keys(EA().KEYS)) {
       if (k === selected || lockedKey(k)) continue;
-      const o = cfg.alerts[k]; if (!o) continue;
+      const o = AL()[k]; if (!o) continue;
       const op = el(doc, 'option', null, `${EA().PLATFORM[platOf(k)].name} · ${EA().KEYS[k].label} · ${o.w}×${o.h}`); op.value = k; same.append(op);
     }
     same.value = '';
     same.addEventListener('change', () => {
-      const o = cfg.alerts[same.value]; if (!o) return;
+      const o = AL()[same.value]; if (!o) return;
       a.w = Math.max(120, Math.min(W, Math.round(o.w))); a.h = Math.max(60, Math.min(H, Math.round(o.h)));
       a.x = Math.max(0, Math.min(W - a.w, Math.round(o.x))); a.y = Math.max(0, Math.min(H - a.h, Math.round(o.y)));
       changed(true);
@@ -882,9 +903,9 @@
     const [ac, ab] = card(doc, '🧰 อื่นๆ');
     const all = el(doc, 'button', 'ast-btn', 'ใช้รูปแบบนี้กับทุกอีเวนต์'); all.type = 'button';
     all.title = 'คัดลอกการจัดวาง อนิเมชั่น ระยะเวลา ตัวอักษร และสี ไปทุกอีเวนต์ (ไม่รวมภาพ เสียง ข้อความ และตำแหน่ง)';
-    all.addEventListener('click', () => { for (const k of Object.keys(cfg.alerts)) if (k !== selected) for (const s of STYLE_KEYS) cfg.alerts[k][s] = a[s]; changed(false); setStatus('ใช้รูปแบบกับทุกอีเวนต์แล้ว'); });
+    all.addEventListener('click', () => { for (const k of Object.keys(AL())) if (k !== selected) for (const s of STYLE_KEYS) AL()[k][s] = a[s]; changed(false); setStatus('ใช้รูปแบบกับทุกอีเวนต์แล้ว'); });
     const reset = el(doc, 'button', 'ast-btn danger', 'คืนค่าเริ่มต้นของอีเวนต์นี้'); reset.type = 'button';
-    reset.addEventListener('click', () => { cfg.alerts[selected] = { ...EA().defaultsFor(selected), enabled: a.enabled }; changed(true); });
+    reset.addEventListener('click', () => { AL()[selected] = { ...EA().defaultsFor(selected), enabled: a.enabled }; changed(true); });
     ab.append(all, reset);
     box.append(ac);
     box.scrollTop = keepScroll;
@@ -896,8 +917,14 @@
     try {
       const r = await fetch('/api/composer/layout', { cache: 'no-store' }); if (!r.ok) return null;
       const layout = await r.json();
-      const has = (layout.pages || []).some(pg => (pg.widgets || []).some(w => w && w.type === 'event_alert' && !w.hidden));
-      if (warn) warn.hidden = has;
+      const multi = cfg && (cfg.extraPages || []).length > 0;
+      const pageOfW = (w) => (extraOf(w.alertPage) ? String(w.alertPage) : '');
+      const has = (layout.pages || []).some(pg => (pg.widgets || []).some(w => w && w.type === 'event_alert' && !w.hidden && (!multi || pageOfW(w) === curPage)));
+      if (warn) {
+        warn.hidden = has;
+        warn.textContent = multi ? '⚠️ ยังไม่มีวิดเจ็ต 🔔 แจ้งเตือนที่ใช้หน้านี้ใน Overlay Composer แจ้งเตือนหน้านี้จะยังไม่ขึ้นบนจอ OBS'
+          : '⚠️ ยังไม่มีวิดเจ็ต 🔔 แจ้งเตือนใน Overlay Composer แจ้งเตือนจะยังไม่ขึ้นบนจอ OBS';
+      }
       return has;
     } catch (_) { return null; }
   }
@@ -928,7 +955,62 @@
     else toast('ส่งแจ้งเตือนทดสอบแล้ว ตรวจผลที่ OBS Overlay');
   }
   function select(key) { selected = key; renderAll(); }
-  function renderAll() { renderList(); renderStage(); renderSettings(); }
+  function renderAll() { renderPages(); renderList(); renderStage(); renderSettings(); }
+
+  // ---- alert pages: tabs above the canvas -----------------------------------------------------
+  let renaming = false;
+  function switchPage(id) { if (id === curPage) return; curPage = id; renaming = false; renderAll(); checkWidget(); }
+  function renderPages() {
+    const box = root && root.querySelector('#astPages'); if (!box) return;
+    const doc = box.ownerDocument, list = pageList();
+    box.replaceChildren();
+    for (const pg of list) {
+      const on = pg.id === curPage;
+      if (on && renaming) {
+        const inp = el(doc, 'input', 'ast-in ast-page-name'); inp.value = pg.name; inp.maxLength = 40; inp.dataset.alertPageName = pg.id || 'main';
+        let done = false;
+        const commit = (keep) => {
+          if (done) return; done = true; renaming = false;
+          const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, 40);
+          if (keep && v) { if (pg.id) extraOf(pg.id).name = v; else cfg.mainName = v; scheduleSave(); }
+          renderPages();
+        };
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') commit(true); else if (e.key === 'Escape') commit(false); });
+        inp.addEventListener('blur', () => commit(true));
+        box.append(inp); setTimeout(() => { inp.focus(); inp.select(); }, 0);
+        continue;
+      }
+      const tab = el(doc, 'button', 'ast-page' + (on ? ' on' : ''), pg.name); tab.type = 'button'; tab.dataset.alertPage = pg.id || 'main';
+      tab.title = on ? 'ดับเบิลคลิกเพื่อเปลี่ยนชื่อ' : '';
+      tab.addEventListener('click', () => switchPage(pg.id));
+      tab.addEventListener('dblclick', () => { renaming = true; renderPages(); });
+      box.append(tab);
+    }
+    if (list.length < MAX_PAGES) {
+      const add = el(doc, 'button', 'ast-btn', '＋ เพิ่มหน้า'); add.type = 'button'; add.id = 'astPageAdd';
+      add.title = 'สร้างแจ้งเตือนอีกชุด โดยคัดลอกจากหน้าที่เปิดอยู่';
+      add.addEventListener('click', () => {
+        const id = 'p' + Date.now().toString(36);
+        cfg.extraPages.push({ id, name: 'หน้า ' + (list.length + 1), alerts: JSON.parse(JSON.stringify(AL())) });
+        curPage = id; renderAll(); scheduleSave(); checkWidget();
+        toast('สร้างหน้าใหม่แล้ว เลือกใช้หน้านี้ได้ที่วิดเจ็ต 🔔 แจ้งเตือนใน Overlay Composer');
+      });
+      box.append(add);
+    }
+    const ren = el(doc, 'button', 'ast-btn', '✎ เปลี่ยนชื่อ'); ren.type = 'button'; ren.id = 'astPageRename';
+    ren.addEventListener('click', () => { renaming = true; renderPages(); });
+    box.append(ren);
+    if (curPage) {
+      const del = el(doc, 'button', 'ast-btn danger', '🗑 ลบหน้านี้'); del.type = 'button'; del.id = 'astPageDelete';
+      del.addEventListener('click', () => {
+        const name = (list.find(x => x.id === curPage) || {}).name || '';
+        if (!(doc.defaultView || window).confirm(`ลบแจ้งเตือน "${name}" ใช่ไหมครับ วิดเจ็ตที่ใช้หน้านี้จะกลับไปใช้หน้าแรก`)) return;
+        cfg.extraPages = cfg.extraPages.filter(x => x.id !== curPage);
+        curPage = ''; renderAll(); scheduleSave(); checkWidget();
+      });
+      box.append(del);
+    }
+  }
 
   // ---- build ----------------------------------------------------------------------------------
   function build(win) {
@@ -942,6 +1024,7 @@
         <div class="ast-scroll" id="astSettings"></div>
       </div>
       <div class="ast-center">
+        <div class="ast-pages" id="astPages"></div>
         <div class="ast-toolbar">
           <span class="ast-title">จอ Overlay 1920×1080 <span class="ast-status" id="astStatus"></span></span>
           <span class="ast-hint" id="astNoWidget" hidden style="color:#fbbf24;">⚠️ ยังไม่มีวิดเจ็ต 🔔 แจ้งเตือนใน Overlay Composer แจ้งเตือนจะยังไม่ขึ้นบนจอ OBS</span>

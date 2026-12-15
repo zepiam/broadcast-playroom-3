@@ -137,12 +137,23 @@
   function waitSpoken(id, ms) {
     return new Promise((resolve) => { spokenWaiters.set(id, resolve); setTimeout(() => { if (spokenWaiters.get(id) === resolve) { spokenWaiters.delete(id); resolve(); } }, ms); });
   }
-  function requestSpeech(key, p) {
-    signal('EVENT_ALERT_SPEAK', { id: String(p.id || ''), key, payload: p });     // every alert: also tells the main window the sound is over
+  function requestSpeech(key, p, page) {
+    signal('EVENT_ALERT_SPEAK', { id: String(p.id || ''), key, payload: p, page: page || '' });     // every alert: also tells the main window the sound is over
   }
 
-  let config = { rev: 0, global: { gap: 1 }, alerts: {} };
-  const alertCfg = (key) => ({ ...defaultsFor(key), ...((config.alerts || {})[key] || {}) });
+  let config = { rev: 0, global: { gap: 1 }, alerts: {}, extraPages: [] };
+  // alert pages: page 1 is config.alerts (id ''), more pages are config.extraPages. A widget uses w.alertPage;
+  // a page that no longer exists falls back to page 1.
+  const extraPage = (id) => (id && Array.isArray(config.extraPages)) ? config.extraPages.find(x => x && x.id === id) : null;
+  const pageId = (id) => (extraPage(id) ? String(id) : '');
+  const pageOf = (w) => pageId(w && w.alertPage);
+  const pageAlerts = (id) => { const pg = extraPage(id); return (pg ? pg.alerts : config.alerts) || {}; };
+  const alertCfg = (key, page) => ({ ...defaultsFor(key), ...(pageAlerts(page)[key] || {}) });
+  function pages() {
+    const list = [{ id: '', name: String(config.mainName || '').trim() || 'หน้า 1' }];
+    (config.extraPages || []).forEach((pg, i) => { if (pg && pg.id) list.push({ id: pg.id, name: String(pg.name || '').trim() || 'หน้า ' + (i + 2) }); });
+    return list;
+  }
 
   // ---- styles (injected once per document) ----------------------------------------------------
   const CSS = `
@@ -812,6 +823,15 @@
     return list.filter(w => w && w.type === 'event_alert' && !w.hidden);
   }
   const inComposer = (el) => !!el.closest('#composerCanvasStage');
+  // OBS: a browser source in a scene that is not on screen keeps running. Its alerts must stay silent, or a hidden
+  // scene's alert sound (and its read-aloud) would play over the scene on air. OBS marks a source that is not showing
+  // as a hidden page, and tells the page when the source goes on / off the program output.
+  let obsActive = null;
+  window.addEventListener('obsSourceActiveChanged', (e) => {
+    let d = e && e.detail; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { d = null; } }
+    if (d && typeof d.active === 'boolean') obsActive = d.active;
+  });
+  const offAir = () => !!window.obsstudio && (document.visibilityState === 'hidden' || obsActive === false);
   const queues = new Map();
   const seen = new Set(), seenOrder = [];
   function remember(id) { seen.add(id); seenOrder.push(id); while (seenOrder.length > 400) seen.delete(seenOrder.shift()); }
@@ -827,10 +847,14 @@
     if (!KEYS[key]) return;
     const id = p.id != null ? String(p.id) : '';
     if (id) { if (seen.has(id)) return; remember(id); }
-    const a = alertCfg(key);
-    if (!a.enabled && !p.demo) return;
-    if (!p.demo && !passesMin(key, a, p)) return;
+    if (offAir()) return;   // this OBS scene is not on screen: no card, no sound, no read-aloud from here
     for (const w of widgets()) {
+      // each widget follows its own alert page: on/off, minimum amount, look and sound
+      const page = pageOf(w);
+      if (p.alertPage != null && pageId(p.alertPage) !== page) continue;   // a test from one page's settings plays only there
+      const a = alertCfg(key, page);
+      if (!a.enabled && !p.demo) continue;
+      if (!p.demo && !passesMin(key, a, p)) continue;
       const q = queues.get(w.id) || { items: [], busy: false };
       queues.set(w.id, q);
       if (q.items.length < 50) q.items.push(p);
@@ -844,7 +868,7 @@
     const w = widgets().find(x => String(x.id) === String(wid));
     const el = document.getElementById('widget-event-alert-' + wid);
     if (!w || !el) { q.items.length = 0; return; }
-    if (!el.getClientRects().length) { q.items.length = 0; return; }   // hidden canvas never plays
+    if (!el.getClientRects().length || offAir()) { q.items.length = 0; return; }   // hidden canvas / scene left the screen: drop what waits
     const p = q.items.shift();
     q.busy = true;
     play(w, el, p, () => { q.busy = false; setTimeout(() => pump(wid), Math.max(0, num(config.global?.gap, 1)) * 1000 + 50); });
@@ -852,7 +876,7 @@
 
   const START_LEAD_MS = 600;   // time for the main window to hear "alert starting" before the sound
   function play(w, el, p, done) {
-    const key0 = p.platform + ':' + p.event, a0 = alertCfg(key0), id0 = String(p.id || '');
+    const key0 = p.platform + ':' + p.event, a0 = alertCfg(key0, pageOf(w)), id0 = String(p.id || '');
     if (String(a0.soundUrl || '').trim() || a0.ttsOn) {
       signal('EVENT_ALERT_START', { id: id0, key: key0 });
       setTimeout(() => playNow(w, el, p, done), START_LEAD_MS);
@@ -862,7 +886,8 @@
     const doc = el.ownerDocument;
     ensureStyle(doc);
     const key = p.platform + ':' + p.event;
-    const a = alertCfg(key);
+    const page = pageOf(w);
+    const a = alertCfg(key, page);   // only this widget's page: another page's sound never plays here
     const sx = num(w.width, CANVAS_W) / CANVAS_W, sy = num(w.height, CANVAS_H) / CANVAS_H;
     const layer = doc.createElement('div'); layer.className = 'bp3ea-layer';
     const box = doc.createElement('div'); box.className = 'bp3ea-box';
@@ -876,7 +901,7 @@
     const sound = String(a.soundUrl || '').trim();
     // read-aloud comes after the alert's own sound, so the two never overlap
     let spoke = false;
-    const speak = () => { if (spoke) return; spoke = true; requestSpeech(key, p); };
+    const speak = () => { if (spoke) return; spoke = true; requestSpeech(key, p, page); };
     if (sound && (!composer || p.demo)) {
       try {
         const au = new Audio(sound); au.volume = Math.max(0, Math.min(1, num(a.volume, 70) / 100));
@@ -908,10 +933,11 @@
   function setConfig(c) { if (c && c.alerts) config = c; }
 
   /** Test alert: goes to every page through the bus (Composer canvas + OBS overlay). `which` = 'twitch:sub' or an event name. */
-  function test(which) {
+  function test(which, page) {
     let key = KEYS[which] ? which : Object.keys(KEYS).find(k => k.endsWith(':' + which)) || 'twitch:sub';
     const [platform, event] = key.split(':');
     const p = { id: 'demo-' + Date.now() + '-' + Math.random().toString(16).slice(2), event, platform, demo: true, ...Lsample(KEYS[key].sample) };
+    if (page != null) p.alertPage = String(page);   // from one page's settings: only widgets on that alert page play it
     if (window.BP3_BUS && typeof window.BP3_BUS.emit === 'function') window.BP3_BUS.emit('EVENT_ALERT', p);
     else show(p);
     return p.id;
@@ -933,5 +959,5 @@
   window.addEventListener('load', hook, { once: true });
   reloadConfig();
 
-  window.BP3EventAlert = { L, Lsample, show, test, speechFor, colorsFor, fitCard, fitCardSoon, CARD_STYLES, ttsDefault, spokenAmount, passesMin, KEYS, PLATFORM, CANVAS_W, CANVAS_H, defaultsFor, alertCfg, renderCard, reloadConfig, setConfig, getConfig: () => config };
+  window.BP3EventAlert = { L, Lsample, show, test, speechFor, colorsFor, fitCard, fitCardSoon, CARD_STYLES, ttsDefault, spokenAmount, passesMin, KEYS, PLATFORM, CANVAS_W, CANVAS_H, defaultsFor, alertCfg, pages, pageOf, pageId, pageAlerts, renderCard, reloadConfig, setConfig, getConfig: () => config };
 })();
