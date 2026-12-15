@@ -5946,3 +5946,19 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - the Streamlabs box has no login button any more; the steps with 📋 are the only way;
   - the backend login code and the /api/streamlabs/login endpoint stay, unused by the UI.
   - **sl_test:** checks there is no login button even when the app is registered; the backend login is still checked through the API (opens the authorize page, connects, a follow arrives). ALL PASS. verify_i18n_coverage passes; rebuilt.
+
+## 2026-12-15 — v3.147 released and verified (Streamlabs by pasted token, no login button)
+- **Version bump:** 3.147 in package.json, version.json, updater.py, copy_dist_assets.py and src/index.html. Build: both gates passed.
+- **Tests before release** (BP3_TEST_ISOLATE=1):
+  - tests/verify_event_alerts.py: ALL EVENT ALERT SUITES PASSED (12 suites, including sl_test with the new paste checks);
+  - verify_i18n_coverage: ALL PASS.
+- **Publish:** publish_release_v3147.py, added to DEV_ONLY.
+  - Gates: changed-files gate (1 runtime .py), SHA-256 gate, private-data guard, composer_layout.json left out.
+  - Lite and full patches uploaded to GitHub and Hugging Face; version.json uploaded, jsDelivr purged.
+  - Commit 8dfe956 and tag v3.147 pushed; GitHub Release created.
+- **Real update test** (scratchpad update_check_v3147.py, C:\p3u49, port 8801 free first):
+  - Path: installed v3.108 → finds v3.147 → patch downloaded and checked → restarts as v3.147. 50 of 51 checks PASS.
+  - The 1 FAIL was a wrong check: it asserted no `connLogin = kind` anywhere in alert_studio.js, but that line stays in the shared non-direct branch used by other services; the source has it too.
+  - Inspected the installed C:\p3u49\lite\dist\alert_studio.js by hand: connPaste and `direct: true` present, the "หรือเข้าสู่ระบบด้วยบัญชี" login button absent, same as the source.
+  - The check is now fixed in the scratchpad script (it looks for the login button text instead). It has not been rerun.
+- **Test folder for the owner to delete:** C:\p3u49. Next version v3.148, test folder C:\p3u50.
