@@ -1,5 +1,5 @@
 // Centralized Themes Dataset for Chat Widget Customizer (Generated from Version 2)
-// Total themes: 80 | Strictly No Bilingual Parentheses
+// Total themes: 100 | Strictly No Bilingual Parentheses
 window.CWC_ALL_THEMES = [
   {
     "id": "default",
@@ -640,5 +640,165 @@ window.CWC_ALL_THEMES = [
     "desc": "สติกเกอร์ฟอยล์สะท้อนแสงรุ้งระยิบระยับ",
     "anim": "fade",
     "css": ".msg {\n  position: relative !important; overflow: hidden !important;\n}\n.msg-bg {\n  background: linear-gradient(120deg,#ff9a9e 0%,#fecfef 20%,#a1c4fd 40%,#c2e9fb 60%,#fbc2eb 80%,#ff9a9e 100%) !important;\n  border: 1px solid rgba(255,255,255,.7) !important;\n  border-radius: 14px !important;\n  box-shadow: 0 3px 10px rgba(160,140,255,.35) !important;\n}\n.msg::after {\n  content: \"\"; position: absolute; inset: 0; pointer-events: none;\n  background: repeating-linear-gradient(115deg, rgba(255,255,255,.35) 0 2px, transparent 2px 18px);\n  mix-blend-mode: overlay;\n}"
+  },
+  {
+    "id": "chalkboard",
+    "name": "Chalkboard",
+    "badge": "🖍️",
+    "desc": "กระดานดำเขียนชอล์ก กรอบไม้",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: radial-gradient(120% 140% at 30% 20%, #3d5a45 0%, #2a3f31 70%, #22332a 100%) !important;\n  border: 5px solid #8b5e3c !important;\n  border-radius: 6px !important;\n  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 3px 8px rgba(0,0,0,.35) !important;\n}\n.msg .author { color: #fde68a !important; text-shadow: 0 0 2px rgba(255,255,255,.35) !important; font-family: \"Itim\", \"Comic Sans MS\", cursive !important; }\n.msg .text { color: #f8fafc !important; text-shadow: 0 0 2px rgba(255,255,255,.3) !important; font-family: \"Itim\", \"Comic Sans MS\", cursive !important; }"
+  },
+  {
+    "id": "cassette-tape",
+    "name": "Cassette Tape",
+    "badge": "📼",
+    "desc": "ตลับเทปยุค 80 โทนดำส้ม",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: radial-gradient(70% 140% at 100% 100%, rgba(249,115,22,.3), transparent 70%), #27272a !important;\n  border: 2px solid #52525b !important;\n  border-left: 5px solid #f97316 !important;\n  border-radius: 10px !important;\n  box-shadow: 0 3px 8px rgba(0,0,0,.4) !important;\n}\n.msg .author { color: #fb923c !important; font-family: \"Consolas\", monospace !important; }\n.msg .text { color: #f4f4f5 !important; }"
+  },
+  {
+    "id": "bubble-tea",
+    "name": "Bubble Tea",
+    "badge": "🧋",
+    "desc": "ชานมสีครีม มีไข่มุกที่มุม",
+    "anim": "fade",
+    "css": ".msg { padding-right: 30px !important; }\n.msg-bg {\n  background: radial-gradient(circle at calc(100% - 12px) calc(100% - 9px), #4a2c1a 3.5px, transparent 4px), radial-gradient(circle at calc(100% - 22px) calc(100% - 7px), #4a2c1a 3.5px, transparent 4px), radial-gradient(circle at calc(100% - 16px) calc(100% - 17px), #4a2c1a 3.5px, transparent 4px), linear-gradient(#fdf4e3 0%, #f1d9b5 100%) !important;\n  border: 2px solid #c8a27a !important;\n  border-radius: 18px !important;\n  box-shadow: 0 3px 8px rgba(124,74,45,.25) !important;\n}\n.msg .author { color: #7c4a2d !important; text-shadow: none !important; }\n.msg .text { color: #3f2a1d !important; text-shadow: none !important; }"
+  },
+  {
+    "id": "matcha-latte",
+    "name": "Matcha Latte",
+    "badge": "🍵",
+    "desc": "เขียวมัทฉะนุ่มๆ กับฟองนมขาว",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: linear-gradient(180deg, #f7f5ec 0 26%, #9cb86a 26% 100%) !important;\n  border: 1px solid #6b8e3e !important;\n  border-radius: 14px !important;\n  box-shadow: 0 3px 8px rgba(76,100,40,.25) !important;\n}\n.msg .author { color: #3f5a1e !important; text-shadow: none !important; }\n.msg .text { color: #1f2d10 !important; text-shadow: none !important; }"
+  },
+  {
+    "id": "constellation",
+    "name": "Constellation",
+    "badge": "✨",
+    "desc": "ฟ้ากลางคืนกับเส้นกลุ่มดาว",
+    "anim": "fade",
+    "css": ".msg { position: relative !important; overflow: hidden !important; }\n.msg-bg {\n  background: radial-gradient(1.5px 1.5px at 12% 30%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 38% 70%, #fff 50%, transparent 51%),\n    radial-gradient(2px 2px at 64% 25%, #fde68a 50%, transparent 51%), radial-gradient(1.5px 1.5px at 86% 65%, #fff 50%, transparent 51%),\n    linear-gradient(160deg, #0b1026 0%, #1b1f4b 100%) !important;\n  border: 1px solid rgba(165,180,252,.5) !important;\n  border-radius: 10px !important;\n}\n.msg::after {\n  content: \"\"; position: absolute; inset: 0; pointer-events: none; opacity: .35;\n  background: linear-gradient(28deg, transparent 49.5%, #a5b4fc 50%, transparent 50.5%) 0 0 / 50% 100% no-repeat,\n    linear-gradient(-22deg, transparent 49.5%, #a5b4fc 50%, transparent 50.5%) 100% 0 / 50% 100% no-repeat;\n}\n.msg .author { color: #c7d2fe !important; }\n.msg .text { color: #f1f5f9 !important; }"
+  },
+  {
+    "id": "tropical-leaf",
+    "name": "Tropical Leaf",
+    "badge": "🌴",
+    "desc": "ใบมอนสเตอร่าเขียวสด ฤดูร้อน",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: radial-gradient(ellipse 14% 40% at 0% 100%, rgba(21,128,61,.35) 60%, transparent 61%), radial-gradient(ellipse 12% 45% at 100% 0%, rgba(22,163,74,.45) 60%, transparent 61%),\n    linear-gradient(135deg, #ecfccb 0%, #bbf7d0 100%) !important;\n  border: 2px solid #15803d !important;\n  border-radius: 16px !important;\n}\n.msg .author { color: #166534 !important; text-shadow: none !important; }\n.msg .text { color: #14532d !important; text-shadow: none !important; }"
+  },
+  {
+    "id": "candy-stripe",
+    "name": "Candy Stripe",
+    "badge": "🍬",
+    "desc": "ลายทางขาวแดงแบบลูกอม",
+    "anim": "fade",
+    "css": ".msg { position: relative !important; overflow: hidden !important; padding-left: 16px !important; }\n.msg-bg {\n  background: #fff5f5 !important;\n  border: 2px solid #ef4444 !important;\n  border-radius: 999px !important;\n}\n.msg::after {\n  content: \"\"; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; pointer-events: none;\n  background: repeating-linear-gradient(45deg, #ef4444 0 4px, #ffffff 4px 8px);\n}\n.msg .author { color: #dc2626 !important; text-shadow: none !important; }\n.msg .text { color: #450a0a !important; text-shadow: none !important; }"
+  },
+  {
+    "id": "chess-board",
+    "name": "Chess Board",
+    "badge": "♟️",
+    "desc": "ช่องหมากรุกไม้ น้ำตาลครีม",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: conic-gradient(rgba(91,58,28,.09) 25%, transparent 0 50%, rgba(91,58,28,.09) 0 75%, transparent 0) 0 0 / 24px 24px, #f5e6c8 !important;\n  border: 2px solid #5b3a1c !important;\n  border-radius: 4px !important;\n}\n.msg .author { color: #5b3a1c !important; text-shadow: none !important; font-family: Georgia, serif !important; }\n.msg .text { color: #1c1917 !important; text-shadow: none !important; }"
+  },
+  {
+    "id": "blueprint",
+    "name": "Blueprint",
+    "badge": "📐",
+    "desc": "กระดาษพิมพ์เขียวมีเส้นตาราง",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(90deg, rgba(255,255,255,.12) 1px, transparent 1px) 0 0 / 14px 14px, #1e4e8c !important;\n  border: 1px dashed rgba(255,255,255,.7) !important;\n  border-radius: 4px !important;\n}\n.msg .author { color: #bfdbfe !important; font-family: \"Consolas\", monospace !important; }\n.msg .text { color: #ffffff !important; }"
+  },
+  {
+    "id": "notebook-lined",
+    "name": "Notebook",
+    "badge": "📓",
+    "desc": "กระดาษสมุดมีเส้นบรรทัดและเส้นขอบแดง",
+    "anim": "fade",
+    "css": ".msg { padding-left: 20px !important; }\n.msg-bg {\n  background: linear-gradient(90deg, transparent 12px, #f87171 12px 14px, transparent 14px), repeating-linear-gradient(#ffffff 0 19px, #bfdbfe 19px 20px) !important;\n  border: 1px solid #cbd5e1 !important;\n  border-radius: 3px !important;\n  box-shadow: 1px 2px 5px rgba(0,0,0,.15) !important;\n}\n.msg .author { color: #1d4ed8 !important; text-shadow: none !important; font-family: \"Itim\", cursive !important; }\n.msg .text { color: #1f2937 !important; text-shadow: none !important; font-family: \"Itim\", cursive !important; }"
+  },
+  {
+    "id": "polaroid",
+    "name": "Polaroid",
+    "badge": "📸",
+    "desc": "กรอบรูปโพลารอยด์ขาว ขอบล่างหนา",
+    "anim": "fade",
+    "css": ".msg { padding-bottom: 14px !important; }\n.msg-bg {\n  background: #ffffff !important;\n  border: 1px solid #e5e7eb !important;\n  border-bottom: 14px solid #ffffff !important;\n  border-radius: 2px !important;\n  box-shadow: 0 4px 10px rgba(0,0,0,.25) !important;\n  transform: rotate(-.6deg);\n}\n.msg .author { color: #374151 !important; text-shadow: none !important; }\n.msg .text { color: #111827 !important; text-shadow: none !important; }"
+  },
+  {
+    "id": "handheld-lcd",
+    "name": "Handheld LCD",
+    "badge": "🕹️",
+    "desc": "จอ LCD เขียวแบบเครื่องเกมพกพา",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: #9bbc0f !important;\n  border: 4px solid #4b5563 !important;\n  border-radius: 6px 6px 18px 6px !important;\n  box-shadow: inset 0 0 0 2px #8bac0f !important;\n}\n.msg .author { color: #0f380f !important; text-shadow: none !important; font-family: \"Consolas\", monospace !important; }\n.msg .text { color: #306230 !important; text-shadow: none !important; font-family: \"Consolas\", monospace !important; }"
+  },
+  {
+    "id": "airmail",
+    "name": "Airmail",
+    "badge": "✉️",
+    "desc": "ซองจดหมาย มุมแดงน้ำเงิน",
+    "anim": "fade",
+    "css": ".msg { padding-right: 24px !important; }\n.msg-bg {\n  background: linear-gradient(225deg, #dc2626 0 9px, #ffffff 9px 12px, #1d4ed8 12px 18px, transparent 18px), #fffdf7 !important;\n  border: 2px solid #93c5fd !important;\n  border-radius: 4px !important;\n}\n.msg .author { color: #1d4ed8 !important; text-shadow: none !important; }\n.msg .text { color: #1f2937 !important; text-shadow: none !important; }"
+  },
+  {
+    "id": "honey-comb",
+    "name": "Honeycomb",
+    "badge": "🍯",
+    "desc": "สีน้ำผึ้งกับลายหกเหลี่ยม",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.18) 30%, transparent 32%) 0 0 / 16px 14px, linear-gradient(135deg, #fbbf24 0%, #d97706 100%) !important;\n  border: 2px solid #92400e !important;\n  border-radius: 12px !important;\n}\n.msg .author { color: #451a03 !important; text-shadow: none !important; }\n.msg .text { color: #1c0d02 !important; text-shadow: none !important; }"
+  },
+  {
+    "id": "magma-rock",
+    "name": "Magma Rock",
+    "badge": "🌋",
+    "desc": "หินดำมีรอยแตกเรืองแสงส้ม",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: linear-gradient(115deg, transparent 46%, rgba(249,115,22,.4) 47%, transparent 49%), linear-gradient(35deg, transparent 62%, rgba(239,68,68,.35) 63%, transparent 65%), #1c1917 !important;\n  border: 1px solid #f97316 !important;\n  border-radius: 8px !important;\n  box-shadow: 0 0 8px rgba(249,115,22,.4) !important;\n}\n.msg .author { color: #fb923c !important; }\n.msg .text { color: #fef3c7 !important; }"
+  },
+  {
+    "id": "toxic-slime",
+    "name": "Toxic Slime",
+    "badge": "🧪",
+    "desc": "เมือกเขียวเรืองแสง",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: radial-gradient(80% 120% at 100% 100%, rgba(132,204,22,.35), transparent 65%), #14240f !important;\n  border: 2px solid #84cc16 !important;\n  border-radius: 12px !important;\n  box-shadow: 0 0 8px rgba(132,204,22,.45) !important;\n}\n.msg .author { color: #a3e635 !important; }\n.msg .text { color: #ecfccb !important; }"
+  },
+  {
+    "id": "art-deco",
+    "name": "Art Deco",
+    "badge": "🏛️",
+    "desc": "ดำทองเส้นเรขาคณิตยุค 20",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: #0b0b0b !important;\n  border: 2px solid #d4af37 !important;\n  outline: 1px solid rgba(212,175,55,.5) !important; outline-offset: -6px !important;\n  border-radius: 0 !important;\n}\n.msg .author { color: #d4af37 !important; font-family: Georgia, serif !important; letter-spacing: .06em !important; }\n.msg .text { color: #f5f0e1 !important; }"
+  },
+  {
+    "id": "loy-krathong",
+    "name": "Loy Krathong",
+    "badge": "🪷",
+    "desc": "คืนลอยกระทง แม่น้ำสีน้ำเงินกับแสงเทียน",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: radial-gradient(1.5px 1.5px at 20% 25%, #fef9c3 50%, transparent 51%), radial-gradient(1.5px 1.5px at 70% 15%, #fef9c3 50%, transparent 51%), radial-gradient(60% 90% at 50% 130%, rgba(96,165,250,.45), transparent 70%), linear-gradient(180deg, #0c1445 0%, #1e3a8a 100%) !important;\n  border: 1px solid #facc15 !important;\n  border-radius: 14px !important;\n}\n.msg .author { color: #facc15 !important; }\n.msg .text { color: #f8fafc !important; }"
+  },
+  {
+    "id": "muay-thai",
+    "name": "Muay Thai",
+    "badge": "🥊",
+    "desc": "มุมเวทีมวย แดงน้ำเงิน",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: #18181b !important;\n  border-left: 5px solid #dc2626 !important; border-right: 5px solid #1d4ed8 !important;\n  border-radius: 6px !important;\n}\n.msg .author { color: #f87171 !important; font-weight: 800 !important; }\n.msg .text { color: #f4f4f5 !important; }"
+  },
+  {
+    "id": "pirate-map",
+    "name": "Pirate Map",
+    "badge": "🗺️",
+    "desc": "กระดาษแผนที่เก่า เส้นประนำทาง",
+    "anim": "fade",
+    "css": ".msg-bg {\n  background: radial-gradient(ellipse at 20% 30%, rgba(124,45,18,.12), transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(124,45,18,.15), transparent 55%), #f3e3bf !important;\n  border: 2px dashed #7c2d12 !important;\n  border-radius: 8px !important;\n  box-shadow: inset 0 0 12px rgba(124,45,18,.25) !important;\n}\n.msg .author { color: #b91c1c !important; text-shadow: none !important; font-family: Georgia, serif !important; font-style: italic !important; }\n.msg .text { color: #3b1d0b !important; text-shadow: none !important; }"
   }
 ];

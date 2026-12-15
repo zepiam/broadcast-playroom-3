@@ -41,8 +41,9 @@
   const KEYS = Object.fromEntries(Object.entries(KEYS_ALL).filter(([k, v]) => !v.pending && !PENDING.has(k)));
   const CARD_STYLES = ['none', 'trophy', 'unlock', 'gold', 'neon', 'ribbon', 'cyber', 'pixel', 'carbon', 'fire', 'galaxy', 'aurora', 'minimal', 'pastel', 'sakura', 'candy', 'bubble', 'comic',
     'royal', 'ocean', 'forest', 'sunset', 'ice', 'glass', 'chrome', 'esports', 'hud', 'terminal', 'vaporwave', 'paper', 'chalk', 'wood', 'halloween', 'christmas', 'thai', 'love',
-    'arcade', 'rpg', 'scifi', 'circuit', 'blueprint', 'lcd', 'lava', 'rain', 'thunder', 'snow', 'desert', 'moon', 'cookie', 'mint', 'lemon', 'peach', 'grape', 'cloud', 'marble', 'platinum', 'ruby', 'emerald', 'sapphire', 'rosegold', 'newspaper', 'photo', 'sticker', 'denim', 'graffiti', 'ticket'];
-  const LIGHT_STYLES = ['minimal', 'pastel', 'sakura', 'candy', 'bubble', 'comic', 'ice', 'chrome', 'paper', 'love', 'lcd', 'snow', 'desert', 'cookie', 'mint', 'lemon', 'peach', 'cloud', 'marble', 'platinum', 'rosegold', 'newspaper', 'photo', 'sticker', 'ticket'];   // light panels: dark text
+    'arcade', 'rpg', 'scifi', 'circuit', 'blueprint', 'lcd', 'lava', 'rain', 'thunder', 'snow', 'desert', 'moon', 'cookie', 'mint', 'lemon', 'peach', 'grape', 'cloud', 'marble', 'platinum', 'ruby', 'emerald', 'sapphire', 'rosegold', 'newspaper', 'photo', 'sticker', 'denim', 'graffiti', 'ticket',
+    'vinyl', 'cassette', 'film', 'chess', 'honey', 'matcha', 'boba', 'tropical', 'loykrathong', 'muaythai', 'artdeco', 'western', 'pirate', 'toxic', 'amethyst', 'airmail', 'notebook', 'scoreboard', 'tartan', 'circus'];
+  const LIGHT_STYLES = ['minimal', 'pastel', 'sakura', 'candy', 'bubble', 'comic', 'ice', 'chrome', 'paper', 'love', 'lcd', 'snow', 'desert', 'cookie', 'mint', 'lemon', 'peach', 'cloud', 'marble', 'platinum', 'rosegold', 'newspaper', 'photo', 'sticker', 'ticket', 'chess', 'honey', 'matcha', 'boba', 'tropical', 'western', 'pirate', 'airmail', 'notebook', 'circus'];   // light panels: dark text
   // each theme's colours: t = main line, n = name and amount (null = the platform colour), s = sub line (null = like the main line)
   const THEME_COLORS = {
     trophy: { t: '#ffffff', n: null, s: '#c9d6ee' }, unlock: { t: '#ffffff', n: null }, gold: { t: '#ffffff', n: '#f5c542', s: '#f1d27a' },
@@ -63,6 +64,11 @@
     ruby: { t: '#ffffff', n: '#fecdd3' }, emerald: { t: '#ffffff', n: '#bbf7d0' }, sapphire: { t: '#ffffff', n: '#bfdbfe' }, rosegold: { t: '#3f1d24', n: '#7f1d3a' },
     newspaper: { t: '#111111', n: '#b91c1c' }, photo: { t: '#1f2937', n: '#db2777' }, sticker: { t: '#1f2937', n: '#7c3aed' }, denim: { t: '#ffffff', n: '#fcd34d' },
     graffiti: { t: '#ffffff', n: '#a3e635' }, ticket: { t: '#451a03', n: '#b91c1c' },
+    vinyl: { t: '#ffffff', n: '#f87171' }, cassette: { t: '#f4f4f5', n: '#fb923c' }, film: { t: '#f5f5f5', n: '#fbbf24' }, chess: { t: '#1c1917', n: '#92400e' },
+    honey: { t: '#451a03', n: '#7c2d12' }, matcha: { t: '#1f2d10', n: '#3f5a1e' }, boba: { t: '#3f2a1d', n: '#be185d' }, tropical: { t: '#14532d', n: '#c2410c' },
+    loykrathong: { t: '#f8fafc', n: '#facc15' }, muaythai: { t: '#f4f4f5', n: '#f87171' }, artdeco: { t: '#f5f0e1', n: '#d4af37' }, western: { t: '#3b1d0b', n: '#991b1b' },
+    pirate: { t: '#3b1d0b', n: '#b91c1c' }, toxic: { t: '#ecfccb', n: '#a3e635' }, amethyst: { t: '#faf5ff', n: '#f0abfc' }, airmail: { t: '#1f2937', n: '#1d4ed8' },
+    notebook: { t: '#1f2937', n: '#1d4ed8' }, scoreboard: { t: '#fef3c7', n: '#f59e0b' }, tartan: { t: '#fef3c7', n: '#facc15' }, circus: { t: '#450a0a', n: '#dc2626' },
   };
   // fonts: the bundled Noto Sans Thai, or a Thai font that ships with Windows (OBS runs on the same PC); Noto stays as fallback
   const FONT_STACKS = { leelawadee: "'Leelawadee UI', 'Leelawadee'", tahoma: 'Tahoma', angsana: "'Angsana New', 'AngsanaUPC'", cordia: "'Cordia New', 'CordiaUPC'", browallia: "'Browallia New', 'BrowalliaUPC'" };
@@ -488,6 +494,99 @@
 .bp3ea-styled.bp3ea-s-ticket { padding-right: 1.6em; }
 .bp3ea-s-ticket::before { content: ''; position: absolute; right: 1.1em; top: 0.25em; bottom: 0.25em; border-left: 0.05em dashed #b45309; z-index: 1; }
 .bp3ea-s-ticket .bp3ea-media { border-radius: 0.15em; overflow: hidden; }
+/* ---- themes added in v3.151. Decorations use ::before only (corners, never over the words); ::after is the one-time shine. ---- */
+/* vinyl: black record grooves, red label in the corner */
+.bp3ea-s-vinyl { border-radius: 0.5em; background: repeating-radial-gradient(circle at 100% 50%, #18181b 0 0.08em, #0a0a0a 0.08em 0.16em); border: 0.04em solid #3f3f46;
+  box-shadow: 0 0.12em 0.45em rgba(0,0,0,.55); }
+.bp3ea-s-vinyl::before { content: ''; position: absolute; right: -0.55em; top: 50%; width: 1.1em; height: 1.1em; margin-top: -0.55em; border-radius: 50%; background: radial-gradient(circle, #0a0a0a 0.08em, #ef4444 0.09em); z-index: 1; }
+.bp3ea-s-vinyl .bp3ea-media { border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 0.05em #ef4444; }
+/* cassette: dark shell with an orange edge on the left and a warm glow in the corner */
+.bp3ea-s-cassette { border-radius: 0.3em; background: radial-gradient(70% 140% at 100% 100%, rgba(249,115,22,.3), rgba(0,0,0,0) 70%), #27272a;
+  border: 0.04em solid #52525b; border-left: 0.14em solid #f97316; box-shadow: 0 0.12em 0.45em rgba(0,0,0,.5); }
+.bp3ea-s-cassette .bp3ea-media { border-radius: 0.2em; overflow: hidden; }
+/* film: dark cinema screen with a soft spotlight and a film icon in the corner */
+.bp3ea-s-film { border-radius: 0.2em; background: radial-gradient(70% 120% at 30% 0%, rgba(255,255,255,.12), rgba(0,0,0,0) 70%), #111111;
+  border: 0.04em solid #3f3f46; box-shadow: 0 0.12em 0.45em rgba(0,0,0,.55); }
+.bp3ea-s-film::before { content: '🎞️'; position: absolute; right: 0.18em; top: 0.08em; font-size: 0.5em; z-index: 1; }
+.bp3ea-s-film .bp3ea-media { border-radius: 0.15em; overflow: hidden; }
+/* chess: cream board with a faint checker pattern and a knight in the corner */
+.bp3ea-s-chess { border-radius: 0.15em; background: conic-gradient(rgba(91,58,28,.09) 25%, rgba(0,0,0,0) 0 50%, rgba(91,58,28,.09) 0 75%, rgba(0,0,0,0) 0) 0 0 / 0.6em 0.6em, #f5e6c8;
+  border: 0.05em solid #5b3a1c; box-shadow: 0 0.1em 0.3em rgba(0,0,0,.35); }
+.bp3ea-s-chess::before { content: '♞'; position: absolute; right: 0.2em; bottom: 0.05em; font-size: 0.55em; color: #5b3a1c; z-index: 1; }
+.bp3ea-s-chess .bp3ea-media { border-radius: 0.1em; overflow: hidden; box-shadow: 0 0 0 0.04em #5b3a1c; }
+/* honey: amber with a faint hexagon pattern */
+.bp3ea-s-honey { border-radius: 0.4em; background: radial-gradient(circle, rgba(255,255,255,.2) 30%, rgba(0,0,0,0) 32%) 0 0 / 0.5em 0.44em, linear-gradient(135deg, #fbbf24, #d97706);
+  border: 0.05em solid #92400e; box-shadow: 0 0.12em 0.4em rgba(146,64,14,.45); }
+.bp3ea-s-honey::before { content: '🍯'; position: absolute; right: 0.2em; bottom: 0.1em; font-size: 0.55em; z-index: 1; }
+.bp3ea-s-honey .bp3ea-media { border-radius: 0.3em; overflow: hidden; }
+/* matcha: green tea under a layer of milk foam */
+.bp3ea-s-matcha { border-radius: 0.45em; background: linear-gradient(180deg, #f7f5ec 0 22%, #b5cc8e 22% 100%); border: 0.04em solid #6b8e3e; box-shadow: 0 0.12em 0.4em rgba(76,100,40,.35); }
+.bp3ea-s-matcha .bp3ea-media { border-radius: 0.35em; overflow: hidden; }
+/* boba: milk tea with a few pearls in the corner */
+.bp3ea-s-boba { border-radius: 0.55em; background: radial-gradient(circle at calc(100% - 0.35em) calc(100% - 0.28em), #4a2c1a 0.09em, rgba(0,0,0,0) 0.1em),
+    radial-gradient(circle at calc(100% - 0.6em) calc(100% - 0.2em), #4a2c1a 0.09em, rgba(0,0,0,0) 0.1em), radial-gradient(circle at calc(100% - 0.47em) calc(100% - 0.48em), #4a2c1a 0.09em, rgba(0,0,0,0) 0.1em),
+    linear-gradient(#fdf4e3, #f1d9b5); border: 0.05em solid #c8a27a; box-shadow: 0 0.12em 0.4em rgba(124,74,45,.35); }
+.bp3ea-s-boba .bp3ea-media { border-radius: 0.45em; overflow: hidden; }
+/* tropical: fresh green with leaves in two corners */
+.bp3ea-s-tropical { border-radius: 0.5em; background: radial-gradient(ellipse 14% 45% at 0% 100%, rgba(21,128,61,.4) 60%, rgba(0,0,0,0) 61%), radial-gradient(ellipse 12% 45% at 100% 0%, rgba(22,163,74,.5) 60%, rgba(0,0,0,0) 61%),
+    linear-gradient(135deg, #ecfccb, #bbf7d0); border: 0.05em solid #15803d; box-shadow: 0 0.12em 0.4em rgba(0,0,0,.3); }
+.bp3ea-s-tropical .bp3ea-media { border-radius: 0.4em; overflow: hidden; }
+/* loykrathong: night river with a soft blue glow, gold edge, a lotus in the corner */
+.bp3ea-s-loykrathong { border-radius: 0.45em; background: radial-gradient(60% 90% at 50% 130%, rgba(96,165,250,.45), rgba(0,0,0,0) 70%), linear-gradient(180deg, #0c1445, #1e3a8a);
+  border: 0.04em solid #facc15; box-shadow: 0 0.12em 0.45em rgba(0,0,0,.5); }
+.bp3ea-s-loykrathong::before { content: '🪷'; position: absolute; right: 0.18em; top: 0.08em; font-size: 0.55em; z-index: 1; }
+.bp3ea-s-loykrathong .bp3ea-media { border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 0.05em #facc15; }
+/* muaythai: ring corner, red on the left and blue on the right */
+.bp3ea-s-muaythai { border-radius: 0.2em; background: #18181b;
+  border-left: 0.15em solid #dc2626; border-right: 0.15em solid #1d4ed8; box-shadow: 0 0.12em 0.45em rgba(0,0,0,.55); }
+.bp3ea-s-muaythai::before { content: '🥊'; position: absolute; right: 0.15em; top: 0.08em; font-size: 0.5em; z-index: 1; }
+.bp3ea-s-muaythai .bp3ea-media { border-radius: 0.2em; overflow: hidden; }
+/* artdeco: black and gold with a double line */
+.bp3ea-s-artdeco { border-radius: 0; background: #0b0b0b; border: 0.06em solid #d4af37; outline: 0.03em solid rgba(212,175,55,.55); outline-offset: -0.16em; box-shadow: 0 0.12em 0.45em rgba(0,0,0,.55); }
+.bp3ea-s-artdeco .bp3ea-media { border-radius: 0; overflow: hidden; box-shadow: 0 0 0 0.04em #d4af37; }
+/* western: wanted poster paper with a dark edge */
+.bp3ea-s-western { border-radius: 0.1em; background: radial-gradient(ellipse at 50% 50%, #fde68a 55%, #d6a75a 100%); border: 0.07em solid #3b1d0b; box-shadow: 0 0.12em 0.35em rgba(0,0,0,.4); }
+.bp3ea-s-western::before { content: '★'; position: absolute; right: 0.2em; top: 0.08em; font-size: 0.5em; color: #3b1d0b; z-index: 1; }
+.bp3ea-s-western .bp3ea-media { border-radius: 0.1em; overflow: hidden; box-shadow: 0 0 0 0.05em #3b1d0b; }
+/* pirate: old map paper with a dashed red route */
+.bp3ea-s-pirate { border-radius: 0.3em; background: radial-gradient(ellipse at 20% 30%, rgba(124,45,18,.14), rgba(0,0,0,0) 60%), radial-gradient(ellipse at 80% 80%, rgba(124,45,18,.18), rgba(0,0,0,0) 55%), #f3e3bf;
+  border: 0.05em dashed #7c2d12; box-shadow: inset 0 0 0.35em rgba(124,45,18,.3), 0 0.1em 0.3em rgba(0,0,0,.35); }
+.bp3ea-s-pirate::before { content: '✕'; position: absolute; right: 0.22em; bottom: 0.1em; font-size: 0.5em; color: #b91c1c; font-weight: 900; z-index: 1; }
+.bp3ea-s-pirate .bp3ea-media { border-radius: 0.2em; overflow: hidden; }
+/* toxic: dark lab glass with a green glow */
+.bp3ea-s-toxic { border-radius: 0.45em; background: radial-gradient(80% 120% at 100% 100%, rgba(132,204,22,.35), rgba(0,0,0,0) 60%), #14240f; border: 0.05em solid #84cc16;
+  box-shadow: 0 0 0.4em rgba(132,204,22,.45); }
+.bp3ea-s-toxic::before { content: '🧪'; position: absolute; right: 0.18em; top: 0.08em; font-size: 0.5em; z-index: 1; }
+.bp3ea-s-toxic .bp3ea-media { border-radius: 0.35em; overflow: hidden; box-shadow: 0 0 0 0.05em #84cc16; }
+/* amethyst: violet gem facets */
+.bp3ea-s-amethyst { border-radius: 0.25em; background: linear-gradient(120deg, rgba(255,255,255,.18) 0 18%, rgba(0,0,0,0) 18% 40%, rgba(255,255,255,.1) 40% 52%, rgba(0,0,0,0) 52%), linear-gradient(135deg, #7e22ce, #3b0764);
+  border: 0.05em solid #d8b4fe; box-shadow: 0 0.12em 0.45em rgba(88,28,135,.55); }
+.bp3ea-s-amethyst .bp3ea-media { border-radius: 0.2em; overflow: hidden; box-shadow: 0 0 0 0.05em #d8b4fe; }
+/* airmail: cream envelope with a red and blue corner */
+.bp3ea-s-airmail { border-radius: 0.15em; background: linear-gradient(225deg, #dc2626 0 0.3em, #ffffff 0.3em 0.4em, #1d4ed8 0.4em 0.6em, rgba(0,0,0,0) 0.6em), #fffdf7;
+  border: 0.05em solid #93c5fd; box-shadow: 0 0.1em 0.3em rgba(0,0,0,.35); }
+.bp3ea-s-airmail .bp3ea-media { border-radius: 0.1em; overflow: hidden; }
+/* notebook: lined paper with a red margin */
+.bp3ea-s-notebook { border-radius: 0.1em; background: linear-gradient(90deg, rgba(0,0,0,0) 0.3em, #f87171 0.3em 0.35em, rgba(0,0,0,0) 0.35em), repeating-linear-gradient(#ffffff 0 0.48em, #bfdbfe 0.48em 0.51em);
+  border: 0.03em solid #cbd5e1; box-shadow: 0.03em 0.08em 0.25em rgba(0,0,0,.25); }
+.bp3ea-styled.bp3ea-s-notebook.bp3ea-l-left { padding-left: 0.55em; }
+.bp3ea-s-notebook .bp3ea-media { border-radius: 0.08em; overflow: hidden; }
+/* scoreboard: stadium board, amber lamp glow */
+.bp3ea-s-scoreboard { border-radius: 0.15em; background: radial-gradient(circle, rgba(245,158,11,.14) 0.03em, rgba(0,0,0,0) 0.04em) 0 0 / 0.12em 0.12em, #0a0a0a; border: 0.06em solid #3f3f46;
+  box-shadow: 0 0.12em 0.45em rgba(0,0,0,.6); }
+.bp3ea-s-scoreboard .bp3ea-media { border-radius: 0.1em; overflow: hidden; box-shadow: 0 0 0 0.04em #f59e0b; }
+/* tartan: red plaid with a gold thread */
+.bp3ea-s-tartan { border-radius: 0.25em;
+  background: linear-gradient(90deg, rgba(20,83,45,.55) 0.15em, rgba(0,0,0,0) 0.15em 0.55em, rgba(250,204,21,.5) 0.55em 0.58em, rgba(0,0,0,0) 0.58em) 0 0 / 0.8em 0.8em,
+    linear-gradient(rgba(20,83,45,.55) 0.15em, rgba(0,0,0,0) 0.15em 0.55em, rgba(250,204,21,.5) 0.55em 0.58em, rgba(0,0,0,0) 0.58em) 0 0 / 0.8em 0.8em, #7f1d1d;
+  border: 0.05em solid #facc15; box-shadow: 0 0.12em 0.45em rgba(0,0,0,.5); }
+.bp3ea-s-tartan .bp3ea-media { border-radius: 0.2em; overflow: hidden; }
+/* circus: red and white tent stripes on the left, a gold star */
+.bp3ea-s-circus { border-radius: 0.35em; background: repeating-linear-gradient(90deg, #dc2626 0 0.18em, #ffffff 0.18em 0.36em) 0 0 / 0.5em 100% no-repeat, #fff7ed;
+  border: 0.06em solid #dc2626; box-shadow: 0 0 0 0.04em #facc15, 0 0.12em 0.4em rgba(0,0,0,.35); }
+.bp3ea-styled.bp3ea-s-circus.bp3ea-l-left { padding-left: 0.7em; }
+.bp3ea-s-circus::before { content: '★'; position: absolute; right: 0.18em; top: 0.06em; font-size: 0.5em; color: #facc15; z-index: 1; }
+.bp3ea-s-circus .bp3ea-media { border-radius: 0.25em; overflow: hidden; }
 .bp3ea-card.bp3ea-l-top { flex-direction: column; justify-content: center; text-align: center; }
 .bp3ea-card.bp3ea-l-over { position: relative; justify-content: center; text-align: center; }
 .bp3ea-media { flex: 0 0 auto; height: 100%; display: flex; align-items: center; justify-content: center; }

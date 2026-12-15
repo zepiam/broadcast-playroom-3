@@ -1515,6 +1515,10 @@
   const NX_CLOCK_SIZES = {
     'nx-analog': [10, 10], 'nx-flip': [17, 8], 'nx-calendar': [9, 10.5], 'nx-dayline': [20, 6.4], 'nx-binary': [13, 9.4],
     'nx-rings': [10, 10], 'nx-sky': [16, 9.5], 'nx-terminal': [21, 7.8], 'nx-note': [13, 10], 'nx-stack': [11, 9],
+    'nx-neonsign': [14, 6], 'nx-pill': [16, 5], 'nx-polaroid': [11, 12], 'nx-lcdwatch': [16, 8], 'nx-wood': [15, 7],
+    'nx-glasscard': [14, 8], 'nx-ticket': [17, 7], 'nx-line': [20, 4], 'nx-dial': [10, 10], 'nx-progress': [16, 8],
+    'nx-pixel': [16, 7], 'nx-chalk': [14, 9], 'nx-badge': [10, 10], 'nx-tv': [14, 11], 'nx-split': [14, 7],
+    'nx-bubble': [14, 8], 'nx-gold': [16, 7], 'nx-thai': [15, 7], 'nx-ampm': [14, 6], 'nx-scoreboard': [18, 5.4],
     'nx-digital': [4, 1.3]   // its real size follows its options: dgSize()
   };
   let nxAnalogTicks = '';
@@ -1528,6 +1532,7 @@
     const t = isDay ? (dayMin - 360) / 720 : (((dayMin - 1080) % 1440) + 1440) % 1440 / 720;
     return {
       h: p2(H), m: p2(M), s: p2(S), cs: ':' + p2(S), hm: `${p2(H)}:${p2(M)}`,
+      h12: String(H % 12 || 12), ap: H < 12 ? 'AM' : 'PM', thai: `${p2(H)}:${p2(M)}`.replace(/\d/g, (c) => '๐๑๒๓๔๕๖๗๘๙'[c]),
       dnum: String(d),
       mon: en ? EN_MONTHS_SHORT[mo] : THAI_MONTHS_SHORT[mo],
       monLong: en ? EN_MONTHS_LONG[mo] : THAI_MONTHS_LONG[mo],
@@ -1596,6 +1601,50 @@
     } else if (style === 'nx-stack') {
       body = `<div class="nx-s-big">${ck('h', 'span', 'nx-s-h')}${ck('m', 'span', 'nx-s-m')}</div>
         <div class="nx-s-side">${ck('dayName', 'div', 'nx-s-wd')}${ck('dnum', 'div', 'nx-s-dn')}${ck('mon', 'div', 'nx-s-mo')}${ck('cs', 'div', 'nx-s-sec')}</div>`;
+    } else if (style === 'nx-neonsign') {
+      body = `<div class="nx-ns-box">${ck('hm', 'div', 'nx-ns-time')}${ck('dayLong', 'div', 'nx-ns-day')}</div>`;
+    } else if (style === 'nx-pill') {
+      body = `${ck('hm', 'div', 'nx-p-time')}<div class="nx-p-side">${ck('dayName', 'div', 'nx-p-wd')}${ck('dateShort', 'div', 'nx-p-date')}</div>`;
+    } else if (style === 'nx-polaroid') {
+      body = `<div class="nx-po-photo">${ck('hm', 'div', 'nx-po-time')}${ck('cs', 'div', 'nx-po-sec')}</div>${ck('dateShort', 'div', 'nx-po-cap')}`;
+    } else if (style === 'nx-lcdwatch') {
+      body = `<div class="nx-lw-brand">LIVE · ALARM CHRONO</div><div class="nx-lw-lcd"><div class="nx-lw-top">${ck('dayName', 'span', 'nx-lw-wd')}${ck('dnum', 'span', 'nx-lw-dn')}</div><div class="nx-lw-row">${ck('hm', 'span', 'nx-lw-hm')}${ck('s', 'span', 'nx-lw-s')}</div></div>`;
+    } else if (style === 'nx-wood') {
+      body = `<div class="nx-wd-plank">${ck('hm', 'div', 'nx-wd-time')}${ck('dateShort', 'div', 'nx-wd-date')}</div>`;
+    } else if (style === 'nx-glasscard') {
+      body = `${ck('dayLong', 'div', 'nx-gc-day')}${ck('hm', 'div', 'nx-gc-time')}${ck('dateShort', 'div', 'nx-gc-date')}`;
+    } else if (style === 'nx-ticket') {
+      body = `<div class="nx-tk-main">${ck('hm', 'div', 'nx-tk-time')}${ck('dateShort', 'div', 'nx-tk-date')}</div><div class="nx-tk-stub"><span>LIVE</span>${ck('dnum', 'b')}${ck('mon', 'span')}</div>`;
+    } else if (style === 'nx-line') {
+      body = `${ck('hm', 'div', 'nx-ln-time')}<div class="nx-ln-bar"></div>${ck('dateShort', 'div', 'nx-ln-date')}`;
+    } else if (style === 'nx-dial') {
+      const hand = (k, cls, len) => `<line class="${cls}" data-hand="${k}" x1="50" y1="50" x2="50" y2="${50 - len}" transform="rotate(${D['hand' + k].toFixed(2)} 50 50)"/>`;
+      const nums = [[12, 50, 17], [3, 84, 51.5], [6, 50, 86], [9, 16, 51.5]].map(([n, x, y]) => `<text class="nx-dl2-n" x="${x}" y="${y}">${n}</text>`).join('');
+      const dots = Array.from({ length: 12 }, (_, i) => i % 3 ? `<circle class="nx-dl2-dot" cx="${(50 + 38 * Math.sin(i * Math.PI / 6)).toFixed(2)}" cy="${(50 - 38 * Math.cos(i * Math.PI / 6)).toFixed(2)}" r="1.6"/>` : '').join('');
+      body = `<svg viewBox="0 0 100 100"><circle class="nx-dl2-face" cx="50" cy="50" r="47"/>${nums}${dots}${hand('H', 'nx-dl2-h', 22)}${hand('M', 'nx-dl2-m', 33)}${hand('S', 'nx-dl2-s', 38)}<circle class="nx-dl2-pin" cx="50" cy="50" r="3"/></svg>`;
+    } else if (style === 'nx-progress') {
+      const bar = (k, lab, y) => `<text class="nx-pg-lab" x="0" y="${y + 3.2}">${lab}</text><line class="nx-pg-track" x1="22" y1="${y}" x2="100" y2="${y}"/><line class="nx-pg-fill nx-pg-${k}" data-ring="${k}" x1="22" y1="${y}" x2="100" y2="${y}" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="${(100 - D['ring' + k]).toFixed(2)}"/>`;
+      body = `<div class="nx-pg-head">${ck('hm', 'span', 'nx-pg-time')}${ck('dateShort', 'span', 'nx-pg-date')}</div><svg viewBox="0 0 100 34">${bar('H', 'DAY', 6)}${bar('M', 'HOUR', 17)}${bar('S', 'MIN', 28)}</svg>`;
+    } else if (style === 'nx-pixel') {
+      body = `<div class="nx-px-box">${ck('hm', 'div', 'nx-px-time')}<div class="nx-px-row">${ck('dayName', 'span')}${ck('cs', 'span', 'nx-px-sec')}</div></div>`;
+    } else if (style === 'nx-chalk') {
+      body = `<div class="nx-ch-board">${ck('dayLong', 'div', 'nx-ch-day')}${ck('hm', 'div', 'nx-ch-time')}${ck('dateShort', 'div', 'nx-ch-date')}</div>`;
+    } else if (style === 'nx-badge') {
+      body = `<div class="nx-bd-ring">${ck('dayName', 'div', 'nx-bd-wd')}${ck('hm', 'div', 'nx-bd-time')}${ck('dateShort', 'div', 'nx-bd-date')}</div>`;
+    } else if (style === 'nx-tv') {
+      body = `<div class="nx-tv-body"><div class="nx-tv-screen">${ck('hm', 'div', 'nx-tv-time')}${ck('dateShort', 'div', 'nx-tv-date')}</div><div class="nx-tv-knobs"><i></i><i></i></div></div><div class="nx-tv-legs"><i></i><i></i></div>`;
+    } else if (style === 'nx-split') {
+      body = `<div class="nx-sp-a">${ck('h')}</div><div class="nx-sp-b">${ck('m')}</div><div class="nx-sp-foot">${ck('dateShort')}</div>`;
+    } else if (style === 'nx-bubble') {
+      body = `<div class="nx-bb-cloud"><div class="nx-bb-say">${ck('dayLong', 'span')}</div>${ck('hm', 'div', 'nx-bb-time')}</div>`;
+    } else if (style === 'nx-gold') {
+      body = `<div class="nx-gd-frame">${ck('hm', 'div', 'nx-gd-time')}<div class="nx-gd-rule"></div>${ck('dateShort', 'div', 'nx-gd-date')}</div>`;
+    } else if (style === 'nx-thai') {
+      body = `<div class="nx-th-box">${ck('thai', 'div', 'nx-th-time')}${ck('dateShort', 'div', 'nx-th-date')}</div>`;
+    } else if (style === 'nx-ampm') {
+      body = `${ck('h12', 'div', 'nx-ap-h')}<div class="nx-ap-col"><div class="nx-ap-m">${ck('m', 'span')}</div>${ck('ap', 'div', 'nx-ap-ap')}</div>`;
+    } else if (style === 'nx-scoreboard') {
+      body = `<div class="nx-sb-head"><span>HOME</span><span>TIME</span><span>LIVE</span></div><div class="nx-sb-row">${ck('h', 'div', 'nx-sb-cell')}<div class="nx-sb-colon">:</div>${ck('m', 'div', 'nx-sb-cell')}<div class="nx-sb-colon">:</div>${ck('s', 'div', 'nx-sb-cell nx-sb-s')}</div>`;
     }
     const fpx = nxClockFontPx(style, w.width, w.height, w);
     return `
@@ -2633,7 +2682,11 @@
     ['sumi', 'หมึกพู่กัน'], ['esports', 'อีสปอร์ต'], ['frost', 'เกล็ดน้ำแข็ง'], ['blueprint', 'พิมพ์เขียว'],
     ['aurora', 'แสงเหนือ'], ['deepsea', 'ใต้ทะเลลึก'], ['lava', 'ลาวาภูเขาไฟ'], ['circuit', 'แผงวงจร'], ['terminal', 'จอเทอร์มินัล'], ['handheld', 'จอเกมพกพาสีเขียว'], ['arcade', 'ตู้เกมอาเขต'], ['chalk', 'กระดานดำ'], ['notebook', 'สมุดเส้นบรรทัด'], ['cork', 'บอร์ดไม้ก๊อก'], ['denim', 'ผ้ายีนส์'], ['leather', 'หนังเย็บมือ'], ['marble', 'หินอ่อนทอง'], ['tropical', 'ทรอปิคอลฤดูร้อน'], ['spooky', 'ฮาโลวีน'], ['xmas', 'คริสต์มาส'], ['fireworks', 'ดอกไม้ไฟ'], ['songkran', 'สงกรานต์'], ['thaigold', 'ลายไทยทอง'], ['lunar', 'ตรุษจีนมงคล'],
     ['pharaoh', 'อียิปต์โบราณ'], ['steampunk', 'สตีมพังก์'], ['station', 'สถานีอวกาศ'], ['hazard', 'โซนอันตราย'], ['camo', 'ลายพรางแทคติคอล'], ['graffiti', 'สตรีทกราฟฟิตี้'], ['watercolor', 'สีน้ำ'], ['origami', 'โอริงามิ'], ['lowpoly', 'โลว์โพลี'], ['memphis', 'เมมฟิสยุค 80'], ['bauhaus', 'เบาเฮาส์'], ['artdeco', 'อาร์ตเดโค'], ['stained', 'กระจกสี'], ['honeycomb', 'รังผึ้ง'], ['digirain', 'ฝนดิจิทัล'], ['glitch', 'กลิตช์'], ['hologram', 'โฮโลแกรม'], ['amethyst', 'คริสตัลอเมทิสต์'], ['cloudy', 'ปุยเมฆ'], ['nightcity', 'เมืองยามค่ำ'],
-    ['moonlight', 'คืนพระจันทร์'], ['rainy', 'ฝนพรำ'], ['autumn', 'ใบไม้ร่วง'], ['knit', 'ไหมพรมถัก'], ['gingham', 'ผ้าปิกนิก'], ['seventies', 'เรโทรยุค 70'], ['millennium', 'Y2K โครเมียม'], ['retroos', 'หน้าต่างคอมยุคเก่า'], ['manga', 'มังงะขาวดำ'], ['studio', 'สตูดิโอดนตรี'], ['ninja', 'นินจาเงา'], ['arcane', 'วงเวทมนตร์'], ['biolab', 'ห้องแล็บชีวภาพ'], ['papercut', 'กระดาษตัดซ้อนชั้น'], ['scrapbook', 'สมุดสแครปบุ๊ก'], ['botanical', 'สวนพฤกษา'], ['mecha', 'หุ่นยนต์เมคา'], ['gothic', 'โกธิค'], ['zen', 'สวนเซน'], ['radar', 'จอเรดาร์']
+    ['moonlight', 'คืนพระจันทร์'], ['rainy', 'ฝนพรำ'], ['autumn', 'ใบไม้ร่วง'], ['knit', 'ไหมพรมถัก'], ['gingham', 'ผ้าปิกนิก'], ['seventies', 'เรโทรยุค 70'], ['millennium', 'Y2K โครเมียม'], ['retroos', 'หน้าต่างคอมยุคเก่า'], ['manga', 'มังงะขาวดำ'], ['studio', 'สตูดิโอดนตรี'], ['ninja', 'นินจาเงา'], ['arcane', 'วงเวทมนตร์'], ['biolab', 'ห้องแล็บชีวภาพ'], ['papercut', 'กระดาษตัดซ้อนชั้น'], ['scrapbook', 'สมุดสแครปบุ๊ก'], ['botanical', 'สวนพฤกษา'], ['mecha', 'หุ่นยนต์เมคา'], ['gothic', 'โกธิค'], ['zen', 'สวนเซน'], ['radar', 'จอเรดาร์'],
+    ['vinyl', 'แผ่นเสียง'], ['film', 'ฟิล์มภาพยนตร์'], ['desert', 'ทะเลทราย'], ['safari', 'ซาฟารีลายเสือ'], ['chess', 'กระดานหมากรุก'], ['beach', 'ชายหาด'],
+    ['alpine', 'ภูเขาหิมะ'], ['ricefield', 'ทุ่งนา'], ['treasure', 'แผนที่สมบัติ'], ['western', 'คาวบอยตะวันตก'], ['castle', 'ปราสาทหิน'], ['newspaper', 'หนังสือพิมพ์'],
+    ['cassette', 'เทปคาสเซ็ท'], ['pitch', 'สนามฟุตบอล'], ['dusk', 'ท้องฟ้ายามเย็น'], ['moroccan', 'กระเบื้องโมร็อกโก'], ['tartan', 'ลายสก๊อต'], ['bubbletea', 'ชานมไข่มุก'],
+    ['circus', 'ละครสัตว์'], ['loykrathong', 'ลอยกระทง']
   ];
   const MK_PER_PAGE = 6;
   // decoration icons the owner can tick on: drawn in-house on a 24×24 grid. [key, name, path, group, 1 = drawn as an outline]
@@ -2775,7 +2828,10 @@
     cafe: 'NOW LIVE', carbon: 'LIVE', vaporwave: 'LIVE', idol: 'LIVE ♡', sumi: 'LIVE', esports: 'LIVE', frost: 'LIVE', blueprint: 'REC LIVE',
     aurora: 'LIVE', deepsea: 'LIVE', lava: 'LIVE', circuit: 'ONLINE', terminal: '> LIVE_', handheld: 'PRESS START', arcade: 'INSERT COIN', chalk: 'LIVE', notebook: 'LIVE', cork: 'LIVE', denim: 'LIVE', leather: 'LIVE', marble: 'LIVE', tropical: 'SUMMER LIVE', spooky: 'SPOOKY LIVE', xmas: 'MERRY LIVE', fireworks: 'LIVE', songkran: 'LIVE', thaigold: 'LIVE', lunar: 'LUCKY LIVE',
     pharaoh: 'LIVE', steampunk: 'LIVE', station: 'LIVE', hazard: 'CAUTION LIVE', camo: 'ON MISSION', graffiti: 'LIVE', watercolor: 'LIVE', origami: 'LIVE', lowpoly: 'LIVE', memphis: 'LIVE', bauhaus: 'LIVE', artdeco: 'LIVE', stained: 'LIVE', honeycomb: 'LIVE', digirain: 'SYSTEM LIVE', glitch: 'LIVE', hologram: 'LIVE', amethyst: 'LIVE', cloudy: 'LIVE', nightcity: 'LIVE',
-    moonlight: 'NIGHT LIVE', rainy: 'LIVE', autumn: 'LIVE', knit: 'LIVE', gingham: 'LIVE', seventies: 'LIVE', millennium: 'LIVE', retroos: 'LIVE.EXE', manga: 'LIVE!!', studio: 'ON AIR', ninja: 'LIVE', arcane: 'LIVE', biolab: 'LIVE', papercut: 'LIVE', scrapbook: 'LIVE', botanical: 'LIVE', mecha: 'LIVE', gothic: 'LIVE', zen: 'LIVE', radar: 'SCANNING'
+    moonlight: 'NIGHT LIVE', rainy: 'LIVE', autumn: 'LIVE', knit: 'LIVE', gingham: 'LIVE', seventies: 'LIVE', millennium: 'LIVE', retroos: 'LIVE.EXE', manga: 'LIVE!!', studio: 'ON AIR', ninja: 'LIVE', arcane: 'LIVE', biolab: 'LIVE', papercut: 'LIVE', scrapbook: 'LIVE', botanical: 'LIVE', mecha: 'LIVE', gothic: 'LIVE', zen: 'LIVE', radar: 'SCANNING',
+    vinyl: 'NOW PLAYING', film: 'NOW SHOWING', desert: 'LIVE', safari: 'WILD LIVE', chess: 'CHECKMATE', beach: 'BEACH LIVE', alpine: 'LIVE', ricefield: 'LIVE',
+    treasure: 'LIVE', western: 'WANTED', castle: 'LIVE', newspaper: 'BREAKING LIVE', cassette: 'SIDE A', pitch: 'KICK OFF', dusk: 'LIVE', moroccan: 'LIVE',
+    tartan: 'LIVE', bubbletea: 'LIVE', circus: 'SHOWTIME', loykrathong: 'LIVE'
   };
   // other words some styles draw on the frame: [key, field name, the style's own word]. The owner can change each one; empty hides it.
   const MK_WORDS = {
@@ -2797,7 +2853,12 @@
     frost: ['#38bdf8', '#ffffff', '#e0f2fe'], blueprint: ['#ffffff', '#93c5fd', '#1e3a8a'],
     aurora: ['#34d399', '#a78bfa', '#06141f'], deepsea: ['#38bdf8', '#5eead4', '#062a4a'], lava: ['#f97316', '#facc15', '#1c0f0a'], circuit: ['#4ade80', '#facc15', '#052e16'], terminal: ['#22c55e', '#86efac', '#030712'], handheld: ['#0f380f', '#306230', '#9bbc0f'], arcade: ['#facc15', '#ef4444', '#0a0a0f'], chalk: ['#f8fafc', '#fde68a', '#1f3b2d'], notebook: ['#ef4444', '#60a5fa', '#fdfdf8'], cork: ['#ef4444', '#facc15', '#b98a5a'], denim: ['#f59e0b', '#fde68a', '#1e3a5f'], leather: ['#fbbf24', '#fde68a', '#5b3a29'], marble: ['#c9a227', '#9ca3af', '#f8f7f4'], tropical: ['#f97316', '#14b8a6', '#fff7ed'], spooky: ['#f97316', '#a855f7', '#1a0b2e'], xmas: ['#ef4444', '#22c55e', '#0f2a1d'], fireworks: ['#f472b6', '#facc15', '#0b1026'], songkran: ['#0ea5e9', '#f472b6', '#e0f7ff'], thaigold: ['#d4a017', '#f5d77a', '#5a0f12'], lunar: ['#facc15', '#fde68a', '#9f1d1d'],
     pharaoh: ['#d4a017', '#0e7490', '#d6b98c'], steampunk: ['#d4a017', '#b45309', '#2b1d14'], station: ['#f97316', '#e5e7eb', '#2a2f38'], hazard: ['#facc15', '#111111', '#1a1a1a'], camo: ['#a3e635', '#d6d3d1', '#3f4a2f'], graffiti: ['#ec4899', '#22d3ee', '#3a2a2a'], watercolor: ['#f472b6', '#60a5fa', '#fbf8f3'], origami: ['#f43f5e', '#f59e0b', '#fdf6ec'], lowpoly: ['#6366f1', '#06b6d4', '#1e1b4b'], memphis: ['#f472b6', '#22d3ee', '#fffbeb'], bauhaus: ['#dc2626', '#2563eb', '#f5f0e1'], artdeco: ['#d4af37', '#f5e6b8', '#0d0d0d'], stained: ['#f59e0b', '#3b82f6', '#111111'], honeycomb: ['#facc15', '#f59e0b', '#1f1405'], digirain: ['#22c55e', '#bbf7d0', '#020a04'], glitch: ['#22d3ee', '#f43f5e', '#0a0a0a'], hologram: ['#67e8f9', '#c084fc', '#0c1222'], amethyst: ['#c084fc', '#f0abfc', '#1e0b33'], cloudy: ['#60a5fa', '#ffffff', '#dbeafe'], nightcity: ['#fbbf24', '#a78bfa', '#0b1020'],
-    moonlight: ['#fde68a', '#93c5fd', '#0f172a'], rainy: ['#93c5fd', '#cbd5e1', '#1e293b'], autumn: ['#ea580c', '#facc15', '#fff7ed'], knit: ['#fef3c7', '#fca5a5', '#9f1239'], gingham: ['#ef4444', '#ffffff', '#fff5f5'], seventies: ['#ea580c', '#facc15', '#3b2416'], millennium: ['#c0c0d0', '#f0abfc', '#e9e7f5'], retroos: ['#000080', '#1084d0', '#c0c0c0'], manga: ['#111111', '#111111', '#ffffff'], studio: ['#f472b6', '#22d3ee', '#111827'], ninja: ['#dc2626', '#f5f5f4', '#0c0a09'], arcane: ['#a78bfa', '#fde68a', '#120a24'], biolab: ['#84cc16', '#22d3ee', '#071a12'], papercut: ['#0ea5e9', '#14b8a6', '#ecfeff'], scrapbook: ['#f472b6', '#fbbf24', '#f7f1e3'], botanical: ['#166534', '#d97706', '#fbfaf5'], mecha: ['#f97316', '#e5e7eb', '#374151'], gothic: ['#a855f7', '#e5e7eb', '#140b1f'], zen: ['#78716c', '#65a30d', '#e7e2d6'], radar: ['#4ade80', '#bbf7d0', '#03140a']
+    moonlight: ['#fde68a', '#93c5fd', '#0f172a'], rainy: ['#93c5fd', '#cbd5e1', '#1e293b'], autumn: ['#ea580c', '#facc15', '#fff7ed'], knit: ['#fef3c7', '#fca5a5', '#9f1239'], gingham: ['#ef4444', '#ffffff', '#fff5f5'], seventies: ['#ea580c', '#facc15', '#3b2416'], millennium: ['#c0c0d0', '#f0abfc', '#e9e7f5'], retroos: ['#000080', '#1084d0', '#c0c0c0'], manga: ['#111111', '#111111', '#ffffff'], studio: ['#f472b6', '#22d3ee', '#111827'], ninja: ['#dc2626', '#f5f5f4', '#0c0a09'], arcane: ['#a78bfa', '#fde68a', '#120a24'], biolab: ['#84cc16', '#22d3ee', '#071a12'], papercut: ['#0ea5e9', '#14b8a6', '#ecfeff'], scrapbook: ['#f472b6', '#fbbf24', '#f7f1e3'], botanical: ['#166534', '#d97706', '#fbfaf5'], mecha: ['#f97316', '#e5e7eb', '#374151'], gothic: ['#a855f7', '#e5e7eb', '#140b1f'], zen: ['#78716c', '#65a30d', '#e7e2d6'], radar: ['#4ade80', '#bbf7d0', '#03140a'],
+    vinyl: ['#ef4444', '#f5f5f5', '#141414'], film: ['#fbbf24', '#f5f5f5', '#1a1a1a'], desert: ['#d97706', '#92400e', '#fde7c2'], safari: ['#1c1917', '#fef3c7', '#f59e0b'],
+    chess: ['#111827', '#92400e', '#f5e6c8'], beach: ['#0ea5e9', '#f97316', '#fef3c7'], alpine: ['#1e3a8a', '#93c5fd', '#e0f2fe'], ricefield: ['#65a30d', '#facc15', '#ecfccb'],
+    treasure: ['#7c2d12', '#b91c1c', '#f3e3bf'], western: ['#3b1d0b', '#fde68a', '#c2834a'], castle: ['#374151', '#b91c1c', '#9ca3af'], newspaper: ['#111111', '#6b7280', '#f5f5f0'],
+    cassette: ['#f97316', '#facc15', '#27272a'], pitch: ['#ffffff', '#86efac', '#15803d'], dusk: ['#fb923c', '#fde68a', '#1e1b4b'], moroccan: ['#fbbf24', '#f8fafc', '#0f766e'],
+    tartan: ['#14532d', '#facc15', '#7f1d1d'], bubbletea: ['#7c4a2d', '#f9a8d4', '#fdf4e3'], circus: ['#dc2626', '#facc15', '#fff7ed'], loykrathong: ['#facc15', '#f472b6', '#0c1445']
   };
   const MK_TONES = [['#22d3ee', '#e040fb'], ['#3b82f6', '#06b6d4'], ['#22c55e', '#a3e635'], ['#fb923c', '#f43f5e'], ['#8b5cf6', '#ec4899'],
     ['#f5c542', '#d97706'], ['#ef4444', '#f97316'], ['#f9a8d4', '#a5b4fc'], ['#14b8a6', '#0ea5e9'], ['#e5e7eb', '#9ca3af']];
@@ -2868,6 +2929,21 @@
     return a([[x + 2 * p, y], [x + w - 2 * p, y], [x + w - 2 * p, y + p], [x + w - p, y + p], [x + w - p, y + 2 * p], [x + w, y + 2 * p], [x + w, y + h - 2 * p], [x + w - p, y + h - 2 * p], [x + w - p, y + h - p],
       [x + w - 2 * p, y + h - p], [x + w - 2 * p, y + h], [x + 2 * p, y + h], [x + 2 * p, y + h - p], [x + p, y + h - p], [x + p, y + h - 2 * p], [x, y + h - 2 * p], [x, y + 2 * p], [x + p, y + 2 * p], [x + p, y + p], [x + 2 * p, y + p]]);
   }
+  // per-corner radii [top-left, top-right, bottom-right, bottom-left]: arch (round top) and leaf (two opposite round corners)
+  function mkCorners(r, ks) {
+    const { x, y, w, h } = r, m = Math.min(w / 2, h / 2), [a, b, c, d] = ks.map(k => Math.max(0, Math.min(k, m)));
+    return `M${mkR(x + a)} ${mkR(y)}H${mkR(x + w - b)}A${mkR(b)} ${mkR(b)} 0 0 1 ${mkR(x + w)} ${mkR(y + b)}V${mkR(y + h - c)}A${mkR(c)} ${mkR(c)} 0 0 1 ${mkR(x + w - c)} ${mkR(y + h)}H${mkR(x + d)}A${mkR(d)} ${mkR(d)} 0 0 1 ${mkR(x)} ${mkR(y + h - d)}V${mkR(y + a)}A${mkR(a)} ${mkR(a)} 0 0 1 ${mkR(x + a)} ${mkR(y)}Z`;
+  }
+  // corners cut inward as quarter circles (ticket / marquee look)
+  function mkNotch(r, k) {
+    const { x, y, w, h } = r; k = Math.max(0, Math.min(k, w / 4, h / 4));
+    return `M${mkR(x + k)} ${mkR(y)}H${mkR(x + w - k)}A${mkR(k)} ${mkR(k)} 0 0 0 ${mkR(x + w)} ${mkR(y + k)}V${mkR(y + h - k)}A${mkR(k)} ${mkR(k)} 0 0 0 ${mkR(x + w - k)} ${mkR(y + h)}H${mkR(x + k)}A${mkR(k)} ${mkR(k)} 0 0 0 ${mkR(x)} ${mkR(y + h - k)}V${mkR(y + k)}A${mkR(k)} ${mkR(k)} 0 0 0 ${mkR(x + k)} ${mkR(y)}Z`;
+  }
+  // all four corners cut straight (eight sides)
+  function mkOcta(r, c) {
+    const { x, y, w, h } = r; c = Math.max(0, Math.min(c, w / 3, h / 3));
+    return `M${mkR(x + c)} ${mkR(y)}H${mkR(x + w - c)}L${mkR(x + w)} ${mkR(y + c)}V${mkR(y + h - c)}L${mkR(x + w - c)} ${mkR(y + h)}H${mkR(x + c)}L${mkR(x)} ${mkR(y + h - c)}V${mkR(y + c)}Z`;
+  }
   const mkGrow = (r, d) => ({ x: r.x - d, y: r.y - d, w: r.w + 2 * d, h: r.h + 2 * d });
   // one style = how the holes are cut, the frame fill, decorations (clipped to the frame) and the hole outlines
   function mkStyleParts(st, o, g, id) {
@@ -2913,7 +2989,8 @@
     let badge = '';
     const rr = (x, y, w, h, extra) => `<rect x="${mkR(x)}" y="${mkR(y)}" width="${mkR(w)}" height="${mkR(h)}" ${extra}/>`;
     let shape = 'round', rad = 22, fill = B, defs = grad, deco = '', lines = '';
-    const holeD = (r, k) => shape === 'chamfer' ? mkChamfer(r, S(k)) : shape === 'pixel' ? mkPixel(r, S(k)) : mkRound(r, S(k));
+    const holeD = (r, k) => shape === 'chamfer' ? mkChamfer(r, S(k)) : shape === 'pixel' ? mkPixel(r, S(k)) : shape === 'notch' ? mkNotch(r, S(k)) : shape === 'octa' ? mkOcta(r, S(k))
+      : shape === 'arch' ? mkCorners(r, [S(k), S(k), S(k * .12), S(k * .12)]) : shape === 'leaf' ? mkCorners(r, [S(k), S(k * .15), S(k), S(k * .15)]) : mkRound(r, S(k));
     const both = (fn) => fn(G, 'g') + (C ? fn(C, 'c') : '');
     // ── helpers for the newer styles ──
     // a slowly moving pattern: drawn in its own small layer over a box that holds no hole (the chat area or the strip
@@ -2929,6 +3006,11 @@
     const ring = (r, d, k, attrs) => `<path d="${holeD(mkGrow(r, S(d)), rad + k)}" fill="none" ${attrs}/>`;
     // the label plate's width: the words plus `pad`; the words get room for that plate with 24 px to spare each side of the panel
     const lab = (size, ls, pad) => { roomFor(S(pad + 48)); return tw(T, size, S(ls)) + S(pad); };
+    // frame pieces for the v3.151 styles: a line `d` px out from a hole that follows its shape (cut-in corners shrink as they
+    // grow), and something drawn at each of its four corners (sx / sy point away from the hole)
+    const band = (r, d, attrs) => `<path d="${holeD(mkGrow(r, S(d)), shape === 'notch' ? Math.max(0, rad - d) : rad + d)}" fill="none" ${attrs}/>`;
+    const corners = (r, d, fn) => { const q = mkGrow(r, S(d)); return [[q.x, q.y, -1, -1], [q.x + q.w, q.y, 1, -1], [q.x + q.w, q.y + q.h, 1, 1], [q.x, q.y + q.h, -1, 1]].map(([x, y, sx, sy], i) => fn(x, y, sx, sy, i)).join(''); };
+    const star5 = (cx, cy, R, fill, attrs = '') => `<path d="M${Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? R * .45 : R; return mkR(cx + q * Math.cos(a)) + ' ' + mkR(cy + q * Math.sin(a)); }).join('L')}Z" fill="${fill}" ${attrs}/>`;
     const word = (size, fill, extra = '', ls = 0, dx = 0, dy = 0) => text(hx + dx, hy + dy, T, size, fill, `${mid} letter-spacing="${S(ls)}" ${extra}`);
     if (st === 'techwhite') {
       rad = 26;
@@ -3826,6 +3908,180 @@
       badge = rr(hx - rw63 / 2, hy - S(28), rw63, S(56), `rx="${S(6)}" fill="#000000" fill-opacity=".5" stroke="${A1}" stroke-width="${S(2)}"`) + circ(hx - rw63 / 2 + S(30), hy, S(14), `fill="none" stroke="${A1}" stroke-width="${S(2)}"`)
         + `<path d="M${mkR(hx - rw63 / 2 + S(30))} ${mkR(hy)}l${S(12)} ${S(-7)}" stroke="${A1}" stroke-width="${S(2)}"/>` + word(26, A2, `${mono} font-weight="700" filter="url(#${id}g)"`, 4, S(16));
       lines = both((r) => ring(r, 4, 2, `stroke="${A1}" stroke-width="${S(2)}" filter="url(#${id}g)"`) + ring(r, 10, 6, `stroke="${A1}" stroke-opacity=".3" stroke-width="${S(1)}" stroke-dasharray="${S(4)} ${S(4)}"`));
+    } else if (st === 'vinyl') {
+      shape = 'round'; rad = 40;
+      const rec = (cx, cy, R) => { let d = circ(cx, cy, R, `fill="#0a0a0a"`); for (let k = 1; k <= 7; k++) d += circ(cx, cy, R * (0.42 + k * 0.08), `fill="none" stroke="#3f3f46" stroke-opacity=".6" stroke-width="${S(1.5)}"`);
+        return d + circ(cx, cy, R * .34, `fill="${A1}"`) + circ(cx, cy, R * .05, `fill="${B}"`); };
+      deco += rec(g.left ? 0 : g.W, g.H * .42, S(300)) + rec(g.W * .5, g.H, S(260)) + scatter(10, 8100, g.W, g.H, (x, y, k) => text(x, y, k > .5 ? '♪' : '♫', 26 + k * 30, A2, 'fill-opacity=".18"'));
+      const vw = lab(26, 3, 110);
+      badge = pill(hx, hy, vw, S(58), `fill="#18181b" stroke="${A1}" stroke-width="${S(3)}"`) + circ(hx - vw / 2 + S(32), hy, S(18), `fill="#0a0a0a" stroke="#52525b" stroke-width="${S(1.5)}"`)
+        + circ(hx - vw / 2 + S(32), hy, S(7), `fill="${A1}"`) + word(26, A2, 'font-weight="700"', 3, S(20));
+      lines = both((r) => band(r, 11, `stroke="#18181b" stroke-width="${S(22)}"`) + [5, 9, 13, 17].map(d => band(r, d, `stroke="#52525b" stroke-opacity=".7" stroke-width="${S(1)}"`)).join('') + band(r, 23, `stroke="${A1}" stroke-width="${S(3)}"`)
+        + corners(r, 0, (x, y, sx, sy, i) => i !== 2 ? '' : circ(x, y, S(54), `fill="#0a0a0a" stroke="#3f3f46" stroke-width="${S(2)}"`) + circ(x, y, S(38), `fill="none" stroke="#27272a" stroke-width="${S(2)}"`) + circ(x, y, S(18), `fill="${A1}"`) + circ(x, y, S(3), `fill="#000000"`)));
+    } else if (st === 'film') {
+      shape = 'square'; rad = 0;
+      // a soft projector beam from the top corner instead of sprocket rows (the owner found edge rows too busy)
+      deco += `<path d="M${g.left ? mkR(g.W) : 0} 0L${mkR(g.W * .55)} ${mkR(g.H)}H${mkR(g.W * .15)}Z" fill="${A2}" fill-opacity=".06"/>` + scatter(6, 8150, g.W, g.H, (x, y, k) => rr(x, y, S(60 + k * 80), S(40 + k * 50), `fill="${A2}" fill-opacity=".04"`));
+      const fw = lab(26, 4, 80);
+      badge = rr(hx - fw / 2, hy - S(30), fw, S(60), `rx="${S(4)}" fill="${A1}"`) + rr(hx - fw / 2, hy - S(30), fw, S(8), `fill="#000000" fill-opacity=".35"`)
+        + rr(hx - fw / 2, hy + S(22), fw, S(8), `fill="#000000" fill-opacity=".35"`) + word(26, '#111111', 'font-weight="800"', 4);
+      lines = both((r) => band(r, 4, `stroke="#ffffff" stroke-opacity=".25" stroke-width="${S(2)}"`)
+        + corners(r, 14, (x, y, sx, sy) => `<path d="M${mkR(x)} ${mkR(y - sy * S(70))}V${mkR(y)}H${mkR(x - sx * S(70))}" fill="none" stroke="${A2}" stroke-width="${S(7)}" stroke-linecap="square"/>`)
+        + corners(r, 14, (x, y, sx, sy, i) => i ? '' : circ(x + S(110), y - S(16), S(9), `fill="#ef4444"`) + `<text x="${mkR(x + S(126))}" y="${mkR(y - S(16))}" font-size="${S(20)}" fill="#ffffff" ${mono} font-weight="700" dominant-baseline="central">REC</text>`));
+    } else if (st === 'desert') {
+      shape = 'leaf'; rad = 70;
+      const dune = (y0, amp, col, op) => { let d = `M0 ${mkR(g.H)}V${mkR(y0)}`; for (let x = 0; x <= g.W; x += S(240)) d += `Q${mkR(x + S(120))} ${mkR(y0 - amp * (x / S(240) % 2 ? -1 : 1))} ${mkR(x + S(240))} ${mkR(y0)}`; return `<path d="${d}V${mkR(g.H)}Z" fill="${col}" fill-opacity="${op}"/>`; };
+      deco += circ(g.W * .8, g.H * .16, S(70), `fill="#fbbf24" fill-opacity=".55"`) + dune(g.H * .62, S(40), A1, .22) + dune(g.H * .78, S(30), A2, .2) + dune(g.H * .9, S(20), A1, .3);
+      const cactus = (x, y, sz) => `<path d="M${mkR(x)} ${mkR(y)}V${mkR(y - sz)}M${mkR(x)} ${mkR(y - sz * .55)}H${mkR(x - sz * .3)}V${mkR(y - sz * .8)}M${mkR(x)} ${mkR(y - sz * .4)}H${mkR(x + sz * .3)}V${mkR(y - sz * .7)}" fill="none" stroke="#3f6212" stroke-opacity=".6" stroke-width="${mkR(sz * .14)}" stroke-linecap="round"/>`;
+      deco += scatter(7, 8200, g.W, g.H * .3, (x, y, k) => cactus(x, g.H * .7 + y, S(40 + k * 40)));
+      const dw = lab(28, 4, 80);
+      badge = rr(hx - dw / 2, hy - S(28), dw, S(56), `rx="${S(10)}" fill="${A2}"`) + rr(hx - dw / 2 + S(6), hy - S(22), dw - S(12), S(44), `rx="${S(7)}" fill="none" stroke="${B}" stroke-opacity=".6" stroke-width="${S(1.5)}"`) + word(28, B, 'font-weight="700"', 4);
+      lines = both((r) => band(r, 9, `stroke="${A1}" stroke-width="${S(14)}"`) + band(r, 9, `stroke="#ffffff" stroke-opacity=".55" stroke-width="${S(3)}" stroke-dasharray="0 ${S(12)}" stroke-linecap="round"`) + band(r, 22, `stroke="${A2}" stroke-width="${S(2)}"`)
+        + corners(r, 22, (x, y, sx, sy, i) => i === 1 ? circ(x, y, S(26), `fill="#fbbf24"`) + circ(x, y, S(36), `fill="none" stroke="#fbbf24" stroke-opacity=".5" stroke-width="${S(3)}" stroke-dasharray="${S(6)} ${S(8)}"`) : ''));
+    } else if (st === 'safari') {
+      shape = 'round'; rad = 20;
+      const stripe = (x, y, k) => `<path d="M${mkR(x)} ${mkR(y)}q${S(50)} ${S(18)} ${S(110 + k * 60)} ${S(-12)}q${S(-50)} ${S(30)} ${S(-110 - k * 60)} ${S(22)}Z" fill="${A1}" fill-opacity=".8" transform="rotate(${mkR(-30 + k * 60)} ${mkR(x)} ${mkR(y)})"/>`;
+      deco += scatter(46, 8250, g.W, g.H, stripe);
+      const sw = lab(28, 3, 80);
+      badge = rr(hx - sw / 2, hy - S(28), sw, S(56), `rx="${S(8)}" fill="${A1}" stroke="${A2}" stroke-width="${S(3)}"`) + word(28, A2, 'font-weight="900"', 3);
+      lines = both((r) => band(r, 10, `stroke="#f59e0b" stroke-width="${S(18)}"`) + band(r, 10, `stroke="#1c1917" stroke-width="${S(18)}" stroke-dasharray="${S(7)} ${S(24)} ${S(4)} ${S(34)}"`) + band(r, 22, `stroke="#1c1917" stroke-width="${S(2.5)}"`));
+    } else if (st === 'chess') {
+      shape = 'square'; rad = 0;
+      deco += pat('c', S(96), S(96), rr(0, 0, S(48), S(48), `fill="${A2}" fill-opacity=".38"`) + rr(S(48), S(48), S(48), S(48), `fill="${A2}" fill-opacity=".38"`)) + full('c');
+      const pieces = ['♜', '♞', '♝', '♛', '♚', '♟'];
+      deco += scatter(12, 8300, g.W, g.H, (x, y, k, i) => text(x, y, pieces[i % 6], 50 + k * 50, A1, 'fill-opacity=".22" font-family="\'Segoe UI Symbol\', serif"'));
+      const cw = lab(28, 4, 80);
+      badge = rr(hx - cw / 2, hy - S(28), cw, S(56), `fill="${A1}"`) + rr(hx - cw / 2 + S(5), hy - S(23), cw - S(10), S(46), `fill="none" stroke="${A2}" stroke-width="${S(1.5)}"`) + word(28, '#f8fafc', `font-family="Georgia, serif" font-weight="700"`, 4);
+      lines = both((r) => band(r, 11, `stroke="#f5e6c8" stroke-width="${S(20)}"`) + band(r, 11, `stroke="${A1}" stroke-width="${S(20)}" stroke-dasharray="${S(20)} ${S(20)}"`) + band(r, 22, `stroke="${A1}" stroke-width="${S(3)}"`) + band(r, 1, `stroke="${A1}" stroke-width="${S(2)}"`));
+    } else if (st === 'beach') {
+      shape = 'round'; rad = 48;
+      defs += dots(22, 1.6, A2);
+      let wv = `M0 0H${mkR(g.W)}V${mkR(g.H * .16)}`; for (let x = g.W; x > 0; x -= S(160)) wv += `Q${mkR(x - S(40))} ${mkR(g.H * .16 + S(26))} ${mkR(x - S(80))} ${mkR(g.H * .16)}T${mkR(x - S(160))} ${mkR(g.H * .16)}`;
+      deco += `<rect width="${g.W}" height="${g.H}" fill="url(#${id}d)" opacity=".35"/><path d="${wv}Z" fill="${A1}" fill-opacity=".55"/>`
+        + `<path d="${wv.replace(/^M0 0H[\d.]+V/, 'M' + mkR(g.W) + ' ')}" fill="none" stroke="#ffffff" stroke-width="${S(4)}" stroke-opacity=".8"/>`
+        + scatter(9, 8350, g.W, g.H * .7, (x, y, k) => star(x, g.H * .28 + y, S(10 + k * 14), k > .5 ? A2 : '#fb7185'));
+      const bw = lab(28, 3, 80);
+      badge = pill(hx, hy, bw, S(58), `fill="${A1}" stroke="#ffffff" stroke-width="${S(3)}"`) + word(28, '#ffffff', 'font-weight="800"', 3);
+      lines = both((r) => band(r, 9, `stroke="#d6b27a" stroke-width="${S(14)}"`) + band(r, 9, `stroke="#8b6b3e" stroke-width="${S(14)}" stroke-dasharray="${S(4)} ${S(10)}"`) + band(r, 9, `stroke="#f5deb3" stroke-opacity=".6" stroke-width="${S(3)}"`)
+        + corners(r, 12, (x, y, sx, sy, i) => i === 2 ? star5(x - S(10), y - S(10), S(34), '#fb923c', `stroke="#c2410c" stroke-width="${S(2)}" stroke-linejoin="round"`) : ''));
+    } else if (st === 'alpine') {
+      shape = 'octa'; rad = 40;
+      const range = (base, hgt, col, op, seed) => { let d = `M0 ${mkR(g.H)}V${mkR(base)}`; for (let i = 0; i <= 10; i++) d += `L${mkR(g.W * (i + .5) / 10)} ${mkR(base - hgt * (.5 + rnd(seed + i) * .5))}L${mkR(g.W * (i + 1) / 10)} ${mkR(base)}`; return `<path d="${d}V${mkR(g.H)}Z" fill="${col}" fill-opacity="${op}"/>`; };
+      deco += range(g.H * .72, S(260), A1, .25, 8400) + range(g.H * .86, S(180), A1, .45, 8420);
+      const pine = (x, y, sz) => `<path d="M${mkR(x)} ${mkR(y - sz)}L${mkR(x + sz * .4)} ${mkR(y)}H${mkR(x - sz * .4)}Z" fill="#14532d" fill-opacity=".7"/>`;
+      deco += scatter(14, 8440, g.W, S(30), (x, y, k) => pine(x, g.H - S(10) - y, S(30 + k * 40))) + scatter(40, 8460, g.W, g.H, (x, y, k) => circ(x, y, S(2 + k * 3), `fill="#ffffff" fill-opacity=".8"`));
+      const aw = lab(28, 4, 80);
+      badge = rr(hx - aw / 2, hy - S(28), aw, S(56), `rx="${S(8)}" fill="${A1}"`) + `<path d="M${mkR(hx - aw / 2 + S(14))} ${mkR(hy + S(16))}l${S(12)} ${S(-18)}l${S(8)} ${S(10)}l${S(6)} ${S(-6)}l${S(10)} ${S(14)}Z" fill="#ffffff" fill-opacity=".85"/>` + word(28, '#ffffff', 'font-weight="700"', 4, S(16));
+      lines = both((r) => band(r, 5, `stroke="#ffffff" stroke-width="${S(5)}"`) + band(r, 14, `stroke="${A1}" stroke-width="${S(3)}"`)
+        + corners(r, 4, (x, y) => [0, 60, 120].map(a => `<path d="M${mkR(x)} ${mkR(y - S(18))}V${mkR(y + S(18))}" transform="rotate(${a} ${mkR(x)} ${mkR(y)})" stroke="#ffffff" stroke-width="${S(4)}" stroke-linecap="round"/>`).join('') + circ(x, y, S(5), `fill="${A1}"`)));
+    } else if (st === 'ricefield') {
+      shape = 'leaf'; rad = 50;
+      deco += pat('r', S(34), S(36), `<path d="M${S(17)} ${S(34)}V${S(10)}M${S(17)} ${S(34)}q${S(-5)} ${S(-12)} ${S(-11)} ${S(-20)}M${S(17)} ${S(34)}q${S(5)} ${S(-12)} ${S(11)} ${S(-20)}" fill="none" stroke="${A1}" stroke-opacity=".4" stroke-width="${S(2)}" stroke-linecap="round"/>`) + full('r');
+      deco += circ(g.W * .15, g.H * .14, S(60), `fill="${A2}" fill-opacity=".6"`) + [0.35, 0.6, 0.85].map((f, i) => `<path d="M0 ${mkR(g.H * f)}Q${mkR(g.W * .5)} ${mkR(g.H * f - S(60))} ${mkR(g.W)} ${mkR(g.H * f + S(20))}" fill="none" stroke="#4d7c0f" stroke-opacity=".35" stroke-width="${S(6 - i)}"/>`).join('');
+      const rw = lab(28, 3, 80);
+      badge = rr(hx - rw / 2, hy - S(28), rw, S(56), `rx="${S(28)}" fill="${A1}"`) + `<path d="M${mkR(hx - rw / 2 + S(10))} ${mkR(hy - S(2))}L${mkR(hx - rw / 2 + S(30))} ${mkR(hy - S(18))}L${mkR(hx - rw / 2 + S(50))} ${mkR(hy - S(2))}Z" fill="${A2}"/>` + word(28, '#ffffff', 'font-weight="700"', 3, S(14));
+      lines = both((r) => band(r, 9, `stroke="#65a30d" stroke-width="${S(16)}"`) + band(r, 9, `stroke="#365314" stroke-width="${S(16)}" stroke-dasharray="${S(3)} ${S(64)}"`) + band(r, 5, `stroke="#bef264" stroke-opacity=".7" stroke-width="${S(2.5)}"`) + band(r, 21, `stroke="#365314" stroke-width="${S(2)}"`));
+    } else if (st === 'treasure') {
+      shape = 'notch'; rad = 36;
+      const pts = Array.from({ length: 9 }, (_, i) => [g.W * (i + .5) / 9, g.H * (.2 + rnd(8500 + i) * .6)]);
+      deco += `<path d="M${pts.map(p => mkR(p[0]) + ' ' + mkR(p[1])).join('L')}" fill="none" stroke="${A1}" stroke-opacity=".55" stroke-width="${S(4)}" stroke-dasharray="${S(14)} ${S(10)}" stroke-linecap="round"/>`
+        + pts.filter((_, i) => i % 3 === 2).map(([x, y]) => `<path d="M${mkR(x - S(14))} ${mkR(y - S(14))}l${S(28)} ${S(28)}m0 ${S(-28)}l${S(-28)} ${S(28)}" stroke="${A2}" stroke-width="${S(6)}" stroke-linecap="round"/>`).join('')
+        + star(g.left ? g.W - S(90) : S(90), g.H - S(90), S(60), A1) + circ(g.left ? g.W - S(90) : S(90), g.H - S(90), S(40), `fill="none" stroke="${A1}" stroke-width="${S(2)}"`)
+        + scatter(8, 8520, g.W, g.H, (x, y, k) => circ(x, y, S(40 + k * 60), `fill="#7c2d12" fill-opacity=".05"`));
+      const tw2 = lab(28, 2, 80);
+      badge = rr(hx - tw2 / 2, hy - S(28), tw2, S(56), `rx="${S(6)}" fill="#e9d3a0" stroke="${A1}" stroke-width="${S(3)}"`) + circ(hx - tw2 / 2, hy, S(10), `fill="${A1}"`) + circ(hx + tw2 / 2, hy, S(10), `fill="${A1}"`) + word(28, A1, `font-family="Georgia, serif" font-weight="700" font-style="italic"`, 2);
+      lines = both((r) => band(r, 6, `stroke="${A1}" stroke-width="${S(4)}"`) + band(r, 16, `stroke="#b91c1c" stroke-width="${S(3)}" stroke-dasharray="${S(14)} ${S(10)}"`)
+        + corners(r, 0, (x, y) => circ(x, y, S(14), `fill="#d4a017" stroke="#78350f" stroke-width="${S(3)}"`) + circ(x - S(4), y - S(4), S(4), `fill="#fde68a"`)));
+    } else if (st === 'western') {
+      shape = 'square'; rad = 0;
+      deco += pat('w', S(400), S(60), rr(0, S(58), S(400), S(2), `fill="${A1}" fill-opacity=".35"`) + `<path d="M${S(120)} 0V${S(60)}M${S(310)} 0V${S(60)}" stroke="${A1}" stroke-opacity=".2" stroke-width="${S(2)}"/>` + circ(S(20), S(30), S(2.5), `fill="${A1}" fill-opacity=".4"`)) + full('w');
+      deco += scatter(6, 8550, g.W, g.H, (x, y, k) => star(x, y, S(18 + k * 20), A2) + circ(x, y, S(8 + k * 9), `fill="${A1}" fill-opacity=".25"`));
+      const ww = lab(30, 6, 90);
+      badge = rr(hx - ww / 2, hy - S(30), ww, S(60), `fill="${A2}" stroke="${A1}" stroke-width="${S(4)}"`) + rr(hx - ww / 2 + S(6), hy - S(24), ww - S(12), S(48), `fill="none" stroke="${A1}" stroke-width="${S(1.5)}"`) + word(30, A1, `font-family="Georgia, serif" font-weight="900"`, 6);
+      lines = both((r) => band(r, 11, `stroke="#7c4a1e" stroke-width="${S(20)}"`) + band(r, 11, `stroke="#4a2a0e" stroke-width="${S(20)}" stroke-dasharray="${S(140)} ${S(4)}"`) + band(r, 6, `stroke="#a16207" stroke-opacity=".6" stroke-width="${S(2)}"`)
+        + corners(r, 11, (x, y) => circ(x, y, S(7), `fill="#d6d3d1" stroke="#44403c" stroke-width="${S(2)}"`)));
+    } else if (st === 'castle') {
+      shape = 'square'; rad = 0;
+      deco += pat('k', S(120), S(60), `<path d="M0 ${S(30)}H${S(120)}M0 ${S(60)}H${S(120)}M${S(60)} 0V${S(30)}M0 ${S(30)}V${S(60)}M${S(120)} ${S(30)}V${S(60)}" fill="none" stroke="${A1}" stroke-opacity=".35" stroke-width="${S(2)}"/>`) + full('k');
+      const kw = lab(28, 4, 80);
+      let bat = ''; for (let x = hx - kw / 2; x < hx + kw / 2 - S(10); x += S(28)) bat += rr(x, hy - S(42), S(16), S(14), `fill="${A1}"`);
+      badge = bat + rr(hx - kw / 2, hy - S(28), kw, S(56), `fill="${A1}"`) + word(28, '#f3f4f6', `font-family="Georgia, serif" font-weight="700"`, 4);
+      lines = both((r) => { const q = mkGrow(r, S(24)); let m = ''; for (let x = q.x; x < q.x + q.w - S(20); x += S(48)) m += rr(x, q.y - S(20), S(26), S(22), `fill="#9ca3af" stroke="#4b5563" stroke-width="${S(2)}"`);
+        return band(r, 12, `stroke="#9ca3af" stroke-width="${S(24)}"`) + band(r, 12, `stroke="#4b5563" stroke-width="${S(24)}" stroke-dasharray="${S(44)} ${S(4)}"`) + band(r, 24, `stroke="#4b5563" stroke-width="${S(2)}"`) + m; });
+    } else if (st === 'newspaper') {
+      shape = 'square'; rad = 0;
+      deco += pat('n', S(170), S(16), rr(0, S(6), S(150), S(4), `fill="${A2}" fill-opacity=".3"`)) + full('n');
+      deco += scatter(5, 8600, g.W, g.H, (x, y, k) => rr(x, y, S(200 + k * 160), S(22), `fill="${A1}" fill-opacity=".28"`) + rr(x, y + S(36), S(120 + k * 100), S(90), `fill="${A2}" fill-opacity=".14"`));
+      const nw = lab(28, 2, 60);
+      badge = rr(hx - nw / 2, hy - S(28), nw, S(56), `fill="${B}"`) + rr(hx - nw / 2, hy - S(30), nw, S(4), `fill="${A1}"`) + rr(hx - nw / 2, hy + S(26), nw, S(4), `fill="${A1}"`) + word(28, A1, `font-family="Georgia, 'Times New Roman', serif" font-weight="900"`, 2);
+      lines = both((r) => band(r, 3, `stroke="#111111" stroke-width="${S(1.5)}"`) + band(r, 11, `stroke="#111111" stroke-width="${S(6)}"`)
+        + corners(r, 14, (x, y, sx, sy, i) => i === 3 ? rr(x, y, S(190), S(30), `fill="#111111"`) + `<text x="${mkR(x + S(12))}" y="${mkR(y + S(15))}" font-size="${S(17)}" fill="#ffffff" font-family="Georgia, serif" font-weight="700" dominant-baseline="central" letter-spacing="${S(2)}">LIVE PHOTO</text>` : ''));
+    } else if (st === 'cassette') {
+      shape = 'round'; rad = 12;
+      deco += scatter(5, 8640, g.W, g.H, (x, y, k) => circ(x, y, S(60 + k * 30), `fill="none" stroke="${A1}" stroke-opacity=".14" stroke-width="${S(10)}"`)) + scatter(10, 8650, g.W, g.H, (x, y) => circ(x, y, S(7), `fill="#52525b"`) + `<path d="M${mkR(x - S(4))} ${mkR(y)}H${mkR(x + S(4))}" stroke="#18181b" stroke-width="${S(2)}"/>`);
+      const ctw = lab(24, 3, 130);
+      const reel = (x) => circ(x, hy, S(16), `fill="#18181b"`) + circ(x, hy, S(10), `fill="none" stroke="#e4e4e7" stroke-width="${S(2)}" stroke-dasharray="${S(4)} ${S(3)}"`);
+      badge = rr(hx - ctw / 2, hy - S(30), ctw, S(60), `rx="${S(8)}" fill="#f4f4f5"`) + rr(hx - ctw / 2, hy + S(14), ctw, S(6), `fill="${A1}"`) + reel(hx - ctw / 2 + S(30)) + reel(hx + ctw / 2 - S(30)) + word(24, '#18181b', `${mono} font-weight="700"`, 3, 0, S(-4));
+      lines = both((r) => band(r, 8, `stroke="#3f3f46" stroke-width="${S(14)}"`) + band(r, 2, `stroke="${A1}" stroke-width="${S(2.5)}"`) + band(r, 16, `stroke="${A1}" stroke-width="${S(2)}"`)
+        + corners(r, 24, (x, y) => circ(x, y, S(11), `fill="#a1a1aa" stroke="#27272a" stroke-width="${S(2)}"`) + `<path d="M${mkR(x - S(6))} ${mkR(y - S(6))}L${mkR(x + S(6))} ${mkR(y + S(6))}M${mkR(x + S(6))} ${mkR(y - S(6))}L${mkR(x - S(6))} ${mkR(y + S(6))}" stroke="#27272a" stroke-width="${S(2)}"/>`));
+    } else if (st === 'pitch') {
+      shape = 'square'; rad = 0;
+      deco += pat('p', S(160), S(10), rr(0, 0, S(80), S(10), `fill="#ffffff" fill-opacity=".06"`)) + full('p')
+        + rr(S(20), S(20), g.W - S(40), g.H - S(40), `fill="none" stroke="${A1}" stroke-opacity=".7" stroke-width="${S(4)}"`)
+        + `<path d="M${mkR(g.W / 2)} ${S(20)}V${mkR(g.H - S(20))}" stroke="${A1}" stroke-opacity=".7" stroke-width="${S(4)}"/>` + circ(g.W / 2, g.H / 2, S(140), `fill="none" stroke="${A1}" stroke-opacity=".7" stroke-width="${S(4)}"`)
+        + rr(S(20), g.H / 2 - S(200), S(160), S(400), `fill="none" stroke="${A1}" stroke-opacity=".7" stroke-width="${S(4)}"`) + rr(g.W - S(180), g.H / 2 - S(200), S(160), S(400), `fill="none" stroke="${A1}" stroke-opacity=".7" stroke-width="${S(4)}"`);
+      const pw = lab(26, 3, 80);
+      badge = rr(hx - pw / 2, hy - S(28), pw, S(56), `rx="${S(6)}" fill="#0f172a" stroke="${A1}" stroke-width="${S(2)}"`) + word(26, '#facc15', `${mono} font-weight="700"`, 3);
+      lines = both((r) => band(r, 6, `stroke="#ffffff" stroke-width="${S(5)}"`)
+        + corners(r, 8, (x, y, sx, sy) => `<path d="M${mkR(x)} ${mkR(y)}L${mkR(x + sx * S(26))} ${mkR(y + sy * S(34))}" stroke="#ffffff" stroke-width="${S(3)}" stroke-linecap="round"/><path d="M${mkR(x + sx * S(26))} ${mkR(y + sy * S(34))}l${mkR(sx * S(22))} ${mkR(S(6))}l${mkR(-sx * S(16))} ${mkR(S(12))}Z" fill="#facc15"/>`));
+    } else if (st === 'dusk') {
+      shape = 'round'; rad = 26;
+      defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${B}"/><stop offset=".6" stop-color="#7c2d5a"/><stop offset="1" stop-color="${A1}"/></linearGradient>`;
+      fill = `url(#${id}b)`;
+      const hills = (base, col, seed) => { let d = `M0 ${mkR(g.H)}V${mkR(base)}`; for (let i = 0; i < 6; i++) d += `Q${mkR(g.W * (i + .5) / 6)} ${mkR(base - S(60 + rnd(seed + i) * 90))} ${mkR(g.W * (i + 1) / 6)} ${mkR(base)}`; return `<path d="${d}V${mkR(g.H)}Z" fill="${col}"/>`; };
+      deco += circ(g.W * .5, g.H * .86, S(150), `fill="${A2}" fill-opacity=".6"`) + hills(g.H * .88, '#2e1065', 8700) + hills(g.H * .95, '#1e1b4b', 8720)
+        + scatter(8, 8740, g.W, g.H * .5, (x, y, k) => `<path d="M${mkR(x - S(10 + k * 6))} ${mkR(y)}q${S(6)} ${S(-6)} ${mkR(S(10 + k * 6))} 0q${S(6)} ${S(-6)} ${mkR(S(10 + k * 6))} 0" fill="none" stroke="#1e1b4b" stroke-width="${S(2)}"/>`);
+      const uw2 = lab(28, 4, 80);
+      badge = pill(hx, hy, uw2, S(56), `fill="#1e1b4b" fill-opacity=".75" stroke="${A2}" stroke-width="${S(2)}"`) + word(28, A2, 'font-weight="700"', 4);
+      lines = both((r) => band(r, 8, `stroke="url(#${id}a)" stroke-width="${S(18)}" stroke-opacity=".25"`) + band(r, 8, `stroke="url(#${id}a)" stroke-width="${S(6)}"`) + band(r, 2, `stroke="#ffffff" stroke-opacity=".5" stroke-width="${S(1.5)}"`));
+    } else if (st === 'moroccan') {
+      shape = 'arch'; rad = 140;
+      deco += pat('m', S(64), S(64), `<path d="M${S(32)} ${S(4)}L${S(60)} ${S(32)}L${S(32)} ${S(60)}L${S(4)} ${S(32)}Z" fill="none" stroke="${A1}" stroke-opacity=".4" stroke-width="${S(2)}"/>` + circ(S(32), S(32), S(10), `fill="none" stroke="${A2}" stroke-opacity=".3" stroke-width="${S(2)}"`) + circ(0, 0, S(6), `fill="${A1}" fill-opacity=".35"`) + circ(S(64), S(64), S(6), `fill="${A1}" fill-opacity=".35"`)) + full('m');
+      const mw = lab(28, 4, 90);
+      badge = `<path d="M${mkR(hx - mw / 2)} ${mkR(hy + S(30))}V${mkR(hy - S(10))}Q${mkR(hx - mw / 2)} ${mkR(hy - S(34))} ${mkR(hx)} ${mkR(hy - S(40))}Q${mkR(hx + mw / 2)} ${mkR(hy - S(34))} ${mkR(hx + mw / 2)} ${mkR(hy - S(10))}V${mkR(hy + S(30))}Z" fill="#134e4a" stroke="${A1}" stroke-width="${S(3)}"/>` + word(28, A1, `font-family="Georgia, serif" font-weight="700"`, 4, 0, S(4));
+      lines = both((r) => band(r, 6, `stroke="${A1}" stroke-width="${S(6)}"`) + band(r, 16, `stroke="${A2}" stroke-width="${S(2)}"`) + band(r, 25, `stroke="${A1}" stroke-width="${S(6)}" stroke-dasharray="0 ${S(16)}" stroke-linecap="round"`));
+    } else if (st === 'tartan') {
+      shape = 'round'; rad = 10;
+      deco += pat('t', S(96), S(96), rr(S(12), 0, S(28), S(96), `fill="${A1}" fill-opacity=".55"`) + rr(0, S(12), S(96), S(28), `fill="${A1}" fill-opacity=".55"`) + rr(S(70), 0, S(3), S(96), `fill="${A2}" fill-opacity=".6"`) + rr(0, S(70), S(96), S(3), `fill="${A2}" fill-opacity=".6"`) + rr(S(52), 0, S(8), S(96), `fill="#000000" fill-opacity=".25"`) + rr(0, S(52), S(96), S(8), `fill="#000000" fill-opacity=".25"`)) + full('t');
+      const ttw = lab(28, 3, 80);
+      badge = rr(hx - ttw / 2, hy - S(28), ttw, S(56), `rx="${S(6)}" fill="#1c1917" stroke="${A2}" stroke-width="${S(2)}"`) + word(28, A2, `font-family="Georgia, serif" font-weight="700"`, 3);
+      lines = both((r) => band(r, 10, `stroke="#1c1917" stroke-width="${S(18)}"`) + band(r, 10, `stroke="#f5f5f4" stroke-width="${S(2.5)}" stroke-dasharray="${S(10)} ${S(8)}"`) + band(r, 21, `stroke="${A2}" stroke-width="${S(2)}"`));
+    } else if (st === 'bubbletea') {
+      shape = 'round'; rad = 60;
+      let wv2 = `M0 ${mkR(g.H)}V${mkR(g.H * .8)}`; for (let x = 0; x < g.W; x += S(200)) wv2 += `q${S(50)} ${S(-30)} ${S(100)} 0t${S(100)} 0`;
+      deco += `<path d="${wv2}V${mkR(g.H)}Z" fill="#c8a27a" fill-opacity=".45"/>` + scatter(40, 8800, g.W, g.H, (x, y, k) => circ(x, y, S(8 + k * 8), `fill="${A1}" fill-opacity=".8"`) + circ(x - S(3), y - S(3), S(2.5 + k * 2), `fill="#ffffff" fill-opacity=".35"`));
+      const ow = lab(28, 3, 90);
+      badge = pill(hx, hy, ow, S(58), `fill="${A1}" stroke="${A2}" stroke-width="${S(3)}"`) + [0, 1, 2].map(i => circ(hx + ow / 2 - S(22) - i * S(12), hy + S(14), S(4), `fill="#1c1917"`)).join('') + word(28, B, 'font-weight="800"', 3, S(-8));
+      lines = both((r) => band(r, 2, `stroke="${A1}" stroke-width="${S(2.5)}"`) + band(r, 12, `stroke="#4a2c1a" stroke-width="${S(16)}" stroke-dasharray="0 ${S(22)}" stroke-linecap="round"`) + band(r, 12, `stroke="#a47551" stroke-width="${S(5)}" stroke-dasharray="0 ${S(22)}" stroke-linecap="round" stroke-opacity=".7"`));
+    } else if (st === 'circus') {
+      shape = 'notch'; rad = 30;
+      deco += pat('s', S(90), S(90), rr(0, 0, S(45), S(90), `fill="${A1}" fill-opacity=".85"`)) + full('s');
+      deco += scatter(10, 8850, g.W, g.H, (x, y, k) => star(x, y, S(12 + k * 14), A2));
+      const ciw = lab(28, 4, 100);
+      badge = rr(hx - ciw / 2, hy - S(30), ciw, S(60), `rx="${S(10)}" fill="${A2}" stroke="${A1}" stroke-width="${S(4)}"`) + star(hx - ciw / 2 + S(22), hy, S(12), A1) + star(hx + ciw / 2 - S(22), hy, S(12), A1) + word(28, A1, 'font-weight="900"', 4);
+      lines = both((r) => band(r, 11, `stroke="${A2}" stroke-width="${S(24)}"`) + band(r, 11, `stroke="#fde047" stroke-width="${S(12)}" stroke-dasharray="0 ${S(28)}" stroke-linecap="round"`) + band(r, 11, `stroke="#ffffff" stroke-width="${S(5)}" stroke-dasharray="0 ${S(28)}" stroke-linecap="round"`) + band(r, 25, `stroke="${A1}" stroke-width="${S(3)}"`));
+    } else if (st === 'loykrathong') {
+      shape = 'leaf'; rad = 60;
+      deco += circ(g.W * .82, g.H * .14, S(64), `fill="#fef9c3" fill-opacity=".9"`) + scatter(30, 8900, g.W, g.H * .6, (x, y, k) => circ(x, y, S(1.5 + k * 2), `fill="#ffffff" fill-opacity=".7"`))
+        + [0.74, 0.82, 0.9].map((f) => `<path d="M0 ${mkR(g.H * f)}Q${mkR(g.W * .25)} ${mkR(g.H * f - S(14))} ${mkR(g.W * .5)} ${mkR(g.H * f)}T${mkR(g.W)} ${mkR(g.H * f)}" fill="none" stroke="#60a5fa" stroke-opacity=".4" stroke-width="${S(3)}"/>`).join('');
+      const krathong = (x, y, sz) => `<path d="M${mkR(x - sz)} ${mkR(y)}Q${mkR(x)} ${mkR(y + sz * .7)} ${mkR(x + sz)} ${mkR(y)}Z" fill="#16a34a"/>`
+        + [-0.6, -0.2, 0.2, 0.6].map(o2 => `<path d="M${mkR(x + o2 * sz - sz * .22)} ${mkR(y)}L${mkR(x + o2 * sz)} ${mkR(y - sz * .55)}L${mkR(x + o2 * sz + sz * .22)} ${mkR(y)}Z" fill="${A2}"/>`).join('')
+        + rr(x - sz * .05, y - sz * .9, sz * .1, sz * .45, `fill="#fef3c7"`) + `<ellipse cx="${mkR(x)}" cy="${mkR(y - sz)}" rx="${mkR(sz * .07)}" ry="${mkR(sz * .14)}" fill="${A1}"/>`;
+      deco += scatter(6, 8950, g.W, g.H * .16, (x, y, k) => krathong(x, g.H * .78 + y, S(44 + k * 30)));
+      const lw = lab(28, 3, 80);
+      badge = pill(hx, hy, lw, S(56), `fill="#1e3a8a" stroke="${A1}" stroke-width="${S(3)}"`) + word(28, A1, 'font-weight="700"', 3);
+      lines = both((r) => band(r, 6, `stroke="${A1}" stroke-width="${S(4)}"`) + band(r, 15, `stroke="${A1}" stroke-width="${S(1.5)}"`)
+        + corners(r, 12, (x, y, sx, sy, i) => i % 2 ? '' : [-38, 0, 38].map(a => `<ellipse cx="${mkR(x)}" cy="${mkR(y - S(14))}" rx="${S(9)}" ry="${S(20)}" transform="rotate(${a} ${mkR(x)} ${mkR(y + S(4))})" fill="#f472b6" stroke="#fbcfe8" stroke-width="${S(1.5)}"/>`).join('') + circ(x, y + S(4), S(5), `fill="${A1}"`)));
     }
     return { holeD, rad, fill, defs, deco, lines, ink, badge, hx, hy, anims };
   }
@@ -8011,7 +8267,7 @@
           specificHtml += `
             <div class="cwc-section">
               <div class="cwc-section-header">
-                <span class="cwc-section-title">🎨 รูปแบบธีมสำเร็จรูป (80 ธีม)</span>
+                <span class="cwc-section-title">🎨 รูปแบบธีมสำเร็จรูป (100 ธีม)</span>
                 <span class="cwc-section-toggle">▼</span>
               </div>
               <div class="cwc-section-body">
@@ -8186,6 +8442,28 @@
                     <option value="nx-terminal" ${curStyle === 'nx-terminal' ? 'selected' : ''}>เทอร์มินัล</option>
                     <option value="nx-note" ${curStyle === 'nx-note' ? 'selected' : ''}>กระดาษโน้ต</option>
                     <option value="nx-stack" ${curStyle === 'nx-stack' ? 'selected' : ''}>ตัวเลขซ้อน</option>
+                  </optgroup>
+                  <optgroup label="🎨 ดีไซน์ใหม่ ชุดที่ 2">
+                    <option value="nx-neonsign" ${curStyle === 'nx-neonsign' ? 'selected' : ''}>ป้ายไฟนีออน</option>
+                    <option value="nx-pill" ${curStyle === 'nx-pill' ? 'selected' : ''}>แคปซูล</option>
+                    <option value="nx-polaroid" ${curStyle === 'nx-polaroid' ? 'selected' : ''}>รูปโพลารอยด์</option>
+                    <option value="nx-lcdwatch" ${curStyle === 'nx-lcdwatch' ? 'selected' : ''}>นาฬิกาข้อมือดิจิทัล</option>
+                    <option value="nx-wood" ${curStyle === 'nx-wood' ? 'selected' : ''}>ป้ายไม้</option>
+                    <option value="nx-glasscard" ${curStyle === 'nx-glasscard' ? 'selected' : ''}>การ์ดใส</option>
+                    <option value="nx-ticket" ${curStyle === 'nx-ticket' ? 'selected' : ''}>ตั๋วเข้างาน</option>
+                    <option value="nx-line" ${curStyle === 'nx-line' ? 'selected' : ''}>เส้นบางมินิมอล</option>
+                    <option value="nx-dial" ${curStyle === 'nx-dial' ? 'selected' : ''}>หน้าปัดสีส้ม</option>
+                    <option value="nx-progress" ${curStyle === 'nx-progress' ? 'selected' : ''}>แถบความคืบหน้า</option>
+                    <option value="nx-pixel" ${curStyle === 'nx-pixel' ? 'selected' : ''}>กล่องเกม 8 บิต</option>
+                    <option value="nx-chalk" ${curStyle === 'nx-chalk' ? 'selected' : ''}>กระดานดำ</option>
+                    <option value="nx-badge" ${curStyle === 'nx-badge' ? 'selected' : ''}>เหรียญตรา</option>
+                    <option value="nx-tv" ${curStyle === 'nx-tv' ? 'selected' : ''}>ทีวีโบราณ</option>
+                    <option value="nx-split" ${curStyle === 'nx-split' ? 'selected' : ''}>สองสีแบ่งครึ่ง</option>
+                    <option value="nx-bubble" ${curStyle === 'nx-bubble' ? 'selected' : ''}>ฟองคำพูด</option>
+                    <option value="nx-gold" ${curStyle === 'nx-gold' ? 'selected' : ''}>ดำทองหรูหรา</option>
+                    <option value="nx-thai" ${curStyle === 'nx-thai' ? 'selected' : ''}>เลขไทย</option>
+                    <option value="nx-ampm" ${curStyle === 'nx-ampm' ? 'selected' : ''}>12 ชั่วโมง AM/PM</option>
+                    <option value="nx-scoreboard" ${curStyle === 'nx-scoreboard' ? 'selected' : ''}>ป้ายคะแนนสนาม</option>
                   </optgroup>
                   <optgroup label="⏱ Dot Clock (ตัวเลข + จุดนับวินาที)">
                     <option value="dot1" ${curStyle === 'dot1' ? 'selected' : ''}>Dot 1 — HH:MM + ◯</option>

@@ -20,7 +20,8 @@ EVENTS = {
 LAYOUTS = ('left', 'right', 'top', 'over')
 CARD_STYLES = ('none', 'trophy', 'unlock', 'gold', 'neon', 'ribbon', 'cyber', 'pixel', 'carbon', 'fire', 'galaxy', 'aurora', 'minimal', 'pastel', 'sakura', 'candy', 'bubble', 'comic',
                'royal', 'ocean', 'forest', 'sunset', 'ice', 'glass', 'chrome', 'esports', 'hud', 'terminal', 'vaporwave', 'paper', 'chalk', 'wood', 'halloween', 'christmas', 'thai', 'love',
-               'arcade', 'rpg', 'scifi', 'circuit', 'blueprint', 'lcd', 'lava', 'rain', 'thunder', 'snow', 'desert', 'moon', 'cookie', 'mint', 'lemon', 'peach', 'grape', 'cloud', 'marble', 'platinum', 'ruby', 'emerald', 'sapphire', 'rosegold', 'newspaper', 'photo', 'sticker', 'denim', 'graffiti', 'ticket')
+               'arcade', 'rpg', 'scifi', 'circuit', 'blueprint', 'lcd', 'lava', 'rain', 'thunder', 'snow', 'desert', 'moon', 'cookie', 'mint', 'lemon', 'peach', 'grape', 'cloud', 'marble', 'platinum', 'ruby', 'emerald', 'sapphire', 'rosegold', 'newspaper', 'photo', 'sticker', 'denim', 'graffiti', 'ticket',
+               'vinyl', 'cassette', 'film', 'chess', 'honey', 'matcha', 'boba', 'tropical', 'loykrathong', 'muaythai', 'artdeco', 'western', 'pirate', 'toxic', 'amethyst', 'airmail', 'notebook', 'scoreboard', 'tartan', 'circus')
 TEXT_ANIMS = ('none', 'wave', 'bounce', 'shake', 'float', 'pulse', 'wiggle')
 KEY_MODES = ('none', 'green', 'blue', 'black', 'custom')
 EXIT_ANIMS = ('fade', 'shrink', 'slide-up', 'slide-down', 'slide-left', 'slide-right')

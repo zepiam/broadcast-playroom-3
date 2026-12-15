@@ -1226,6 +1226,258 @@ THEMES: dict[str, dict] = {
 }
 """, "fade"),
 
+    # ── Chalkboard ──
+    "chalkboard": _t("🖍️ Chalkboard (กระดานชอล์ก)", """
+.msg-bg {
+  background: radial-gradient(120% 140% at 30% 20%, #3d5a45 0%, #2a3f31 70%, #22332a 100%) !important;
+  border: 5px solid #8b5e3c !important;
+  border-radius: 6px !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 3px 8px rgba(0,0,0,.35) !important;
+}
+.msg .author { color: #fde68a !important; text-shadow: 0 0 2px rgba(255,255,255,.35) !important; font-family: "Itim", "Comic Sans MS", cursive !important; }
+.msg .text { color: #f8fafc !important; text-shadow: 0 0 2px rgba(255,255,255,.3) !important; font-family: "Itim", "Comic Sans MS", cursive !important; }
+""", "fade"),
+
+    # ── Cassette Tape ──
+    "cassette-tape": _t("📼 Cassette Tape (เทปคาสเซ็ท)", """
+.msg-bg {
+  background: radial-gradient(70% 140% at 100% 100%, rgba(249,115,22,.3), transparent 70%), #27272a !important;
+  border: 2px solid #52525b !important;
+  border-left: 5px solid #f97316 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 3px 8px rgba(0,0,0,.4) !important;
+}
+.msg .author { color: #fb923c !important; font-family: "Consolas", monospace !important; }
+.msg .text { color: #f4f4f5 !important; }
+""", "fade"),
+
+    # ── Bubble Tea ──
+    "bubble-tea": _t("🧋 Bubble Tea (ชานมไข่มุก)", """
+.msg { padding-right: 30px !important; }
+.msg-bg {
+  background: radial-gradient(circle at calc(100% - 12px) calc(100% - 9px), #4a2c1a 3.5px, transparent 4px), radial-gradient(circle at calc(100% - 22px) calc(100% - 7px), #4a2c1a 3.5px, transparent 4px), radial-gradient(circle at calc(100% - 16px) calc(100% - 17px), #4a2c1a 3.5px, transparent 4px), linear-gradient(#fdf4e3 0%, #f1d9b5 100%) !important;
+  border: 2px solid #c8a27a !important;
+  border-radius: 18px !important;
+  box-shadow: 0 3px 8px rgba(124,74,45,.25) !important;
+}
+.msg .author { color: #7c4a2d !important; text-shadow: none !important; }
+.msg .text { color: #3f2a1d !important; text-shadow: none !important; }
+""", "fade"),
+
+    # ── Matcha Latte ──
+    "matcha-latte": _t("🍵 Matcha Latte (มัทฉะลาเต้)", """
+.msg-bg {
+  background: linear-gradient(180deg, #f7f5ec 0 26%, #9cb86a 26% 100%) !important;
+  border: 1px solid #6b8e3e !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 8px rgba(76,100,40,.25) !important;
+}
+.msg .author { color: #3f5a1e !important; text-shadow: none !important; }
+.msg .text { color: #1f2d10 !important; text-shadow: none !important; }
+""", "fade"),
+
+    # ── Constellation ──
+    "constellation": _t("✨ Constellation (กลุ่มดาว)", """
+.msg { position: relative !important; overflow: hidden !important; }
+.msg-bg {
+  background: radial-gradient(1.5px 1.5px at 12% 30%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 38% 70%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 64% 25%, #fde68a 50%, transparent 51%), radial-gradient(1.5px 1.5px at 86% 65%, #fff 50%, transparent 51%),
+    linear-gradient(160deg, #0b1026 0%, #1b1f4b 100%) !important;
+  border: 1px solid rgba(165,180,252,.5) !important;
+  border-radius: 10px !important;
+}
+.msg::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+  background: linear-gradient(28deg, transparent 49.5%, #a5b4fc 50%, transparent 50.5%) 0 0 / 50% 100% no-repeat,
+    linear-gradient(-22deg, transparent 49.5%, #a5b4fc 50%, transparent 50.5%) 100% 0 / 50% 100% no-repeat;
+}
+.msg .author { color: #c7d2fe !important; }
+.msg .text { color: #f1f5f9 !important; }
+""", "fade"),
+
+    # ── Tropical Leaf ──
+    "tropical-leaf": _t("🌴 Tropical Leaf (ใบไม้เขตร้อน)", """
+.msg-bg {
+  background: radial-gradient(ellipse 14% 40% at 0% 100%, rgba(21,128,61,.35) 60%, transparent 61%), radial-gradient(ellipse 12% 45% at 100% 0%, rgba(22,163,74,.45) 60%, transparent 61%),
+    linear-gradient(135deg, #ecfccb 0%, #bbf7d0 100%) !important;
+  border: 2px solid #15803d !important;
+  border-radius: 16px !important;
+}
+.msg .author { color: #166534 !important; text-shadow: none !important; }
+.msg .text { color: #14532d !important; text-shadow: none !important; }
+""", "fade"),
+
+    # ── Candy Stripe ──
+    "candy-stripe": _t("🍬 Candy Stripe (ลูกอมลายทาง)", """
+.msg { position: relative !important; overflow: hidden !important; padding-left: 16px !important; }
+.msg-bg {
+  background: #fff5f5 !important;
+  border: 2px solid #ef4444 !important;
+  border-radius: 999px !important;
+}
+.msg::after {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; pointer-events: none;
+  background: repeating-linear-gradient(45deg, #ef4444 0 4px, #ffffff 4px 8px);
+}
+.msg .author { color: #dc2626 !important; text-shadow: none !important; }
+.msg .text { color: #450a0a !important; text-shadow: none !important; }
+""", "fade"),
+
+    # ── Chess Board ──
+    "chess-board": _t("♟️ Chess Board (กระดานหมากรุก)", """
+.msg-bg {
+  background: conic-gradient(rgba(91,58,28,.09) 25%, transparent 0 50%, rgba(91,58,28,.09) 0 75%, transparent 0) 0 0 / 24px 24px, #f5e6c8 !important;
+  border: 2px solid #5b3a1c !important;
+  border-radius: 4px !important;
+}
+.msg .author { color: #5b3a1c !important; text-shadow: none !important; font-family: Georgia, serif !important; }
+.msg .text { color: #1c1917 !important; text-shadow: none !important; }
+""", "fade"),
+
+    # ── Blueprint ──
+    "blueprint": _t("📐 Blueprint (พิมพ์เขียว)", """
+.msg-bg {
+  background: linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(90deg, rgba(255,255,255,.12) 1px, transparent 1px) 0 0 / 14px 14px, #1e4e8c !important;
+  border: 1px dashed rgba(255,255,255,.7) !important;
+  border-radius: 4px !important;
+}
+.msg .author { color: #bfdbfe !important; font-family: "Consolas", monospace !important; }
+.msg .text { color: #ffffff !important; }
+""", "fade"),
+
+    # ── Notebook ──
+    "notebook-lined": _t("📓 Notebook (สมุดเส้นบรรทัด)", """
+.msg { padding-left: 20px !important; }
+.msg-bg {
+  background: linear-gradient(90deg, transparent 12px, #f87171 12px 14px, transparent 14px), repeating-linear-gradient(#ffffff 0 19px, #bfdbfe 19px 20px) !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 3px !important;
+  box-shadow: 1px 2px 5px rgba(0,0,0,.15) !important;
+}
+.msg .author { color: #1d4ed8 !important; text-shadow: none !important; font-family: "Itim", cursive !important; }
+.msg .text { color: #1f2937 !important; text-shadow: none !important; font-family: "Itim", cursive !important; }
+""", "fade"),
+
+    # ── Polaroid ──
+    "polaroid": _t("📸 Polaroid (รูปโพลารอยด์)", """
+.msg { padding-bottom: 14px !important; }
+.msg-bg {
+  background: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  border-bottom: 14px solid #ffffff !important;
+  border-radius: 2px !important;
+  box-shadow: 0 4px 10px rgba(0,0,0,.25) !important;
+  transform: rotate(-.6deg);
+}
+.msg .author { color: #374151 !important; text-shadow: none !important; }
+.msg .text { color: #111827 !important; text-shadow: none !important; }
+""", "fade"),
+
+    # ── Handheld LCD ──
+    "handheld-lcd": _t("🕹️ Handheld LCD (จอเกมพกพา)", """
+.msg-bg {
+  background: #9bbc0f !important;
+  border: 4px solid #4b5563 !important;
+  border-radius: 6px 6px 18px 6px !important;
+  box-shadow: inset 0 0 0 2px #8bac0f !important;
+}
+.msg .author { color: #0f380f !important; text-shadow: none !important; font-family: "Consolas", monospace !important; }
+.msg .text { color: #306230 !important; text-shadow: none !important; font-family: "Consolas", monospace !important; }
+""", "fade"),
+
+    # ── Airmail ──
+    "airmail": _t("✉️ Airmail (ซองจดหมายแอร์เมล)", """
+.msg { padding-right: 24px !important; }
+.msg-bg {
+  background: linear-gradient(225deg, #dc2626 0 9px, #ffffff 9px 12px, #1d4ed8 12px 18px, transparent 18px), #fffdf7 !important;
+  border: 2px solid #93c5fd !important;
+  border-radius: 4px !important;
+}
+.msg .author { color: #1d4ed8 !important; text-shadow: none !important; }
+.msg .text { color: #1f2937 !important; text-shadow: none !important; }
+""", "fade"),
+
+    # ── Honeycomb ──
+    "honey-comb": _t("🍯 Honeycomb (รวงผึ้ง)", """
+.msg-bg {
+  background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.18) 30%, transparent 32%) 0 0 / 16px 14px, linear-gradient(135deg, #fbbf24 0%, #d97706 100%) !important;
+  border: 2px solid #92400e !important;
+  border-radius: 12px !important;
+}
+.msg .author { color: #451a03 !important; text-shadow: none !important; }
+.msg .text { color: #1c0d02 !important; text-shadow: none !important; }
+""", "fade"),
+
+    # ── Magma Rock ──
+    "magma-rock": _t("🌋 Magma Rock (หินแมกมา)", """
+.msg-bg {
+  background: linear-gradient(115deg, transparent 46%, rgba(249,115,22,.4) 47%, transparent 49%), linear-gradient(35deg, transparent 62%, rgba(239,68,68,.35) 63%, transparent 65%), #1c1917 !important;
+  border: 1px solid #f97316 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 0 8px rgba(249,115,22,.4) !important;
+}
+.msg .author { color: #fb923c !important; }
+.msg .text { color: #fef3c7 !important; }
+""", "fade"),
+
+    # ── Toxic Slime ──
+    "toxic-slime": _t("🧪 Toxic Slime (เมือกพิษ)", """
+.msg-bg {
+  background: radial-gradient(80% 120% at 100% 100%, rgba(132,204,22,.35), transparent 65%), #14240f !important;
+  border: 2px solid #84cc16 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 0 8px rgba(132,204,22,.45) !important;
+}
+.msg .author { color: #a3e635 !important; }
+.msg .text { color: #ecfccb !important; }
+""", "fade"),
+
+    # ── Art Deco ──
+    "art-deco": _t("🏛️ Art Deco (อาร์ตเดโค)", """
+.msg-bg {
+  background: #0b0b0b !important;
+  border: 2px solid #d4af37 !important;
+  outline: 1px solid rgba(212,175,55,.5) !important; outline-offset: -6px !important;
+  border-radius: 0 !important;
+}
+.msg .author { color: #d4af37 !important; font-family: Georgia, serif !important; letter-spacing: .06em !important; }
+.msg .text { color: #f5f0e1 !important; }
+""", "fade"),
+
+    # ── Loy Krathong ──
+    "loy-krathong": _t("🪷 Loy Krathong (ลอยกระทง)", """
+.msg-bg {
+  background: radial-gradient(1.5px 1.5px at 20% 25%, #fef9c3 50%, transparent 51%), radial-gradient(1.5px 1.5px at 70% 15%, #fef9c3 50%, transparent 51%), radial-gradient(60% 90% at 50% 130%, rgba(96,165,250,.45), transparent 70%), linear-gradient(180deg, #0c1445 0%, #1e3a8a 100%) !important;
+  border: 1px solid #facc15 !important;
+  border-radius: 14px !important;
+}
+.msg .author { color: #facc15 !important; }
+.msg .text { color: #f8fafc !important; }
+""", "fade"),
+
+    # ── Muay Thai ──
+    "muay-thai": _t("🥊 Muay Thai (มวยไทย)", """
+.msg-bg {
+  background: #18181b !important;
+  border-left: 5px solid #dc2626 !important; border-right: 5px solid #1d4ed8 !important;
+  border-radius: 6px !important;
+}
+.msg .author { color: #f87171 !important; font-weight: 800 !important; }
+.msg .text { color: #f4f4f5 !important; }
+""", "fade"),
+
+    # ── Pirate Map ──
+    "pirate-map": _t("🗺️ Pirate Map (แผนที่โจรสลัด)", """
+.msg-bg {
+  background: radial-gradient(ellipse at 20% 30%, rgba(124,45,18,.12), transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(124,45,18,.15), transparent 55%), #f3e3bf !important;
+  border: 2px dashed #7c2d12 !important;
+  border-radius: 8px !important;
+  box-shadow: inset 0 0 12px rgba(124,45,18,.25) !important;
+}
+.msg .author { color: #b91c1c !important; text-shadow: none !important; font-family: Georgia, serif !important; font-style: italic !important; }
+.msg .text { color: #3b1d0b !important; text-shadow: none !important; }
+""", "fade"),
+
     # ── Custom ──
     "custom": _t("✏️ Custom (เขียน CSS เอง)", ""),
 }

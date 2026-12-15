@@ -105,7 +105,7 @@ with sync_playwright() as p:
     rec('toast closes by itself after 10 s', not shown())
     # card styles: picking one saves it and the preview card wears it; the server rejects unknown names
     pager_btns = lambda: st.evaluate("[...document.querySelectorAll('.ast-theme-pager > *')].map(b => b.dataset.themePage || b.textContent).join(' ')")
-    rec('theme grid shows 6 tiles on page 1 of 11, pager shows 1 2 … 11 (%s), no-frame selected by default' % pager_btns(), st.locator('.ast-theme').count() == 6 and pager_btns() == 'prev 0 1 … 10 next'
+    rec('theme grid shows 6 tiles on page 1 of 15, pager shows 1 2 … 15 (%s), no-frame selected by default' % pager_btns(), st.locator('.ast-theme').count() == 6 and pager_btns() == 'prev 0 1 … 14 next'
         and st.evaluate("(() => { const p = document.querySelector('.ast-theme-pager'); return p.scrollWidth <= p.clientWidth + 1 && p.getBoundingClientRect().height < 32; })()")
         and st.locator('.ast-theme.on').get_attribute('data-theme') == 'none' and st.locator('[data-theme-page="prev"]').is_disabled())
     # paging keeps the settings column where it is
@@ -116,19 +116,19 @@ with sync_playwright() as p:
     st.locator('[data-theme-page="2"]').click(); st.wait_for_timeout(300)
     names = st.evaluate("[...document.querySelectorAll('.ast-theme')].map(t => t.dataset.theme).join(',')")
     rec('page 3 shows themes 13-18 (%s)' % names, names == 'minimal,pastel,sakura,candy,bubble,comic' and not st.locator('[data-theme-page="next"]').is_disabled())
-    rec('page 3: pager shows 1 2 3 4 … 11 (%s)' % pager_btns(), pager_btns() == 'prev 0 1 2 3 … 10 next')
-    st.locator('[data-theme-page="10"]').click(); st.wait_for_timeout(300)
+    rec('page 3: pager shows 1 2 3 4 … 15 (%s)' % pager_btns(), pager_btns() == 'prev 0 1 2 3 … 14 next')
+    st.locator('[data-theme-page="14"]').click(); st.wait_for_timeout(300)
     names = st.evaluate("[...document.querySelectorAll('.ast-theme')].map(t => t.dataset.theme).join(',')")
-    rec('page 11 shows the last 6 themes, next is disabled, pager 1 … 10 11 (%s; %s)' % (names, pager_btns()), names == 'newspaper,photo,sticker,denim,graffiti,ticket' and st.locator('[data-theme-page="next"]').is_disabled() and pager_btns() == 'prev 0 … 9 10 next')
+    rec('page 15 shows the last 2 themes, next is disabled, pager 1 … 14 15 (%s; %s)' % (names, pager_btns()), names == 'tartan,circus' and st.locator('[data-theme-page="next"]').is_disabled() and pager_btns() == 'prev 0 … 13 14 next')
     rec('changing pages does not scroll the settings (%s -> %s)' % (t0, box_top()), t0 > 0 and box_top() == t0
         and abs(st.evaluate("document.querySelector('.ast-themes').getBoundingClientRect().top") - h0) < 1)
     st.locator('[data-theme-page="0"]').click(); st.wait_for_timeout(300)
     seen = []
-    for _ in range(11):
+    for _ in range(15):
         seen += st.evaluate("[...document.querySelectorAll('.ast-theme')].map(t => t.dataset.theme)")
         if st.locator('[data-theme-page="next"]').is_disabled(): break
         st.locator('[data-theme-page="next"]').click(); st.wait_for_timeout(150)
-    rec('next walks all 11 pages: 66 themes, none twice (%d)' % len(seen), len(seen) == 66 and len(set(seen)) == 66 and seen == st.evaluate("BP3EventAlert.CARD_STYLES"))
+    rec('next walks all 15 pages: 86 themes, none twice (%d)' % len(seen), len(seen) == 86 and len(set(seen)) == 86 and seen == st.evaluate("BP3EventAlert.CARD_STYLES"))
     rec('the settings column still has not moved after walking every page', box_top() == t0)
     st.locator('[data-theme-page="0"]').click(); st.wait_for_timeout(300)
     rec('theme tiles are still previews without GIFs', st.locator('.ast-theme img').count() == 0)

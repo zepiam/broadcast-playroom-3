@@ -6076,3 +6076,37 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - Commit d95e055 and tag v3.150 pushed; GitHub Release created.
 - **Real update test** (scratchpad update_check_v3150.py, C:\p3u52, port 8801 checked free): v3.108 → v3.150, ALL PASS, 55 checks, including the v3.150 MASK check.
 - **Test folders for the owner to delete:** C:\p3u49, C:\p3u50, C:\p3u51, C:\p3u52. Next version v3.151, test folder C:\p3u53.
+
+## 2026-12-15 — 20 new styles each for chat themes, clock, alert and MASK (not released)
+- **Owner asked:** the app has enough features; now add looks. 20 new styles each for chat theme, clock, alert and MASK, none repeating an old design.
+- **MASK** (src/composer_studio.js, MK_STYLES now 104):
+  - Styles: vinyl, film, desert, safari, chess, beach, alpine, ricefield, treasure, western, castle, newspaper, cassette, pitch, dusk, moroccan, tartan, bubbletea, circus, loykrathong.
+  - Each style has its own label words and default colours. All are static.
+  - Owner feedback: the first version only changed the background, and the frames looked the same as before. Fix:
+    - New hole shapes: mkNotch (cut-in corners), mkOcta (eight sides), mkCorners for arch top and leaf corners.
+    - New helpers band() and corners() give each style its own frame line and corner pieces: record grooves, viewfinder corners with REC, tiger stripes, checker edge, rope and starfish, snowflakes, bamboo, rivets, wooden planks with nails, stone blocks with battlements, caption tab, screws, corner flags, gradient glow, arch with dots, stitches, pearls, light bulbs, lotus.
+- **Chat themes** (src/cwc_themes_data.js and game_overlay_themes.py, kept identical; 100 themes in the app, 101 on the server with custom):
+  - Themes: chalkboard, cassette-tape, bubble-tea, matcha-latte, constellation, tropical-leaf, candy-stripe, chess-board, blueprint, notebook-lined, polaroid, handheld-lcd, airmail, honey-comb, magma-rock, toxic-slime, art-deco, loy-krathong, muay-thai, pirate-map.
+  - The "80 themes" texts now say 100.
+- **Clock** (src/composer_studio.js plus src/composer_widget_themes.css):
+  - 20 nx-\* designs in a new picker group "🎨 ดีไซน์ใหม่ ชุดที่ 2": neonsign, pill, polaroid, lcdwatch, wood, glasscard, ticket, line, dial, progress, pixel, chalk, badge, tv, split, bubble, gold, thai, ampm, scoreboard.
+  - New nxClockData keys: h12, ap, and thai (Thai digits).
+  - No animations. Checked that no design spills out of its box.
+- **Alert:** 20 card styles, now 86.
+  - Files: event_alert.js CARD_STYLES, LIGHT_STYLES, THEME_COLORS and CSS; alert_studio.js; event_alert_store.py whitelist (runtime .py, the release must ship it).
+  - Styles: vinyl, cassette, film, chess, honey, matcha, boba, tropical, loykrathong, muaythai, artdeco, western, pirate, toxic, amethyst, airmail, notebook, scoreboard, tartan, circus.
+  - tests/event_alerts/gaps_test.py updated for 86 themes on 15 pages.
+- **Owner feedback: no lines along the top and bottom edges.**
+  - Alert: cassette, film, chess, boba, loykrathong, muaythai and airmail redone without edge strips. They use corner icons, soft glows or a faint all-over pattern instead.
+  - Chat: the same 7 themes redone.
+  - MASK: removed film sprocket rows, cassette stripe bands, and the castle and circus top rows.
+- **English:** names and descriptions added to src/i18n_en.js. Four chat descriptions changed with the redesign, and their English changed with them.
+- **Verified on the final build:**
+  - Build gates passed.
+  - verify_i18n_coverage ALL PASS.
+  - verify_clock_designs and verify_clock_digital ALL PASS.
+  - verify_game_overlay_settings PASS.
+  - verify_mask ALL PASS, 453 checks.
+  - verify_event_alerts: all suites PASS. gaps_test first stopped on a dropped connection at the streamlabs/login origin check, which is not theme code. Run alone it passed ALL PASS, 45 checks, including the 86-theme and 15-page checks.
+  - Example images of all 4 sets were checked by eye and sent to the owner (scratchpad mask_shots).
+- Not committed, not released. Next version v3.151, test folder C:\p3u53.

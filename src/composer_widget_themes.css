@@ -1123,6 +1123,138 @@
   .nxc-stack .nx-s-mo { font-size: 1.05em; white-space: nowrap; }
   .nxc-stack .nx-s-sec { font-size: .85em; color: #d4d4d8; font-family: 'Chakra Petch', monospace; }
 
+  /* ── 20 more designs (v3.151). Drawn in em like the ones above; nothing moves except the time itself. ── */
+  /* neonsign: pink and cyan neon tubes on a dark plate */
+  .nxc-neonsign { width: 14em; height: 6em; display: flex; align-items: center; justify-content: center; }
+  .nxc-neonsign .nx-ns-box { padding: .4em 1em; border-radius: .6em; background: #120819; border: .12em solid #f0abfc; box-shadow: 0 0 .4em #e879f9, inset 0 0 .4em rgba(232,121,249,.5); text-align: center; }
+  .nxc-neonsign .nx-ns-time { font-family: 'Bebas Neue', Impact, sans-serif; font-size: 3.4em; color: #fdf4ff; text-shadow: 0 0 .08em #fff, 0 0 .2em #e879f9, 0 0 .4em #d946ef; letter-spacing: .04em; }
+  .nxc-neonsign .nx-ns-day { font-size: .9em; color: #a5f3fc; text-shadow: 0 0 .3em #22d3ee; letter-spacing: .1em; white-space: nowrap; }
+  /* pill: one rounded capsule, time on the left, day and date on the right */
+  .nxc-pill { width: 16em; height: 5em; display: flex; align-items: center; gap: .6em; padding: 0 1.2em; border-radius: 2.5em; background: linear-gradient(90deg, #6366f1, #ec4899); box-shadow: 0 .15em .4em rgba(0,0,0,.4); }
+  .nxc-pill .nx-p-time { font-size: 2.9em; font-weight: 700; }
+  .nxc-pill .nx-p-side { border-left: .08em solid rgba(255,255,255,.6); padding-left: .6em; display: flex; flex-direction: column; gap: .15em; min-width: 0; }
+  .nxc-pill .nx-p-wd { font-size: 1.1em; font-weight: 600; }
+  .nxc-pill .nx-p-date { font-size: .8em; opacity: .9; white-space: nowrap; }
+  /* polaroid: a white instant photo with the time as the picture */
+  .nxc-polaroid { width: 11em; height: 12em; padding: .6em .6em 0; background: #fff; border-radius: .2em; box-shadow: 0 .2em .5em rgba(0,0,0,.4); transform: rotate(-2deg); }
+  .nxc-polaroid .nx-po-photo { height: 8.6em; background: linear-gradient(160deg, #38bdf8, #6366f1 60%, #f472b6); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .nxc-polaroid .nx-po-time { font-family: 'Bebas Neue', Impact, sans-serif; font-size: 3.8em; text-shadow: 0 .04em .1em rgba(0,0,0,.3); }
+  .nxc-polaroid .nx-po-sec { font-size: 1em; opacity: .85; font-family: 'Chakra Petch', monospace; }
+  .nxc-polaroid .nx-po-cap { height: 2.8em; display: flex; align-items: center; justify-content: center; color: #374151; font-family: 'Itim', 'Kanit', sans-serif; font-size: 1em; white-space: nowrap; }
+  /* lcdwatch: a classic digital wristwatch face */
+  .nxc-lcdwatch { width: 16em; height: 8em; padding: .5em .8em; border-radius: 1em; background: linear-gradient(#3f3f46, #18181b); border: .15em solid #71717a; box-shadow: 0 .15em .4em rgba(0,0,0,.5); }
+  .nxc-lcdwatch .nx-lw-brand { font-size: .55em; letter-spacing: .2em; color: #fbbf24; text-align: center; margin-bottom: .45em; font-family: 'Chakra Petch', monospace; white-space: nowrap; }
+  .nxc-lcdwatch .nx-lw-lcd { height: 5.6em; border-radius: .3em; background: #b6c2a1; box-shadow: inset 0 .1em .25em rgba(0,0,0,.4); color: #1f2a17; padding: .3em .6em; font-family: 'Chakra Petch', monospace; }
+  .nxc-lcdwatch .nx-lw-top { display: flex; justify-content: space-between; font-size: .95em; font-weight: 700; }
+  .nxc-lcdwatch .nx-lw-row { display: flex; align-items: flex-end; justify-content: center; gap: .2em; }
+  .nxc-lcdwatch .nx-lw-hm { font-size: 3.3em; font-weight: 700; line-height: 1; }
+  .nxc-lcdwatch .nx-lw-s { font-size: 1.5em; font-weight: 700; margin-bottom: .2em; }
+  /* wood: a wooden plank with carved letters */
+  .nxc-wood { width: 15em; height: 7em; display: flex; align-items: center; justify-content: center; }
+  .nxc-wood .nx-wd-plank { width: 100%; padding: .5em 0; border-radius: .5em; text-align: center; background: repeating-linear-gradient(92deg, rgba(0,0,0,.08) 0 .15em, transparent .15em .9em), linear-gradient(#b7793e, #8b5a2b); border: .12em solid #5b3a1c; box-shadow: 0 .15em .35em rgba(0,0,0,.45); }
+  .nxc-wood .nx-wd-time { font-size: 3.4em; font-weight: 700; color: #fde7c2; text-shadow: 0 -.03em 0 rgba(0,0,0,.5), 0 .03em 0 rgba(255,255,255,.25); }
+  .nxc-wood .nx-wd-date { font-size: .9em; color: #fef3c7; white-space: nowrap; }
+  /* glasscard: a see-through card (no blur, so OBS stays light) */
+  .nxc-glasscard { width: 14em; height: 8em; padding: .7em 1em; border-radius: 1em; background: linear-gradient(135deg, rgba(255,255,255,.28), rgba(255,255,255,.08)); border: .07em solid rgba(255,255,255,.5); box-shadow: 0 .2em .6em rgba(0,0,0,.3); display: flex; flex-direction: column; justify-content: center; }
+  .nxc-glasscard .nx-gc-day { font-size: 1em; opacity: .9; }
+  .nxc-glasscard .nx-gc-time { font-size: 3.6em; font-weight: 300; letter-spacing: .02em; }
+  .nxc-glasscard .nx-gc-date { font-size: .85em; opacity: .85; white-space: nowrap; }
+  /* ticket: an admission ticket with a tear-off stub */
+  .nxc-ticket { width: 17em; height: 7em; display: flex; filter: drop-shadow(0 .12em .25em rgba(0,0,0,.45)); }
+  .nxc-ticket .nx-tk-main { flex: 1; background: #fde68a; color: #451a03; border-radius: .5em 0 0 .5em; display: flex; flex-direction: column; justify-content: center; padding-left: 1em; border-right: .12em dashed #92400e; }
+  .nxc-ticket .nx-tk-time { font-family: 'Bebas Neue', Impact, sans-serif; font-size: 3.6em; }
+  .nxc-ticket .nx-tk-date { font-size: .85em; white-space: nowrap; }
+  .nxc-ticket .nx-tk-stub { width: 4.4em; background: #f59e0b; color: #451a03; border-radius: 0 .5em .5em 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .nxc-ticket .nx-tk-stub span { font-size: .75em; font-weight: 700; letter-spacing: .1em; }
+  .nxc-ticket .nx-tk-stub b { font-size: 2.2em; }
+  /* line: the time, a thin line, the date */
+  .nxc-line { width: 20em; height: 4em; display: flex; align-items: center; gap: .7em; filter: drop-shadow(0 .06em .15em rgba(0,0,0,.7)); }
+  .nxc-line .nx-ln-time { font-size: 2.8em; font-weight: 200; }
+  .nxc-line .nx-ln-bar { flex: 1; height: .08em; background: linear-gradient(90deg, #fff, rgba(255,255,255,.2)); }
+  .nxc-line .nx-ln-date { font-size: 1em; white-space: nowrap; }
+  /* dial: a clean face with 12 / 3 / 6 / 9 and coloured hands */
+  .nxc-dial { width: 10em; height: 10em; }
+  .nxc-dial svg { width: 100%; height: 100%; filter: drop-shadow(0 .1em .25em rgba(0,0,0,.45)); }
+  .nxc-dial .nx-dl2-face { fill: #fef3c7; stroke: #f97316; stroke-width: 3; }
+  .nxc-dial .nx-dl2-n { fill: #7c2d12; font-size: 11px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; font-family: 'Kanit', sans-serif; }
+  .nxc-dial .nx-dl2-dot { fill: #fb923c; }
+  .nxc-dial .nx-dl2-h { stroke: #7c2d12; stroke-width: 5; stroke-linecap: round; }
+  .nxc-dial .nx-dl2-m { stroke: #ea580c; stroke-width: 3.5; stroke-linecap: round; }
+  .nxc-dial .nx-dl2-s { stroke: #0ea5e9; stroke-width: 1.4; stroke-linecap: round; }
+  .nxc-dial .nx-dl2-pin { fill: #7c2d12; }
+  /* progress: the time with bars for the day, the hour and the minute */
+  .nxc-progress { width: 16em; height: 8em; padding: .5em .8em; border-radius: .6em; background: rgba(15,23,42,.85); border: .06em solid #334155; }
+  .nxc-progress .nx-pg-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5em; margin-bottom: .2em; }
+  .nxc-progress .nx-pg-time { font-size: 2.4em; font-weight: 700; }
+  .nxc-progress .nx-pg-date { font-size: .75em; color: #94a3b8; white-space: nowrap; }
+  .nxc-progress svg { width: 100%; height: 4.3em; }
+  .nxc-progress .nx-pg-lab { fill: #94a3b8; font-size: 6px; font-family: 'Chakra Petch', monospace; }
+  .nxc-progress .nx-pg-track { stroke: #1e293b; stroke-width: 4; stroke-linecap: round; }
+  .nxc-progress .nx-pg-fill { stroke-width: 4; stroke-linecap: round; }
+  .nxc-progress .nx-pg-H { stroke: #a78bfa; } .nxc-progress .nx-pg-M { stroke: #38bdf8; } .nxc-progress .nx-pg-S { stroke: #34d399; }
+  /* pixel: chunky 8-bit game box */
+  .nxc-pixel { width: 16em; height: 7em; display: flex; align-items: center; justify-content: center; }
+  .nxc-pixel .nx-px-box { padding: .4em 1em; background: #1e1b4b; border: .2em solid #fff; box-shadow: .25em .25em 0 #000, inset 0 0 0 .2em #6366f1; text-align: center; font-family: 'Chakra Petch', monospace; }
+  .nxc-pixel .nx-px-time { font-size: 3.2em; font-weight: 700; color: #facc15; text-shadow: .06em .06em 0 #b45309; letter-spacing: .05em; }
+  .nxc-pixel .nx-px-row { display: flex; justify-content: space-between; gap: 1em; font-size: .9em; color: #c7d2fe; }
+  /* chalk: written on a small blackboard */
+  .nxc-chalk { width: 14em; height: 9em; display: flex; align-items: center; justify-content: center; }
+  .nxc-chalk .nx-ch-board { width: 100%; height: 100%; border-radius: .3em; background: radial-gradient(120% 140% at 30% 20%, #3d5a45, #22332a); border: .4em solid #8b5e3c; box-shadow: 0 .15em .35em rgba(0,0,0,.45); display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Itim', 'Kanit', sans-serif; color: #f8fafc; }
+  .nxc-chalk .nx-ch-day { font-size: 1em; color: #fde68a; }
+  .nxc-chalk .nx-ch-time { font-size: 3.6em; text-shadow: 0 0 .05em rgba(255,255,255,.6); }
+  .nxc-chalk .nx-ch-date { font-size: .85em; white-space: nowrap; }
+  /* badge: a round emblem */
+  .nxc-badge { width: 10em; height: 10em; display: flex; align-items: center; justify-content: center; }
+  .nxc-badge .nx-bd-ring { width: 9.6em; height: 9.6em; border-radius: 50%; background: radial-gradient(circle, #0f766e 58%, #115e59 59%); border: .35em solid #fbbf24; box-shadow: 0 .15em .4em rgba(0,0,0,.45), inset 0 0 0 .2em #134e4a; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .nxc-badge .nx-bd-wd { font-size: .9em; color: #fde68a; letter-spacing: .1em; }
+  .nxc-badge .nx-bd-time { font-size: 2.7em; font-weight: 700; }
+  .nxc-badge .nx-bd-date { font-size: .6em; color: #ccfbf1; white-space: nowrap; }
+  /* tv: an old television set */
+  .nxc-tv { width: 14em; height: 11em; display: flex; flex-direction: column; align-items: center; }
+  .nxc-tv .nx-tv-body { width: 14em; height: 9.6em; border-radius: 1em; background: linear-gradient(#a16207, #713f12); border: .12em solid #422006; padding: .6em; display: flex; gap: .5em; box-shadow: 0 .15em .4em rgba(0,0,0,.45); }
+  .nxc-tv .nx-tv-screen { flex: 1; border-radius: 1.2em / .9em; background: radial-gradient(#1e3a2f, #0b1410); border: .15em solid #1c1917; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #86efac; text-shadow: 0 0 .2em rgba(134,239,172,.6); }
+  .nxc-tv .nx-tv-time { font-size: 2.7em; font-family: 'Chakra Petch', monospace; font-weight: 700; }
+  .nxc-tv .nx-tv-date { font-size: .65em; white-space: nowrap; }
+  .nxc-tv .nx-tv-knobs { width: 1.6em; display: flex; flex-direction: column; gap: .5em; padding-top: .6em; }
+  .nxc-tv .nx-tv-knobs i { width: 1.3em; height: 1.3em; border-radius: 50%; background: #e7e5e4; border: .12em solid #422006; }
+  .nxc-tv .nx-tv-legs { width: 9em; display: flex; justify-content: space-between; }
+  .nxc-tv .nx-tv-legs i { width: .3em; height: 1.4em; background: #422006; }
+  /* split: hour and minute in two coloured blocks */
+  .nxc-split { width: 14em; height: 7em; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; border-radius: .6em; overflow: hidden; box-shadow: 0 .15em .4em rgba(0,0,0,.45); }
+  .nxc-split .nx-sp-a, .nxc-split .nx-sp-b { display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', Impact, sans-serif; font-size: 4.4em; }
+  .nxc-split .nx-sp-a { background: #ef4444; } .nxc-split .nx-sp-b { background: #111827; }
+  .nxc-split .nx-sp-foot { grid-column: 1 / 3; background: #fff; color: #111827; text-align: center; font-size: .9em; padding: .2em 0; white-space: nowrap; }
+  /* bubble: a speech bubble saying the time */
+  .nxc-bubble { width: 14em; height: 8em; display: flex; align-items: flex-start; justify-content: center; filter: drop-shadow(0 .12em .25em rgba(0,0,0,.45)); }
+  .nxc-bubble .nx-bb-cloud { position: relative; width: 13em; height: 6.6em; border-radius: 3em; background: #fff; color: #1f2937; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .nxc-bubble .nx-bb-cloud::after { content: ''; position: absolute; left: 2.4em; bottom: -1.1em; border: .7em solid transparent; border-top: 1em solid #fff; border-left: .3em solid transparent; }
+  .nxc-bubble .nx-bb-say { font-size: .9em; color: #ec4899; font-family: 'Itim', 'Kanit', sans-serif; }
+  .nxc-bubble .nx-bb-time { font-size: 3.2em; font-weight: 700; }
+  /* gold: black and gold, serif */
+  .nxc-gold { width: 16em; height: 7em; display: flex; align-items: center; justify-content: center; }
+  .nxc-gold .nx-gd-frame { width: 100%; padding: .5em 0; background: #0b0b0b; border: .1em solid #d4af37; outline: .05em solid rgba(212,175,55,.5); outline-offset: -.4em; text-align: center; }
+  .nxc-gold .nx-gd-time { font-family: Georgia, 'Times New Roman', serif; font-size: 3.4em; color: #f5d77a; letter-spacing: .06em; }
+  .nxc-gold .nx-gd-rule { width: 6em; height: .07em; margin: .15em auto .3em; background: linear-gradient(90deg, transparent, #d4af37, transparent); }
+  .nxc-gold .nx-gd-date { font-size: .85em; color: #e7d9a8; white-space: nowrap; }
+  /* thai: Thai numerals on a red and gold plate */
+  .nxc-thai { width: 15em; height: 7em; display: flex; align-items: center; justify-content: center; }
+  .nxc-thai .nx-th-box { width: 100%; padding: .4em 0; border-radius: .5em; text-align: center; background: linear-gradient(#9f1239, #7f1d1d); border: .14em solid #fbbf24; box-shadow: 0 .15em .35em rgba(0,0,0,.45), inset 0 0 0 .2em rgba(251,191,36,.35); }
+  .nxc-thai .nx-th-time { font-size: 3.6em; font-weight: 600; color: #fde68a; }
+  .nxc-thai .nx-th-date { font-size: .9em; color: #fef3c7; white-space: nowrap; }
+  /* ampm: 12-hour time with a big AM / PM */
+  .nxc-ampm { width: 14em; height: 6em; display: flex; align-items: center; justify-content: center; gap: .3em; filter: drop-shadow(0 .08em .2em rgba(0,0,0,.65)); }
+  .nxc-ampm .nx-ap-h { font-family: 'Bebas Neue', Impact, sans-serif; font-size: 4.6em; line-height: 1.05; color: #fff; }
+  .nxc-ampm .nx-ap-col { display: flex; flex-direction: column; }
+  .nxc-ampm .nx-ap-m { font-family: 'Bebas Neue', Impact, sans-serif; font-size: 2.6em; color: #38bdf8; line-height: 1; }
+  .nxc-ampm .nx-ap-ap { font-size: 1.5em; font-weight: 700; color: #facc15; letter-spacing: .1em; }
+  /* scoreboard: a stadium score clock */
+  .nxc-scoreboard { width: 18em; height: 5.4em; padding: .4em .6em; background: #0a0a0a; border: .15em solid #3f3f46; border-radius: .4em; box-shadow: 0 .15em .4em rgba(0,0,0,.5); }
+  .nxc-scoreboard .nx-sb-head { display: flex; justify-content: space-around; font-size: .7em; color: #a1a1aa; letter-spacing: .2em; font-family: 'Chakra Petch', monospace; margin-bottom: .3em; }
+  .nxc-scoreboard .nx-sb-row { display: flex; align-items: center; justify-content: center; gap: .2em; }
+  .nxc-scoreboard .nx-sb-cell { min-width: 2.2em; text-align: center; padding: .05em .2em; background: #18181b; border-radius: .15em; font-family: 'Chakra Petch', monospace; font-weight: 700; font-size: 2.4em; color: #f59e0b; text-shadow: 0 0 .15em rgba(245,158,11,.6); }
+  .nxc-scoreboard .nx-sb-s { color: #ef4444; text-shadow: 0 0 .15em rgba(239,68,68,.6); }
+  .nxc-scoreboard .nx-sb-colon { font-size: 2em; color: #f59e0b; }
+
 
   /* digital: seven-segment digits (SVG); colours and effects come from the widget's options as CSS variables */
   .nxc-digital { display: inline-flex; }
