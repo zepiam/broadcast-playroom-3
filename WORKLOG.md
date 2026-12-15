@@ -6320,3 +6320,10 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_goal updated: draws all 56 in batches of 20, and all 56 look different. ALL PASS.
   - verify_i18n_coverage: ALL PASS. m9_test: ALL PASS. Build gates passed.
 - Not committed, not released.
+
+## 2026-12-16 — v3.156 released and verified
+- **Contents:** 36 new Goal bar styles, 56 in all across 10 picker pages.
+- **On the 3.156 build:** verify_goal (all 56 drawn, all different), verify_composer_delete_settings, verify_i18n_coverage, verify_connection_budget and m9_test: ALL PASS. verify_app_presence and verify_app_lifecycle: exit 0. Frontend-only change, so the full event-alert suite was not rerun.
+- **Publish:** publish_release_v3156.py. Changed-files gate, SHA-256 and private-data guard passed; composer_layout.json left out. Patches went to GitHub and Hugging Face, jsDelivr was purged, the commit and tag v3.156 were pushed, and the GitHub Release was created.
+- **Real update test** in C:\p3u58, port 8801 checked free: v3.108 → v3.156. 61 PASS, 0 FAIL; the app restarted as 3.156 and the v3.156 check found the new styles.
+- **Test folder for the owner to delete:** C:\p3u58. Next version v3.157, test folder C:\p3u59.
