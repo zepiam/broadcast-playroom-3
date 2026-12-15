@@ -6067,3 +6067,12 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - tests/verify_mask.py updated to match. Images of the 4 styles checked by eye (scratchpad mask_shots/9_english_words.png).
   - Owner's own typed words are untouched. Only the style defaults changed.
 - Owner said "Release v3.150". The version is bumped to 3.150 and built.
+
+## 2026-12-15 — v3.150 released and verified (MASK: empty label, chat box height/position, chat header look, per-icon text look, English words)
+- **Tests after the 3.150 bump:** build gates passed; verify_mask ALL PASS, 393 checks; verify_i18n_coverage ALL PASS.
+- **Publish:** publish_release_v3150.py, added to DEV_ONLY.
+  - All gates OK: changed-files gate (1 .py, updater.py), SHA-256, private-data guard, composer_layout.json left out.
+  - Lite and full patches uploaded to GitHub and Hugging Face; jsDelivr purged.
+  - Commit d95e055 and tag v3.150 pushed; GitHub Release created.
+- **Real update test** (scratchpad update_check_v3150.py, C:\p3u52, port 8801 checked free): v3.108 → v3.150, ALL PASS, 55 checks, including the v3.150 MASK check.
+- **Test folders for the owner to delete:** C:\p3u49, C:\p3u50, C:\p3u51, C:\p3u52. Next version v3.151, test folder C:\p3u53.
