@@ -6014,3 +6014,25 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - a real mouse click adds the widget with `alertPage` p2.
   - pages_test: ALL PASS, 27 checks. Build gates passed.
 - Not committed, not released. Next version v3.149, test folder C:\p3u51.
+
+## 2026-12-15 — v3.149 released and verified (fix: alert page question hidden; open Composer sees new alert pages)
+- **Owner:** with the Composer open while there is one alert page, then a new page made in the alert settings, adding an alert widget in that same Composer must ask about pages without reopening the Composer.
+- **Found by a new test:** an alert widget panel left open in the Composer did not update. Cause: src/overlay_transport.js `composerNeeds()` blocked every EVENT_ALERT* signal from the Composer pop-out, so the "alert settings changed" signal never reached it.
+  - Adding a widget already worked: it reloads the settings from the server each time.
+- **Fixes:**
+  - src/overlay_transport.js: EVENT_ALERT_CONFIG now goes to the Composer pop-out. It only reloads settings; alerts and their sound still stay with the OBS page.
+  - src/event_alert.js: `reloadConfig()` fires `bp3:alert-pages` when the page list changes.
+  - src/composer_studio.js: an open alert widget panel redraws its page dropdown on that event. The earlier fix for the question hidden behind the Composer window ships here too.
+- **Tests:**
+  - pages_test is now 32 checks. New: one page, no dropdown; the panel shows the dropdown by itself after a page is added in the settings window; the open Composer asks right away; a real click in the Composer pop-out. verify_event_alerts: all 13 suites PASS.
+  - verify_widget_additions, verify_event_list and verify_i18n_coverage pass.
+  - verify_popup_info: 1 timing FAIL on the first run ("▶ plays the message in the editor preview", an instant check); the rerun was ALL PASS, 70 checks.
+  - After the 3.149 bump: build gates passed and pages_test ALL PASS.
+- **Publish:** publish_release_v3149.py, added to DEV_ONLY.
+  - All gates OK: changed-files gate (1 .py, updater.py), SHA-256, private-data guard, composer_layout.json left out.
+  - Lite and full patches uploaded to GitHub and Hugging Face; jsDelivr purged.
+  - Commit 2e13553 and tag v3.149 pushed; GitHub Release created.
+- **Real update test** (scratchpad update_check_v3149.py, C:\p3u51, port 8801 checked free): v3.108 → v3.149, ALL PASS, 54 checks, including the v3.149 check.
+- **Still not tried in real OBS with two scenes.**
+- **Test folders for the owner to delete:** C:\p3u49, C:\p3u50, C:\p3u51. Next version v3.150, test folder C:\p3u52.
+- The owner asked for the PC to be shut down after this release.
