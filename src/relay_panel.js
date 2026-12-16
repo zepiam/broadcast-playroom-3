@@ -158,9 +158,17 @@
   }
 
   function wireStatic() {
-    $('rlEnable').addEventListener('change', async (e) => {
-      try { full = await api('/api/relay/enable', { on: e.target.checked }); } catch (err) { alertBox('เปิดระบบไม่สำเร็จ: ' + err.message); }
+    const setEnabled = async (on) => {
+      try { full = await api('/api/relay/enable', { on }); } catch (err) { alertBox('เปิดระบบไม่สำเร็จ: ' + err.message); }
       refreshFull(true); pollCompact();
+    };
+    $('rlEnable').addEventListener('change', (e) => {
+      const on = e.target.checked;
+      const n = liveCount();
+      if (on || !n) return setEnabled(on);
+      e.target.checked = true;                 // stays on until the user confirms
+      const text = `ขณะนี้กำลังยิงสตรีมอยู่ ${n} ปลายทาง หากปิด การยิงสตรีมทุกปลายทางจะหยุดทันที`;
+      dangerBox('ปิดระบบยิงสตรีมพร้อมกันหลายเว็บไซต์?', text, 'ปิดและหยุดยิงสตรีม', () => { $('rlEnable').checked = false; setEnabled(false); });
     });
     try { if (!localStorage.getItem('bp3_relay_howto_seen')) { $('rlHowto').open = true; if (isOpen()) localStorage.setItem('bp3_relay_howto_seen', '1'); } } catch (_) {}
     $('rlAddCustom').addEventListener('click', () => {
@@ -218,7 +226,7 @@
   }
   function keyRow(t, link) {
     const ph = t.has_key ? '••••••••••••' + esc(t.key_tail) : 'สตรีมคีย์';
-    return `<div class="rl-row"><input class="rl-input" type="password" autocomplete="off" spellcheck="false" data-f="key" placeholder="${ph}" aria-label="สตรีมคีย์ ${esc(t.label)}">
+    return `<div class="rl-row"><input class="rl-input rl-key" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" translate="no" data-form-type="other" data-lpignore="true" data-f="key" placeholder="${ph}" aria-label="สตรีมคีย์ ${esc(t.label)}">
       <button type="button" class="rl-btn rl-sm" data-act="reveal" aria-label="แสดงสตรีมคีย์" title="แสดงสตรีมคีย์">👁</button>
       ${t.has_key ? '<button type="button" class="rl-btn rl-sm rl-danger" data-act="clearkey" aria-label="ลบสตรีมคีย์" title="ลบสตรีมคีย์">✕</button>' : ''}</div>
       ${link ? `<div><a class="rl-link" href="${esc(link)}" target="_blank" rel="noopener">รับสตรีมคีย์ ↗</a></div>` : ''}`;
@@ -280,7 +288,11 @@
       const f = inp.dataset.f;
       const ev = (inp.type === 'checkbox' || inp.tagName === 'SELECT') ? 'change' : 'change';
       inp.addEventListener(ev, () => {
-        if (f === 'enabled') return send({ enabled: inp.checked });
+        if (f === 'enabled') {
+          const t = (full.targets || []).find((x) => x.id === id) || {};
+          if (inp.checked && !custom && !t.chat_connected) { inp.checked = false; return chatFirst(t); }
+          return send({ enabled: inp.checked });
+        }
         if (f === 'key') { const v = inp.value.trim(); if (!v) return; inp.value = ''; return send({ key: v }); }
         send({ [f]: inp.value.trim() });
       });
@@ -289,8 +301,8 @@
       const act = b.dataset.act;
       if (act === 'reveal') {
         const inp = box.querySelector('[data-f="key"]');
-        if (inp.type === 'text') { inp.type = 'password'; inp.value = ''; return; }
-        try { const r = await api('/api/relay/reveal', { id }); inp.type = 'text'; inp.value = r.key || ''; } catch (_) {}
+        if (inp.classList.contains('rl-shown')) { inp.classList.remove('rl-shown'); inp.value = ''; return; }
+        try { const r = await api('/api/relay/reveal', { id }); inp.classList.add('rl-shown'); inp.value = r.key || ''; } catch (_) {}
       } else if (act === 'clearkey') send({ key: '', clear_key: true });
       else if (act === 'hide') {
         const t = (full.targets || []).find((x) => x.id === id) || {};
@@ -424,6 +436,81 @@
     const items = (full.log || []).slice().reverse();
     el.innerHTML = items.length ? items.map((i) => `<div class="l-${esc(i.level)}">${new Date(i.t * 1000).toLocaleTimeString('th-TH', { hour12: false })} · ${esc(i.text)}</div>`).join('') : '<div>ยังไม่มีเหตุการณ์</div>';
   }
+
+  // destinations sending right now (live, connecting or reconnecting)
+  function liveCount() {
+    const rows = (full && full.targets) || [];
+    const n = rows.filter((t) => t.state && !['idle', 'stopped_here', 'off'].includes(t.state)).length;
+    return n || ((compact && compact.live) || 0);
+  }
+
+  // ------------------------------------------------------------------ chat must be connected before streaming to a platform
+  // The relay window asks the main window (BroadcastChannel) to show the platform card or connect its chat.
+  const RELAY_CMD = 'bp3_relay_cmd';
+  function mainCmd(msg) { try { const c = new BroadcastChannel(RELAY_CMD); c.postMessage(msg); c.close(); } catch (_) {} }
+  function savedChannel(id) { try { return (localStorage.getItem('bp3_channel_' + id) || '').trim(); } catch (_) { return ''; } }
+  function chatFirst(t) {
+    const name = esc(t.label || NAMES[t.id] || t.id), id = t.id;
+    const chan = savedChannel(id);
+    const title = `เชื่อมต่อแชท ${t.label || NAMES[id]} ก่อน`;
+    const text = `ระบบจะยิงสตรีมไปยังแพลตฟอร์มที่เชื่อมต่อแชทไว้ในหน้าหลักเท่านั้น เมื่อเชื่อมต่อแชทสำเร็จ ระบบจะเปิดสวิตช์และเริ่มยิงสตรีมให้ทันที`;
+    const bg = modal(title, text, [{ label: 'ยกเลิก' }]);
+    const box = bg.querySelector('.rl-modal'), btns = bg.querySelector('.rl-modal-btns');
+    btns.classList.add('rl-btns-end');
+    const form = document.createElement('div'); form.className = 'rl-chatfirst';
+    const chanLabel = `ชื่อช่อง ${t.label || NAMES[id]}`;
+    form.innerHTML = (chan ? `<div class="rl-muted">ชื่อช่องที่ตั้งไว้: <b>${esc(chan)}</b></div>`
+      : `<label class="rl-field"><span>${esc(chanLabel)}</span><input class="rl-input" data-chan type="text" autocomplete="off" spellcheck="false" placeholder="กรุณาใส่ชื่อช่องเพื่อเชื่อมต่อแชท"></label>`)
+      + '<div class="rl-muted" data-msg aria-live="polite"></div>';
+    box.insertBefore(form, btns);
+    const msg = form.querySelector('[data-msg]'), chanInp = form.querySelector('[data-chan]');
+    const show = document.createElement('button'); show.type = 'button'; show.className = 'rl-btn'; show.textContent = 'แสดงในหน้าหลัก';
+    show.addEventListener('click', () => { mainCmd({ type: 'show', key: id }); msg.textContent = `แสดง ${t.label || NAMES[id]} ในหน้าหลักแล้ว`; });
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'rl-btn rl-primary'; go.textContent = 'เชื่อมต่อแชท';
+    let busy = false;
+    go.addEventListener('click', async () => {
+      if (busy) return;
+      const target = chan || (chanInp ? chanInp.value.trim() : '');
+      if (!target) { msg.textContent = 'กรุณาใส่ชื่อช่องก่อน'; if (chanInp) chanInp.focus(); return; }
+      busy = true; go.disabled = true; msg.textContent = 'กำลังเชื่อมต่อแชท…';
+      mainCmd({ type: 'connect', key: id, target });
+      for (let i = 0; i < 25 && document.body.contains(bg); i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        try {
+          const st = await api('/api/relay/status');
+          const row = (st.targets || []).find((x) => x.id === id);
+          if (row && row.chat_connected) {
+            full = st; bg.remove();
+            await saveSettings({ targets: { [id]: { enabled: true } } });
+            return;
+          }
+        } catch (_) {}
+      }
+      busy = false; go.disabled = false;
+      if (document.body.contains(bg)) msg.textContent = 'เชื่อมต่อแชทไม่สำเร็จ กรุณาตรวจสอบชื่อช่องในหน้าหลักแล้วลองอีกครั้ง';
+    });
+    if (chanInp) chanInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
+    btns.appendChild(show); btns.appendChild(go);
+    (chanInp || go).focus();
+  }
+  // main window only: carry out what the relay window asked
+  (function listenMain() {
+    if (new URLSearchParams(location.search).has('popout')) return;
+    let ch; try { ch = new BroadcastChannel(RELAY_CMD); } catch (_) { return; }
+    ch.onmessage = (e) => {
+      const d = e.data || {}, k = d.key;
+      if (!NAMES[k]) return;
+      try { if (typeof window.unhidePlatform === 'function' && (window._hiddenPlatforms || []).includes(k)) window.unhidePlatform(k); } catch (_) {}
+      try { const c = document.getElementById('card-' + k); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('rl-flash'); setTimeout(() => c.classList.remove('rl-flash'), 1600); } } catch (_) {}
+      if (d.type === 'connect' && typeof d.target === 'string' && d.target.trim()) {
+        try {
+          if (typeof window.setPlatformChannel === 'function') window.setPlatformChannel(k, d.target.trim());
+          const st = (window._platformStates || {})[k];
+          if (typeof window.togglePlatformConnect === 'function' && !(st && (st.connected || st.pending))) window.togglePlatformConnect(k, NAMES[k]);
+        } catch (_) {}
+      }
+    };
+  })();
 
   // ------------------------------------------------------------------ small modals
   function modal(title, text, buttons) {

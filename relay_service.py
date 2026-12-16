@@ -141,7 +141,9 @@ class RelayService:
             for tid, v in (data.get('targets') or {}).items():
                 if tid not in CHAT_PLATFORMS or not isinstance(v, dict): continue
                 t = self._target_cfg(tid)
-                if 'enabled' in v: t['enabled'] = bool(v['enabled'])
+                if 'enabled' in v:
+                    if v['enabled'] and not t.get('enabled'): self._stopped_here.discard(tid)   # switched back on = wanted again
+                    t['enabled'] = bool(v['enabled'])
                 if 'hidden' in v:                      # a hidden card never streams unseen
                     t['hidden'] = bool(v['hidden'])
                     if t['hidden']: t['enabled'] = False
@@ -162,9 +164,11 @@ class RelayService:
                     if url and (len(url) > 512 or not _valid_url(url)): raise ValueError('url:custom')
                     key = c.get('key') if isinstance(c.get('key'), str) and c['key'].strip() else prev.get('key', '')
                     if c.get('clear_key'): key = ''
+                    if c.get('enabled') and not prev.get('enabled'): self._stopped_here.discard('custom:' + cid)
                     new.append({'id': cid, 'name': str(c.get('name') or '')[:40], 'url': url, 'key': (key or '').strip()[:512], 'enabled': bool(c.get('enabled'))})
                 self.cfg['customs'] = new
             self._save()
+            self._reconcile()
         return self.public()
 
     def reveal_key(self, tid):
@@ -273,6 +277,26 @@ class RelayService:
             p.stop(); self._log_event(tid, 'info', f'{p.label}: หยุดยิงสตรีมแล้ว', post=True)
         return self.public()
 
+    def _reconcile(self):
+        """While OBS is streaming in, make the running destinations match the settings, so a switch turned on,
+        a key added or a chat connected mid-live starts at once (before, only OBS starting did that).
+        Switch off / key removed / target deleted stops that one; a key or URL change reconnects it.
+        A chat that drops does NOT stop a live destination (stability; the chat modal asks the user instead)."""
+        with self.lock:
+            if not (self.ingest and self.ingest.active and self.live_since): return
+            rows = {tid: (label, kind, t) for tid, label, kind, t in self._all_targets()}
+            for tid, p in list(self.pushers.items()):
+                row = rows.get(tid)
+                why = self._skip_reason(tid, row[1], row[2]) if row else 'gone'
+                if why in ('off', 'no_key', 'no_url', 'gone'):
+                    self.pushers.pop(tid, None); p.stop()
+                    self._log_event(tid, 'info', f'{p.label}: หยุดยิงสตรีมแล้ว', post=True)
+                elif row and (p.key != row[2].get('key') or p.urls != self._urls_for(tid, row[2])):
+                    self._start_pusher(tid, row[0], row[2])
+            for tid, (label, kind, t) in rows.items():
+                if tid not in self.pushers and not self._skip_reason(tid, kind, t):
+                    self._start_pusher(tid, label, t)
+
     def start_target(self, tid):
         with self.lock:
             self._stopped_here.discard(tid)
@@ -328,6 +352,8 @@ class RelayService:
         while not self._stats_stop.wait(1.0):
             ing = self.ingest
             if not ing: continue
+            try: self._reconcile()
+            except Exception: pass
             bi = ing.bytes_in; self._in_samples.append(max(0, bi - last_in) * 8 if bi >= last_in else 0); last_in = bi
             now = time.time()
             for tid, p in list(self.pushers.items()):

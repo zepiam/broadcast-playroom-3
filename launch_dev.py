@@ -184,6 +184,9 @@ import subprocess
 
 
 import logging
+# obsws_python logs "Connecting with parameters ... password=..." at INFO on every connect, and the app opens one
+# every 1.5 s. Once any library turns logging on (fairseq for RVC does), the OBS password fills the console. Warnings only.
+logging.getLogger("obsws_python").setLevel(logging.WARNING)
 
 
 
@@ -2924,6 +2927,8 @@ def handle_tool_popout(tool_name, main_url, section=None):
             f"--user-data-dir={app_profile_dir}",
             "--disable-popup-blocking",
             f"--window-size={sz[0]},{sz[1]}",
+            "--disable-features=Translate,AutofillServerCommunication,PasswordGeneration",
+            "--disable-save-password-bubble",
             "--no-first-run",
             "--no-default-browser-check"
         ]
@@ -13349,6 +13354,47 @@ def _seed_profile_storage(source, target):
         print(f"[LAUNCH] Copied app settings from {source} to {target}", flush=True)
     except Exception as error:
         print(f"[WARN] Could not copy app settings into the new browser profile: {error}", flush=True)
+# Owner rule (2026-12-16): no browser prompts ever show inside the app: save password, translate, autofill,
+# "restore pages". Set in the app's own profile only (the user's normal Edge/Chrome is untouched). Best effort:
+# never blocks the launch. Runs before the window opens, while the browser is not holding the file.
+_APP_BROWSER_QUIET_PREFS = {
+    'credentials_enable_service': False, 'credentials_enable_autosignin': False,
+    'profile': {'password_manager_enabled': False, 'password_manager_leak_detection': False,
+                'exit_type': 'Normal', 'exited_cleanly': True},
+    'translate': {'enabled': False},
+    'autofill': {'enabled': False, 'profile_enabled': False, 'credit_card_enabled': False},
+}
+def quiet_app_browser_prefs(profile_dir):
+    try:
+        prefs_path = os.path.join(profile_dir, 'Default', 'Preferences')
+        data = {}
+        if os.path.isfile(prefs_path):
+            with open(prefs_path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                return False
+        def merge(dst, src):
+            changed = False
+            for k, v in src.items():
+                if isinstance(v, dict):
+                    if not isinstance(dst.get(k), dict):
+                        dst[k] = {}; changed = True
+                    changed = merge(dst[k], v) or changed
+                elif dst.get(k) != v:
+                    dst[k] = v; changed = True
+            return changed
+        if not merge(data, _APP_BROWSER_QUIET_PREFS):
+            return True
+        os.makedirs(os.path.dirname(prefs_path), exist_ok=True)
+        tmp = prefs_path + '.bp3tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+        os.replace(tmp, prefs_path)
+        return True
+    except Exception as e:
+        print(f"[LAUNCH] browser prompt settings skipped: {e}", flush=True)
+        return False
+
 def app_browser_profile_dir(browser_bin=None):
     """Edge and Chrome must not share one --user-data-dir: Edge gets browser_profile_edge
     (seeded once from browser_profile so users keep their settings); Chrome keeps browser_profile."""
@@ -13435,6 +13481,7 @@ def open_app_window(main_url, minimized=False, geometry=None):
     main_url_busted = f"{main_url}{cache_delim}_v={curr_ver}_{int(time.time())}"
 
     if browser_bin:
+        quiet_app_browser_prefs(app_profile_dir)
         cmd = [
             browser_bin,
             f"--app={main_url_busted}",

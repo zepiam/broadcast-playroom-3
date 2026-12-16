@@ -6567,3 +6567,86 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The password stays on this PC (console only), but it should not print. The fix is to set the `obsws_python` logger to WARNING in launch_dev.py, for v3.160 on the owner's word.
 - **Not checked yet:** the relay with the owner's real OBS and real platform keys; the owner is testing in production now.
 - **Test folder for the owner to delete:** C:\p3u61. Next version v3.160, test folder C:\p3u62.
+
+## 2026-12-16 — OBS password no longer printed in the console (for v3.160, not released)
+- **Owner:** "ถ้าคิดว่าแก้ง่าย และไม่กระทบอะไรในโปรแกรมก็แก้เลยก็ได้".
+- **Change:** `launch_dev.py`, right after `import logging`: `logging.getLogger("obsws_python").setLevel(logging.WARNING)`, with a comment explaining why.
+  - Only that library's info lines are hidden; its warnings and errors still show, and other libraries' logs are unchanged.
+  - The OBS link's 1.5 s polling is unchanged.
+- **Proof:** a script turns logging on the way fairseq does, then opens a real obsws_python ReqClient to a closed port with password `SECRET-TEST-PW`.
+  - Without launch_dev: the password is printed.
+  - With launch_dev: the password is not printed, and another library's INFO line still prints.
+- **Tests (BP3_TEST_ISOLATE=1):** verify_obs_connection, obs_events, obs_refresh and obs_scene: PASS (fake OBS). verify_relay_core 22/22, verify_audio_wave ALL PASS, verify_app_lifecycle 11 True and 0 False.
+- **Release:** ships in v3.160 when the owner says so. launch_dev.py is already in CORE_FILES.
+
+## 2026-12-16 — Relay boxes: fields no longer stick out (for v3.160, not released)
+- **Owner (production v3.159 screenshot):** the eye button sticks out of the platform boxes. Fix it for the next update; no build or release yet.
+- **Cause:** the box's field area is a grid whose single column takes the inputs' minimum width, and each key row never wraps. Under the app's text-size setting (large or xlarge), or in a wide window with 4–5 columns, an input couldn't shrink, so the eye button, the ✕ and the Twitch dropdowns went past the frame.
+  - It reproduced even at normal text in an 1100 px window (the MyLive row with ✕).
+- **Fix:** CSS only, at the end of `src/relay_panel.css`.
+  - The field column is `minmax(0, 1fr)`, inputs are `flex: 1 1 0` with `min-width: 0`, and buttons keep their size.
+  - Dropdowns are capped at 100% width.
+  - A long platform name is cut with "…" instead of pushing the hide button and switch.
+- **Test:** new `tests/verify_relay_fit.py`, served from src. It covers normal, large and xlarge text at 700, 880, 1100 and 1400 px wide, and checks that every element in every box stays inside the box and no box leaves the grid.
+  - Before the fix: 9 of 12 combinations failed.
+  - After: 12 of 12 passed.
+  - Screenshots checked at large/1100 and xlarge/880.
+- **Owner asked:** do settings stay in the user's data folder and never ship with an update? Checked:
+  - relay.dat is saved in the data folder next to the other .dat files. On the owner's PC that is E:\DOCS\Documents\BroadcastPlayroom3\data; an installed app uses its own data folder.
+  - Both v3.159 patch zips (2109 files each) contain no .dat and nothing from data/, browser_profile or settings_backup, only the relay program files.
+  - Stream keys in relay.dat are DPAPI-encrypted for this Windows user.
+- **Release:** v3.160 when the owner says so. It also carries the OBS-password log fix.
+
+## 2026-12-16 — No browser prompts in the app; relay starts at once mid-live; key ✕ fit (for v3.160, not released)
+- **Owner (production v3.159):**
+  - Edge asked "Save your password?" after a stream key was typed on the relay page. New absolute rule: no browser prompts inside the app ever (save password, translate and the like).
+  - The ✕ beside a saved key also stuck out of the box.
+  - Destinations switched on while OBS was already streaming in never started: "ต้องปิด relay server ใหม่ทีนึง ถึงจะยิงให้จริงๆ มันควรจะทำงานทันที".
+- **Browser prompts:**
+  - `src/relay_panel.js`/`.css`: the key box is no longer `type=password`. It is a text box drawn as dots (`.rl-key`, `-webkit-text-security: disc`) with autocomplete off. The 👁 toggles `.rl-shown`. Edge no longer sees a password field, so it doesn't offer to save one, and its own reveal eye (the stray eye left of the box in the owner's screenshot) is gone too.
+  - `launch_dev.py` `quiet_app_browser_prefs()`, run before the main window opens:
+    - Merges settings into the app's own profile `Default/Preferences`: save-password (`credentials_enable_service`), auto sign-in, translate and autofill off.
+    - Clears the crash mark, so "restore pages" never shows.
+    - Other settings are kept. A broken file is skipped and never blocks the launch. The user's normal Edge/Chrome is untouched.
+  - Pop-out windows also get `--disable-features=Translate,…` and `--disable-save-password-bubble`.
+- **Relay mid-live (`relay_service.py`):**
+  - Before, destinations were started only when OBS began streaming in.
+  - New `_reconcile()` runs after every settings save and every second. While OBS is streaming in:
+    - A destination switched on, given a key, or whose chat connects starts at once.
+    - Switch off, key removed or target deleted stops only that one.
+    - A key or URL change reconnects it.
+    - A chat that drops does not stop a live destination, for stability.
+  - Turning a switch off and on again clears an earlier row stop.
+- **Tests:**
+  - New `tests/verify_relay_midlive.py`: 14/14. A custom target switched on mid-live went live in 0.2 s; Twitch started 1.0 s after its chat connected. Both local platforms decoded the picture (278 and 188 frames), and the run covers the cases listed above.
+  - New `tests/verify_no_browser_prompts.py`: 13/13. Real Edge's edge://prefs-internals shows save password, translate and autofill off on a new and a used profile. The relay page has 0 password fields and the key box is masked. The eye shows and hides the key, and the MyLive box with eye and ✕ fits.
+  - verify_relay_ui 56/56 and verify_relay_fit ALL PASS (both before the mid-live change). Results of the full re-run after it are in the next entry.
+- **Not yet:** the owner's real OBS and real platforms on the new code. That needs a v3.160 release on the owner's word.
+
+## 2026-12-16 — v3.160: relay fixes from the owner's production test, no browser prompts
+- **Owner's list for this release:**
+  - A destination switched on must stream at once; before, the relay had to be turned off and on.
+  - Narrow window: 2 boxes per row, nothing sticking out of a box.
+  - A platform whose chat isn't connected can't be streamed to. The app asks to connect chat first, with a quick "show on main page" button, and asks for the channel name if none is saved.
+  - Turning the whole relay off while streaming asks first.
+  - Ship everything else pending.
+- **Changed:**
+  - `src/relay_panel.css`: the grid keeps at least 2 columns, `minmax(min(230px, (100% - 8px)/2), 1fr)`. Boxes are size containers; under 205 px the name gets its own line and the hide button and switch go below, with tighter key-row buttons.
+  - `src/relay_panel.js`:
+    - **Chat-first modal (`chatFirst`).** Switching on a chat platform whose chat isn't connected puts the switch back to off and shows "เชื่อมต่อแชท X ก่อน". The modal shows the saved channel (`bp3_channel_<id>`) or a box to type one.
+      - "แสดงในหน้าหลัก" and "เชื่อมต่อแชท" send a BroadcastChannel `bp3_relay_cmd` message to the main window. Only the window without `?popout` acts on it: it brings back a hidden card (`unhidePlatform`), scrolls to it and flashes it, saves the channel (`setPlatformChannel`) and connects (`togglePlatformConnect`) only if it isn't already connected or connecting.
+      - The modal waits up to 25 s for `chat_connected`, then turns the switch on. If chat doesn't connect, it shows a message and stays open. Custom RTMP needs no chat.
+    - **Master switch.** Turning it off while destinations are sending shows a confirm modal "ปิดระบบยิงสตรีมพร้อมกันหลายเว็บไซต์?". Cancel is first and focused, and Esc cancels. Turning on, or turning off with nothing sending, asks nothing.
+  - English for 13 new strings.
+- **Also in this release** (earlier entries today): relay starts mid-live (`_reconcile`), no browser prompts (`quiet_app_browser_prefs`, masked key box), key ✕ and eye fit, OBS password not logged.
+- **Version:** bumped to 3.160 (package.json, updater.py, copy_dist_assets.py, index.html) and built: 2 GATE PASSED. The parse5 nested-comment warning is the same as before.
+- **Tests on the 3.160 build** (BP3_TEST_ISOLATE=1, run one at a time; an earlier parallel run nearly filled RAM, so verify_relay_fit now reuses one window per text size):
+  - Relay: core 22/22, midlive ALL PASS (14), speedtest 8/8, ui 56/56.
+  - New `verify_relay_chat_first`: 19/19. It covers:
+    - the modal, the name box, and "show on main page" un-hiding MyLive;
+    - an empty name refused, then the typed name connected by the main window;
+    - the switch turning on once chat connects; a saved channel showing without a name box; cancel;
+    - Custom RTMP without asking; the master switch asking only while live, with Esc/cancel keeping it on and confirm turning it off.
+  - `verify_relay_fit` ALL PASS: 3 text sizes × widths 420–1400 px, always 2 or more columns, nothing outside a box.
+  - Also passing: no_browser_prompts, i18n_coverage, connection_budget, obs_connection, obs_events, obs_scene, event_chat_and_tts, own_chat_users, chat_retention, composer_delete_settings, input_display 63/63, audio_wave, viewer_styles_comments, goal, app_lifecycle, app_presence.
+- **Next:** publish with `publish_release_v3160.py` and run the real update test in C:\p3u62 (results appended below).

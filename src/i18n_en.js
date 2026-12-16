@@ -5170,5 +5170,18 @@ window.BP3_I18N_EN = {
 "{0} กำลังถ่ายทอดสดอยู่ กรุณาหยุดยิงสตรีมก่อน จึงจะซ่อนได้": "{0} is live. Stop the stream to it first, then hide it",
 "ซ่อน {0}": "Hide {0}",
 "ซ่อนแพลตฟอร์มนี้": "Hide this platform",
-"เมื่อเชื่อมต่อ OBS แล้ว BP3 จะตั้งค่า OBS ให้อัตโนมัติได้": "Once OBS is connected, BP3 can set it up automatically"
+"เมื่อเชื่อมต่อ OBS แล้ว BP3 จะตั้งค่า OBS ให้อัตโนมัติได้": "Once OBS is connected, BP3 can set it up automatically",
+"กรุณาใส่ชื่อช่องก่อน": "Please enter the channel name first",
+"กรุณาใส่ชื่อช่องเพื่อเชื่อมต่อแชท": "Enter the channel name to connect chat",
+"ขณะนี้กำลังยิงสตรีมอยู่ {0} ปลายทาง หากปิด การยิงสตรีมทุกปลายทางจะหยุดทันที": "Streaming to {0} destinations right now. Turning this off stops every destination immediately.",
+"ชื่อช่อง {0}": "{0} channel name",
+"ชื่อช่องที่ตั้งไว้": "Saved channel",
+"ปิดระบบยิงสตรีมพร้อมกันหลายเว็บไซต์": "Turn off Multistream",
+"ปิดและหยุดยิงสตรีม": "Turn off and stop streaming",
+"ระบบจะยิงสตรีมไปยังแพลตฟอร์มที่เชื่อมต่อแชทไว้ในหน้าหลักเท่านั้น เมื่อเชื่อมต่อแชทสำเร็จ ระบบจะเปิดสวิตช์และเริ่มยิงสตรีมให้ทันที": "Streams go only to platforms whose chat is connected on the main page. Once chat connects, the switch turns on and streaming starts right away.",
+"เชื่อมต่อแชท": "Connect chat",
+"เชื่อมต่อแชท {0} ก่อน": "Connect {0} chat first",
+"เชื่อมต่อแชทไม่สำเร็จ กรุณาตรวจสอบชื่อช่องในหน้าหลักแล้วลองอีกครั้ง": "Could not connect chat. Check the channel name on the main page and try again.",
+"แสดง {0} ในหน้าหลักแล้ว": "{0} is now shown on the main page",
+"แสดงในหน้าหลัก": "Show on main page"
 };

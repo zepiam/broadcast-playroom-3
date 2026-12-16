@@ -153,3 +153,35 @@
 .rl-tray-btn { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, 0.14); background: #2b2d31; border-radius: 7px; cursor: pointer; padding: 0; }
 .rl-tray-btn:hover { background: #35373c; border-color: rgba(255, 255, 255, 0.3); }
 .rl-tray-btn .rl-pic { width: 18px; height: 18px; }
+/* fields always fit inside their box, at any window width and app text size: inputs shrink, buttons keep their size */
+#relayBody .rl-target { min-width: 0; }
+#relayBody .rl-target-fields { grid-template-columns: minmax(0, 1fr); }
+#relayBody .rl-target-fields > * { min-width: 0; max-width: 100%; }
+#relayBody .rl-target-fields .rl-row > .rl-input { flex: 1 1 0; width: 0 !important; min-width: 0 !important; }
+#relayBody .rl-target-fields .rl-row > .rl-btn { flex: none; }
+#win-relay #relayBody .rl-target-fields select.rl-select { width: 100% !important; min-width: 0 !important; max-width: 100%; }
+#relayBody .rl-target-head { min-width: 0; }
+#relayBody .rl-target-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#relayBody .rl-target-head > .rl-hide, #relayBody .rl-target-head > .rl-switch { flex: none; }
+/* stream key: a text box drawn as dots, not a password field, so the browser never offers to save it */
+#relayBody input.rl-key { -webkit-text-security: disc; }
+#relayBody input.rl-key.rl-shown { -webkit-text-security: none; }
+/* owner 2026-12-16: a narrow window keeps 2 boxes per row (never 1 wide column), and nothing leaves a box */
+#relayBody .rl-target-grid { grid-template-columns: repeat(auto-fill, minmax(min(230px, calc((100% - 8px) / 2)), 1fr)); }
+#relayBody .rl-target { container-type: inline-size; }
+@container (max-width: 205px) {
+  #relayBody .rl-target-head { gap: 6px; }
+  #relayBody .rl-target-head > .rl-hide { padding: 0 6px; font-size: 11px; }
+  #relayBody .rl-target-fields .rl-row { gap: 4px; }
+  #relayBody .rl-target-fields .rl-row > .rl-btn { padding: 0 7px; min-width: 0; }
+}
+@container (max-width: 205px) {
+  #relayBody .rl-target-head { flex-wrap: wrap; row-gap: 6px; }
+  #relayBody .rl-target-head > .rl-target-name { flex: 1 1 calc(100% - 30px); white-space: normal; overflow-wrap: anywhere; }
+  #relayBody .rl-target-head > .rl-hide { margin-left: auto; }
+}
+/* chat-first modal */
+.rl-chatfirst { display: grid; gap: 8px; margin: 4px 0 12px; }
+.rl-chatfirst .rl-field { display: grid; gap: 4px; }
+.rl-chatfirst [data-msg]:empty { display: none; }
+.rl-flash { outline: 2px solid #3ba55d; outline-offset: 2px; transition: outline-color .3s; }

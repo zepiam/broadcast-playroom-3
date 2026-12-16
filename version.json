@@ -1,39 +1,39 @@
 {
-  "version": "3.159",
-  "latest_version": "3.159",
+  "version": "3.160",
+  "latest_version": "3.160",
   "release_date": "2026-12-08",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.159\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.159:\n- ฟีเจอร์ใหม่ ยิงสตรีมพร้อมกันหลายเว็บไซต์: OBS ส่งสัญญาณมาที่ BP3 แล้ว BP3 ส่งต่อไปยัง Twitch, YouTube, KICK, TikTok, MyLive, SOOP และ Custom RTMP พร้อมกัน โดยไม่เข้ารหัสภาพใหม่\n- เปิดได้จากปุ่มเมนูซ้ายสุด ระหว่างถ่ายทอดสดปุ่มจะเป็นกรอบสีเขียวพร้อมแสดงบิตเรตที่ส่งออก\n- แถบสถานะด้านบนแสดงเวลาไลฟ์ สัญญาณจาก OBS ความละเอียด บิตเรต และจำนวนปลายทางที่กำลังถ่ายทอด\n- ตั้งค่า OBS ให้อัตโนมัติ หรือคัดลอก Server และ Stream Key ไปใส่เองได้\n- Twitch เลือกเซิร์ฟเวอร์หลักและสำรองได้ เชื่อมต่อไม่ได้ 2 ครั้งจะเปลี่ยนไปใช้ตัวสำรอง\n- ทดสอบความเร็วอินเทอร์เน็ต 10 วินาที บอกว่ารองรับได้กี่ปลายทาง\n- หยุดยิงสตรีมทีละปลายทางได้ ซ่อนแพลตฟอร์มที่ไม่ใช้ได้\n- ปัญหาการเชื่อมต่อแจ้งเฉพาะในแชทของโปรแกรม ไม่แสดงบน overlay\n",
+  "changelog": "# Broadcast Playroom v3.160\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.160:\n- ยิงสตรีมพร้อมกันหลายเว็บไซต์: เปิดสวิตช์ปลายทางระหว่างไลฟ์ ระบบจะยิงสตรีมไปทันที ไม่ต้องปิดเปิดระบบใหม่ เปลี่ยนสตรีมคีย์ระหว่างไลฟ์ก็เชื่อมต่อใหม่ให้เอง\n- เปิดสวิตช์แพลตฟอร์มที่ยังไม่ได้เชื่อมต่อแชท จะมีหน้าต่างให้เชื่อมต่อแชทก่อน ใส่ชื่อช่องได้ทันที และมีปุ่มแสดงแพลตฟอร์มในหน้าหลัก\n- ปิดระบบยิงสตรีมขณะกำลังยิงอยู่ จะถามยืนยันก่อน\n- กล่องแพลตฟอร์มไม่ล้นกรอบแล้ว หน้าต่างแคบจะแสดงแถวละ 2 กล่อง\n- ไม่มีหน้าต่างของเบราว์เซอร์เด้งขึ้นในโปรแกรมแล้ว เช่น บันทึกรหัสผ่าน แปลภาษา\n- รหัส OBS ไม่แสดงในหน้าต่างล็อกแล้ว\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.159-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.159/patch-v3.159-lite.zip",
-      "sha256": "b2ee5e07e9687161b95bf5baa21ba6ab8f7f80aac2064cdae1b8c9e95e8346ec",
-      "size": 46200961,
+      "file": "patch-v3.160-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.160/patch-v3.160-lite.zip",
+      "sha256": "d41c12177ff69b6e28d57d26ee0d687c338e6b182683d00ac419f75ca2c53d8c",
+      "size": 46206461,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.159-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.160-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.159-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.159/patch-v3.159-full.zip",
-      "sha256": "b2ee5e07e9687161b95bf5baa21ba6ab8f7f80aac2064cdae1b8c9e95e8346ec",
-      "size": 46200961,
+      "file": "patch-v3.160-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.160/patch-v3.160-full.zip",
+      "sha256": "d41c12177ff69b6e28d57d26ee0d687c338e6b182683d00ac419f75ca2c53d8c",
+      "size": 46206461,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.159-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.160-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.159-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.159/patch-v3.159-lite.zip",
-    "sha256": "b2ee5e07e9687161b95bf5baa21ba6ab8f7f80aac2064cdae1b8c9e95e8346ec",
-    "size": 46200961
+    "file": "patch-v3.160-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.160/patch-v3.160-lite.zip",
+    "sha256": "d41c12177ff69b6e28d57d26ee0d687c338e6b182683d00ac419f75ca2c53d8c",
+    "size": 46206461
   },
   "full": {
-    "file": "patch-v3.159-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.159/patch-v3.159-full.zip",
-    "sha256": "b2ee5e07e9687161b95bf5baa21ba6ab8f7f80aac2064cdae1b8c9e95e8346ec",
-    "size": 46200961
+    "file": "patch-v3.160-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.160/patch-v3.160-full.zip",
+    "sha256": "d41c12177ff69b6e28d57d26ee0d687c338e6b182683d00ac419f75ca2c53d8c",
+    "size": 46206461
   }
 }
