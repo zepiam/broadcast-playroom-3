@@ -6345,3 +6345,20 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - New tests/verify_input_display_bare.py: ALL PASS, 16 checks.
   - verify_input_display 63/63, pad_skins 18/18, skins 27/27, verify_i18n_coverage, verify_composer_delete_settings: ALL PASS. Build gates passed.
 - Not committed, not released.
+
+## 2026-12-16 — Input Display: press effect and press colour per button; v3.157 released and verified
+- **Owner's question:** can each button have its own press animation? They said to release if so.
+- **Added under สีและรูปทรง → ตอนกดแต่ละปุ่ม:**
+  - Pick a button, then its ท่าตอนกด: ตามที่ตั้งรวม, เติมสี, เรืองแสง, ขอบสี, ยุบลง, ขยาย (new, scale 1.18) or ไม่เปลี่ยน (new). Stored in w.idBtnFx.
+  - สีตอนกดของปุ่มนี้, stored in w.idBtnAcc, with ใช้สีตอนกดรวม to reset one button and ↺ ล้างท่าตอนกดทุกปุ่ม to reset all.
+- **How it works:**
+  - idPadOwn adds `id-bp id-bp-<fx>` and `--id-acc` / `--id-acct` to the button's `<g>`. Its !important rules win over the widget's press look.
+  - Triggers keep their rising fill bar. Sticks and the arcade lever keep their movement, because pop and sink skip `.id-stick-top`.
+  - Nothing loops; a look only follows the press.
+  - Controller only; keyboard keys still share one press look.
+- **Tests:**
+  - verify_input_display_bare grew to 26 checks, ALL PASS. It covers each effect on its own button, the own press colour, the widget-wide sink still applying to unset buttons, the trigger fill bar, and settings save and clear.
+  - On the 3.157 build: verify_input_display 63/63, pad_skins 18/18, skins 27/27. verify_i18n_coverage, verify_goal, verify_composer_delete_settings and verify_connection_budget: ALL PASS. App presence and lifecycle: exit 0.
+- **Publish:** publish_release_v3157.py. Gates and the private-data guard passed; composer_layout.json left out. Commit and tag v3.157 pushed, Release created, both hosts uploaded, jsDelivr purged.
+- **Real update test** in C:\p3u59, port 8801 checked free: v3.108 → v3.157, 62 PASS, 0 FAIL.
+- **Test folder for the owner to delete:** C:\p3u59. Next version v3.158, test folder C:\p3u60.
