@@ -6704,3 +6704,19 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The owner's data folders were untouched; the run exits 255 by design; no test processes left.
 - **Test folder for the owner to delete:** C:\p3u64. Next version v3.162, test folder C:\p3u65.
 - **Not yet:** the owner's real KICK connection on 3.161. If KICK still shows another channel, the app now refuses with a message naming the channel KICK returned. That message would confirm the cause.
+
+## 2026-12-16 — Relay: Twitch server dropdowns empty after reopening (fixed in source, not released)
+- **Owner (production v3.161, screenshot):** the Twitch main-server dropdown on the relay page was empty, and the backup list showed only "ไม่ใช้".
+- **Cause, my bug from v3.159's instant-open change:** `paintFromCache()` set `twitchServers = []` to draw the cached layout. `refreshFull()` fetched the list only `if (!twitchServers)`, and `[]` counts as present, so after the first open the list was never fetched again. A failed fetch also stored `[]` and was never retried. Streaming was unaffected: an empty server means the backend uses Twitch's auto ingest.
+- **Fix (`src/relay_panel.js`):**
+  - The cached paint uses the list only for that one draw and then restores the real state.
+  - The list is fetched while it is missing or empty, at most every 10 s, so a failed request is retried.
+  - The cache now carries the list, so a reopened page shows it from the first paint.
+- **Test:** new `tests/verify_relay_twitch_servers.py`, 6/6 on the fix.
+  - Checks: first open fills both dropdowns, main starting at อัตโนมัติ; the cache carries the list; second open with an old v3.159–3.161 cache (the owner's case) fetches and fills; a new cache fills from the first paint; a list request that fails once is retried and fills; choosing a server saves it.
+  - Run against the shipped v3.161 relay_panel.js: 4 of 6 FAIL, with the same empty lists as the owner's screenshot.
+  - Also passing: verify_relay_ui 56/56, relay_chat_first, i18n_coverage, relay_fit.
+- **Release:** waiting for the owner's word, as v3.162.
+- **v3.162 release (owner: "ปล่อยเลย"):**
+  - Bumped to 3.162 and built: 2 GATE PASSED.
+  - Release tests, one at a time, all exit 0: relay_twitch_servers ALL PASS, relay_ui 56/56, relay_chat_first, relay_core 22/22, relay_midlive, no_browser_prompts, i18n_coverage, connection_budget, kick_channel_guard, relay_rail_badge, relay_fit, app_lifecycle, app_presence.

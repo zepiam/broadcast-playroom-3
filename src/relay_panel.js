@@ -12,7 +12,7 @@
     : `<img class="rl-pic" src="/logo/${esc(t.id)}" alt="" onerror="this.style.visibility='hidden'">`;
   const tName = (t) => esc(t.kind === 'custom' ? (t.name || 'Custom RTMP') : t.label);
   let full = null, compact = null, twitchServers = null, obs = null, speed = null, manualMbps = 0, obsKbps = null;
-  let lastObsAt = 0, speedTimer = null, busyCompact = false, busyFull = false, renderedTargets = '';
+  let lastObsAt = 0, twitchTriedAt = 0, speedTimer = null, busyCompact = false, busyFull = false, renderedTargets = '';
 
   const mbps = (bps) => (bps / 1e6);
   const fmtRate = (bps) => { const m = mbps(bps || 0); return m >= 10 ? m.toFixed(0) : m.toFixed(1); };
@@ -94,7 +94,11 @@
     if (busyFull) return; busyFull = true;
     try {
       const extras = [];   // fetched alongside, so the page draws as soon as the status arrives
-      if (!twitchServers) extras.push(api('/api/relay/twitch-servers').then((r) => { twitchServers = r.servers || []; }, () => { twitchServers = []; }));
+      // an empty or failed list is fetched again (v3.159-3.161 drew the cached page with [] and never fetched the list)
+      if ((!twitchServers || !twitchServers.length) && Date.now() - twitchTriedAt > 10000) {
+        twitchTriedAt = Date.now();
+        extras.push(api('/api/relay/twitch-servers').then((r) => { const l = r.servers || []; if (l.length) twitchServers = l; }, () => {}));
+      }
       if (force || !obs) extras.push(api('/api/relay/obs').then((r) => { obs = r; }, () => { obs = obs || { linked: false }; }));
       if (obsKbps === null) extras.push(api('/api/relay/obs-bitrate').then((r) => { obsKbps = r; }, () => { obsKbps = { kbps: 0 }; }));
       full = await api('/api/relay/status');
@@ -108,13 +112,14 @@
   function saveCache() {
     try {
       const c = Object.assign({}, full, { obs_streaming_in: false, live_count: 0, log: [], in_info: {},
-        targets: (full.targets || []).map((t) => Object.assign({}, t, { state: 'idle', history: [] })) });
+        targets: (full.targets || []).map((t) => Object.assign({}, t, { state: 'idle', history: [] })),
+        twitch_servers: twitchServers && twitchServers.length ? twitchServers : undefined });
       localStorage.setItem('bp3_relay_cache', JSON.stringify(c));
     } catch (_) {}
   }
   function paintFromCache() {
     if (full) return;
-    try { const c = JSON.parse(localStorage.getItem('bp3_relay_cache') || 'null'); if (c && c.targets) { full = c; twitchServers = twitchServers || []; render(); full = null; renderedTargets = ''; } } catch (_) {}
+    try { const c = JSON.parse(localStorage.getItem('bp3_relay_cache') || 'null'); if (c && c.targets) { const keep = twitchServers; twitchServers = (keep && keep.length) ? keep : (c.twitch_servers || []); full = c; render(); full = null; twitchServers = keep; renderedTargets = ''; } } catch (_) {}
   }
 
   function render() {
