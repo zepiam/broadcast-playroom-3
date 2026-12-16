@@ -5183,5 +5183,6 @@ window.BP3_I18N_EN = {
 "เชื่อมต่อแชท {0} ก่อน": "Connect {0} chat first",
 "เชื่อมต่อแชทไม่สำเร็จ กรุณาตรวจสอบชื่อช่องในหน้าหลักแล้วลองอีกครั้ง": "Could not connect chat. Check the channel name on the main page and try again.",
 "แสดง {0} ในหน้าหลักแล้ว": "{0} is now shown on the main page",
-"แสดงในหน้าหลัก": "Show on main page"
+"แสดงในหน้าหลัก": "Show on main page",
+"KICK ส่งข้อมูลของช่องอื่น ({0}) แทนช่อง {1} จึงยังไม่เชื่อมต่อ กรุณาลองใหม่อีกครั้ง": "KICK returned another channel ({0}) instead of {1}, so it was not connected. Please try again."
 };

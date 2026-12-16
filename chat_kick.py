@@ -133,25 +133,55 @@ def _strip_emote_tokens(text: str) -> tuple[str, list]:
     return clean, segments if has_emote else []
 
 
+def _slug_key(v) -> str:
+    """KICK slugs are lower-case with '-' where the username has '_' (Men_9ch -> men-9ch)."""
+    return str(v or "").strip().lower().replace("_", "-")
+
+
+def channel_matches(d: dict, slug: str) -> bool:
+    """True if a KICK channel answer is really for `slug`. Owner 2026-12-16: KICK answered men9ch with another,
+    bigger channel (Arabic title, 18k viewers), the app trusted it and showed that channel. Never trust it blindly."""
+    want = _slug_key(slug)
+    if not want or not isinstance(d, dict):
+        return False
+    user = d.get("user") or {}
+    return want in (_slug_key(d.get("slug")), _slug_key(user.get("username")))
+
+
 def _resolve_channel(slug: str, timeout: float = 15.0) -> Optional[dict]:
     """HTTP resolve slug → channel info
 
-    Returns: dict {chatroom_id, user_id, username} หรือ None ถ้า fail
+    Returns: dict {chatroom_id, user_id, username}. Raises RuntimeError if KICK keeps answering for another channel.
     """
     import requests
     url = f"{KICK_API_BASE}/{slug}"
-    try:
-        r = requests.get(url, headers=KICK_HEADERS, timeout=timeout)
-    except Exception as exc:  # noqa: BLE001
-        raise RuntimeError(f"เชื่อม KICK API ไม่ได้: {exc}")
-    if r.status_code == 404:
-        raise RuntimeError(f"ไม่พบ channel KICK: {slug}")
-    if r.status_code != 200:
-        raise RuntimeError(f"KICK API error {r.status_code}: {r.text[:120]}")
-    try:
-        d = r.json()
-    except Exception as exc:  # noqa: BLE001
-        raise RuntimeError(f"KICK API: parse JSON ไม่ได้: {exc}")
+    d = None
+    got = ""
+    for attempt in range(3):
+        headers = dict(KICK_HEADERS)
+        params = None
+        if attempt:                                   # a wrong answer may be a stale cache: ask past it
+            headers.update({"Cache-Control": "no-cache", "Pragma": "no-cache"})
+            params = {"_": str(int(time.time() * 1000))}
+            time.sleep(0.6 * attempt)
+        try:
+            r = requests.get(url, headers=headers, params=params, timeout=timeout)
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"เชื่อม KICK API ไม่ได้: {exc}")
+        if r.status_code == 404:
+            raise RuntimeError(f"ไม่พบ channel KICK: {slug}")
+        if r.status_code != 200:
+            raise RuntimeError(f"KICK API error {r.status_code}: {r.text[:120]}")
+        try:
+            cand = r.json()
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"KICK API: parse JSON ไม่ได้: {exc}")
+        if channel_matches(cand, slug):
+            d = cand
+            break
+        got = (cand or {}).get("slug") or ((cand or {}).get("user") or {}).get("username") or "?"
+    if d is None:
+        raise RuntimeError(f"KICK ส่งข้อมูลของช่องอื่น ({got}) แทนช่อง {slug} จึงยังไม่เชื่อมต่อ กรุณาลองใหม่อีกครั้ง")
     chatroom = d.get("chatroom") or {}
     chatroom_id = chatroom.get("id") or d.get("chatroom_id")
     if not chatroom_id:

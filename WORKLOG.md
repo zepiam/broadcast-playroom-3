@@ -6664,3 +6664,32 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The run exits 255 by design. No test processes were left.
 - **Test folders for the owner to delete:** C:\p3u62 and C:\p3u63. Next version v3.161, test folder C:\p3u64.
 - **Not yet:** the owner's real OBS with real platforms on 3.160; the owner is testing in production.
+
+## 2026-12-16 — v3.161: KICK never shows another channel; Relay On badge is a rectangle that fits
+- **Owner (production v3.160):**
+  - KICK was set to men9ch, but after connecting the card showed an Arabic stream title and 18,403 viewers: another channel. The owner worries other users get this too.
+  - The far-left Relay On badge text overflowed. Make it a rectangle that fits at 120% and 140% app text.
+  - The owner closed the app and said to release once it works.
+- **Investigation (KICK):**
+  - Saved channel men9ch is correct in platform_settings.json and its backup.
+  - KICK's API for men9ch answers slug men9ch, MeN9CH, chatroom 63587070.
+  - The real KickChat ran 30 s in room 63587070 with no events from other rooms.
+  - `chat_bridge.connect('kick','men9ch')` ran 80 s: target men9ch, 0 viewers, no title, across the 55 s viewer refresh.
+  - The app's Edge profile has no saved logins and no remembered form text.
+  - The shipped chat_kick.py is identical to the repo.
+  - Every app path uses the name it was given, so the wrong data most likely came from KICK's API answering men9ch with another channel's JSON. That endpoint sits behind a cache. I couldn't reproduce it, so this is the likely cause, not a proven one.
+- **Fix:**
+  - `chat_kick.py`: new `channel_matches()` compares the answer's slug or username with the one asked for, case-insensitive with `_`=`-`. `_resolve_channel` retries up to 3 times past the cache (no-cache headers and a time parameter). If KICK keeps answering for another channel, it raises "KICK ส่งข้อมูลของช่องอื่น (...) แทนช่อง ... จึงยังไม่เชื่อมต่อ" and never joins that room.
+  - The viewer refresh uses the same lookup, so another channel's count is ignored. `chat_bridge.fetch_stream_title` ignores a title from another channel. The page's KICK avatar lookup ignores another channel's picture.
+- **Fix (badge):** `src/relay_panel.css`: while on, the badge is a 48 px rectangle with 6 px corners. Its text sizes are written as `calc(...)` because ui_readability.js scales every plain px font, including the new fixed sizes; calc() sizes are skipped, and these win by specificity.
+- **Tests:**
+  - New `tests/verify_kick_channel_guard.py` ALL PASS (10):
+    - a wrong answer, then the right one, joins room 63587070, and the retry goes past the cache;
+    - always wrong is refused with the message, and the client doesn't connect;
+    - an underscore name matches its dash slug, and case is ignored;
+    - the viewer refresh ignores 18,403; the title ignores another channel and still shows the right one;
+    - a real lookup of men9ch gives MeN9CH.
+  - New `tests/verify_relay_rail_badge.py` ALL PASS (15): text 100/120/140% × rates 8.0/45/123 and the warn and down labels. Text stays inside, corners are 6 px. Before the calc() change, 8 failed.
+  - English for 1 new string; i18n ALL PASS.
+- **Version and build:** bumped to 3.161; build 2 GATE PASSED.
+- **Release tests (one at a time):** kick_channel_guard, kick_handshake, kick_live, relay core 22/22, midlive, ui 56/56, chat_first, no_browser_prompts, i18n, connection_budget, event_chat_and_tts, own_chat_users, chat_retention, obs_connection, input_display 63/63, audio_wave, rail_badge, relay_fit, app_lifecycle and app_presence: all exit 0, ALL PASS where printed.

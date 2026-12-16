@@ -150,6 +150,12 @@ def fetch_stream_title(platform: str, channel: str) -> str:
 
                 data = json.loads(res.read())
 
+
+                from chat_kick import channel_matches
+
+                if not channel_matches(data, ch):          # KICK answered for another channel: show nothing
+
+                    return ''
                 return (data.get('livestream') or {}).get('session_title') or (data.get('user') or {}).get('bio') or ''
 
         except Exception:
