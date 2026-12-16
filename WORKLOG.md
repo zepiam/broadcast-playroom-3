@@ -6416,3 +6416,20 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_i18n_coverage, verify_connection_budget, verify_input_display 63/63, verify_goal: ALL PASS. Build: 2 GATE PASSED.
   - **Mistake found and fixed:** the first run of the new test reached the owner's real OBS through the saved link (read only: input list, volume reads, meter events; nothing changed). That is why test runs now get the OBS link turned off.
 - **Not checked yet:** with the owner's real OBS and a real voice.
+
+## 2026-12-16 — v3.158 released and verified (Waveform widget, 30 Viewer styles, Viewer comment count)
+- **Owner:** "ทุกอย่างเสร็จแล้ว ตรวจแล้วขึ้น โอเคแล้ว release ได้เลย" (AFK). The release waited for the Waveform session (local_6869018d…) to finish, so its unfinished files would not ship.
+- **Bump and build:**
+  - Bumped to 3.158 in package.json, version.json, updater.py, copy_dist_assets.py and src/index.html.
+  - The copy_dist_assets.py fallback version had moved to lines 84/88 after the viewer_styles.css lines were added, so the line-numbered sed missed it. Fixed with a global replace.
+  - Build: 2 GATE PASSED.
+- **Tests on the 3.158 build:**
+  - verify_viewer_styles_comments, verify_audio_wave (27 checks), verify_input_display_bare, verify_i18n_coverage, verify_goal, verify_composer_delete_settings, verify_connection_budget: ALL PASS.
+  - verify_input_display 63/63, pad_skins 18/18, skins 27/27. App presence and lifecycle: exit 0.
+- **Publish:** publish_release_v3158.py, with obs_audio.py added to CORE_FILES.
+  - Changed-files gate passed: 4 runtime .py files.
+  - SHA gate, private-data guard and composer_layout.json exclusion passed.
+  - Commit and tag v3.158 pushed, Release created, both hosts uploaded, jsDelivr purged.
+- **Real update test** in C:\p3u60, port 8801 checked free: 63 PASS, 0 FAIL. The new check confirms obs_audio.py is installed, viewer_styles.css is served and chat_bridge has the counter.
+- **Not yet tried:** the Waveform widget with the owner's real OBS and a real voice.
+- **Test folder for the owner to delete:** C:\p3u60. Next version v3.159, test folder C:\p3u61.
