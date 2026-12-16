@@ -613,7 +613,7 @@ button.plat-edit-link:hover {
 
 
 
-  <title>Broadcast Playroom v3.158</title>
+  <title>Broadcast Playroom v3.159</title>
 
 
 
@@ -645,19 +645,11 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./styles.css?v=3.158">
+  <link rel="stylesheet" href="./styles.css?v=3.159">
 
 
 
-  <link rel="stylesheet" href="./ui_readability.css?v=3.158">
-
-
-
-
-
-
-
-  <link rel="stylesheet" href="./modal.css?v=3.158">
+  <link rel="stylesheet" href="./ui_readability.css?v=3.159">
 
 
 
@@ -665,7 +657,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./widget_customizer.css?v=3.158">
+  <link rel="stylesheet" href="./modal.css?v=3.159">
 
 
 
@@ -673,7 +665,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_studio.css?v=3.158">
+  <link rel="stylesheet" href="./widget_customizer.css?v=3.159">
 
 
 
@@ -681,8 +673,17 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.158">
-  <link rel="stylesheet" href="./viewer_styles.css?v=3.158">
+  <link rel="stylesheet" href="./composer_studio.css?v=3.159">
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.159">
+  <link rel="stylesheet" href="./viewer_styles.css?v=3.159">
+  <link rel="stylesheet" href="./relay_panel.css?v=3.159">
 
 
 
@@ -1022,7 +1023,7 @@ button.plat-edit-link:hover {
 
 <script id="bp3-version-check">
 (function(){
-  const BUNDLE_VERSION = "3.158";
+  const BUNDLE_VERSION = "3.159";
   async function checkVersion(attempt){
     attempt = attempt || 0;
     try {
@@ -1033,7 +1034,7 @@ button.plat-edit-link:hover {
       // 1. Update UI titlebar and badges (existing behavior preserved 100%)
       // a tool pop-out gets its own title, so the app can find it and make the main window its owner (see popoutToolWindow)
       const _popName = new URLSearchParams(location.search).get('popout') || '';
-      const _popTitles = {'composer':'Overlay Composer','settings':'ตั้งค่าระบบ','user-manager':'จัดการผู้ชม','voice-settings':'ตั้งค่าเสียงอ่าน','chat-settings':'ตั้งค่าแชท','chat-widget':'ปรับแต่ง Chat Widget','author-profile':'โปรไฟล์ผู้ชม','playroom':'Playroom Studio','giveaway':'สุ่มแจกรางวัล','ask':'ASK ตั้งคำถามโหวต','replie':'Replie ข้อความตอบกลับ','randomizer':'สุ่มชื่อ'};
+      const _popTitles = {'relay':'ยิงสตรีมพร้อมกันหลายเว็บไซต์','composer':'Overlay Composer','settings':'ตั้งค่าระบบ','user-manager':'จัดการผู้ชม','voice-settings':'ตั้งค่าเสียงอ่าน','chat-settings':'ตั้งค่าแชท','chat-widget':'ปรับแต่ง Chat Widget','author-profile':'โปรไฟล์ผู้ชม','playroom':'Playroom Studio','giveaway':'สุ่มแจกรางวัล','ask':'ASK ตั้งคำถามโหวต','replie':'Replie ข้อความตอบกลับ','randomizer':'สุ่มชื่อ'};
       document.title = (_popName && _popTitles[_popName] ? _popTitles[_popName] + ' - ' : '') + 'Broadcast Playroom v' + info.version;
 
       document.querySelectorAll('.desktop-titlebar-tag, #appVersionBadge').forEach(node => {
@@ -1334,7 +1335,7 @@ SOFTWARE.
     <div class="desktop-titlebar-left">
       <img src="./assets/bp-icon-64.png" class="desktop-titlebar-icon" style="width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex-shrink:0;display:inline-block;" alt="BP3" onerror="this.onerror=null;this.src='./assets/bp-full-icon.png'">
       <span class="desktop-titlebar-title">Broadcast Playroom</span>
-      <span class="desktop-titlebar-tag">v3.158</span>
+      <span class="desktop-titlebar-tag">v3.159</span>
     </div>
     <div class="desktop-titlebar-controls" id="appWindowControls">
       <button type="button" class="app-win-btn win-min" title="ย่อหน้าต่าง" onclick="windowFrameAction('minimize')">
@@ -1985,6 +1986,7 @@ SOFTWARE.
 
 
 
+                <button class="rail-icon-btn sortable-item" id="btnRailRelay" data-item-id="relay" draggable="true" title="ยิงสตรีมพร้อมกันหลายเว็บไซต์" aria-label="ยิงสตรีมพร้อมกันหลายเว็บไซต์" onclick="handleSortableClick(event, () => window.openRelayPanel ? window.openRelayPanel() : openToolWindow('relay'))"><svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M19.1 4.9a10 10 0 0 1 0 14.2"/><circle cx="12" cy="12" r="2"/></svg><span class="relay-rail-live"><span class="relay-rail-title">Relay On</span><span class="relay-rail-rate">0.0</span><span class="relay-rail-unit">Mbps</span></span></button>
                 <button class="rail-icon-btn sortable-item" id="btnRailComposer" data-item-id="composer" draggable="true" title="🎬 Overlay Composer Studio" onclick="handleSortableClick(event, () => openToolWindow('composer'))"><svg class="lci" aria-hidden="true"><use href="#lci-monitor-stop"/></svg></button>
         <button class="rail-icon-btn sortable-item" id="btnRailAlerts" data-item-id="alerts" draggable="true" title="🔔 ตั้งค่าแจ้งเตือน" onclick="handleSortableClick(event, () => openToolWindow('alerts'))"><svg class="lci" aria-hidden="true"><use href="#lci-bell"/></svg></button>
         <button class="rail-icon-btn sortable-item" id="btnRailInputDisplay" data-item-id="input-display" draggable="true" style="display:none" title="🖱 จัดปุ่ม Input Display" onclick="handleSortableClick(event, openInputLayoutEditor)"><svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg></button>
@@ -5878,6 +5880,19 @@ SOFTWARE.
     </div>
   </div>
   <div class="floating-body ast-body" id="alertStudioBody"></div>
+</div>
+<div class="floating-window" id="win-relay" role="dialog" aria-labelledby="rlWinTitle" style="width: min(860px, calc(100vw - 24px)); height: min(820px, calc(100vh - 24px)); top: 12px; left: max(12px, calc((100vw - 860px) / 2));">
+  <div class="floating-header" id="drag-relay" ondblclick="toggleMaximizeWindow('relay')">
+    <div class="floating-title-box">
+      <span style="font-size: 18px;" aria-hidden="true">📡</span>
+      <div><div id="rlWinTitle" style="font-size: 14.5px; font-weight: 700; color: #f2f3f5;">ยิงสตรีมพร้อมกันหลายเว็บไซต์</div></div>
+    </div>
+    <div class="floating-actions-right">
+      <button type="button" class="btn-win-action" title="ย่อหน้าต่าง" aria-label="ย่อหน้าต่าง" onclick="minimizeWindow('relay')">—</button>
+      <button type="button" class="btn-win-action close-red" title="ปิดหน้าต่าง" aria-label="ปิดหน้าต่าง" onclick="closeToolWindow('relay')">✕</button>
+    </div>
+  </div>
+  <div class="floating-body rl-body" id="relayBody"></div>
 </div>
 <div class="floating-window" id="win-replie" role="dialog" aria-labelledby="rpWinTitle" style="width: min(1020px, calc(100vw - 24px)); max-width: calc(100vw - 24px); top: 12px; left: max(12px, calc((100vw - 1020px) / 2));">
   <div class="floating-header" id="drag-replie">
@@ -28765,7 +28780,8 @@ const _origGetElementById = document.getElementById.bind(document);
         'author-profile': { w: 780, h: 800 },
         'game-overlay': { w: 760, h: 620 },
         'overlay-plus-settings': { w: 700, h: 480 },
-        'alerts': { w: 1360, h: 860 }
+        'alerts': { w: 1360, h: 860 },
+        'relay': { w: 880, h: 860 }
       };
       const sz = defaultSizes[name] || { w: 800, h: 600 };
       const left = Math.max(10, (window.screenX || 100) + 60);
@@ -54877,6 +54893,7 @@ savedOrder.forEach(id => {
 
 
       if (!msg || msg.event === 'join') return;
+      if (msg.event === 'relay_notice') { try { window.BP3RelayNotice && window.BP3RelayNotice(msg); } catch (_) {} return; }   // relay problems: in-app only, never overlay/TTS/bot
 
 
 
@@ -67183,6 +67200,7 @@ savedOrder.forEach(id => {
   <script src="./tts_spatial.js"></script>
   <script src="./event_alert.js"></script>
 <script src="./alert_studio.js"></script>
+<script src="./relay_panel.js"></script>
 
 
 

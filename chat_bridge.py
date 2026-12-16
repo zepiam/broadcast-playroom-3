@@ -530,6 +530,18 @@ class ChatBridge:
 
 
 
+    def add_local_notice(self, text, level='info', source=''):
+        """A line for the streamer only (relay problems): shown in the app's live chat list, never on the
+        OBS overlay, never read by TTS, never counted as a comment, never given to the bot or plugins."""
+        with self._lock:
+            self._msg_id_counter += 1
+            self._messages.append({'id': self._msg_id_counter, 'event': 'relay_notice', 'platform': 'BP3', 'platform_key': 'bp3',
+                                   'username': 'Relay', 'text': str(text)[:300], 'level': level if level in ('info', 'ok', 'warn', 'error') else 'info',
+                                   'source': str(source)[:40], 'suppress_tts': True, 'time': time.strftime('%H:%M', time.localtime()),
+                                   'ts': int(time.time() * 1000)})
+            if len(self._messages) > self.LIVE_BUFFER:
+                self._messages = self._messages[-self.LIVE_BUFFER:]
+
     def set_bot_blocklist(self, names, banned_words=()):
 
         with self._lock:

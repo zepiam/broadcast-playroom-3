@@ -1,39 +1,39 @@
 {
-  "version": "3.158",
-  "latest_version": "3.158",
+  "version": "3.159",
+  "latest_version": "3.159",
   "release_date": "2026-12-08",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.158\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.158:\n- วิดเจ็ตใหม่ Waveform: คลื่นเสียงจากเสียงที่เลือกใน OBS มีทั้งแนวนอนและวงกลม เสียงดังเกินเกณฑ์จะเป็นสีแดง ปรับสีได้\n- Viewer Widget: เพิ่มสไตล์ใหม่ 30 แบบ เลือกจากภาพตัวอย่างได้\n- Viewer Widget: เปิดแสดงจำนวนคอมเมนต์จากทุกแพลตฟอร์มได้ เลือกไอคอน สีไอคอน และตำแหน่งซ้ายหรือขวา\n",
+  "changelog": "# Broadcast Playroom v3.159\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.159:\n- ฟีเจอร์ใหม่ ยิงสตรีมพร้อมกันหลายเว็บไซต์: OBS ส่งสัญญาณมาที่ BP3 แล้ว BP3 ส่งต่อไปยัง Twitch, YouTube, KICK, TikTok, MyLive, SOOP และ Custom RTMP พร้อมกัน โดยไม่เข้ารหัสภาพใหม่\n- เปิดได้จากปุ่มเมนูซ้ายสุด ระหว่างถ่ายทอดสดปุ่มจะเป็นกรอบสีเขียวพร้อมแสดงบิตเรตที่ส่งออก\n- แถบสถานะด้านบนแสดงเวลาไลฟ์ สัญญาณจาก OBS ความละเอียด บิตเรต และจำนวนปลายทางที่กำลังถ่ายทอด\n- ตั้งค่า OBS ให้อัตโนมัติ หรือคัดลอก Server และ Stream Key ไปใส่เองได้\n- Twitch เลือกเซิร์ฟเวอร์หลักและสำรองได้ เชื่อมต่อไม่ได้ 2 ครั้งจะเปลี่ยนไปใช้ตัวสำรอง\n- ทดสอบความเร็วอินเทอร์เน็ต 10 วินาที บอกว่ารองรับได้กี่ปลายทาง\n- หยุดยิงสตรีมทีละปลายทางได้ ซ่อนแพลตฟอร์มที่ไม่ใช้ได้\n- ปัญหาการเชื่อมต่อแจ้งเฉพาะในแชทของโปรแกรม ไม่แสดงบน overlay\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.158-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.158/patch-v3.158-lite.zip",
-      "sha256": "af30e4047bc3ca1e9b4ba35efaccbf001e790c94186ad911d678289d90a01c77",
-      "size": 46138533,
+      "file": "patch-v3.159-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.159/patch-v3.159-lite.zip",
+      "sha256": "b2ee5e07e9687161b95bf5baa21ba6ab8f7f80aac2064cdae1b8c9e95e8346ec",
+      "size": 46200961,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.158-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.159-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.158-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.158/patch-v3.158-full.zip",
-      "sha256": "af30e4047bc3ca1e9b4ba35efaccbf001e790c94186ad911d678289d90a01c77",
-      "size": 46138533,
+      "file": "patch-v3.159-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.159/patch-v3.159-full.zip",
+      "sha256": "b2ee5e07e9687161b95bf5baa21ba6ab8f7f80aac2064cdae1b8c9e95e8346ec",
+      "size": 46200961,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.158-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.159-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.158-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.158/patch-v3.158-lite.zip",
-    "sha256": "af30e4047bc3ca1e9b4ba35efaccbf001e790c94186ad911d678289d90a01c77",
-    "size": 46138533
+    "file": "patch-v3.159-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.159/patch-v3.159-lite.zip",
+    "sha256": "b2ee5e07e9687161b95bf5baa21ba6ab8f7f80aac2064cdae1b8c9e95e8346ec",
+    "size": 46200961
   },
   "full": {
-    "file": "patch-v3.158-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.158/patch-v3.158-full.zip",
-    "sha256": "af30e4047bc3ca1e9b4ba35efaccbf001e790c94186ad911d678289d90a01c77",
-    "size": 46138533
+    "file": "patch-v3.159-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.159/patch-v3.159-full.zip",
+    "sha256": "b2ee5e07e9687161b95bf5baa21ba6ab8f7f80aac2064cdae1b8c9e95e8346ec",
+    "size": 46200961
   }
 }

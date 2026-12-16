@@ -2443,6 +2443,14 @@ obs_connection = ObsConnection(bot_account_dir / 'obs_connection.dat', clip_mark
 # Waveform widget: OBS audio levels over the same saved OBS link (opens only while a page shows the widget)
 import obs_audio
 obs_audio.audio = obs_audio.ObsAudio((lambda: {'enabled': False}) if _BP3_TEST_DATA is not None else (lambda: dict(obs_connection.config)))   # test runs never reach the owner's OBS
+# Multistream relay (ไลฟ์หลายที่): OBS -> local RTMP ingest -> one copy per platform. Problems go to the in-app chat only.
+import relay_service, speed_test
+relay = relay_service.RelayService((_BP3_TEST_DATA if _BP3_TEST_DATA is not None else bot_account_dir) / 'relay.dat',
+    lambda text, level, src: chat_bridge.add_local_notice(text, level, src),
+    lambda p: bool((chat_bridge.get_status().get(p) or {}).get('connected')),
+    (lambda: {'enabled': False}) if _BP3_TEST_DATA is not None else (lambda: dict(obs_connection.config)),
+    test_mode=_BP3_TEST_DATA is not None)
+relay_speed = speed_test.SpeedTest()
 # donation services: test runs get their own empty folder, so a test never sees (or changes) the owner's real connections
 _alerts_dir = _BP3_TEST_DATA if _BP3_TEST_DATA is not None else bot_account_dir
 try:
@@ -4572,6 +4580,25 @@ class QuietHandler(SimpleHTTPRequestHandler):
                 try: self.send_json({'error':'audio levels unavailable'},500)
                 except Exception: pass
             return
+        if path.startswith('/api/relay/'):
+            try:
+                q = urllib.parse.parse_qs(parsed.query)
+                if path == '/api/relay/status': self.send_json(relay.public())
+                elif path == '/api/relay/compact': self.send_json(relay.compact())
+                elif path == '/api/relay/twitch-servers': self.send_json({'servers': [{'url': u, 'name': n} for u, n in relay.twitch_servers()]})
+                elif path == '/api/relay/obs': self.send_json(relay.obs_status())
+                elif path == '/api/relay/obs-bitrate':
+                    kbps, src = relay.obs_bitrate_kbps(); self.send_json({'kbps': kbps, 'source': src})
+                elif path == '/api/relay/speedtest':
+                    st = relay_speed.status(); r = st.get('result')
+                    if r:
+                        kbps, src = relay.obs_bitrate_kbps(); kbps = kbps or 6160
+                        st['fits'] = speed_test.platforms_that_fit(r['upload_mbps'], kbps); st['stream_kbps'] = kbps; st['bitrate_source'] = src
+                    self.send_json(st)
+                else: self.send_json({'error': 'not found'}, 404)
+            except Exception as e:
+                self.send_json({'error': str(e)[:200]}, 500)
+            return
         if path=='/api/obs/audio/sources':
             try: self.send_json(obs_audio.audio.sources())
             except Exception as e: self.send_json({'enabled':False,'state':'off','sources':[],'error':str(e)[:200]})
@@ -6625,6 +6652,32 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 
+        if path.startswith('/api/relay/'):
+            # Relay settings and controls: this app's own pages only (stream keys live here)
+            try:
+                origin = urllib.parse.urlparse(self.headers.get('Origin', ''))
+                if origin.scheme != 'http' or origin.hostname not in ('localhost', '127.0.0.1') or origin.port != self.server.server_port:
+                    self.send_json({'error': 'Invalid origin'}, 403); return
+                size = int(self.headers.get('Content-Length', 0) or 0)
+                if not 0 <= size <= 65536: raise ValueError('invalid')
+                data = json.loads(self.rfile.read(size) or b'{}') if size else {}
+                if not isinstance(data, dict): raise ValueError('invalid')
+                if path == '/api/relay/settings': self.send_json(relay.save_settings(data))
+                elif path == '/api/relay/enable': self.send_json(relay.set_enabled(bool(data.get('on'))))
+                elif path == '/api/relay/reveal': self.send_json({'key': relay.reveal_key(str(data.get('id', '')))})
+                elif path == '/api/relay/target/stop': self.send_json(relay.stop_target(str(data.get('id', ''))))
+                elif path == '/api/relay/target/start': self.send_json(relay.start_target(str(data.get('id', ''))))
+                elif path == '/api/relay/obs/point': self.send_json(relay.obs_point_here())
+                elif path == '/api/relay/obs/restore': self.send_json(relay.obs_restore())
+                elif path == '/api/relay/obs/stream': relay.obs_stream(bool(data.get('start'))); self.send_json({'ok': True})
+                elif path == '/api/relay/speedtest/start': self.send_json(relay_speed.start())
+                elif path == '/api/relay/speedtest/stop': relay_speed.stop(); self.send_json({'ok': True})
+                else: self.send_json({'error': 'not found'}, 404)
+            except ValueError as e:
+                self.send_json({'error': str(e)[:200]}, 400)
+            except Exception as e:
+                self.send_json({'error': str(e)[:200]}, 500)
+            return
         if path == '/api/avatars/clear-cache':
             import avatar_cache_service
             avatar_cache_service.clear_cache(DATA_ROOT)
@@ -14480,6 +14533,8 @@ def main():
 
 
         obs_connection.stop()
+        try: relay.shutdown()
+        except Exception: pass
 
 
 

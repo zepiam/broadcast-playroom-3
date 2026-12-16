@@ -6433,3 +6433,96 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - **Real update test** in C:\p3u60, port 8801 checked free: 63 PASS, 0 FAIL. The new check confirms obs_audio.py is installed, viewer_styles.css is served and chat_bridge has the counter.
 - **Not yet tried:** the Waveform widget with the owner's real OBS and a real voice.
 - **Test folder for the owner to delete:** C:\p3u60. Next version v3.159, test folder C:\p3u61.
+
+## 2026-12-16 — Multistream relay (ไลฟ์หลายที่), not released
+- **Owner:** "เริ่มเป็นรูปร่างละ ทำได้เลย". This came after a long planning chat; the decisions are in memory bp3-relaycast-direction. The owner also asked mid-build for the relay page in the far-left menu above Overlay Composer. With the relay off, the page is greyed out and nothing can be clicked; with it on, it shows the tools and the how-to. While live, the menu button gets a green frame with "Relay On" and the outgoing speed.
+- **How it works:** OBS streams to `rtmp://127.0.0.1:1935/live` (key `bp3`). BP3 copies the packets to every target without re-encoding, so CPU use stays low.
+  - The relay is pure Python with no ffmpeg, so it ships as .py files to Lite and Full alike. The Lite build has no PyAV.
+  - It runs in-process threads, one pusher per target with its own socket, queue and reconnect loop.
+  - Frame-drop policy: when a target's queue goes past 4 s, drop until the next keyframe and count the dropped frames.
+- **New files:**
+  - `rtmp_relay.py`: AMF0, chunk reader and writer, local ingest (127.0.0.1 only, one publisher), Pusher with rtmp/rtmps.
+    - It starts each target on a keyframe with the cached metadata and sequence headers.
+    - It answers pings, retries after 2/4/8…15 s, and moves to the backup server after 2 failures.
+  - `relay_service.py`: settings in relay.dat, with keys DPAPI-protected and never sent to the page (only the last 4 characters).
+    - Fixed servers for YouTube (main and backup), MyLive (`rtmp://stream.mylive.in.th/live`) and KICK (plain, with `:443/app` as the second try).
+    - The Twitch list comes live from ingest.twitch.tv/ingests, with a fallback list. Today's list has no Bangkok or Hong Kong, only Singapore, Tokyo, Seoul and the others.
+    - TikTok and SOOP take a pasted URL and key. Up to 8 Custom RTMP entries.
+    - Only targets whose chat is connected start when OBS starts; Custom RTMP needs no chat.
+    - Per-target stop and resume, stats with a 120 s history, 30 s drop rate, and the event log.
+    - Notices go to the in-app chat, at most one per problem per minute.
+    - OBS controls through the saved obs-websocket link: point here (remembers the old settings), restore, start and stop the stream, and read the bitrate.
+    - Test runs never reach OBS or Twitch.
+  - `speed_test.py`: about 10 s of uploads to speed.cloudflare.com/__up with 4 workers; the first 2 s are ignored. The city name comes from /cdn-cgi/trace.
+    - fast.com was dropped because its only programmatic path is an unofficial token, and the tool refused it. The page instead shows a "เปิด fast.com" link and a box to type the upload in.
+  - `src/relay_panel.js` and `src/relay_panel.css`:
+    - Rail badge, relay window, and a live row in each platform card, placed under the title and Edit row and above the buttons, in every copy of the card.
+    - A disconnect-chat-while-live modal with three choices: chat only and keep streaming (primary), stop live there too, or cancel.
+    - A quit-while-live warning, and notice rendering in the chat.
+- **Changed:**
+  - chat_bridge.py: `add_local_notice()` adds an event `relay_notice` that is never published to the overlay, never read by TTS, never counted as a comment and never given to the bot or plugins.
+  - launch_dev.py: the relay and speed-test services, GET and POST `/api/relay/*` (POST checks the Origin), and shutdown.
+  - src/index.html: rail button first in railSortable, `win-relay`, the popout size, the CSS and JS links, and an early return in injectIncomingChat for `relay_notice`.
+  - copy_dist_assets.py: the new files. src/i18n_en.js: English for all relay text.
+- **Bugs found by the tests and fixed:**
+  - Pushers reported "dropped" after 10 s because the server reader timed out on normal silence. The reader now waits with select.
+  - Card rows were missing from the visible card because the page can hold two copies of a card.
+  - PyAV holds the interpreter during network I/O, so the fake OBS and fake platforms now run in separate processes (`tests/_relay_av_helper.py`).
+- **Tests (all with BP3_TEST_ISOLATE=1):**
+  - New `tests/verify_relay_core.py`: 22/22. A fake OBS (PyAV x264+AAC) streams to the ingest, and two fake platforms decode it: 640x360, audio, first packet a keyframe.
+    - A dead target retries without hurting the others, and a late target gets reconnected.
+    - Notices are rate-limited, a 25 s live run gives no false "dropped" notice, a second publisher is refused, and turning the relay off closes the port.
+  - New `tests/verify_relay_ui.py`: 32/32.
+    - The rail button sits above Composer and opens its own popout window. Off is greyed out and unclickable; on works.
+    - The six platform rows have the right fields, and the Twitch dropdown lists Asia servers. Keys are saved masked, and a bad URL is refused.
+    - On a real local stream, the green "Relay On … Mbps" badge updates, and the Twitch card live row and frame show.
+    - The disconnect modal shows its 3 choices, and cancel keeps the stream live. The notice appears in the chat but not on the overlay and isn't counted. The quit warning works. No page errors.
+  - New `tests/verify_relay_speedtest.py`: 8/8 against a local fake server.
+  - One real 3.5 s run to Cloudflare answered from BKK, about 266 Mbps.
+  - Also passed: verify_viewer_styles_comments, verify_audio_wave. Build: 2 GATE PASSED.
+- **Not checked yet:**
+  - Not tried with the owner's real OBS (the point and restore commands, start and stop from BP3, the bitrate read).
+  - Never pushed to a real platform with a real key; the rtmps handshake to KICK and IVS is untested.
+  - The YouTube, KICK and TikTok key links are not opened or checked.
+  - No dock.html indicator yet.
+- **Release:** v3.159 when the owner says so. CORE_FILES must add `rtmp_relay.py`, `relay_service.py` and `speed_test.py`.
+- **Follow-up checks, same day:**
+  - The key links were opened in the browser: KICK goes to "Stream URL & Key - Kick Dashboard", and TikTok Live Center and YouTube Studio redirect to their login pages. All three are fine.
+  - Chat regression tests: verify_event_chat_and_tts 12/12, verify_chat_retention 3/3 (its tracebacks are on purpose), verify_own_chat_users PASS.
+  - verify_chat_watchdog FAILED on "live room (summit1g) chat flowing: 0 msgs in 15 s". That step needs a real Twitch streamer to be live and chatting, and the relay change doesn't touch the chat readers. Rerun it when that channel is live.
+
+## 2026-12-16 — Relay page redesign (owner's UX review), not released
+- **Owner:** the relay page "UX ยังไม่ผ่าน".
+  - Status goes at the very top, like Twitch Stream Manager: short tiles that are easy to read.
+  - The on/off header is just the wording and the switch.
+  - Platform boxes shouldn't run the full width.
+  - The page must show when BP3 is receiving OBS's stream.
+  - Platform icons go before every platform name.
+  - Headings without 1 2 3.
+  - A Server URL to copy into OBS, with the path Settings > Stream > Service: Custom.
+  - Wording should be formal but not stiff.
+  - Name: "ยิงสตรีมพร้อมกันหลายเว็บไซต์".
+  - Each live row gets a "หยุดยิงสตรีม" button with a confirmation.
+  - The design was agreed through two mockups before building.
+- **Changed:**
+  - `src/relay_panel.js`:
+    - New skeleton: a one-line header (title and switch), then the status strip.
+    - The strip has 7 tiles: live time, OBS signal ("ได้รับแล้ว" / "รอสัญญาณ" / "ส่งไปที่อื่น"), resolution such as 1080p60, incoming Mbps, total outgoing Mbps, live/active, reconnects. The start/stop-all button sits under the strip, then one short row per destination with its icon.
+    - Sections follow under plain headings: การเชื่อมต่อ OBS (auto setup, plus a copyable Server and Stream Key with paste instructions), ปลายทางการถ่ายทอดสด (boxes in a grid), ทดสอบความเร็วอินเทอร์เน็ต. วิธีใช้งาน and บันทึกเหตุการณ์ are folded at the bottom.
+    - Platform logos come from /logo/<id>; Custom RTMP gets an "R" badge.
+    - Per-row stop: a confirmation that names the platform. Cancel comes first and has focus; Esc and clicking outside cancel. Stop-all uses the same red-confirm style. A stopped row shows "ยิงสตรีมต่อ".
+    - All texts reworded to a formal tone. Chat notices in `relay_service.py` were reworded too.
+    - `relay_service.py` adds `in_info()`, which reads OBS's onMetaData (width, height, fps, codecs, encoder) for the resolution tile.
+  - `src/relay_panel.css`: strip and tile styles, the target grid, copy rows, outline and solid danger buttons. Dropdowns are compact (32 px): the app forces every select to 40 px with !important, so the override needed a more specific !important.
+  - `src/index.html`: window title, rail tooltip and pop-out title renamed. `src/i18n_en.js`: 116 new English strings.
+- **Bugs found and fixed while testing:**
+  - **Esc closed the whole pop-out window.** The app's global Esc handler closes the window. Relay modals now set `data-esc-own` and handle Esc themselves.
+  - **Platform boxes froze after any switch click.** The "don't redraw while typing" guard treated a focused checkbox as typing, so the boxes stopped updating (Twitch showed off and empty while live). Checkboxes are now excluded.
+- **Tests (BP3_TEST_ISOLATE=1):**
+  - verify_relay_ui 49/49. New checks:
+    - Strip on top with 7 tiles; it shows OBS "ได้รับแล้ว" and 360p30 from the fake OBS.
+    - Header is title-only, headings have no numbers, boxes sit in a grid of 2 or more columns, all 6 logos load and every row has an icon.
+    - Server URL and instructions present, compact dropdowns, boxes update after a switch click.
+    - Row stop: the modal has cancel first; Esc and an outside click cancel; confirm stops only Twitch; resume starts it again.
+  - verify_relay_core 22/22 (notice text updated), verify_relay_speedtest 8/8, verify_i18n_coverage, verify_connection_budget: ALL PASS. Build: 2 GATE PASSED.
+- **Not checked yet:** the owner's real OBS and real keys. Restart the dev app to see the new page.

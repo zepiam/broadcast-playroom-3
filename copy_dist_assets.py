@@ -9,7 +9,7 @@ src_dir = str(project_dir / 'src')
 dist_dir = str(project_dir / 'dist')
 
 files_to_copy = [
-    'game_overlay_chat_controls.js','supporters_ui.js','dns_controls.js','banned_words.js','blacklist.js','secret_codes.js','secret_sounds.js','randomizer_visual.js','obs_links.js','bot_settings.js','chat_content.js','app_presence.js','replie_command_editor.js','dock_controls.js','widget_patch.js','chat_widget_controls.js','viewer_connections.js','live_chat_scroll.js',
+    'game_overlay_chat_controls.js','supporters_ui.js','dns_controls.js','banned_words.js','blacklist.js','secret_codes.js','secret_sounds.js','randomizer_visual.js','obs_links.js','bot_settings.js','chat_content.js','app_presence.js','replie_command_editor.js','dock_controls.js','widget_patch.js','chat_widget_controls.js','viewer_connections.js','live_chat_scroll.js','relay_panel.js',
     'i18n.js', 'i18n_en.js', 'ask_live_panel.js', 'ask_history.js',
     'composer_studio.js', 'composer_legacy_controls.js',
     'overlay_transport.js',
@@ -39,6 +39,7 @@ files_to_copy = [
     'composer_studio.css',
     'composer_widget_themes.css',
     'viewer_styles.css',
+    'relay_panel.css',
     'styles.css',
     'modal.css',
     'widget_customizer.css',
@@ -81,11 +82,11 @@ print("Dist assets synchronized successfully!")
 
 # Read package version
 pkg_json_path = os.path.join(project_dir, 'package.json')
-pkg_ver = "3.158"
+pkg_ver = "3.159"
 if os.path.exists(pkg_json_path):
     try:
         with open(pkg_json_path, 'r', encoding='utf-8') as f:
-            pkg_ver = json.load(f).get('version', '3.158')
+            pkg_ver = json.load(f).get('version', '3.159')
     except Exception:
         pass
 
@@ -114,7 +115,8 @@ if os.path.exists(dist_index):
         'widget_customizer.css',
         'composer_studio.css',
         'composer_widget_themes.css',
-        'viewer_styles.css'
+        'viewer_styles.css',
+        'relay_panel.css'
     ]
 
     for css in required_css_files:
