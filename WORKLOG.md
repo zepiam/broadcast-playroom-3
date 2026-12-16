@@ -6693,3 +6693,14 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - English for 1 new string; i18n ALL PASS.
 - **Version and build:** bumped to 3.161; build 2 GATE PASSED.
 - **Release tests (one at a time):** kick_channel_guard, kick_handshake, kick_live, relay core 22/22, midlive, ui 56/56, chat_first, no_browser_prompts, i18n, connection_budget, event_chat_and_tts, own_chat_users, chat_retention, obs_connection, input_display 63/63, audio_wave, rail_badge, relay_fit, app_lifecycle and app_presence: all exit 0, ALL PASS where printed.
+- **Publish (`publish_release_v3161.py`, PREV_TAG v3.160):**
+  - SAFETY and SMOKE gates passed.
+  - Changed-files gate: 3 runtime .py files (chat_kick, chat_bridge, updater).
+  - SHA256 gate passed. Hugging Face received lite, full and version.json.
+  - composer_layout.json was excluded, and the private-data guard found nothing staged.
+  - Commit and tag v3.161 pushed, the GitHub Release created, jsDelivr purged.
+- **Real update test, v3.108 to v3.161, in C:\p3u64** (port 8801 checked free first): **67 PASS, 0 FAIL**.
+  - The new v3.161 check passed: the installed chat_kick.py has channel_matches, and the badge CSS is served.
+  - The owner's data folders were untouched; the run exits 255 by design; no test processes left.
+- **Test folder for the owner to delete:** C:\p3u64. Next version v3.162, test folder C:\p3u65.
+- **Not yet:** the owner's real KICK connection on 3.161. If KICK still shows another channel, the app now refuses with a message naming the channel KICK returned. That message would confirm the cause.
