@@ -5090,6 +5090,32 @@
   };
   const ID = { st: { k: [], m: [], p: null, ps: {}, pl: [], pa: null }, plSig: '', es: null, sig: '', mv: [0, 0], raf: 0, wheelT: {} }, ID_REG = new Map();
   const idCol = (c, fb) => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : fb);
+  // controller: each button can have its own colour (w.idBtnCol = { A: '#22c55e', ... }); the press colour stays shared
+  const ID_PAD_KEYS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'BACK', 'START', 'HOME', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'LS', 'RS', 'PAD'];
+  function idBtnCols(m) {
+    const out = {};
+    if (m && typeof m === 'object') ID_PAD_KEYS.forEach(k => { if (/^#[0-9a-f]{6}$/i.test(String(m[k] || ''))) out[k] = m[k]; });
+    return out;
+  }
+  // each button can also have its own look when pressed (w.idBtnFx = { A: 'pop' }) and its own press colour (w.idBtnAcc)
+  const ID_BTN_FX = [['', 'ตามที่ตั้งรวม'], ['fill', 'เติมสี'], ['glow', 'เรืองแสง'], ['outline', 'ขอบสี'], ['sink', 'ยุบลง'], ['pop', 'ขยาย'], ['none', 'ไม่เปลี่ยน']];
+  function idBtnFxs(m) {
+    const out = {};
+    if (m && typeof m === 'object') ID_PAD_KEYS.forEach(k => { if (ID_BTN_FX.some(f => f[0] && f[0] === m[k])) out[k] = m[k]; });
+    return out;
+  }
+  // dark or light letters, whichever reads better on the button's own colour
+  const idInk = (hex) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#111827' : '#ffffff'; };
+  function idPadOwn(svg, o) {
+    const cols = o.btnCol, accs = o.btnAcc, fxs = o.btnFx;
+    if (!Object.keys(cols).length && !Object.keys(accs).length && !Object.keys(fxs).length) return svg;
+    return svg.replace(/<g class="(id-k|id-trig)([^"]*)" (data-pk|data-pt|data-pb|data-lv)="([^"]+)"/g, (m, cls, rest, attr, v) => {
+      const key = attr === 'data-lv' ? 'LS' : attr === 'data-pk' ? v : v.toUpperCase(), col = cols[key], acc = accs[key], fx = fxs[key];
+      if (!col && !acc && !fx) return m;
+      const st = (col ? `--id-own:${col};--id-cap:${col};--id-txt:${idInk(col)};` : '') + (acc ? `--id-acc:${acc};--id-acct:${idInk(acc)};` : '');
+      return `<g class="${cls}${rest}${col ? ' id-own' : ''}${fx ? ' id-bp id-bp-' + fx : ''}" ${attr}="${v}"${st ? ` style="${st}"` : ''}`;
+    });
+  }
   function idOpts(w) {
     const layout = ['fps', 'fps_plus', 'wasd', 'arrows', 'mouse', 'pad', 'custom'].includes(w.idLayout) ? w.idLayout : 'fps';
     const theme = ID_THEME[w.idStyle] ? w.idStyle : 'dark', vars = ID_THEME_VARS[theme];
@@ -5103,7 +5129,7 @@
       font: ID_FONTS.includes(w.idFont) ? w.idFont : (t.font || 'Kanit'),
       sk: t.sk || '', pk: t.pk || '', fc: !!t.fc, vari: vr ? vr[0] : '', gloss: t.gloss || '', d1: t.d1 || t.edge, d2: t.d2 || t.acc,
       pal: t.pal && !w.idCap ? [t.g1, t.g2, t.g3, t.g4] : null,
-      bgOp: op, bgOn: w.idBgOn !== false,
+      bgOp: op, bgOn: w.idBgOn !== false, bare: w.idPadBare === true, btnCol: idBtnCols(w.idBtnCol), btnAcc: idBtnCols(w.idBtnAcc), btnFx: idBtnFxs(w.idBtnFx),
       bg: idCol(w.idBg, t.bg), bga: (w.idBg && !t.bga ? 0.85 : t.bga) * op / 100,
       cap: idCol(w.idCap, t.cap), edge: idCol(w.idEdge, t.edge), txt: idCol(w.idTxt, t.txt), body: idCol(w.idBody, t.body),
       ring: t.ring, acc: idCol(w.idAcc, t.acc), acct: idCol(w.idAccTxt, t.acct), dep: t.dep || 'rgba(0,0,0,.45)', ts: !!t.ts
@@ -5183,7 +5209,7 @@
     const btn = (k, cx, cy, r, t, attr) => `<g class="id-k${attr ? (tv(attr) > 0.5 ? ' on' : '') : on(k)}" ${attr ? `data-pb="${attr}"` : `data-pk="${k}"`}><circle class="id-cap" cx="${cx}" cy="${cy}" r="${r}"/>${t ? `<text class="id-lab id-flab" x="${cx}" y="${cy}" font-size="${t.length > 1 ? r * 0.78 : r * 0.95}">${t}</text>` : ''}</g>`;
     const [lx, ly] = idLeverXY(p), T = 36, cx = 140, cy = 192, bx = cx + lx * T, by = cy + ly * T, moved = !!(lx || ly);
     const L = ps ? ['□', '△', 'R1', 'L1', '✕', '○', 'R2', 'L2'] : ['X', 'Y', 'RB', 'LB', 'A', 'B', 'RT', 'LT'];
-    return `<g class="id-pad id-arcade id-pad-${ps ? 'ps' : 'xbox'}"><rect class="id-body" x="8" y="46" width="504" height="250" rx="30"/>${idPadSkin(c.o, ID_ARC_BODY, [8, 46, 512, 296])}`
+    return `<g class="id-pad id-arcade id-pad-${ps ? 'ps' : 'xbox'}">${c.o.bare ? '' : `<rect class="id-body" x="8" y="46" width="504" height="250" rx="30"/>${idPadSkin(c.o, ID_ARC_BODY, [8, 46, 512, 296])}`}`
       + btn('BACK', 52, 82, 10, '') + btn('HOME', 84, 82, 10, '') + btn('START', 116, 82, 10, '')
       + `<g class="id-lever" data-lever="1" data-cx="${cx}" data-cy="${cy}" data-t="${T}"><circle class="id-cap id-stick-base" cx="${cx}" cy="${cy}" r="60"/>`
       + `<circle class="id-shaft-hole" cx="${cx}" cy="${cy}" r="11"/><line class="id-shaft" x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}"/>`
@@ -5393,7 +5419,7 @@
       : stick('l', 132, 142, 36) + dpad(196, 214) + face(388, 142) + stick('r', 324, 214, 34)
         + btn('BACK', 230, 140, 11, '') + btn('START', 290, 140, 11, '') + btn('HOME', 260, 102, 16, '');
     const bump = (k, x, lab) => rect(k, x, 52, 90, 16, 8, lab, 11);
-    return `<g class="id-pad id-pad-${ps ? 'ps' : 'xbox'}">${trig('lt', 95, ps ? 'L2' : 'LT')}${trig('rt', 355, ps ? 'R2' : 'RT')}${bump('LB', 85, ps ? 'L1' : 'LB')}${bump('RB', 345, ps ? 'R1' : 'RB')}<path class="id-body" d="${ID_PAD_BODY}"/>${idPadSkin(c.o, ID_PAD_BODY, [20, 72, 500, 340])}${parts}</g>`;
+    return `<g class="id-pad id-pad-${ps ? 'ps' : 'xbox'}">${trig('lt', 95, ps ? 'L2' : 'LT')}${trig('rt', 355, ps ? 'R2' : 'RT')}${bump('LB', 85, ps ? 'L1' : 'LB')}${bump('RB', 345, ps ? 'R1' : 'RB')}${c.o.bare ? '' : `<path class="id-body" d="${ID_PAD_BODY}"/>${idPadSkin(c.o, ID_PAD_BODY, [20, 72, 500, 340])}`}${parts}</g>`;
   }
   // ── own layout ("จัดเอง"): keys anywhere at any size, plus the mouse block, made in input_layout_editor.html ──
   // w.idCustom = { keys: [{ k, l, x, y, w, h }], mouse: { x, y, s } | null }; coordinates in the same units as the presets
@@ -5441,7 +5467,11 @@
     }
     if (layout === 'pad') {
       const [kind, lab] = idPadDraw(o, c.pad);
-      inner = kind === 'arcade' ? idArcade(c, lab) : idPad(c, kind); W = 520; H = 340;
+      inner = idPadOwn(kind === 'arcade' ? idArcade(c, lab) : idPad(c, kind), o); W = 520; H = 340;
+      if (o.bare) {   // buttons only: the frame hugs the buttons instead of the controller's body
+        const [x0, y0, bw, bh] = kind === 'arcade' ? [30, 60, 470, 212] : [74, 0, 378, 268];
+        inner = `<g transform="translate(${-x0} ${-y0})">${inner}</g>`; W = bw; H = bh;
+      }
     } else {
       const kb = layout === 'mouse' ? ['', 0, 0] : idKeyboard(c, layout);
       inner = kb[0]; W = kb[1]; H = kb[2];
@@ -5635,6 +5665,32 @@
             ${rows || '<div class="pi-hint">ยังไม่เจอจอยที่เสียบอยู่ เสียบจอยแล้วรายชื่อจะขึ้นเอง</div>'}
             ${rows ? '<div class="pi-hint">กดปุ่มบนจอยตัวไหน แถวของตัวนั้นจะมีจุดติดสี ชื่อที่ตั้งเก็บไว้ในเครื่องนี้</div>' : ''}</div>`;
   }
+  // the buttons of the controller in use, with the names printed on them
+  function idBtnList(w, o) {
+    const [kind, lab] = idPadDraw(o, idPadOf(w)), ps = lab === 'ps';
+    const face = ps ? [['Y', '△'], ['B', '○'], ['A', '✕'], ['X', '□']] : [['Y', 'Y'], ['B', 'B'], ['A', 'A'], ['X', 'X']];
+    const sh = ps ? [['LB', 'L1'], ['RB', 'R1'], ['LT', 'L2'], ['RT', 'R2']] : [['LB', 'LB'], ['RB', 'RB'], ['LT', 'LT'], ['RT', 'RT']];
+    const menu = ps ? [['BACK', 'Create'], ['START', 'Options'], ['HOME', 'PS']] : [['BACK', 'View'], ['START', 'Menu'], ['HOME', 'Xbox']];
+    if (kind === 'arcade') return [...face, ...sh, ...menu, ['LS', 'คันโยก']];
+    return [...face, ...sh, ['UP', '↑'], ['DOWN', '↓'], ['LEFT', '←'], ['RIGHT', '→'], ['LS', 'L3'], ['RS', 'R3'], ...menu, ...(ps ? [['PAD', 'ทัชแพด']] : [])];
+  }
+  const ID_BTN_CLASSIC = { xbox: { A: '#22c55e', B: '#ef4444', X: '#3b82f6', Y: '#eab308' }, ps: { A: '#60a5fa', B: '#f87171', X: '#f472b6', Y: '#34d399' },
+    arcade: { X: '#ef4444', Y: '#f97316', RB: '#eab308', LB: '#22c55e', A: '#3b82f6', B: '#8b5cf6', RT: '#ec4899', LT: '#14b8a6' } };
+  function idBtnColHtml(w, o) {
+    const hex = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#262c3c');
+    const list = idBtnList(w, o), sel = list.some(x => x[0] === ID_UI.bp) ? ID_UI.bp : list[0][0];
+    const cells = list.map(([k, n]) => `<label class="id-bc${o.btnCol[k] ? ' set' : ''}" title="${piEsc(n)}"><span class="id-bc-n">${piEsc(n)}</span>`
+      + `<span class="cwc-color-wrap"><input type="color" class="cwc-color-pick" data-id-bc="${k}" value="${hex(o.btnCol[k] || o.cap)}"></span>`
+      + (o.btnCol[k] ? `<button type="button" class="id-bc-x" data-id-bc-x="${k}" title="ใช้สีปุ่มปกติ">×</button>` : '') + `</label>`).join('');
+    return `<div class="mk-lab id-bc-lab">สีแต่ละปุ่ม</div><div class="id-bcs" id="idBtnCols">${cells}</div>
+            <div class="mk-row"><button type="button" class="mk-small-btn" id="idBtnClassic">🎮 สีปุ่มแบบคลาสสิก</button><button type="button" class="mk-small-btn" id="idBtnClear">↺ ล้างสีทุกปุ่ม</button></div>
+            <div class="mk-lab id-bc-lab">ตอนกดแต่ละปุ่ม</div>
+            <div class="mk-row"><span class="mk-lab">ปุ่ม</span><select class="cwc-select" id="idBpKey">${list.map(([k, n]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${piEsc(n)}${o.btnFx[k] || o.btnAcc[k] ? ' •' : ''}</option>`).join('')}</select></div>
+            <div class="mk-row"><span class="mk-lab">ท่าตอนกด</span><select class="cwc-select" id="idBpFx">${ID_BTN_FX.map(([v, n]) => `<option value="${v}" ${(o.btnFx[sel] || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+            <div class="mk-row mk-colors"><label class="mk-mini"><span>สีตอนกดของปุ่มนี้</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="idBpAcc" value="${hex(o.btnAcc[sel] || o.acc)}"></div></label>
+              ${o.btnAcc[sel] ? '<button type="button" class="mk-small-btn" id="idBpAccX">ใช้สีตอนกดรวม</button>' : ''}</div>
+            ${Object.keys(o.btnFx).length || Object.keys(o.btnAcc).length ? '<div class="mk-row"><button type="button" class="mk-small-btn" id="idBpClear">↺ ล้างท่าตอนกดทุกปุ่ม</button></div>' : ''}`;
+  }
   function idSettingsHtml(w) {
     const o = idOpts(w), E = piEsc;
     ID_UI.wid = w.id;
@@ -5678,7 +5734,7 @@
             ${seg('idLayout', ID_LAYOUTS, layoutVal)}
             ${o.layout === 'pad' ? idPadDevHtml(w, o) : `<button type="button" class="mk-small-btn id-open-editor" id="idOpenEditor">🧩 เปิดหน้าจัดปุ่มเอง</button>`}
             ${o.layout === 'pad' || o.layout === 'mouse' || o.layout === 'custom' ? '' : `<div class="mk-row">${chk('idMouse', o.mouse, 'แสดงเมาส์')}</div>`}
-            ${o.layout === 'pad' ? `<div class="mk-row">${chk('idPadLab', !o.padLab, 'ซ่อนตัวอักษรบนปุ่มจอย')}</div>` : ''}
+            ${o.layout === 'pad' ? `<div class="mk-row">${chk('idPadBare', o.bare, 'ปุ่มล้วน ไม่มีตัวจอย')}</div><div class="mk-row">${chk('idPadLab', !o.padLab, 'ซ่อนตัวอักษรบนปุ่มจอย')}</div>` : ''}
             ${o.layout !== 'pad' ? `<div class="mk-row">${chk('idLine', o.line, 'วงกลมทิศทางเมาส์มีเส้นชี้')}</div>` : ''}
             <div class="pi-hint">ปุ่มติดสีตอนกดค้าง กดรัวก็กระพริบตาม ส่งเฉพาะปุ่มที่อยู่บน widget และไม่บันทึกสิ่งที่พิมพ์ เกมที่มีระบบกันโกงบางเกมอาจไม่ให้โปรแกรมเห็นปุ่มขณะเล่น</div>
             ${o.layout !== 'pad' ? `<div class="mk-row">${chk('idAdmin', ID_UI.admin ? ID_UI.admin.on : true, 'อ่านปุ่มในเกมที่เปิดแบบ Administrator')}</div><div class="pi-hint id-admin-st" id="idAdminSt">${idAdminText(ID_UI.admin)}</div>` : ''}`)
@@ -5695,6 +5751,7 @@
               ${o.bgOn ? pick('idBg', 'สีพื้นหลัง', o.bg, '#0f121c') : ''}
               <button type="button" class="mk-small-btn" id="idResetCol" title="ใช้สีของธีม">↺</button>
             </div>
+            ${o.layout === 'pad' ? idBtnColHtml(w, o) : ''}
             <div class="mk-row">${chk('idBgOn', o.bgOn, 'แสดงฉากหลัง')}</div>
             ${o.bgOn ? `<div class="mk-row"><span class="mk-lab">ความทึบพื้นหลัง</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="idBgOp" min="0" max="100" value="${o.bgOp}"><span class="cwc-slider-val">${o.bgOp}%</span></div></div>` : ''}`);
   }
@@ -5747,6 +5804,28 @@
     });
     document.getElementById('idBgOn')?.addEventListener('change', (e) => { if (e.target.checked) delete w.idBgOn; else w.idBgOn = false; commit(true); });
     document.getElementById('idPadLab')?.addEventListener('change', (e) => { if (e.target.checked) w.idPadLab = false; else delete w.idPadLab; commit(false); });
+    document.getElementById('idPadBare')?.addEventListener('change', (e) => { if (e.target.checked) w.idPadBare = true; else delete w.idPadBare; commit(false); });
+    const setBtnCols = (m) => { const c = idBtnCols(m); if (Object.keys(c).length) w.idBtnCol = c; else delete w.idBtnCol; };
+    document.querySelectorAll('#idBtnCols [data-id-bc]').forEach(inp => {
+      inp.addEventListener('input', () => { setBtnCols({ ...(w.idBtnCol || {}), [inp.dataset.idBc]: inp.value }); live(); });
+      inp.addEventListener('change', () => { setBtnCols({ ...(w.idBtnCol || {}), [inp.dataset.idBc]: inp.value }); commit(true); });
+    });
+    document.querySelectorAll('#idBtnCols [data-id-bc-x]').forEach(b => b.addEventListener('click', (e) => {
+      e.preventDefault(); const m = { ...(w.idBtnCol || {}) }; delete m[b.dataset.idBcX]; setBtnCols(m); commit(true);
+    }));
+    document.getElementById('idBtnClassic')?.addEventListener('click', () => {
+      const o = idOpts(w), kind = idPadDraw(o, idPadOf(w))[0] === 'arcade' ? 'arcade' : idPadDraw(o, idPadOf(w))[1];
+      setBtnCols({ ...(w.idBtnCol || {}), ...ID_BTN_CLASSIC[kind] }); commit(true);
+    });
+    document.getElementById('idBtnClear')?.addEventListener('click', () => { delete w.idBtnCol; commit(true); });
+    const bpKey = () => document.getElementById('idBpKey')?.value;
+    const setMap = (name, clean, k, v) => { const m = { ...(w[name] || {}) }; if (v) m[k] = v; else delete m[k]; const c = clean(m); if (Object.keys(c).length) w[name] = c; else delete w[name]; };
+    document.getElementById('idBpKey')?.addEventListener('change', (e) => { ID_UI.bp = e.target.value; renderWidgetCustomizerPanel(w.id); });
+    document.getElementById('idBpFx')?.addEventListener('change', (e) => { ID_UI.bp = bpKey(); setMap('idBtnFx', idBtnFxs, bpKey(), e.target.value); commit(true); });
+    document.getElementById('idBpAcc')?.addEventListener('input', (e) => { setMap('idBtnAcc', idBtnCols, bpKey(), e.target.value); live(); });
+    document.getElementById('idBpAcc')?.addEventListener('change', (e) => { ID_UI.bp = bpKey(); setMap('idBtnAcc', idBtnCols, bpKey(), e.target.value); commit(true); });
+    document.getElementById('idBpAccX')?.addEventListener('click', () => { ID_UI.bp = bpKey(); setMap('idBtnAcc', idBtnCols, bpKey(), ''); commit(true); });
+    document.getElementById('idBpClear')?.addEventListener('click', () => { delete w.idBtnFx; delete w.idBtnAcc; commit(true); });
     document.querySelectorAll('#idAccs [data-id-acc]').forEach(b => b.addEventListener('click', () => { w.idAcc = b.dataset.idAcc; commit(true); }));
     ID_COLS.forEach(([id, key]) => {
       const el = document.getElementById(id);

@@ -1,39 +1,39 @@
 {
-  "version": "3.156",
-  "latest_version": "3.156",
+  "version": "3.157",
+  "latest_version": "3.157",
   "release_date": "2026-12-08",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.156\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.156:\n- แถบ Goal: เพิ่มสไตล์หลอดใหม่ 36 แบบ รวมเป็น 56 แบบ เช่น โครเมียม ลาวา น้ำแข็ง เรโทร 80s ฮาโลวีน เปลวไฟ ลายไทย ดาวเรียง เหรียญทอง และกระดานชอล์ก\n",
+  "changelog": "# Broadcast Playroom v3.157\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.157:\n- Input Display จอย: ติ๊ก ปุ่มล้วน ไม่มีตัวจอย ได้ เหลือแต่ปุ่ม\n- ตั้งสีแต่ละปุ่มได้เอง มีปุ่มลงสีแบบคลาสสิกให้ในคลิกเดียว\n- ตั้งท่าตอนกดและสีตอนกดแยกทีละปุ่มได้ มีท่าใหม่ ขยาย และ ไม่เปลี่ยน\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.156-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.156/patch-v3.156-lite.zip",
-      "sha256": "4383dfe4bf51498e24caa3f3534189858f5299f3aeb4336626d0bc699e583c6f",
-      "size": 46099926,
+      "file": "patch-v3.157-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.157/patch-v3.157-lite.zip",
+      "sha256": "df1cb99a2f5d913c1b721100b92775fb8af4b8ff528abf700bc3bc47b323aa52",
+      "size": 46103703,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.156-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.157-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.156-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.156/patch-v3.156-full.zip",
-      "sha256": "4383dfe4bf51498e24caa3f3534189858f5299f3aeb4336626d0bc699e583c6f",
-      "size": 46099926,
+      "file": "patch-v3.157-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.157/patch-v3.157-full.zip",
+      "sha256": "df1cb99a2f5d913c1b721100b92775fb8af4b8ff528abf700bc3bc47b323aa52",
+      "size": 46103703,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.156-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.157-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.156-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.156/patch-v3.156-lite.zip",
-    "sha256": "4383dfe4bf51498e24caa3f3534189858f5299f3aeb4336626d0bc699e583c6f",
-    "size": 46099926
+    "file": "patch-v3.157-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.157/patch-v3.157-lite.zip",
+    "sha256": "df1cb99a2f5d913c1b721100b92775fb8af4b8ff528abf700bc3bc47b323aa52",
+    "size": 46103703
   },
   "full": {
-    "file": "patch-v3.156-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.156/patch-v3.156-full.zip",
-    "sha256": "4383dfe4bf51498e24caa3f3534189858f5299f3aeb4336626d0bc699e583c6f",
-    "size": 46099926
+    "file": "patch-v3.157-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.157/patch-v3.157-full.zip",
+    "sha256": "df1cb99a2f5d913c1b721100b92775fb8af4b8ff528abf700bc3bc47b323aa52",
+    "size": 46103703
   }
 }

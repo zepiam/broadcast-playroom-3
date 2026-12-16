@@ -1902,6 +1902,28 @@
 .widget-type-input-display .id-fill { fill: var(--id-acc); pointer-events: none; }
 .widget-type-input-display .id-stick-top { transition: transform .05s linear; }
 .widget-type-input-display.id-nopad .id-pad { opacity: .45; }
+.widget-type-input-display .id-own:not(.on) > .id-cap:not(.id-stick-base) { fill: var(--id-own) !important; }   /* the owner's own colour for this one button */
+/* a button's own look when pressed wins over the widget's (w.idBtnFx); nothing loops, it only follows the press */
+.widget-type-input-display .id-bp.on > .id-cap { stroke: var(--id-acc) !important; stroke-width: 2 !important; filter: none !important; }
+.widget-type-input-display .id-k.id-bp.on > .id-cap { fill: var(--id-acc) !important; }   /* a trigger keeps its rising fill bar instead */
+.widget-type-input-display .id-bp.on > .id-cap:not(.id-stick-top), .widget-type-input-display .id-bp.on > .id-lab { transform: none !important; }
+.widget-type-input-display .id-bp.on > .id-lab { fill: var(--id-acct) !important; }
+.widget-type-input-display .id-bp-glow.on > .id-cap { filter: drop-shadow(0 0 7px var(--id-acc)) !important; }
+.widget-type-input-display .id-bp.id-bp-outline.on > .id-cap { fill: var(--id-cap) !important; stroke-width: 4 !important; }
+.widget-type-input-display .id-bp.id-bp-outline.on > .id-lab { fill: var(--id-acc) !important; }
+.widget-type-input-display .id-bp-sink.on > .id-cap:not(.id-mb):not(.id-stick-top), .widget-type-input-display .id-bp-sink.on > .id-lab { transform: translateY(4px) !important; }
+.widget-type-input-display .id-bp-pop > .id-cap:not(.id-stick-top), .widget-type-input-display .id-bp-pop > .id-lab { transform-box: fill-box; transform-origin: center; }
+.widget-type-input-display .id-bp-pop.on > .id-cap:not(.id-stick-top), .widget-type-input-display .id-bp-pop.on > .id-lab { transform: scale(1.18) !important; }
+.widget-type-input-display .id-bp.id-bp-none.on > .id-cap { fill: var(--id-own, var(--id-cap)) !important; stroke: var(--id-edge) !important; }
+.widget-type-input-display .id-bp.id-bp-none.on > .id-lab { fill: var(--id-txt) !important; }
+.id-bcs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 8px; }
+.id-bc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); cursor: pointer; min-width: 0; }
+.id-bc.set { border-color: rgba(56,189,248,.5); }
+.id-bc:not(.set) .cwc-color-wrap { opacity: .5; }
+.id-bc-n { font-size: 11.5px; font-weight: 700; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.id-bc-x { position: absolute; top: 1px; right: 3px; border: 0; background: none; color: #94a3b8; font-size: 13px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.id-bc-x:hover { color: #f87171; }
+.id-bc-lab { margin-top: 8px; }
 /* theme tiles in the settings */
 .id-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .id-theme-tile .id-tile-stage { display: block; height: 74px; padding: 4px; }

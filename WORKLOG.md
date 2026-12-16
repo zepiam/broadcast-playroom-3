@@ -6327,3 +6327,21 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - **Publish:** publish_release_v3156.py. Changed-files gate, SHA-256 and private-data guard passed; composer_layout.json left out. Patches went to GitHub and Hugging Face, jsDelivr was purged, the commit and tag v3.156 were pushed, and the GitHub Release was created.
 - **Real update test** in C:\p3u58, port 8801 checked free: v3.108 → v3.156. 61 PASS, 0 FAIL; the app restarted as 3.156 and the v3.156 check found the new styles.
 - **Test folder for the owner to delete:** C:\p3u58. Next version v3.157, test folder C:\p3u59.
+
+## 2026-12-16 — Input Display: buttons-only controller and an own colour per button (for v3.157, not released)
+- **Owner's request:** a controller Input Display with no controller body, only the buttons, and each button's colour set freely.
+- **New switch "ปุ่มล้วน ไม่มีตัวจอย"** (w.idPadBare):
+  - Shown for every controller layout: Xbox, PlayStation, arcade and auto.
+  - The body and its skin are not drawn, and the frame shrinks to hug the buttons: [74,0,378,268] for pads, [30,60,470,212] for arcade.
+  - Background on/off still works as before.
+- **"สีแต่ละปุ่ม"** (w.idBtnCol = {A: '#hex', …}), under สีและรูปทรง:
+  - One colour box per button of the controller in use, with its printed name: Xbox, PS with the touchpad, or arcade with the lever.
+  - × resets one button; "↺ ล้างสีทุกปุ่ม" resets all; "🎮 สีปุ่มแบบคลาสสิก" fills Xbox A/B/X/Y, PS △○✕□, or 8 arcade colours.
+  - Drawn by idPadOwn as `--id-own` on the button's `<g>`, so it works with every theme and skin.
+  - Letters switch to dark or white automatically; pressed buttons still use the shared press colour.
+  - Also works on a controller that still shows its body.
+- English added for the new text.
+- **Tests:**
+  - New tests/verify_input_display_bare.py: ALL PASS, 16 checks.
+  - verify_input_display 63/63, pad_skins 18/18, skins 27/27, verify_i18n_coverage, verify_composer_delete_settings: ALL PASS. Build gates passed.
+- Not committed, not released.
