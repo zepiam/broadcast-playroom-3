@@ -3195,3 +3195,4 @@ body.preview-clean-mode .composer-widget.type-playroom {
 .composer-layers-resizer { height: 10px; margin: 0 8px 4px; cursor: ns-resize; border-radius: 4px; position: relative; flex-shrink: 0; touch-action: none; }
 .composer-layers-resizer::after { content: ''; position: absolute; left: 50%; top: 3px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: rgba(148,163,184,.35); }
 .composer-layers-resizer:hover::after, .composer-layers-resizer.dragging::after { background: var(--dc-blurple, #5865F2); }
+.composer-layer-rename { flex: 1 1 0; min-width: 0; width: 0; height: 22px; padding: 0 6px; font-size: inherit; }

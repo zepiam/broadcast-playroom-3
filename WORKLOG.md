@@ -6730,3 +6730,35 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The new v3.162 check passed.
   - The owner's data folders were untouched; the run exits 255 by design; no test processes left.
 - **Test folder for the owner to delete:** C:\p3u65. Next version v3.163, test folder C:\p3u66.
+
+## 2026-12-16: v3.163, Composer layer rename and Waveform picture from PC
+- **Owner request:**
+  1. Double-click a layer name to rename it.
+  2. On circle Waveform styles, pick the centre picture from the PC, cut into a circle.
+  3. A tick to show no picture. The owner clarified: with no picture, only the outer wave is left.
+  4. Test, then release.
+- **src/composer_studio.js, layer rename:**
+  - New `startLayerRename`.
+  - The browser's own dblclick never arrives, because the first click redraws the list. Two clicks on the same layer name within 450 ms open a name box instead.
+  - Enter or clicking away saves; Esc cancels; an empty name keeps the old one; spaces are tidied; maximum 60 characters.
+  - The box has `data-esc-own`, so Esc does not close the Composer window, and stops key events, so Delete/Backspace never delete the widget.
+  - The list does not redraw while the box is open.
+- **src/composer_studio.js, Waveform picture:**
+  - The picture section has a round preview, a "เลือกรูปจากเครื่อง" button and a "ลบรูป" button.
+  - The picked file goes through the existing `/api/playroom/import` into playroom_uploads, and `awImg` becomes `/playroom-media/<hash>`.
+  - The existing tick "แสดงรูปตรงกลาง" off: the picture fields hide and the note "ไม่แสดงรูป เหลือเฉพาะวงคลื่น" shows. Every circle style already drew nothing in the middle when it was off.
+  - The section is hidden for the orb style, which has no centre picture.
+- **CSS:**
+  - `.aw-img-*` in composer_widget_themes.css.
+  - `.composer-layer-rename` in composer_studio.css.
+- **i18n:** 5 new English entries.
+- **New test `tests/verify_layer_rename_wave_image.py`, 24/24:**
+  - Rename: Enter, Esc, empty name, click-away, Delete key, single click, buttons.
+  - Picture: pick, preview, the picture fills the circle and is cut at it, untick leaves the middle empty with the outer wave drawn, tick again, remove, a non-image file is refused, orb, the overlay loads the file.
+  - Screenshots checked at normal and large text size.
+- **Bumped to 3.163 and built:** 2 GATE PASSED.
+- **Tests, exit 0:** layer_rename_wave_image, audio_wave, composer_layers_lock, composer_delete_settings, composer_demos, i18n_coverage, connection_budget, no_browser_prompts, app_lifecycle, app_presence.
+- **Not caused by this change, they fail the same on the v3.162 composer_studio.js:**
+  - verify_layer_cards: "Drag/drop and arrow order agree".
+  - verify_composer_toolbar: "all buttons on one row at 1920", 19 buttons now take 2 rows.
+  - Both are still open.

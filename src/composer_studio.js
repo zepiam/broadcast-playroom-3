@@ -5140,10 +5140,14 @@
             </div>
             <div class="mk-row">${chk('awBgOn', o.bgOn, 'แสดงฉากหลัง')}<div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="awBg" value="${o.bg}"></div></div>
             ${o.bgOn ? slider('awBgOp', 0, 100, o.bgOp, '%', 'ความทึบฉากหลัง') : ''}`)
-      + (o.ring ? sec('icon', '🖼 รูปตรงกลาง', o.icon ? (o.img ? 'รูปของตัวเอง' : 'ไอคอนคน') : 'ไม่แสดง', `
+      + (o.ring && o.style !== 'orb' ? sec('icon', '🖼 รูปตรงกลาง', o.icon ? (o.img ? 'รูปของตัวเอง' : 'ไอคอนคน') : 'ไม่แสดง', `
             <div class="mk-row">${chk('awIcon', o.icon, 'แสดงรูปตรงกลาง')}</div>
+            ${o.icon ? `<div class="mk-row aw-img-row"><span class="aw-img-prev" id="awImgPrev">${o.img ? `<img src="${E(o.img)}" alt="">` : '👤'}</span>
+              <button type="button" class="mk-small-btn aw-img-btn" id="awImgPick">เลือกรูปจากเครื่อง</button>
+              ${o.img ? '<button type="button" class="mk-small-btn aw-img-btn" id="awImgClear">ลบรูป</button>' : ''}</div>
             <div class="mk-row"><span class="mk-lab">ลิงก์รูป</span><input type="text" class="cwc-input" id="awImg" data-i18n-own maxlength="2000" value="${E(o.img)}" placeholder="https://"></div>
-            <div class="pi-hint">เว้นว่างไว้จะใช้ไอคอนคน</div>`) : '');
+            <div class="pi-hint">รูปจะถูกตัดเป็นวงกลมให้เอง ไม่ใส่รูปจะใช้ไอคอนคน</div>`
+            : '<div class="pi-hint">ไม่แสดงรูป เหลือเฉพาะวงคลื่น</div>'}`) : '');
   }
   function awBindSettings(w, redraw, save) {
     const commit = (panel) => { redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
@@ -5178,7 +5182,24 @@
       el.addEventListener('change', () => { w[key] = el.value; commit(true); });
     });
     $('awResetCol')?.addEventListener('click', () => { delete w.awC1; delete w.awC2; delete w.awHot; commit(true); });
-    $('awImg')?.addEventListener('change', (e) => { const v = String(e.target.value || '').trim(); if (v) w.awImg = v; else delete w.awImg; commit(false); awSoon(); });
+    $('awImg')?.addEventListener('change', (e) => { const v = String(e.target.value || '').trim(); if (v) w.awImg = v; else delete w.awImg; commit(true); awSoon(); });
+    $('awImgClear')?.addEventListener('click', () => { delete w.awImg; commit(true); awSoon(); });
+    $('awImgPick')?.addEventListener('click', () => {
+      const picker = document.createElement('input'); picker.type = 'file'; picker.accept = 'image/*'; picker.hidden = true; document.body.append(picker);
+      picker.onchange = async () => {
+        try {
+          const file = picker.files[0]; if (!file) return;
+          if (!String(file.type || '').startsWith('image/')) throw Error('กรุณาเลือกไฟล์รูปภาพ');
+          const btn = $('awImgPick'); if (btn) btn.disabled = true;
+          const r = await fetch('/api/playroom/import', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name) }, body: file });
+          const res = await r.json().catch(() => ({}));
+          if (!r.ok || !res.url) throw Error(res.error || 'นำเข้ารูปไม่สำเร็จ');
+          w.awImg = res.url; w.awIcon = true; commit(true); awSoon();
+        } catch (err) { window.showToast?.(err.message); const btn = $('awImgPick'); if (btn) btn.disabled = false; }
+        finally { picker.remove(); }
+      };
+      picker.click();
+    });
     awSoon();
   }
 
@@ -7793,9 +7814,38 @@
   }
 
   // Render Layers List
+  // a click redraws the list, so the browser's own double-click never arrives: two quick clicks on one layer's name count as one
+  let layerNameClick = { id: '', at: 0 };
+  // Double-click a layer's name to rename it: Enter or clicking away saves, Esc cancels, empty keeps the old name
+  function startLayerRename(list, id) {
+    const page = getActivePage(), w = page && page.widgets.find(x => String(x.id) === String(id));
+    const item = w && [...list.querySelectorAll('.composer-layer-item')].find(el => el.dataset.id === String(w.id));
+    const name = item && item.querySelector('.composer-layer-name');
+    if (!name || item.querySelector('.composer-layer-rename')) return;
+    const old = w.title || w.type;
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.className = 'cwc-input composer-layer-rename'; inp.maxLength = 60; inp.value = old;
+    inp.setAttribute('autocomplete', 'off'); inp.spellcheck = false; inp.setAttribute('data-i18n-own', ''); inp.setAttribute('data-esc-own', '');   // Esc cancels the rename and must not close the Composer window
+    inp.title = 'Enter เพื่อบันทึก Esc เพื่อยกเลิก';
+    item.draggable = false; name.replaceWith(inp); inp.focus(); inp.select();
+    let done = false;
+    const finish = (save) => {
+      if (done) return; done = true;
+      const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (save && v && v !== old) { w.title = v; saveState(); renderCanvasWidgets(); }
+      inp.remove(); renderLayersList();
+    };
+    inp.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    });
+    inp.addEventListener('blur', () => finish(true));
+    ['click', 'mousedown', 'dblclick', 'pointerdown'].forEach(t => inp.addEventListener(t, (e) => e.stopPropagation()));
+  }
   function renderLayersList() {
     const list = document.getElementById('composerLayersList');
     if (!list) return;
+    if (list.querySelector('.composer-layer-rename')) return;   // keep the name being typed; the list redraws when it closes
 
     const page = getActivePage();
     if (!page) {
@@ -7924,6 +7974,10 @@
             deleteWidget(w.id);
           }
         } else {
+          const onName = !!e.target.closest('.composer-layer-main') && !e.target.closest('.composer-layer-handle');
+          const now = Date.now(), again = onName && layerNameClick.id === String(w.id) && now - layerNameClick.at < 450;
+          layerNameClick = { id: onName && !again ? String(w.id) : '', at: now };
+          if (again) { startLayerRename(list, w.id); return; }
           selectWidget(w.id);
         }
       });
