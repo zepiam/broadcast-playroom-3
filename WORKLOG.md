@@ -6650,3 +6650,17 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - `verify_relay_fit` ALL PASS: 3 text sizes × widths 420–1400 px, always 2 or more columns, nothing outside a box.
   - Also passing: no_browser_prompts, i18n_coverage, connection_budget, obs_connection, obs_events, obs_scene, event_chat_and_tts, own_chat_users, chat_retention, composer_delete_settings, input_display 63/63, audio_wave, viewer_styles_comments, goal, app_lifecycle, app_presence.
 - **Next:** publish with `publish_release_v3160.py` and run the real update test in C:\p3u62 (results appended below).
+
+## 2026-12-16 — v3.160 released and verified
+- **Publish (`publish_release_v3160.py`, PREV_TAG v3.159):**
+  - SAFETY and SMOKE gates passed.
+  - Changed-files gate: 3 runtime .py files (launch_dev, relay_service, updater).
+  - SHA256 gate passed. Hugging Face received lite, full and version.json.
+  - composer_layout.json was excluded, and the private-data guard found nothing staged.
+  - Commit and tag v3.160 pushed, the GitHub Release created, jsDelivr purged.
+- **Real update test, v3.108 to v3.160** (port 8801 checked free first):
+  - The first run, in C:\p3u62, stopped after 37 PASS and 0 FAIL. My new check reused the variable name `_rs`, which a later v3.142 check also uses: a test-script bug, not an app bug.
+  - Renamed it `_rsv` and reran in **C:\p3u63: 66 PASS, 0 FAIL**. That includes both new v3.160 checks: the installed app's own browser profile has save-password and translate off, the relay code is installed, and the OBS password isn't logged. The owner's data folders were untouched (0 changed).
+  - The run exits 255 by design. No test processes were left.
+- **Test folders for the owner to delete:** C:\p3u62 and C:\p3u63. Next version v3.161, test folder C:\p3u64.
+- **Not yet:** the owner's real OBS with real platforms on 3.160; the owner is testing in production.
