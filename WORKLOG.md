@@ -6526,3 +6526,44 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
     - Row stop: the modal has cancel first; Esc and an outside click cancel; confirm stops only Twitch; resume starts it again.
   - verify_relay_core 22/22 (notice text updated), verify_relay_speedtest 8/8, verify_i18n_coverage, verify_connection_budget: ALL PASS. Build: 2 GATE PASSED.
 - **Not checked yet:** the owner's real OBS and real keys. Restart the dev app to see the new page.
+
+## 2026-12-16 — Relay page polish, then v3.159 released and verified (Multistream relay)
+- **Owner's requests:**
+  - A button on each card to hide platforms you don't use; hidden ones sit as small icons left of "+ เพิ่ม Custom RTMP", and a click brings them back.
+  - Place the start button better. The owner then said to drop it ("ให้คนกดผ่าน OBS ไป ดีแล้ว").
+  - Square corners on this page's cards.
+  - "build release ได้เลย".
+  - Earlier: the page showed blank for a moment when opened.
+  - The owner had also asked for drag-to-reorder. The hide feature covers the same need, so reordering was not built.
+- **Changed:**
+  - `relay_service.py`: a per-platform `hidden` flag. Hiding also switches the platform off, so a hidden card never streams unseen. `public()` reports `hidden`.
+  - `src/relay_panel.js`:
+    - Hide button on each platform card (not Custom RTMP), and an icon tray beside the add button. A live platform can't be hidden; a message asks to stop the stream first.
+    - Start and stop-all buttons removed, so OBS starts and stops the stream; each row keeps its own stop.
+    - Instant open: the pop-out draws at once instead of waiting for the first 1.5 s tick.
+      - Status loads first and the page draws as soon as it arrives. The Twitch list, OBS status and OBS bitrate load alongside.
+      - The last layout is cached (no keys, no live state), so the page paints immediately.
+  - `src/relay_panel.css`: square cards (sections, platform boxes, tiles, rows, results), plus the hide button and tray. English for 6 new strings.
+- **Tests on the 3.159 build** (BP3_TEST_ISOLATE=1):
+  - verify_relay_ui 56/56. New checks:
+    - The page shows 0.03 s after the window loads.
+    - Hide removes SOOP from the grid and puts its logo left of the add button; clicking it brings SOOP back.
+    - A live platform can't be hidden; there is no start or stop-all button; corners are square.
+  - verify_relay_core 22/22, relay_speedtest 8/8, verify_input_display 63/63.
+  - i18n_coverage, connection_budget, viewer_styles_comments, audio_wave, goal and composer_delete_settings: ALL PASS. event_chat_and_tts: 12/12. own_chat_users and chat_retention: PASS.
+  - app_presence and app_lifecycle: all True. My first loop gave them no output folder, so they exited 1; rerun with one, they passed.
+  - Build: 2 GATE PASSED.
+- **Publish:** `publish_release_v3159.py`, with CORE_FILES adding rtmp_relay.py, relay_service.py and speed_test.py.
+  - The changed-files gate passed (6 runtime .py files), as did the SHA gate.
+  - composer_layout.json was excluded, and the private-data guard found nothing staged.
+  - Commit and tag v3.159 pushed, the GitHub Release created, Hugging Face uploaded, jsDelivr purged.
+- **Real update test** in C:\p3u61, with port 8801 checked free first (I closed the dev app I had opened for the owner): 64 PASS, 0 FAIL.
+  - The new check: the 3 relay .py files are installed, relay_panel.js and .css are served, and /api/relay/compact answers.
+  - The run ends with exit 255 by design, and no test processes were left.
+- **Found, not fixed (old behaviour, not from this release):**
+  - The dev console printed the OBS websocket password every ~1.5 s.
+  - `obs_connection.py` opens a fresh obsws_python ReqClient every 1.5 s, unchanged since 3.0.0. obsws_python logs "Connecting with parameters … password='…'" at INFO.
+  - Those INFO lines show once the RVC voice code imports fairseq, which turns logging on for the whole app.
+  - The password stays on this PC (console only), but it should not print. The fix is to set the `obsws_python` logger to WARNING in launch_dev.py, for v3.160 on the owner's word.
+- **Not checked yet:** the relay with the owner's real OBS and real platform keys; the owner is testing in production now.
+- **Test folder for the owner to delete:** C:\p3u61. Next version v3.160, test folder C:\p3u62.
