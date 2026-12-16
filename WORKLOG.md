@@ -6720,3 +6720,13 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - **v3.162 release (owner: "ปล่อยเลย"):**
   - Bumped to 3.162 and built: 2 GATE PASSED.
   - Release tests, one at a time, all exit 0: relay_twitch_servers ALL PASS, relay_ui 56/56, relay_chat_first, relay_core 22/22, relay_midlive, no_browser_prompts, i18n_coverage, connection_budget, kick_channel_guard, relay_rail_badge, relay_fit, app_lifecycle, app_presence.
+- **Publish (`publish_release_v3162.py`, PREV_TAG v3.161):**
+  - SAFETY and SMOKE gates passed.
+  - Changed-files gate: 1 runtime .py file (updater).
+  - SHA256 gate passed. Hugging Face received lite, full and version.json.
+  - composer_layout.json was excluded, and the private-data guard found nothing staged.
+  - Commit and tag v3.162 pushed, the GitHub Release created, jsDelivr purged.
+- **Real update test, v3.108 to v3.162, in C:\p3u65** (port 8801 checked free first): **68 PASS, 0 FAIL**.
+  - The new v3.162 check passed.
+  - The owner's data folders were untouched; the run exits 255 by design; no test processes left.
+- **Test folder for the owner to delete:** C:\p3u65. Next version v3.163, test folder C:\p3u66.
