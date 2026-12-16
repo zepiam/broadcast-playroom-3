@@ -6762,3 +6762,13 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - verify_layer_cards: "Drag/drop and arrow order agree".
   - verify_composer_toolbar: "all buttons on one row at 1920", 19 buttons now take 2 rows.
   - Both are still open.
+- **Publish (`publish_release_v3163.py`, PREV_TAG v3.162):**
+  - SAFETY and SMOKE gates passed.
+  - Changed-files gate: 1 runtime .py file (updater).
+  - SHA256 gate passed. Hugging Face received lite, full and version.json.
+  - composer_layout.json was excluded, and the private-data guard found nothing staged.
+  - Commit and tag v3.163 pushed, the GitHub Release created, jsDelivr purged.
+- **Real update test, v3.108 to v3.163, in C:\p3u66** (port 8801 checked free first): **69 PASS, 0 FAIL**.
+  - The new v3.163 check passed.
+  - The owner's data folders were untouched; the run exits 255 by design.
+- **Test folder for the owner to delete:** C:\p3u66. Next version v3.164, test folder C:\p3u67.
