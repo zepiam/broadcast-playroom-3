@@ -2440,6 +2440,9 @@ from obs_connection import ObsConnection
 
 
 obs_connection = ObsConnection(bot_account_dir / 'obs_connection.dat', clip_markers, source_ports=lambda: {PORT, *(item['port'] for item in LEGACY_STATUS if item.get('status')=='online')})
+# Waveform widget: OBS audio levels over the same saved OBS link (opens only while a page shows the widget)
+import obs_audio
+obs_audio.audio = obs_audio.ObsAudio((lambda: {'enabled': False}) if _BP3_TEST_DATA is not None else (lambda: dict(obs_connection.config)))   # test runs never reach the owner's OBS
 # donation services: test runs get their own empty folder, so a test never sees (or changes) the owner's real connections
 _alerts_dir = _BP3_TEST_DATA if _BP3_TEST_DATA is not None else bot_account_dir
 try:
@@ -4561,6 +4564,17 @@ class QuietHandler(SimpleHTTPRequestHandler):
                 self.send_json(dict(input_monitor.elevated.status(), on=_input_admin_wanted()))
             except Exception as e:
                 self.send_json({'error': str(e)[:200]}, 500)
+            return
+        if path=='/api/obs/audio/stream':
+            # Waveform widget: OBS audio levels as server-sent events (refuses other websites)
+            try: obs_audio.sse_handler(self, parsed.query)
+            except Exception:
+                try: self.send_json({'error':'audio levels unavailable'},500)
+                except Exception: pass
+            return
+        if path=='/api/obs/audio/sources':
+            try: self.send_json(obs_audio.audio.sources())
+            except Exception as e: self.send_json({'enabled':False,'state':'off','sources':[],'error':str(e)[:200]})
             return
         if path=='/api/input/stream':
             # Input Display widget: keys / mouse / controller state as server-sent events (refuses other websites)
@@ -12623,6 +12637,8 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 
+        elif path == '/api/chat/comment-count':
+            response_data = {'count': chat_bridge.comment_count()}   # Viewer widget: comments since the app started
         elif path == '/api/status':
 
 

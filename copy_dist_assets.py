@@ -38,6 +38,7 @@ files_to_copy = [
     'widget_customizer.js',
     'composer_studio.css',
     'composer_widget_themes.css',
+    'viewer_styles.css',
     'styles.css',
     'modal.css',
     'widget_customizer.css',
@@ -80,11 +81,11 @@ print("Dist assets synchronized successfully!")
 
 # Read package version
 pkg_json_path = os.path.join(project_dir, 'package.json')
-pkg_ver = "3.157"
+pkg_ver = "3.158"
 if os.path.exists(pkg_json_path):
     try:
         with open(pkg_json_path, 'r', encoding='utf-8') as f:
-            pkg_ver = json.load(f).get('version', '3.157')
+            pkg_ver = json.load(f).get('version', '3.158')
     except Exception:
         pass
 
@@ -112,7 +113,8 @@ if os.path.exists(dist_index):
         'modal.css',
         'widget_customizer.css',
         'composer_studio.css',
-        'composer_widget_themes.css'
+        'composer_widget_themes.css',
+        'viewer_styles.css'
     ]
 
     for css in required_css_files:

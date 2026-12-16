@@ -301,6 +301,11 @@ class ChatBridge:
         self._retired_pages = _dq(maxlen=64)
 
         self._last_viewer_state = None
+        # Viewer widget comment count: chat comments from every platform since the app started (event 'message' only,
+        # not the streamer's own). Sent with VIEWERS_UPDATE at most once a second.
+        self._comment_count = 0
+        self._comment_pub_at = 0.0
+        self._comment_timer = None
 
         from bot_runtime import BotRuntime
 
@@ -517,6 +522,8 @@ class ChatBridge:
             else:
                 print(f"[{platform_name}] {author}: {text}", flush=True)
 
+        if payload.get('event') == 'message' and not payload.get('own_message'):
+            self._count_comment()
         with self._lock: blocked_for_bot=author.strip().lower() in self._bot_blocked_names or any(word in text.lower() for word in self._bot_banned_words)
 
         if not blocked_for_bot:self.bot.on_message(platform_name.lower(), author, text)
@@ -543,7 +550,7 @@ class ChatBridge:
 
             connected=[name for name,status in self._statuses.items() if status.get('connected')]
 
-            state=(counts,connected)
+            state=(counts,connected,self._comment_count)
 
             if state == self._last_viewer_state:
 
@@ -551,7 +558,33 @@ class ChatBridge:
 
             self._last_viewer_state = state
 
-        overlay_events.publish({'event': 'VIEWERS_UPDATE', 'payload': {'per_platform': counts, 'total': sum(counts.values()), 'connected': connected}})
+            comments = self._comment_count
+        overlay_events.publish({'event': 'VIEWERS_UPDATE', 'payload': {'per_platform': counts, 'total': sum(counts.values()), 'connected': connected, 'comments': comments}})
+
+    def comment_count(self) -> int:
+        with self._lock:
+            return self._comment_count
+
+    def _count_comment(self):
+        # a busy chat must not flood OBS: publish now if the last one was over a second ago, else once a second later
+        import time as _t, threading as _th
+        with self._lock:
+            self._comment_count += 1
+            wait = 1.0 - (_t.monotonic() - self._comment_pub_at)
+            if wait <= 0:
+                self._comment_pub_at = _t.monotonic(); now = True
+            else:
+                now = False
+                if self._comment_timer is None:
+                    def _later():
+                        with self._lock:
+                            self._comment_timer = None; self._comment_pub_at = _t.monotonic()
+                        try: self._publish_viewers()
+                        except Exception: pass
+                    self._comment_timer = _th.Timer(wait, _later); self._comment_timer.daemon = True; self._comment_timer.start()
+        if now:
+            try: self._publish_viewers()
+            except Exception: pass
 
 
 

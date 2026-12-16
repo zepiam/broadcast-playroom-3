@@ -1,5 +1,5 @@
 /* Actual legacy avatar and donation controls; values remain profile-compatible. */
-(()=>{'use strict';const VIEWER_THEMES=[["default", "⚪ Default (น้ำเงิน)"], ["neon", "🌈 Neon (ฟ้าเรืองแสง)"], ["glass", "🪟 Glass (กระจก)"], ["pill", "💊 Pill (ยาวกลม)"], ["dark", "🖤 Dark (เข้ม)"], ["cyberpunk", "🌃 Cyberpunk"], ["gold", "✨ Gold (ทอง)"], ["retro", "📺 Retro"], ["aqua", "💧 Aqua (ฟ้าน้ำทะเล)"], ["magma", "🌋 Magma (แดงส้ม)"], ["forest", "🌲 Forest (เขียวเข้ม)"], ["sapphire", "💎 Sapphire (น้ำเงินกลม)"], ["neon-purple", "🟣 Neon Purple"], ["sunset-orange", "🌅 Sunset Orange"], ["mono", "⬜ Mono (ขาวดำ)"], ["rainbow", "🏳️ Rainbow (สายรุ้ง)"], ["carbon", "🪨 Carbon (คาร์บอน)"], ["vapor", "💜 Vaporwave"], ["ice", "🧊 Ice (น้ำแข็ง)"], ["rose-gold", "🌹 Rose Gold (ทองกุหลาบ)"], ["emerald", "💚 Emerald (มรกต)"], ["sakura", "🌸 Sakura (ซากุระ)"], ["toxic", "☣️ Toxic (พิษเรืองแสง)"], ["blood-moon", "🌑 Blood Moon (จันทร์เลือด)"], ["chrome", "⚙️ Chrome (โครเมียม)"], ["coral", "🪸 Coral (ปะการัง)"], ["galaxy", "🌌 Galaxy (กาแล็กซี่)"], ["amber", "🟠 Amber (อำพัน)"]];
+(()=>{'use strict';const VIEWER_THEMES=[["default", "⚪ Default (น้ำเงิน)"], ["neon", "🌈 Neon (ฟ้าเรืองแสง)"], ["glass", "🪟 Glass (กระจก)"], ["pill", "💊 Pill (ยาวกลม)"], ["dark", "🖤 Dark (เข้ม)"], ["cyberpunk", "🌃 Cyberpunk"], ["gold", "✨ Gold (ทอง)"], ["retro", "📺 Retro"], ["aqua", "💧 Aqua (ฟ้าน้ำทะเล)"], ["magma", "🌋 Magma (แดงส้ม)"], ["forest", "🌲 Forest (เขียวเข้ม)"], ["sapphire", "💎 Sapphire (น้ำเงินกลม)"], ["neon-purple", "🟣 Neon Purple"], ["sunset-orange", "🌅 Sunset Orange"], ["mono", "⬜ Mono (ขาวดำ)"], ["rainbow", "🏳️ Rainbow (สายรุ้ง)"], ["carbon", "🪨 Carbon (คาร์บอน)"], ["vapor", "💜 Vaporwave"], ["ice", "🧊 Ice (น้ำแข็ง)"], ["rose-gold", "🌹 Rose Gold (ทองกุหลาบ)"], ["emerald", "💚 Emerald (มรกต)"], ["sakura", "🌸 Sakura (ซากุระ)"], ["toxic", "☣️ Toxic (พิษเรืองแสง)"], ["blood-moon", "🌑 Blood Moon (จันทร์เลือด)"], ["chrome", "⚙️ Chrome (โครเมียม)"], ["coral", "🪸 Coral (ปะการัง)"], ["galaxy", "🌌 Galaxy (กาแล็กซี่)"], ["amber", "🟠 Amber (อำพัน)"], ["live-badge", "📺 ป้าย LIVE"], ["on-air", "🔴 ไฟ ON AIR"], ["speech", "💬 กล่องคำพูด"], ["ticket", "🎟️ ตั๋ว"], ["ribbon", "🎀 ริบบิ้น"], ["hexagon", "⬢ หกเหลี่ยม"], ["two-tone", "🟩 บล็อกสองสี"], ["arcade", "🕹️ ตู้เกม"], ["led-board", "🟧 ป้ายไฟ LED"], ["stat-card", "📊 การ์ดสถิติ"], ["caption", "📝 มีคำบรรยาย"], ["round-icon", "🔵 ไอคอนวงกลม"], ["comic", "💥 การ์ตูน"], ["sticker", "🏷️ สติกเกอร์"], ["block-3d", "🧱 บล็อก 3D"], ["keycap", "⌨️ ปุ่มคีย์บอร์ด"], ["terminal", "💻 เทอร์มินัล"], ["app-window", "🪟 หน้าต่างโปรแกรม"], ["hud", "🎯 กรอบเล็งเป้า"], ["sci-fi", "🚀 ไซไฟ"], ["caution", "🚧 เทประวัง"], ["chalkboard", "🧑‍🏫 กระดานชอล์ก"], ["gold-coin", "🪙 เหรียญทอง"], ["underline", "➖ ขีดเส้นใต้"], ["rainbow-ring", "🌈 ขอบไล่สี"], ["glitch", "📼 กลิตช์"], ["candy", "🍬 ลูกอม"], ["pixel", "👾 พิกเซล 8 บิต"], ["marquee", "💡 ป้ายไฟโรงละคร"], ["circle", "⭕ วงกลม"]];
 window.BP3LegacyControls={mount(body,w,save){
  if(!['avatar','donate_goal','viewer'].includes(w.type))return;
  const d=body.ownerDocument;let panel;
@@ -16,7 +16,34 @@ window.BP3LegacyControls={mount(body,w,save){
   if(type==='checkbox'){const toggle=d.createElement('label');toggle.className='cwc-switch';const slider=d.createElement('span');slider.className='cwc-switch-slider';toggle.append(input,slider);row.append(toggle);}else row.append(input);panel.append(row);return row;
  }
  if(w.type==='viewer'){
-  field('viewerTheme','ธีม','text','default',VIEWER_THEMES,'compViewerTheme');
+  const themeRow=field('viewerTheme','ธีม','text','default',VIEWER_THEMES,'compViewerTheme');
+  // a picture of every style, so the owner can pick by look; the list above stays and follows the tiles
+  {const sel=themeRow.querySelector('select'),gal=d.createElement('div');gal.className='vw-gal';gal.id='compViewerThemeGallery';
+   const icon='<svg viewBox="0 0 24 24" fill="currentColor" style="width:100%;height:100%"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>';
+   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+   const mark=()=>gal.querySelectorAll('.vw-tile').forEach(t=>t.classList.toggle('on',t.dataset.vwTheme===sel.value));
+   for(const [value,name] of [...VIEWER_THEMES].reverse().slice(0,30).reverse().concat(VIEWER_THEMES.slice(0,VIEWER_THEMES.length-30))){
+    const tile=d.createElement('button');tile.type='button';tile.className='vw-tile';tile.dataset.vwTheme=value;tile.title=name;
+    tile.innerHTML=`<span class="vw-stage"><span class="composer-widget-inner widget-type-viewer viewer-theme-${esc(value)}"><span class="viewer-total"><span style="display:inline-flex;align-items:center;width:18px;height:18px;flex-shrink:0">${icon}</span><span class="viewer-ticker" style="font-family:'Kanit',sans-serif;font-weight:600;font-size:17px;color:#ffffff">1,234</span></span></span></span><span class="vw-name">${esc(name)}</span>`;
+    tile.onclick=()=>{sel.value=value;sel.onchange();mark();};gal.append(tile);
+   }
+   themeRow.after(gal);sel.addEventListener('change',mark);mark();}
+  section('💬 จำนวนคอมเมนต์');
+  {const on=field('viewerComments','แสดงจำนวนคอมเมนต์','checkbox',false,null,'compViewerComments').querySelector('input');
+   const hint=d.createElement('p');hint.className='comp-settings-hint';hint.textContent='นับคอมเมนต์จากทุกแพลตฟอร์มที่เชื่อมต่ออยู่ ตั้งแต่เปิดโปรแกรม';panel.append(hint);
+   const names=[["bubble", "กล่องแชท"],["dots", "แชทสามจุด"],["lines", "แชทมีข้อความ"],["forum", "สองกล่องแชท"],["round", "แชทกลม"],["heart", "แชทหัวใจ"],["quote", "เครื่องหมายคำพูด"],["talk", "คนพูด"],["outline", "กล่องแชทเส้น"]],icons=window.BP3_VW_COMMENT_ICONS || (window.opener && window.opener.BP3_VW_COMMENT_ICONS) || {};
+   const iconRow=d.createElement('div');iconRow.className='comp-field-row comp-field-row-stack';const lab=d.createElement('span');lab.className='comp-field-label';lab.textContent='ไอคอน';
+   const grid=d.createElement('div');grid.className='vw-cicons';grid.id='compViewerCommentIcons';
+   const markIcon=()=>grid.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.vwIcon===(w.viewerCommentIcon || 'bubble')));
+   for(const [k,n] of names){const b=d.createElement('button');b.type='button';b.className='vw-cicon';b.dataset.vwIcon=k;b.title=n;b.innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="${icons[k] || ''}"/></svg>`;
+    b.onclick=()=>{w.viewerCommentIcon=k;markIcon();save();};grid.append(b);}
+   iconRow.append(lab,grid);panel.append(iconRow);markIcon();
+   const colRow=field('viewerCommentColor','สีไอคอน','color','#ffffff',null,'compViewerCommentColor');
+   const reset=d.createElement('button');reset.type='button';reset.className='btn-comp-demo-action';reset.id='compViewerCommentColorReset';reset.textContent='↺ ใช้สีตามธีม';
+   reset.onclick=()=>{delete w.viewerCommentColor;delete w.viewer_comment_color;colRow.querySelector('input').value='#ffffff';save();};colRow.append(reset);
+   const sideRow=field('viewerCommentSide','ตำแหน่ง','text','right',[['left','ซ้ายสุด ก่อนยอดผู้ชม'],['right','ขวาสุด']],'compViewerCommentSide');
+   const show=()=>{[hint,iconRow,colRow,sideRow].forEach(r=>r.style.display=on.checked?'':'none');};on.addEventListener('change',show);show();}
+  section('👥 รูปแบบยอดผู้ชม');
   field('viewerMode','แสดงยอด','text','both',[['both','รวมและรายแพลตฟอร์ม'],['total','ยอดรวม'],['per_platform','รายแพลตฟอร์ม']],'compViewerMode');
   field('viewerDirection','ทิศทาง','text','horizontal',[['horizontal','แนวนอน'],['vertical','แนวตั้ง']],'compViewerDirection');
   field('viewerAlign','จัดวาง','text','left',[['left','ซ้าย'],['center','กลาง'],['right','ขวา']],'compViewerAlign');

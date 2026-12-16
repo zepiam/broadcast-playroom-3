@@ -1924,6 +1924,11 @@
 .id-bc-x { position: absolute; top: 1px; right: 3px; border: 0; background: none; color: #94a3b8; font-size: 13px; line-height: 1; cursor: pointer; padding: 0 2px; }
 .id-bc-x:hover { color: #f87171; }
 .id-bc-lab { margin-top: 8px; }
+/* Waveform widget: one canvas that fills the box, drawn only while the sound level moves */
+.widget-type-audio-wave.aw-host { position: relative; width: 100%; height: 100%; contain: layout style paint; background: transparent; }
+.widget-type-audio-wave .aw-cv { display: block; width: 100%; height: 100%; }
+.aw-tile-stage { display: block; width: 100%; height: 62px; border-radius: 8px; background: linear-gradient(135deg, #24345c, #4a3f6b); overflow: hidden; }
+.aw-tile-cv { display: block; width: 100%; height: 100%; }
 /* theme tiles in the settings */
 .id-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .id-theme-tile .id-tile-stage { display: block; height: 74px; padding: 4px; }

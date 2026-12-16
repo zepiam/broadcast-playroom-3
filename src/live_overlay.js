@@ -173,6 +173,7 @@
     document.querySelectorAll('.widget.type-viewer, .widget-type-viewer').forEach(el=>{
       el.querySelectorAll('.viewer-total .viewer-ticker').forEach(node=>node.textContent=String(data.total || 0));
       el.querySelectorAll('[data-platform-ticker]').forEach(node=>node.textContent=String(data.per_platform?.[node.dataset.platformTicker] || 0));
+      if(data.comments!=null){window.BP3CommentCount=Number(data.comments)||0;el.querySelectorAll('.viewer-comment-ticker').forEach(node=>node.textContent=String(window.BP3CommentCount));}
     });
   }
   function renderMusic(){window.BP3Music?.mount();}

@@ -6362,3 +6362,57 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
 - **Publish:** publish_release_v3157.py. Gates and the private-data guard passed; composer_layout.json left out. Commit and tag v3.157 pushed, Release created, both hosts uploaded, jsDelivr purged.
 - **Real update test** in C:\p3u59, port 8801 checked free: v3.108 → v3.157, 62 PASS, 0 FAIL.
 - **Test folder for the owner to delete:** C:\p3u59. Next version v3.158, test folder C:\p3u60.
+
+## 2026-12-16 — Viewer widget: 30 new shape styles and a comment count (for v3.158, not released yet)
+- **Owner's request 1:** more Viewer widget styles, about 30, not just a different frame colour.
+- **New `src/viewer_styles.css`:**
+  - Its own file so it does not collide with the Waveform session's edits to composer_widget_themes.css. It is linked in index.html, overlay.html and composer.html, and added to both lists in copy_dist_assets.py.
+  - 30 styles that change shape or layout: LIVE badge, ON AIR light, speech bubble, ticket, ribbon, hexagon, two-tone block, arcade, LED board, stat card, caption, round icon, comic, sticker, 3D block, keycap, terminal, app window, HUD corners, sci-fi, caution tape, chalkboard, gold coin, underline, gradient outline, glitch, candy, 8-bit pixel, theatre marquee, circle.
+  - Pure CSS. No url(), nothing loops, and boxes and labels don't shrink or wrap.
+  - Ids are added to VIEWER_THEMES in composer_legacy_controls.js. A picture tile picker (#compViewerThemeGallery, 58 tiles, the new ones first) sits under the style list.
+- **Owner's request 2:** an optional comment count on the Viewer widget.
+  - **Backend:**
+    - chat_bridge counts chat comments from every platform since the app started: event 'message' only, not the streamer's own lines, subs or other events.
+    - The count rides on VIEWERS_UPDATE as `comments`, published at most once a second (a one-shot Timer during bursts).
+    - `/api/chat/comment-count` serves it to the Composer, which polls only while a widget shows the count.
+  - **Widget fields:**
+    - viewerComments (off by default).
+    - viewerCommentIcon: 9 chat icons. bubble is the default; the others are dots, lines, forum, round, heart, quote, talk and outline.
+    - viewerCommentColor: unset uses the style colour; ↺ resets it.
+    - viewerCommentSide: right is the default, left puts it before the viewer count.
+  - The number uses the viewer number's font, size, weight, colour, stroke and shadow. The count box takes the style's platform-chip look.
+- English added for all new text.
+- **Tests:**
+  - New tests/verify_viewer_styles_comments.py: ALL PASS, 23 checks. It covers styles and CSS, the dist links, counting rules, OBS updates within seconds, left and right order, icon and colour, the picker saving, options hidden while off, and the same count in Composer.
+  - Gallery screenshots checked in OBS: total only and with platforms.
+- **relaycast study** (owner's note, done by a helper agent, read-only): summary given to the owner, nothing built yet.
+
+## 2026-12-16 — New Composer widget: Waveform, sound waves from OBS audio (not committed, not released)
+- **Owner's request:** a Waveform widget that moves with an OBS audio source picked from a list BP3 finds. Horizontal and round styles, round ones around an icon. Turns red when louder than the OBS threshold. Colours can be changed.
+- **Backend: new `obs_audio.py`**
+  - Uses the saved OBS link from obs_connection and subscribes to OBS InputVolumeMeters only, about 20 per second.
+  - The link opens only while a page shows the widget and closes 10 s after the last one leaves. It retries forever with a 2 s backoff doubling to 15 s, and reconnects when the OBS settings change.
+  - `/api/obs/audio/sources` lists the sources OBS's meters report. If none are known yet, it listens for up to 2 s.
+  - `/api/obs/audio/stream?src=` sends server-sent events with only the asked sources, and only when a value changes. It refuses other websites the same way the input stream does.
+  - In test runs (BP3_TEST_ISOLATE) it never uses the saved OBS link.
+  - Wired in launch_dev.py next to obs_connection and the /api/input/stream route.
+  - **Next publish script must add obs_audio.py to CORE_FILES.**
+- **Honest limit:** OBS gives levels, not the sound itself. The bar and wave shapes are drawn, and only their size follows the real level. The red threshold is a slider, default -9 dB (OBS's default red zone); OBS does not expose its own setting.
+- **Frontend: `audio_wave` in composer_studio.js**, block before Input Display.
+  - 24 styles on 4 picker pages of 6:
+    - Spectrum bars with peak caps, mirror, level history, dense, wave line, wave mesh, blob, LED, level meter, bokeh, sparkles, line hills, two sides, bouncing dots.
+    - Round, around a centre picture: ring bars, tight ring, wave rings, ripples, LED ring, spiky ring, ring meter, glowing orb, glowing picture, dot ring.
+  - One canvas per widget and one stream per page, only for widgets on screen. Drawing runs only while the level moves and stops when it settles, so nothing loops.
+  - In the editor, a widget that has heard nothing yet shows its look with a still demo level.
+  - Settings:
+    - Source, with ทุกเสียงรวมกัน as the loudest of all, and a ↻ search button.
+    - Quietest-moving dB, too-loud dB, and the warning colour on/off.
+    - Style tiles, bar count, thickness, glow.
+    - Colours: tones, main, second, too-loud colour, background and its opacity.
+    - Centre picture on/off and a link; empty means the person icon.
+  - Registered in the icon map, render, names, defaults, settings and bindings, dock.html, and the index.html add button. CSS is in composer_widget_themes.css with no url(). English for all new text.
+- **Tests:**
+  - New tests/verify_audio_wave.py with fake levels: ALL PASS, 27 checks, run twice.
+  - verify_i18n_coverage, verify_connection_budget, verify_input_display 63/63, verify_goal: ALL PASS. Build: 2 GATE PASSED.
+  - **Mistake found and fixed:** the first run of the new test reached the owner's real OBS through the saved link (read only: input list, volume reads, meter events; nothing changed). That is why test runs now get the OBS link turned off.
+- **Not checked yet:** with the owner's real OBS and a real voice.

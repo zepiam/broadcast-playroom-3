@@ -234,6 +234,15 @@
   const PEOPLE_ICON_SVG = `<svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;">
     <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
   </svg>`;
+  // Viewer widget comment count (v3.158): chat icons the owner picks from; the count comes from /api/chat/comment-count
+  const VW_COMMENT_ICONS = {bubble:"M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z",dots:"M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z",lines:"M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 9h12v2H6zm0 3h8v2H6zm0-6h12v2H6z",forum:"M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z",round:"M12 3C6.5 3 2 6.6 2 11c0 2.1 1 4 2.7 5.4L4 21l4.6-2.3c1.1.3 2.2.5 3.4.5 5.5 0 10-3.6 10-8S17.5 3 12 3z",heart:"M12 3C6.5 3 2 6.6 2 11c0 2.1 1 4 2.7 5.4L4 21l4.6-2.3c1.1.3 2.2.5 3.4.5 5.5 0 10-3.6 10-8S17.5 3 12 3zm0 12.5l-.9-.8C8.6 12.6 7 11.2 7 9.5 7 8.1 8.1 7 9.5 7c.8 0 1.6.4 2.5 1.1.9-.7 1.7-1.1 2.5-1.1C15.9 7 17 8.1 17 9.5c0 1.7-1.6 3.1-4.1 5.2z",quote:"M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z",talk:"M9 13c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4zm6.76-9.64l-1.68 1.69c.84 1.18.84 2.71 0 3.89l1.68 1.69c2.02-2.02 2.02-5.07 0-7.27zM20.07 2l-1.63 1.63c2.77 3.02 2.77 7.56 0 10.74L20.07 16c3.9-3.89 3.91-9.95 0-14z",outline:"M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm0 14H5.2L4 17.2V4h16v12z"};
+  window.BP3_VW_COMMENT_ICONS = VW_COMMENT_ICONS;
+  function viewerCommentsHtml(w, fFam, fsz, clr, strokeCss, shadowCss) {
+    const iconSize = w.iconSize ?? w.viewer_icon_size ?? 20, d = VW_COMMENT_ICONS[w.viewerCommentIcon] || VW_COMMENT_ICONS.bubble;
+    const col = /^#[0-9a-f]{6}$/i.test(String(w.viewerCommentColor || '')) ? `color:${w.viewerCommentColor};` : '';
+    const n = Number(window.BP3CommentCount) || 0;
+    return `<span class="viewer-chip viewer-comments" style="font-family:'${fFam}',sans-serif;font-size:${fsz}px;color:${clr};${strokeCss} ${shadowCss}"><span class="viewer-comment-icon" style="display:inline-flex;align-items:center;width:${iconSize}px;height:${iconSize}px;flex-shrink:0;${col}"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" style="width:100%;height:100%"><path d="${d}"/></svg></span><span class="viewer-ticker viewer-comment-ticker" style="font-family:'${fFam}',sans-serif;font-weight:${w.fontWeight || '600'};font-size:${fsz}px;color:${clr};${strokeCss} ${shadowCss}">${n}</span></span>`;
+  }
   function peopleIconSpan(iconSize = 20) {
     return `<span style="display:inline-flex;align-items:center;width:${iconSize}px;height:${iconSize}px;flex-shrink:0;">${PEOPLE_ICON_SVG}</span>`;
   }
@@ -1474,6 +1483,7 @@
       mask: '🎭',
       goal_bar: '🎯',
       input_display: '⌨️',
+      audio_wave: '〰️',
       emote_party: '🎉',
       event_alert: '🔔',
       ask: '🗳️',
@@ -4739,6 +4749,439 @@
     });
     $('glResetTone')?.addEventListener('click', () => { delete w.goalA1; delete w.goalA2; delete w.goalTrack; commit(true); });
   }
+  // ══ Waveform (type audio_wave): sound waves from an OBS audio source ══
+  // The app reads OBS's level meters (/api/obs/audio/stream: one stream per page, only for widgets on screen). OBS gives
+  // how loud each source is, not the sound itself, so the shapes are drawn here and their size follows the real level.
+  // Drawing runs only while the level moves and stops once it settles: nothing loops on its own.
+  const AW_STYLES = [
+    ['bars', 'แท่งสเปกตรัม', 'line'], ['mirror', 'แท่งสะท้อน', 'line'], ['history', 'คลื่นย้อนหลัง', 'line'], ['dense', 'แท่งถี่', 'line'],
+    ['line', 'เส้นคลื่น', 'line'], ['mesh', 'ตาข่ายคลื่น', 'line'], ['blob', 'ก้อนคลื่น', 'line'], ['led', 'ไฟ LED', 'line'],
+    ['meter', 'หลอดวัดเสียง', 'line'], ['bokeh', 'ฟองแสง', 'line'], ['sparkle', 'ประกายดาว', 'line'], ['stack', 'ภูเขาเส้น', 'line'],
+    ['split', 'เส้นสองฝั่ง', 'line'], ['dots', 'จุดเต้น', 'line'], ['ring', 'วงแท่งรอบรูป', 'ring'], ['ringin', 'วงแท่งชิด', 'ring'],
+    ['ringwave', 'วงเส้นคลื่น', 'ring'], ['ripple', 'วงกระเพื่อม', 'ring'], ['ringled', 'วงไฟ LED', 'ring'], ['spike', 'วงหนาม', 'ring'],
+    ['arc', 'วงหลอดวัด', 'ring'], ['orb', 'ลูกแก้วเรืองแสง', 'ring'], ['avatar', 'รูปเรืองแสง', 'ring'], ['ringdots', 'วงจุด', 'ring'],
+  ];
+  const AW_PER_PAGE = 6;
+  const AW_REG = new Map(), AW_ST = new Map(), AW_IMG = new Map();
+  const AW = { es: null, sig: '', raf: 0, last: 0 };
+  const AW_UI = { open: 'source', srcs: null, asking: false, page: null };
+  const awCol = (v, d) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d);
+  function awOpts(w) {
+    const n = (v, d, lo, hi) => { const x = Number(v); return v !== undefined && v !== '' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
+    const style = AW_STYLES.some(s => s[0] === w.awStyle) ? w.awStyle : 'bars';
+    return {
+      style, ring: AW_STYLES.find(s => s[0] === style)[2] === 'ring', src: typeof w.awSrc === 'string' && w.awSrc ? w.awSrc : '*',
+      c1: awCol(w.awC1, '#ffffff'), c2: awCol(w.awC2, '#c4b5fd'), hot: awCol(w.awHot, '#ef4444'), hotOn: w.awHotOn !== false,
+      glow: w.awGlow !== false, bgOn: w.awBgOn === true, bg: awCol(w.awBg, '#1e293b'), bgOp: n(w.awBgOp, 70, 0, 100),
+      bars: Math.round(n(w.awBars, 48, 8, 160)), thick: n(w.awThick, 60, 10, 100), floor: n(w.awFloor, -60, -90, -20), thr: n(w.awThr, -9, -40, 0),
+      icon: w.awIcon !== false, img: typeof w.awImg === 'string' ? w.awImg.trim().slice(0, 2000) : '',
+    };
+  }
+  function awState(id) {
+    let s = AW_ST.get(id);
+    if (!s) { s = { lvl: 0, tgt: 0, db: -100, t: 0, acc: 0, hist: new Float32Array(240), hi: 0, quiet: 240, caps: [], capT: 0, hotUntil: 0, live: false, heard: false }; AW_ST.set(id, s); }
+    return s;
+  }
+  // smooth made-up movement for one bar; the real level decides how big it is
+  const awNz = (i, t) => 0.5 + 0.27 * Math.sin(i * 1.7 + t * 2.3) + 0.23 * Math.sin(i * 0.63 - t * 3.1 + Math.sin(i * 0.31) * 2);
+  const awHash = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  function awVals(n, L, t, env) {
+    const out = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const e = env ? 0.3 + 0.7 * Math.pow(Math.sin(Math.PI * (i + 0.5) / n), 0.5) : 1;
+      out[i] = Math.min(1, L * e * (0.35 + 0.65 * awNz(i, t)));
+    }
+    return out;
+  }
+  // ring values go round and meet again at the top without a jump
+  function awRingVals(n, L, t) {
+    const out = new Array(n);
+    for (let i = 0; i < n; i++) { const k = Math.min(i, n - i); out[i] = Math.min(1, L * (0.3 + 0.7 * awNz(k * 1.9, t))); }
+    return out;
+  }
+  function awHist(s, n, demo, t) {
+    const out = new Array(n), H = s.hist, len = H.length;
+    for (let i = 0; i < n; i++) out[i] = demo ? 0.62 * (0.25 + 0.75 * Math.abs(Math.sin(i * 0.9 + t) * Math.sin(i * 0.23))) : H[((s.hi - n + i) % len + len) % len];
+    return out;
+  }
+  function awRRect(x, X, Y, W, H, r) {
+    r = Math.max(0, Math.min(r, W / 2, H / 2));
+    x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath();
+  }
+  function awIcon(x, cx, cy, r, o, fill) {
+    if (!o.icon) return;
+    x.save(); x.shadowBlur = 0;
+    x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.closePath(); x.fillStyle = fill || '#ffffff'; x.fill(); x.clip();
+    const im = o.img ? AW_IMG.get(o.img) : null;
+    if (o.img && !im) {
+      const ni = new Image(); AW_IMG.set(o.img, ni); ni.onload = () => awSoon(); ni.onerror = () => { ni.bad = true; awSoon(); }; ni.src = o.img;
+    }
+    if (im && im.complete && im.naturalWidth && !im.bad) {
+      const k = Math.max((2 * r) / im.naturalWidth, (2 * r) / im.naturalHeight), iw = im.naturalWidth * k, ih = im.naturalHeight * k;
+      x.drawImage(im, cx - iw / 2, cy - ih / 2, iw, ih);
+    } else {
+      x.fillStyle = '#7d93ad';
+      x.beginPath(); x.arc(cx, cy - r * 0.2, r * 0.3, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.ellipse(cx, cy + r * 0.72, r * 0.55, r * 0.6, 0, 0, Math.PI * 2); x.fill();
+    }
+    x.restore();
+  }
+  const AW_PAINT = {
+    bars(x, W, H, L, t, o, s, a, b, demo) {
+      const n = o.bars, v = awVals(n, L, t, true), step = W * 0.92 / n, bw = Math.max(1, step * o.thick / 100), base = H * 0.86, mh = H * 0.72, x0 = W * 0.04;
+      const now = performance.now(), d = s.capT ? (now - s.capT) / 1000 : 0; s.capT = now;
+      for (let i = 0; i < n; i++) {
+        const h = Math.max(2, v[i] * mh), X = x0 + i * step + (step - bw) / 2;
+        x.fillRect(X, base - h, bw, h);
+        const c = demo ? v[i] + 0.07 : (s.caps[i] = Math.max(v[i], (s.caps[i] || 0) - d * 0.45));
+        if (c > 0.01) x.fillRect(X, base - c * mh - Math.max(3, H * 0.03), bw, Math.max(1.5, H * 0.012));
+      }
+      x.save(); x.globalAlpha = 0.18; x.shadowBlur = 0;   // soft reflection under the bars
+      for (let i = 0; i < n; i++) { const h = Math.max(2, v[i] * mh) * 0.22, X = x0 + i * step + (step - bw) / 2; x.fillRect(X, base + 2, bw, h); }
+      x.restore();
+    },
+    mirror(x, W, H, L, t, o, s, a, b) {
+      const n = o.bars, v = awVals(n, L, t, true), step = W * 0.92 / n, bw = Math.max(1, step * o.thick / 100), cy = H / 2, x0 = W * 0.04;
+      for (let i = 0; i < n; i++) { const h = Math.max(2, v[i] * H * 0.42), X = x0 + i * step + (step - bw) / 2; awRRect(x, X, cy - h, bw, h * 2, bw / 2); x.fill(); }
+    },
+    history(x, W, H, L, t, o, s, a, b, demo) {
+      const n = o.bars, v = awHist(s, n, demo, t), step = W * 0.92 / n, bw = Math.max(1, step * o.thick / 100), cy = H / 2, x0 = W * 0.04;
+      for (let i = 0; i < n; i++) { const h = Math.max(1.5, v[i] * H * 0.44), X = x0 + i * step + (step - bw) / 2; awRRect(x, X, cy - h, bw, h * 2, bw / 2); x.fill(); }
+    },
+    dense(x, W, H, L, t, o, s, a, b) {
+      const n = Math.min(320, o.bars * 3), step = W * 0.94 / n, bw = Math.max(1, step * 0.55), cy = H / 2, x0 = W * 0.03;
+      for (let i = 0; i < n; i++) {
+        const u = i / n, e = 0.35 + 0.65 * Math.pow(Math.sin(Math.PI * u), 0.4), j = 0.5 + 0.5 * Math.sin(i * 2.71 + t * 9) * Math.sin(i * 0.37 + t * 1.3);
+        const h = Math.max(1.5, L * e * (0.25 + 0.75 * Math.abs(j)) * H * 0.44); x.fillRect(x0 + i * step, cy - h, bw, h * 2);
+      }
+    },
+    line(x, W, H, L, t, o) {
+      x.lineWidth = Math.max(1.5, H * 0.012 * o.thick / 50); x.lineJoin = 'round'; x.beginPath();
+      for (let i = 0; i <= 240; i++) {
+        const u = i / 240, env = Math.pow(Math.sin(Math.PI * u), 2) * (0.55 + 0.45 * Math.sin(u * 9 + t));
+        const y = H / 2 + L * H * 0.42 * env * Math.sin(u * 34 - t * 4) * (0.6 + 0.4 * Math.sin(u * 13 + t * 2));
+        i ? x.lineTo(W * 0.03 + u * W * 0.94, y) : x.moveTo(W * 0.03, y);
+      }
+      x.stroke();
+    },
+    mesh(x, W, H, L, t, o) {
+      const N = 22; x.lineWidth = Math.max(0.8, H * 0.004 * o.thick / 50); x.globalAlpha = 0.75;
+      for (let j = 0; j < N; j++) {
+        const f = (j / (N - 1)) * 2 - 1; x.beginPath();
+        for (let i = 0; i <= 160; i++) {
+          const u = i / 160, env = Math.pow(Math.sin(Math.PI * u), 1.6), y = H / 2 + L * H * 0.42 * f * env * Math.sin(u * Math.PI * 4 - t * 1.4);
+          i ? x.lineTo(W * 0.03 + u * W * 0.94, y) : x.moveTo(W * 0.03, y);
+        }
+        x.stroke();
+      }
+      x.globalAlpha = 1;
+    },
+    blob(x, W, H, L, t) {
+      const pts = [], n = 120;
+      for (let i = 0; i <= n; i++) { const u = i / n, e = Math.pow(Math.sin(Math.PI * u), 1.4) * (0.5 + 0.3 * Math.sin(u * 7 + t * 1.7) + 0.2 * Math.sin(u * 17 - t * 2.3)); pts.push([W * 0.04 + u * W * 0.92, Math.max(1.5, L * e * H * 0.42)]); }
+      x.beginPath(); pts.forEach(([X, h], i) => (i ? x.lineTo(X, H / 2 - h) : x.moveTo(X, H / 2 - h)));
+      for (let i = pts.length - 1; i >= 0; i--) x.lineTo(pts[i][0], H / 2 + pts[i][1]);
+      x.closePath(); x.fill();
+    },
+    led(x, W, H, L, t, o, s, a, b) {
+      const n = Math.min(48, o.bars), rows = 14, v = awVals(n, L, t, true), cw = W * 0.9 / n, ch = H * 0.8 / rows, x0 = W * 0.05, y0 = H * 0.1;
+      for (let i = 0; i < n; i++) for (let r = 0; r < rows; r++) {
+        const on = r < Math.round(v[i] * rows); x.globalAlpha = on ? 1 : 0.12;
+        x.fillRect(x0 + i * cw + cw * 0.12, y0 + (rows - 1 - r) * ch + ch * 0.14, cw * 0.76, ch * 0.72);
+      }
+      x.globalAlpha = 1;
+    },
+    meter(x, W, H, L, t, o, s, a) {
+      const h = Math.min(H * 0.42, W * 0.16), X = W * 0.06, Y = (H - h) / 2, w = W * 0.88;
+      x.save(); x.shadowBlur = 0; x.fillStyle = 'rgba(8,10,18,.85)'; awRRect(x, X, Y, w, h, h / 2); x.fill(); x.restore();
+      x.save(); awRRect(x, X, Y, w, h, h / 2); x.clip(); x.fillRect(X, Y, Math.max(h * 0.3, w * L), h); x.restore();
+      const tx = X + w * Math.min(1, Math.max(0, (o.thr - o.floor) / -o.floor));
+      x.save(); x.shadowBlur = 0; x.fillStyle = o.hot; x.globalAlpha = 0.9; x.fillRect(tx - 1, Y - h * 0.18, 2, h * 1.36); x.restore();
+      x.save(); x.shadowBlur = 0; x.strokeStyle = a; x.globalAlpha = 0.5; x.lineWidth = 1.5; awRRect(x, X, Y, w, h, h / 2); x.stroke(); x.restore();
+    },
+    bokeh(x, W, H, L, t, o, s, a, b) {
+      const n = Math.min(60, Math.max(12, Math.round(o.bars * 0.6)));
+      for (let i = 0; i < n; i++) {
+        const cx = W * (0.1 + 0.8 * awHash(i)), cy = H * (0.5 + (awHash(i + 50) - 0.5) * 0.5), r = Math.min(W, H) * 0.1 * (0.25 + L * 1.2 * awNz(i, t));
+        x.globalAlpha = 0.25 + 0.35 * awHash(i + 9); x.fillStyle = i % 2 ? a : b; x.beginPath(); x.arc(cx, cy, Math.max(1, r), 0, Math.PI * 2); x.fill();
+      }
+      x.globalAlpha = 1;
+    },
+    sparkle(x, W, H, L, t, o, s, a, b) {
+      const n = Math.min(140, o.bars * 2);
+      for (let i = 0; i < n; i++) {
+        const lit = awNz(i * 3.1, t * 1.6); if (lit > L * 1.25 + 0.05) continue;
+        const cx = W * (0.06 + 0.88 * awHash(i)), cy = H * (0.1 + 0.8 * awHash(i + 77)), r = Math.min(W, H) * 0.035 * (0.4 + awHash(i + 3)) * (0.5 + L);
+        x.fillStyle = i % 3 ? a : b; x.beginPath();
+        x.moveTo(cx, cy - r); x.quadraticCurveTo(cx, cy, cx + r, cy); x.quadraticCurveTo(cx, cy, cx, cy + r); x.quadraticCurveTo(cx, cy, cx - r, cy); x.quadraticCurveTo(cx, cy, cx, cy - r); x.fill();
+      }
+    },
+    stack(x, W, H, L, t, o) {
+      const N = 9, base = H * 0.86; x.lineWidth = Math.max(1, H * 0.006 * o.thick / 50);
+      for (let j = 0; j < N; j++) {
+        const c = 0.22 + 0.56 * (j / (N - 1)), amp = L * H * 0.68 * (0.45 + 0.55 * awNz(j * 2.3, t)); x.beginPath();
+        for (let i = 0; i <= 120; i++) { const u = i / 120, g = Math.exp(-Math.pow((u - c) / 0.11, 2)); const y = base - amp * g; i ? x.lineTo(W * 0.04 + u * W * 0.92, y) : x.moveTo(W * 0.04, y); }
+        x.stroke();
+      }
+      x.fillRect(W * 0.04, base, W * 0.92, Math.max(1, H * 0.006));
+    },
+    split(x, W, H, L, t, o) {
+      const n = Math.max(6, Math.round(o.bars / 3)), cy = H / 2, bw = Math.max(1, W * 0.004 * o.thick / 50);
+      [[0.12, 0.42], [0.58, 0.88]].forEach(([p, q], g) => {
+        for (let i = 0; i < n; i++) { const u = i / (n - 1), e = Math.sin(Math.PI * u), h = Math.max(1.5, L * H * 0.4 * e * (0.4 + 0.6 * awNz(i + g * 40, t))); x.fillRect(W * (p + (q - p) * u) - bw / 2, cy - h, bw, h * 2); }
+      });
+    },
+    dots(x, W, H, L, t, o) {
+      const n = Math.min(40, o.bars), v = awVals(n, L, t, true), step = W * 0.92 / n, r = Math.max(1.2, step * 0.3 * o.thick / 60), gap = r * 2.8, base = H * 0.88;
+      for (let i = 0; i < n; i++) { const k = Math.max(1, Math.round(v[i] * H * 0.75 / gap)); for (let j = 0; j < k; j++) { x.beginPath(); x.arc(W * 0.04 + i * step + step / 2, base - j * gap, r, 0, Math.PI * 2); x.fill(); } }
+    },
+    ring(x, W, H, L, t, o) {
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.27, n = Math.min(180, o.bars * 2), v = awRingVals(n, L, t);
+      x.lineCap = 'round'; x.lineWidth = Math.max(1.2, (2 * Math.PI * R / n) * 0.62 * o.thick / 60);
+      for (let i = 0; i < n; i++) { const an = -Math.PI / 2 + (i / n) * Math.PI * 2, r0 = R * 1.1, r1 = r0 + 3 + v[i] * R * 0.6; x.beginPath(); x.moveTo(cx + Math.cos(an) * r0, cy + Math.sin(an) * r0); x.lineTo(cx + Math.cos(an) * r1, cy + Math.sin(an) * r1); x.stroke(); }
+      awIcon(x, cx, cy, R, o);
+    },
+    ringin(x, W, H, L, t, o) {
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.3, n = Math.min(200, o.bars * 3), v = awRingVals(n, L, t);
+      x.lineCap = 'round'; x.lineWidth = Math.max(1, (2 * Math.PI * R / n) * 0.6 * o.thick / 60);
+      for (let i = 0; i < n; i++) { const an = -Math.PI / 2 + (i / n) * Math.PI * 2, r0 = R * 1.06, r1 = r0 + 2 + v[i] * R * 0.28; x.beginPath(); x.moveTo(cx + Math.cos(an) * r0, cy + Math.sin(an) * r0); x.lineTo(cx + Math.cos(an) * r1, cy + Math.sin(an) * r1); x.stroke(); }
+      awIcon(x, cx, cy, R * 0.98, o);
+    },
+    ringwave(x, W, H, L, t, o) {
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.3; x.lineWidth = Math.max(1, Math.min(W, H) * 0.005 * o.thick / 50); x.globalAlpha = 0.8;
+      for (let j = 0; j < 5; j++) {
+        x.beginPath();
+        for (let i = 0; i <= 180; i++) { const an = (i / 180) * Math.PI * 2, r = R * 1.18 + L * R * 0.32 * Math.sin(an * (3 + (j % 3)) + j * 1.3 + t * (1 + j * 0.2)) * (0.6 + 0.4 * Math.sin(an * 2 - t)); const X = cx + Math.cos(an) * r, Y = cy + Math.sin(an) * r; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }
+        x.closePath(); x.stroke();
+      }
+      x.globalAlpha = 1; awIcon(x, cx, cy, R * 0.9, o);
+    },
+    ripple(x, W, H, L, t, o) {
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.26; x.lineWidth = Math.max(1.5, Math.min(W, H) * 0.012 * o.thick / 60);
+      for (let j = 0; j < 4; j++) { x.globalAlpha = Math.max(0.08, 0.9 - j * 0.22); x.beginPath(); x.arc(cx, cy, R * (1.12 + j * 0.2 * (0.35 + L * 1.1)), 0, Math.PI * 2); x.stroke(); }
+      x.globalAlpha = 1; awIcon(x, cx, cy, R, o);
+    },
+    ringled(x, W, H, L, t, o) {
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.25, n = Math.min(72, o.bars), rows = 6, v = awRingVals(n, L, t), seg = (Math.PI * 2 / n) * 0.36;
+      for (let i = 0; i < n; i++) for (let r = 0; r < rows; r++) {
+        const an = -Math.PI / 2 + (i / n) * Math.PI * 2, rr = R * (1.12 + r * 0.11); x.globalAlpha = r < Math.round(v[i] * rows) ? 1 : 0.12;
+        x.lineWidth = R * 0.075; x.beginPath(); x.arc(cx, cy, rr, an - seg, an + seg); x.stroke();
+      }
+      x.globalAlpha = 1; awIcon(x, cx, cy, R, o);
+    },
+    spike(x, W, H, L, t, o) {
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.27, n = Math.min(240, o.bars * 3); x.lineWidth = Math.max(1.2, Math.min(W, H) * 0.007 * o.thick / 50); x.lineJoin = 'round'; x.beginPath();
+      for (let i = 0; i <= n; i++) { const an = -Math.PI / 2 + (i / n) * Math.PI * 2, k = Math.min(i, n - i), sp = Math.abs(Math.sin(k * 2.3 + t * 5) * Math.sin(k * 0.7 - t)), r = R * 1.12 + L * R * 0.55 * sp; const X = cx + Math.cos(an) * r, Y = cy + Math.sin(an) * r; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }
+      x.closePath(); x.stroke(); awIcon(x, cx, cy, R, o);
+    },
+    arc(x, W, H, L, t, o, s, a) {
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.3, lw = Math.max(3, R * 0.2 * o.thick / 60);
+      x.save(); x.shadowBlur = 0; x.strokeStyle = 'rgba(8,10,18,.8)'; x.lineWidth = lw; x.beginPath(); x.arc(cx, cy, R * 1.25, 0, Math.PI * 2); x.stroke(); x.restore();
+      x.lineCap = 'round'; x.lineWidth = lw; x.beginPath(); x.arc(cx, cy, R * 1.25, -Math.PI / 2, -Math.PI / 2 + Math.max(0.05, L) * Math.PI * 2); x.stroke();
+      awIcon(x, cx, cy, R * 0.92, o);
+    },
+    orb(x, W, H, L, t, o, s, a, b) {
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.32 * (0.92 + 0.12 * L);
+      x.save(); x.shadowBlur = 0; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.fillStyle = '#05070f'; x.fill(); x.clip();
+      for (let j = 0; j < 3; j++) {
+        const bx = cx + Math.cos(t * 0.9 + j * 2.1) * R * 0.32 * (0.3 + L), by = cy + Math.sin(t * 1.1 + j * 1.7) * R * 0.28 * (0.3 + L), br = R * (0.45 + 0.5 * L);
+        const g = x.createRadialGradient(bx, by, 0, bx, by, br); g.addColorStop(0, j === 1 ? b : a); g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.55 + 0.45 * L; x.fillStyle = g; x.fillRect(cx - R, cy - R, R * 2, R * 2);
+      }
+      x.globalCompositeOperation = 'source-over';
+      x.restore();
+      x.save(); x.shadowBlur = 0; x.globalAlpha = 0.35; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke(); x.restore();
+    },
+    avatar(x, W, H, L, t, o, s, a) {
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.28;
+      x.save(); x.shadowBlur = 0;
+      const g = x.createRadialGradient(cx, cy, R, cx, cy, R * (1.3 + 0.6 * L)); g.addColorStop(0, a); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.globalAlpha = 0.15 + 0.6 * L; x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R * (1.3 + 0.6 * L), 0, Math.PI * 2); x.fill(); x.restore();
+      x.lineWidth = Math.max(1, R * 0.03);
+      for (let j = 0; j < 3; j++) { x.globalAlpha = (0.85 - j * 0.25) * (0.3 + 0.7 * L); x.beginPath(); x.arc(cx, cy, R * (1.06 + j * 0.09 * (0.5 + L)), 0, Math.PI * 2); x.stroke(); }
+      x.globalAlpha = 1; awIcon(x, cx, cy, R, o, '#dbe4ef');
+    },
+    ringdots(x, W, H, L, t, o) {
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.26, n = Math.min(90, o.bars), v = awRingVals(n, L, t), r = Math.max(1.2, R * 0.03 * o.thick / 60);
+      for (let i = 0; i < n; i++) {
+        const an = -Math.PI / 2 + (i / n) * Math.PI * 2, k = 1 + Math.round(v[i] * 5);
+        for (let j = 0; j < k; j++) { const rr = R * 1.12 + j * r * 3; x.globalAlpha = 1 - j * 0.13; x.beginPath(); x.arc(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr, r, 0, Math.PI * 2); x.fill(); }
+      }
+      x.globalAlpha = 1; awIcon(x, cx, cy, R, o);
+    },
+  };
+  function awDraw(cv, w, demo) {
+    const o = awOpts(w), s = awState(String(w.id)), W = cv.clientWidth, H = cv.clientHeight;
+    if (!W || !H) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+    const x = cv.getContext('2d'); if (!x) return;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    x.globalAlpha = 1; x.lineCap = 'butt'; x.shadowBlur = 0;
+    if (o.bgOn) { x.globalAlpha = o.bgOp / 100; x.fillStyle = o.bg; awRRect(x, 0, 0, W, H, Math.min(W, H) * 0.08); x.fill(); x.globalAlpha = 1; }
+    const L = demo ? 0.62 : s.lvl, t = demo ? 1.3 : s.t;
+    const hot = !demo && o.hotOn && performance.now() < s.hotUntil, a = hot ? o.hot : o.c1, b = hot ? o.hot : o.c2;
+    const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, a); g.addColorStop(1, b);
+    x.fillStyle = g; x.strokeStyle = g;
+    if (o.glow) { x.shadowColor = a; x.shadowBlur = Math.max(4, Math.min(W, H) * 0.035); }
+    try { AW_PAINT[o.style](x, W, H, L, t, o, s, a, b, demo); } catch (_) {}
+    x.shadowBlur = 0; x.globalAlpha = 1;
+  }
+  const awEditor = () => !!document.getElementById('composerCanvasStage');
+  function awPaintAll() {
+    document.querySelectorAll('.aw-host[data-aw-w]').forEach(h => {
+      const w = AW_REG.get(h.dataset.awW), cv = h.querySelector('canvas'); if (!w || !cv) return;
+      const s = awState(String(w.id));
+      awDraw(cv, w, !s.heard && awEditor());   // in the editor a widget that has not heard anything shows its look
+    });
+    document.querySelectorAll('canvas[data-aw-demo]').forEach(cv => {
+      const w = AW_REG.get(cv.dataset.awW); if (!w) return;
+      awDraw(cv, { ...w, id: '__demo', awStyle: cv.dataset.awDemo, awBgOn: false }, true);
+    });
+  }
+  function awSoon() { if (awSoon.p) return; awSoon.p = 1; requestAnimationFrame(() => { awSoon.p = 0; awPaintAll(); awConnect(); }); }
+  function awApply(d) {
+    const lv = (d && d.lv) || {}, now = performance.now();
+    AW_REG.forEach((w, id) => {
+      const o = awOpts(w), s = awState(id);
+      let p = -100;
+      if (o.src === '*') Object.keys(lv).forEach(k => { const v = Number(lv[k] && lv[k][0]); if (v > p) p = v; });
+      else if (lv[o.src]) p = Number(lv[o.src][0]) || -100;
+      s.db = p; s.live = true; s.tgt = Math.max(0, Math.min(1, (p - o.floor) / -o.floor));
+      if (s.tgt > 0.02) s.heard = true;
+      if (p >= o.thr) s.hotUntil = now + 400;
+    });
+    awKick();
+  }
+  function awKick() { if (AW.raf) return; AW.last = performance.now(); AW.raf = requestAnimationFrame(awTick); }
+  function awTick(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - AW.last) / 1000)); AW.last = now;
+    let busy = false;
+    AW_ST.forEach((s, id) => {
+      const k = s.tgt > s.lvl ? 1 - Math.pow(0.0005, dt) : 1 - Math.pow(0.04, dt);   // quick up, slower down
+      s.lvl += (s.tgt - s.lvl) * k; if (Math.abs(s.tgt - s.lvl) < 0.002) s.lvl = s.tgt;
+      if (s.lvl > 0.002) s.t += dt * (0.6 + 5 * s.lvl);
+      s.acc += dt;
+      while (s.acc >= 0.05) { s.acc -= 0.05; s.hist[s.hi % s.hist.length] = s.lvl; s.hi++; s.quiet = s.lvl > 0.003 ? 0 : s.quiet + 1; }
+      const w = AW_REG.get(id), hist = w && awOpts(w).style === 'history';
+      if (s.lvl !== s.tgt || s.lvl > 0.002 || (hist && s.quiet < s.hist.length) || s.caps.some(c => c > 0.003) || now < s.hotUntil) busy = true;
+    });
+    awPaintAll();
+    AW.raf = busy ? requestAnimationFrame(awTick) : 0;
+  }
+  // one stream per page, for the sources the widgets on screen use (the main window also holds a hidden canvas)
+  function awConnect() {
+    const hosts = [...document.querySelectorAll('.aw-host[data-aw-w]')].filter(h => { const r = h.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+    const srcs = new Set();
+    hosts.forEach(h => { const w = AW_REG.get(h.dataset.awW); if (w) srcs.add(awOpts(w).src); });
+    const list = srcs.has('*') ? ['*'] : [...srcs].sort(), sig = list.join('\n');
+    if (sig === AW.sig) return;
+    AW.sig = sig;
+    if (AW.es) { try { AW.es.close(); } catch (_) {} AW.es = null; }
+    if (!sig || typeof EventSource === 'undefined' || !/^https?:$/.test(location.protocol)) return;
+    const es = new EventSource('/api/obs/audio/stream?src=' + encodeURIComponent(sig));
+    es.onmessage = (e) => { try { awApply(JSON.parse(e.data)); } catch (_) {} };
+    es.onerror = () => { AW_ST.forEach(s => { s.tgt = 0; }); awKick(); };
+    AW.es = es;
+  }
+  setInterval(awConnect, 3000);
+  function awRender(w) {
+    AW_REG.set(String(w.id), w);
+    awSoon();
+    return `<div class="composer-widget-inner widget-type-audio-wave aw-host" data-aw-w="${piEsc(String(w.id))}"><canvas class="aw-cv"></canvas></div>`;
+  }
+  function awAskSources(w) {
+    if (AW_UI.asking) return; AW_UI.asking = true;
+    fetch('/api/obs/audio/sources', { cache: 'no-store' }).then(r => r.json()).then(d => { AW_UI.srcs = d || { sources: [] }; })
+      .catch(() => { AW_UI.srcs = { enabled: false, sources: [], failed: true }; })
+      .finally(() => { AW_UI.asking = false; try { if (state.selectedWidgetId === w.id && document.getElementById('awSrc')) renderWidgetCustomizerPanel(w.id); } catch (_) {} });
+  }
+  function awSettingsHtml(w) {
+    const o = awOpts(w), E = piEsc;
+    if (!AW_UI.srcs) awAskSources(w);
+    const S = AW_UI.srcs, names = (S && S.sources) || [];
+    const opts = [['*', 'ทุกเสียงรวมกัน']].concat(names.map(n => [n, n]));
+    if (o.src !== '*' && !names.includes(o.src)) opts.push([o.src, o.src]);
+    const note = !S ? 'กำลังค้นหาเสียงจาก OBS' : !S.enabled ? 'ยังไม่ได้เชื่อม OBS ตั้งได้ที่ปุ่ม เชื่อม OBS ในหน้าหลัก' : !names.length ? 'ยังไม่พบเสียงใน OBS ตอนนี้ เปิด OBS แล้วกดค้นหาใหม่' : '';
+    const sel = AW_STYLES.findIndex(s => s[0] === o.style), page = AW_UI.page != null ? AW_UI.page : Math.floor(sel / AW_PER_PAGE), pages = Math.ceil(AW_STYLES.length / AW_PER_PAGE);
+    const tiles = AW_STYLES.map(([id, name], i) => `
+              <button type="button" class="pi-style-tile aw-style-tile${o.style === id ? ' active' : ''}" data-aw-style="${id}" data-aw-page="${Math.floor(i / AW_PER_PAGE)}" style="${Math.floor(i / AW_PER_PAGE) === page ? '' : 'display:none;'}" title="${name}">
+                <span class="aw-tile-stage"><canvas class="aw-tile-cv" data-aw-demo="${id}" data-aw-w="${E(String(w.id))}"></canvas></span>
+                <span class="pi-tile-name">${name}</span>
+              </button>`).join('');
+    const sw = MK_TONES.map(([a, b], i) => `<button type="button" class="mk-tone${o.c1 === a && o.c2 === b ? ' active' : ''}" data-aw-tone="${i}" style="background:linear-gradient(135deg,${a},${b})" title="${a} / ${b}"></button>`).join('');
+    const chk = (id, on, label) => `<label class="mk-chk"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span>${label}</span></label>`;
+    const slider = (id, min, max, val, unit, label) => `<div class="mk-row"><span class="mk-lab">${label}</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="${id}" min="${min}" max="${max}" value="${val}"><span class="cwc-slider-val">${val}${unit}</span></div></div>`;
+    const sec = (key, title, sum, body) => `
+        <div class="comp-card-section mk-sec${AW_UI.open === key ? ' open' : ''}" data-aw-sec="${key}">
+          <button type="button" class="comp-card-header mk-acc" data-aw-acc="${key}"><span class="comp-card-title">${title}</span><span class="mk-acc-sum">${sum}</span><span class="mk-acc-arrow">▾</span></button>
+          <div class="comp-card-body">${body}</div>
+        </div>`;
+    return sec('source', '🎙 เสียงจาก OBS', E(o.src === '*' ? 'ทุกเสียงรวมกัน' : o.src), `
+            <div class="mk-row"><select class="cwc-select" id="awSrc">${opts.map(([v, n]) => `<option value="${E(v)}" ${v === o.src ? 'selected' : ''} ${v === '*' ? '' : 'data-i18n-own'}>${E(n)}</option>`).join('')}</select>
+              <button type="button" class="mk-small-btn" id="awFind" title="ค้นหาเสียงใน OBS ใหม่">↻</button></div>
+            ${note ? `<div class="pi-hint">${note}</div>` : ''}
+            ${slider('awFloor', -90, -20, o.floor, ' dB', 'เสียงเบาสุดที่เริ่มขยับ')}
+            ${slider('awThr', -40, 0, o.thr, ' dB', 'เกณฑ์เสียงดังเกิน')}
+            <div class="mk-row">${chk('awHotOn', o.hotOn, 'ดังเกินเกณฑ์แล้วเปลี่ยนเป็นสีเตือน')}</div>
+            <div class="pi-hint">OBS ขึ้นแถบสีแดงที่ -9 dB เป็นค่าตั้งต้น คลื่นขยับตามระดับเสียงจริงของ OBS ส่วนรูปทรงคลื่นเป็นลายที่วาดขึ้น</div>`)
+      + sec('style', '〰 รูปแบบคลื่น', E((AW_STYLES[sel] || [, ''])[1]), `<div class="pi-style-grid mk-style-grid aw-style-grid" id="awStyleGrid">${tiles}</div>
+            <div class="pi-pager" id="awPager">${Array.from({ length: pages }, (_, p) => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-aw-goto="${p}">${p + 1}</button>`).join('')}</div>
+            ${slider('awBars', 8, 160, o.bars, '', 'จำนวนแท่ง')}
+            ${slider('awThick', 10, 100, o.thick, '%', 'ความหนา')}
+            <div class="mk-row">${chk('awGlow', o.glow, 'เรืองแสง')}</div>`)
+      + sec('tone', '🎨 สี', `<span class="mk-dot" style="background:${o.c1}"></span><span class="mk-dot" style="background:${o.c2}"></span><span class="mk-dot" style="background:${o.hot}"></span>`, `
+            <div class="mk-tones" id="awTones">${sw}</div>
+            <div class="mk-row mk-colors">
+              <label class="mk-mini"><span>สีหลัก</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="awC1" value="${o.c1}"></div></label>
+              <label class="mk-mini"><span>สีที่สอง</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="awC2" value="${o.c2}"></div></label>
+              <label class="mk-mini"><span>สีเตือนเมื่อดังเกิน</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="awHot" value="${o.hot}"></div></label>
+              <button type="button" class="mk-small-btn" id="awResetCol" title="ใช้สีตั้งต้น">↺</button>
+            </div>
+            <div class="mk-row">${chk('awBgOn', o.bgOn, 'แสดงฉากหลัง')}<div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="awBg" value="${o.bg}"></div></div>
+            ${o.bgOn ? slider('awBgOp', 0, 100, o.bgOp, '%', 'ความทึบฉากหลัง') : ''}`)
+      + (o.ring ? sec('icon', '🖼 รูปตรงกลาง', o.icon ? (o.img ? 'รูปของตัวเอง' : 'ไอคอนคน') : 'ไม่แสดง', `
+            <div class="mk-row">${chk('awIcon', o.icon, 'แสดงรูปตรงกลาง')}</div>
+            <div class="mk-row"><span class="mk-lab">ลิงก์รูป</span><input type="text" class="cwc-input" id="awImg" data-i18n-own maxlength="2000" value="${E(o.img)}" placeholder="https://"></div>
+            <div class="pi-hint">เว้นว่างไว้จะใช้ไอคอนคน</div>`) : '');
+  }
+  function awBindSettings(w, redraw, save) {
+    const commit = (panel) => { redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
+    const $ = (id) => document.getElementById(id);
+    let raf = 0; const live = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
+    document.querySelectorAll('[data-aw-acc]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.awAcc; AW_UI.open = AW_UI.open === k ? '' : k;
+      document.querySelectorAll('.mk-sec[data-aw-sec]').forEach(x => x.classList.toggle('open', x.dataset.awSec === AW_UI.open));
+      awSoon();
+    }));
+    $('awSrc')?.addEventListener('change', (e) => { w.awSrc = e.target.value; awState(String(w.id)).heard = false; commit(true); });
+    $('awFind')?.addEventListener('click', () => { AW_UI.srcs = null; awAskSources(w); });
+    [['awFloor', 'awFloor', ' dB'], ['awThr', 'awThr', ' dB'], ['awBars', 'awBars', ''], ['awThick', 'awThick', '%'], ['awBgOp', 'awBgOp', '%']].forEach(([id, key, unit]) => {
+      const el = $(id); if (!el) return;
+      el.addEventListener('input', () => { w[key] = Number(el.value); const v = el.parentElement.querySelector('.cwc-slider-val'); if (v) v.textContent = el.value + unit; live(); awSoon(); });
+      el.addEventListener('change', () => { w[key] = Number(el.value); commit(false); awSoon(); });
+    });
+    [['awHotOn', 'awHotOn', false], ['awGlow', 'awGlow', false], ['awBgOn', 'awBgOn', true], ['awIcon', 'awIcon', true]].forEach(([id, key, panel]) => {
+      $(id)?.addEventListener('change', (e) => { w[key] = !!e.target.checked; commit(panel); awSoon(); });
+    });
+    document.querySelectorAll('[data-aw-style]').forEach(b => b.addEventListener('click', () => { w.awStyle = b.dataset.awStyle; AW_UI.page = null; commit(true); }));
+    document.querySelectorAll('[data-aw-goto]').forEach(b => b.addEventListener('click', () => {
+      const p = Number(b.dataset.awGoto); AW_UI.page = p;
+      document.querySelectorAll('[data-aw-page]').forEach(t => { t.style.display = Number(t.dataset.awPage) === p ? '' : 'none'; });
+      document.querySelectorAll('[data-aw-goto]').forEach(x => x.classList.toggle('active', Number(x.dataset.awGoto) === p));
+      awSoon();
+    }));
+    document.querySelectorAll('[data-aw-tone]').forEach(b => b.addEventListener('click', () => { const [a, c] = MK_TONES[Number(b.dataset.awTone)] || []; if (a) { w.awC1 = a; w.awC2 = c; commit(true); } }));
+    [['awC1', 'awC1'], ['awC2', 'awC2'], ['awHot', 'awHot'], ['awBg', 'awBg']].forEach(([id, key]) => {
+      const el = $(id); if (!el) return;
+      el.addEventListener('input', () => { w[key] = el.value; live(); awSoon(); });
+      el.addEventListener('change', () => { w[key] = el.value; commit(true); });
+    });
+    $('awResetCol')?.addEventListener('click', () => { delete w.awC1; delete w.awC2; delete w.awHot; commit(true); });
+    $('awImg')?.addEventListener('change', (e) => { const v = String(e.target.value || '').trim(); if (v) w.awImg = v; else delete w.awImg; commit(false); awSoon(); });
+    awSoon();
+  }
+
   // ══ Input Display (type input_display, v3.135) ══
   // Shows which keys, mouse buttons and controller buttons are down right now: a pressed key lights up while held,
   // so tapping fast flickers. The mouse has a circle with a line from the middle that points where the mouse moves.
@@ -6225,6 +6668,7 @@
     if (w.type === 'mask') return renderMask(w);
     if (w.type === 'goal_bar') return glRender(w);
     if (w.type === 'input_display') return idRender(w);
+    if (w.type === 'audio_wave') return awRender(w);
 
     if (w.type === 'clock') {
       const now = new Date();
@@ -6437,10 +6881,14 @@
         `).join('');
       }
 
+      const commentsHtml = w.viewerComments === true ? viewerCommentsHtml(w, fFam, fsz, clr, strokeCss, shadowCss) : '';
+      const leftComments = commentsHtml && w.viewerCommentSide === 'left';
       return `
         <div class="composer-widget-inner widget-type-viewer viewer-theme-${w.viewerTheme || 'default'} viewer-align-${w.viewerAlign || 'left'} viewer-direction-${w.viewerDirection || 'horizontal'}" style="background:transparent !important; border:none !important;display:flex;width:100%;height:100%;">
+          ${leftComments ? commentsHtml : ''}
           ${totalHtml}
           ${chipsHtml}
+          ${leftComments ? '' : commentsHtml}
         </div>
       `;
     }
@@ -7043,6 +7491,7 @@
         mask: 'MASK',
         goal_bar: 'Goal',
         input_display: 'Input Display',
+        audio_wave: 'Waveform',
         emote_party: 'ปาร์ตี้อีโมทลอย',
         event_alert: 'แจ้งเตือนอีเวนต์'
       };
@@ -7143,6 +7592,7 @@
       now_playing: { title: 'เพลงที่กำลังเล่น', width: 340, height: 75, songTitle: '', artist: '', npSource: 'auto', np_source: 'auto' },
       mask: { title: 'MASK', width: 1920, height: 1080, isFullScreen: true, maskStyle: 'techwhite', maskSide: 'right', maskGame: '16:9', maskCam: '1:1' },
       input_display: { title: 'Input Display', width: 640, height: 240, idLayout: 'fps', idStyle: 'dark' },
+      audio_wave: { title: 'Waveform', width: 640, height: 240, awStyle: 'bars', awSrc: '*' },
       goal_bar: { title: 'Goal', width: 640, height: 120, goalKind: 'donate', goalStyle: 'neon', goalShadow: true, goalShadowB: 4 },
       event_list: { title: 'Event List', width: 520, height: 320, elMode: 'recent', elCount: 5, elStyle: 'glass', elLayout: 'vertical', elShow: 'always', elTitleOn: true, elTitle: 'ขอบคุณผู้สนับสนุน' },
       popup_info: { title: 'Popup Info', width: 1100, height: 64, piMessages: PI_DEFAULT_MESSAGES(), piStyle: 'pop', piLabelMode: 'text', piClock: 'time', piDuration: 15, piAnimIn: 'slide-up', piAnimOut: 'slide-down', piAlign: 'left', piStartAll: true, piProgress: true },
@@ -7833,6 +8283,7 @@
         mask: 'วิดเจ็ต MASK หน้ากากจอ',
         goal_bar: 'วิดเจ็ต Goal เป้าหมาย',
         input_display: 'วิดเจ็ต Input Display',
+        audio_wave: 'วิดเจ็ต Waveform คลื่นเสียง',
         emote_party: 'วิดเจ็ตปาร์ตี้อีโมทลอย',
         event_alert: 'วิดเจ็ตแจ้งเตือนอีเวนต์'
       };
@@ -9019,6 +9470,8 @@
       specificHtml = glSettingsHtml(w);
     } else if (w.type === 'input_display') {
       specificHtml = idSettingsHtml(w);
+    } else if (w.type === 'audio_wave') {
+      specificHtml = awSettingsHtml(w);
     } else if (w.type === 'now_playing') {
       specificHtml = `<div class="comp-card-section"><div class="comp-card-header"><span class="comp-card-title">🎵 แหล่งเพลงและรูปแบบ</span></div><div class="comp-card-body"><div class="comp-field-row"><label class="comp-field-label" for="compNpSource">จับเพลงจาก</label><select class="cwc-select" id="compNpSource"><option value="auto" ${(w.npSource || 'auto') === 'auto' ? 'selected' : ''}>ทุกแหล่งที่กำลังเล่น</option><option value="spotify" ${(w.npSource || 'auto') === 'spotify' ? 'selected' : ''}>Spotify เท่านั้น</option><option value="ytmusic" ${(w.npSource || 'auto') === 'ytmusic' ? 'selected' : ''}>YouTube Music เท่านั้น</option><option value="desktop_player" ${(w.npSource || 'auto') === 'desktop_player' ? 'selected' : ''}>เครื่องเล่นมีเดียในคอมพิวเตอร์</option></select></div><div class="comp-field-row"><label class="comp-field-label" for="compNpTheme">ธีม</label><select class="cwc-select" id="compNpTheme"><option value="custom" ${(w.npTheme || 'custom') === 'custom' ? 'selected' : ''}>กำหนดเอง</option><option value="spotify" ${(w.npTheme || 'custom') === 'spotify' ? 'selected' : ''}>Spotify (เขียวเข้ม)</option><option value="applemusic" ${(w.npTheme || 'custom') === 'applemusic' ? 'selected' : ''}>Apple Music (แดงชมพู)</option><option value="ytmusic" ${(w.npTheme || 'custom') === 'ytmusic' ? 'selected' : ''}>YouTube Music (ดำ/แดง)</option><option value="neon" ${(w.npTheme || 'custom') === 'neon' ? 'selected' : ''}>Neon (นีออนม่วง)</option><option value="glass" ${(w.npTheme || 'custom') === 'glass' ? 'selected' : ''}>Glass (กระจกโปร่ง)</option><option value="dark" ${(w.npTheme || 'custom') === 'dark' ? 'selected' : ''}>Dark (ดำล้วน)</option><option value="light" ${(w.npTheme || 'custom') === 'light' ? 'selected' : ''}>Light (ขาวสะอาด)</option><option value="retro" ${(w.npTheme || 'custom') === 'retro' ? 'selected' : ''}>Retro (ส้มย้อนยุค)</option><option value="ocean" ${(w.npTheme || 'custom') === 'ocean' ? 'selected' : ''}>Ocean (ฟ้าทะเล)</option><option value="sunset" ${(w.npTheme || 'custom') === 'sunset' ? 'selected' : ''}>Sunset (ส้มชมพวก)</option><option value="cyberpunk" ${(w.npTheme || 'custom') === 'cyberpunk' ? 'selected' : ''}>Cyberpunk (ฟ้า/ม่วงนีออน)</option><option value="aurora" ${(w.npTheme || 'custom') === 'aurora' ? 'selected' : ''}>Aurora (เขียวออโรร่า)</option><option value="lava" ${(w.npTheme || 'custom') === 'lava' ? 'selected' : ''}>Lava (แดงภูเขาไฟ)</option><option value="mint" ${(w.npTheme || 'custom') === 'mint' ? 'selected' : ''}>Mint (เขียวมิ้นต์)</option><option value="lavender" ${(w.npTheme || 'custom') === 'lavender' ? 'selected' : ''}>Lavender (ม่วงลาเวนเดอร์)</option><option value="crimson" ${(w.npTheme || 'custom') === 'crimson' ? 'selected' : ''}>Crimson (แดงเข้ม)</option><option value="gold" ${(w.npTheme || 'custom') === 'gold' ? 'selected' : ''}>Gold (ทอง)</option><option value="deepocean" ${(w.npTheme || 'custom') === 'deepocean' ? 'selected' : ''}>Deep Ocean (น้ำเงินลึก)</option><option value="forest" ${(w.npTheme || 'custom') === 'forest' ? 'selected' : ''}>Forest (เขียวป่า)</option><option value="bubblegum" ${(w.npTheme || 'custom') === 'bubblegum' ? 'selected' : ''}>Bubblegum (ชมพูหวาน)</option></select></div><div class="comp-field-row"><label class="comp-field-label" for="compNpStyle">ลวดลาย</label><select class="cwc-select" id="compNpStyle"><option value="flat" ${(w.npStyle || 'flat') === 'flat' ? 'selected' : ''}>Flat (เรียบ)</option><option value="metal" ${(w.npStyle || 'flat') === 'metal' ? 'selected' : ''}>Metal (เหล็กด้าน)</option><option value="neon" ${(w.npStyle || 'flat') === 'neon' ? 'selected' : ''}>Neon Glow (เรืองแสง)</option><option value="crt" ${(w.npStyle || 'flat') === 'crt' ? 'selected' : ''}>CRT (สแกนไลน์)</option><option value="pixel" ${(w.npStyle || 'flat') === 'pixel' ? 'selected' : ''}>Pixel (พิกเซลเกม)</option><option value="glass" ${(w.npStyle || 'flat') === 'glass' ? 'selected' : ''}>Glass (กระจกเบลอ)</option><option value="vinyl" ${(w.npStyle || 'flat') === 'vinyl' ? 'selected' : ''}>Vinyl (แผ่นเสียง)</option><option value="carbon" ${(w.npStyle || 'flat') === 'carbon' ? 'selected' : ''}>Carbon (เส้นทแยง)</option><option value="holo" ${(w.npStyle || 'flat') === 'holo' ? 'selected' : ''}>Holographic (สายรุ้ง)</option><option value="wood" ${(w.npStyle || 'flat') === 'wood' ? 'selected' : ''}>Wood (ไม้ลาย)</option><option value="cassette" ${(w.npStyle || 'flat') === 'cassette' ? 'selected' : ''}>Cassette (เทปคาสเซ็ท)</option><option value="circuit" ${(w.npStyle || 'flat') === 'circuit' ? 'selected' : ''}>Circuit Board (วงจรอิเล็กทรอนิกส์)</option><option value="camo" ${(w.npStyle || 'flat') === 'camo' ? 'selected' : ''}>Camouflage (ลายพราง)</option><option value="diamond" ${(w.npStyle || 'flat') === 'diamond' ? 'selected' : ''}>Diamond Plate (เหล็กเพชร)</option><option value="marble" ${(w.npStyle || 'flat') === 'marble' ? 'selected' : ''}>Marble (หินอ่อน)</option><option value="stripes" ${(w.npStyle || 'flat') === 'stripes' ? 'selected' : ''}>Stripes (ลายทาง)</option><option value="dots" ${(w.npStyle || 'flat') === 'dots' ? 'selected' : ''}>Dots (จุด)</option><option value="mesh" ${(w.npStyle || 'flat') === 'mesh' ? 'selected' : ''}>Gradient Mesh (ไล่เฉด)</option><option value="fire" ${(w.npStyle || 'flat') === 'fire' ? 'selected' : ''}>Fire (เปลวเพลิง)</option><option value="ice" ${(w.npStyle || 'flat') === 'ice' ? 'selected' : ''}>Ice (น้ำแข็ง)</option><option value="rainbow" ${(w.npStyle || 'flat') === 'rainbow' ? 'selected' : ''}>Rainbow (สายรุ้งเคลื่อนไหว)</option></select></div></div></div>        <!-- การ์ด 3: ฟอนต์และสี -->
         <div class="comp-card-section">
@@ -9846,6 +10299,8 @@
       glBindSettings(w, renderCanvasWidgets, saveState);
     } else if (w.type === 'input_display') {
       idBindSettings(w, renderCanvasWidgets, saveState);
+    } else if (w.type === 'audio_wave') {
+      awBindSettings(w, renderCanvasWidgets, saveState);
     } else if (w.type === 'now_playing') {
       // 1. Source
       const selNpSource = document.getElementById('compNpSource');
