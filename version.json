@@ -1,39 +1,39 @@
 {
-  "version": "3.163",
-  "latest_version": "3.163",
+  "version": "3.164",
+  "latest_version": "3.164",
   "release_date": "2026-12-08",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.163\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.163:\n- Composer Overlay: ดับเบิลคลิกที่ชื่อเลเยอร์เพื่อเปลี่ยนชื่อได้ กด Enter หรือคลิกที่อื่นเพื่อบันทึก กด Esc เพื่อยกเลิก\n- Waveform แบบวงกลม: เลือกรูปตรงกลางจากเครื่องได้ รูปจะถูกตัดเป็นวงกลมให้เอง มีปุ่มลบรูป และเอาติ๊ก แสดงรูปตรงกลาง ออกเพื่อให้เหลือเฉพาะวงคลื่นรอบนอก\n",
+  "changelog": "# Broadcast Playroom v3.164\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.164:\n- ยิง Relay ตอนย่อช่องแพลตฟอร์มเป็นไอคอน: ไม่มีข้อความล้นการ์ดแล้ว ใช้จุดสีที่มุมการ์ดบอกสถานะแทน แดงคือกำลังยิง เหลืองคือมีปัญหาหรือกำลังต่อใหม่\n- YouTube และ MyLive: กดเชื่อมต่อแชทไว้ระหว่างรอห้องไลฟ์เปิด ก็เปิดสวิตช์ยิงสตรีมเตรียมไว้ได้เลย หน้า Relay จะขึ้นว่า แชทรอห้องไลฟ์เปิด\n- Input Display: บันทึกลายไว้เป็นชุดได้ เช่น จอย กับ คีย์บอร์ด แต่ละชุดจำลาย สี ขนาด และตำแหน่ง แล้วกดสลับจากปุ่มใน Dock ได้ทันที ไม่ต้องเปิด Composer\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.163-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.163/patch-v3.163-lite.zip",
-      "sha256": "0c05b16cb2ad2c8699d281a8192e704a891758a47dab8bad2bec74a458b8c4da",
-      "size": 46210248,
+      "file": "patch-v3.164-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.164/patch-v3.164-lite.zip",
+      "sha256": "5d667896824370cb99e67fd9dc30e24bbaa7047758df4a97f23bf3fe57210dc7",
+      "size": 46216729,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.163-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.164-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.163-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.163/patch-v3.163-full.zip",
-      "sha256": "0c05b16cb2ad2c8699d281a8192e704a891758a47dab8bad2bec74a458b8c4da",
-      "size": 46210248,
+      "file": "patch-v3.164-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.164/patch-v3.164-full.zip",
+      "sha256": "5d667896824370cb99e67fd9dc30e24bbaa7047758df4a97f23bf3fe57210dc7",
+      "size": 46216729,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.163-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.164-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.163-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.163/patch-v3.163-lite.zip",
-    "sha256": "0c05b16cb2ad2c8699d281a8192e704a891758a47dab8bad2bec74a458b8c4da",
-    "size": 46210248
+    "file": "patch-v3.164-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.164/patch-v3.164-lite.zip",
+    "sha256": "5d667896824370cb99e67fd9dc30e24bbaa7047758df4a97f23bf3fe57210dc7",
+    "size": 46216729
   },
   "full": {
-    "file": "patch-v3.163-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.163/patch-v3.163-full.zip",
-    "sha256": "0c05b16cb2ad2c8699d281a8192e704a891758a47dab8bad2bec74a458b8c4da",
-    "size": 46210248
+    "file": "patch-v3.164-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.164/patch-v3.164-full.zip",
+    "sha256": "5d667896824370cb99e67fd9dc30e24bbaa7047758df4a97f23bf3fe57210dc7",
+    "size": 46216729
   }
 }

@@ -193,3 +193,12 @@ html[data-ui-text-size][data-ui-text-size] #btnRailRelay.relay-on .relay-rail-li
 html[data-ui-text-size][data-ui-text-size] #btnRailRelay.relay-on .relay-rail-live .relay-rail-rate { font-size: calc(11px) !important; }
 html[data-ui-text-size][data-ui-text-size] #btnRailRelay.relay-on .relay-rail-live .relay-rail-unit { font-size: calc(8.5px) !important; }
 html #btnRailRelay.relay-on .relay-rail-live { max-width: 100%; line-height: 1.15 !important; }
+
+/* compact sidebar (48px icon cards): the text row does not fit, so a corner dot shows the stream state instead */
+.col-sidebar.sidebar-compact .plat-card > .plat-relay-row { display: none !important; }
+.col-sidebar.sidebar-compact .plat-card.plat-card-relay-live::before,
+.col-sidebar.sidebar-compact .plat-card.plat-card-relay-warn::before {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 8px; height: 8px; border-radius: 50%; z-index: 2; pointer-events: none;
+  background: #ef4444; border: 1.5px solid #1e1f22; box-shadow: 0 0 4px #ef4444;
+}
+.col-sidebar.sidebar-compact .plat-card.plat-card-relay-warn::before { background: #eab308; box-shadow: 0 0 4px #eab308; }

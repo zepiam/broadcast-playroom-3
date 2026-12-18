@@ -5189,5 +5189,19 @@ window.BP3_I18N_EN = {
 "รูปจะถูกตัดเป็นวงกลมให้เอง ไม่ใส่รูปจะใช้ไอคอนคน": "The image is cropped into a circle automatically. With no image, a person icon is used.",
 "ไม่แสดงรูป เหลือเฉพาะวงคลื่น": "No image, only the wave circle",
 "นำเข้ารูปไม่สำเร็จ": "Could not import the image",
-"Enter เพื่อบันทึก Esc เพื่อยกเลิก": "Enter to save, Esc to cancel"
+"Enter เพื่อบันทึก Esc เพื่อยกเลิก": "Enter to save, Esc to cancel",
+"แชทรอห้องไลฟ์เปิด": "Chat waiting for the live room",
+"แชทจะเชื่อมต่อเองเมื่อห้องไลฟ์เปิด เปิดสวิตช์ยิงสตรีมไว้ได้เลย": "Chat connects by itself when the live room opens. You can turn the stream switch on now.",
+"📚 ชุดที่บันทึกไว้": "📚 Saved sets",
+"ใช้ชุดนี้": "Use this set",
+"บันทึกลายตอนนี้ทับชุดนี้": "Save the current look over this set",
+"ลบชุดนี้": "Delete this set",
+"ยังไม่มีชุดที่บันทึกไว้": "No saved sets yet",
+"ชื่อชุด เช่น จอย หรือ คีย์บอร์ด": "Set name, e.g. Controller or Keyboard",
+"บันทึกลายนี้เป็นชุดใหม่": "Save this look as a new set",
+"บันทึกได้สูงสุด {0} ชุด": "Up to {0} sets",
+"แต่ละชุดจำลาย ปุ่มที่แสดง สี ขนาด และตำแหน่ง ชุดที่บันทึกไว้จะขึ้นเป็นปุ่มใน Dock กดเพื่อสลับบน OBS ได้ทันที": "Each set keeps the look, the buttons shown, colours, size and position. Saved sets show as buttons in the Dock: press one to switch it on OBS at once.",
+"ชุดที่ {0}": "Set {0}",
+"{0} ชุด": "{0} sets",
+"สลับ Input Display เป็นชุดนี้": "Switch Input Display to this set"
 };

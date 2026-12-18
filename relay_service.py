@@ -44,8 +44,11 @@ def _valid_url(url):
 
 
 class RelayService:
-    def __init__(self, path, notify, chat_connected, obs_config, protect=None, unprotect=None, test_mode=False):
+    def __init__(self, path, notify, chat_connected, obs_config, protect=None, unprotect=None, test_mode=False, chat_waiting=None):
+        # chat_connected: the platform's chat counts as on (YouTube / MyLive also while waiting for the live room to open)
+        # chat_waiting: on, but still waiting for the room (shown as its own label)
         self.path = Path(path); self.notify = notify; self.chat_connected = chat_connected; self.obs_config = obs_config
+        self.chat_waiting = chat_waiting or (lambda p: False)
         self.test_mode = test_mode
         if protect is None or unprotect is None:
             import win32crypt
@@ -378,7 +381,8 @@ class RelayService:
                 p = self.pushers.get(tid)
                 row = {'id': tid, 'label': label, 'kind': kind, 'enabled': bool(t.get('enabled')), 'has_key': bool(t.get('key')),
                        'key_tail': (t.get('key') or '')[-4:] if t.get('key') else '', 'url': t.get('url', ''),
-                       'skip': self._skip_reason(tid, kind, t), 'chat_connected': bool(kind == 'chat' and self.chat_connected(tid))}
+                       'skip': self._skip_reason(tid, kind, t), 'chat_connected': bool(kind == 'chat' and self.chat_connected(tid)),
+                       'chat_waiting': bool(kind == 'chat' and self.chat_waiting(tid))}
                 if kind == 'chat': row['hidden'] = bool(t.get('hidden'))
                 if tid == 'twitch': row.update(server=t.get('server', ''), backup=t.get('backup', ''))
                 if kind == 'custom': row['name'] = t.get('name', '')

@@ -604,6 +604,11 @@
     background: #131f33;
     border-color: #2b3952;
   }
+  /* Input Display saved sets: one button per set, the one on screen is lit */
+  .id-set-bar { display: flex; flex-wrap: wrap; gap: 5px; margin: -2px 0 2px 26px; }
+  .id-set-btn { font: inherit; font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid #2b3952; background: #0e1726; color: #cbd5e1; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .id-set-btn:hover { border-color: #38bdf8; color: #e0f2fe; }
+  .id-set-btn.active { background: rgba(56, 189, 248, 0.18); border-color: #38bdf8; color: #7dd3fc; font-weight: 600; }
   .overlay-widget-item.is-hidden {
     opacity: 0.58;
     background: #090e18;
@@ -4054,8 +4059,19 @@
           </button>
         </div>
       `;
+      const sets = w.type === 'input_display' && Array.isArray(w.idSets) ? w.idSets.filter(x => x && x.id) : [];
+      if (sets.length) html += `<div class="id-set-bar" data-id-w="${escapeHtml(w.id)}">${sets.map(x => `<button type="button" class="id-set-btn${w.idSetOn === x.id ? ' active' : ''}" data-id-set="${escapeHtml(x.id)}" title="สลับ Input Display เป็นชุดนี้">${escapeHtml(x.name || '')}</button>`).join('')}</div>`;
     });
     list.innerHTML = html;
+    if (!list.dataset.idSetBound) {
+      list.dataset.idSetBound = '1';
+      list.addEventListener('click', (e) => {
+        const b = e.target.closest('.id-set-btn'); if (!b) return;
+        const bar = b.closest('.id-set-bar');
+        bar.querySelectorAll('.id-set-btn').forEach(x => x.classList.toggle('active', x === b));   // lit at once; the next status confirms it
+        sendAction('input_display_set', { widget_id: bar.dataset.idW, set_id: b.dataset.idSet, page_id: _activePageId });
+      });
+    }
   }
 
   function updateAllDockStatus(status) {

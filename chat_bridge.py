@@ -1133,6 +1133,13 @@ class ChatBridge:
 
 
 
+    def is_waiting(self, platform: str) -> bool:
+        """The owner pressed connect and has not pressed disconnect, but the chat is not connected yet (YouTube / MyLive
+        wait here until the live room opens, then join by themselves)."""
+        platform = platform.lower()
+        with self._lock:
+            return platform in self._reconnect and not (self._statuses.get(platform) or {}).get('connected')
+
     def disconnect(self, platform: str) -> dict:
 
         platform = platform.lower()

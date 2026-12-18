@@ -6772,3 +6772,46 @@ Owner: the installer gives v3.54 -> rebuild at 3.102; files must be clean (no da
   - The new v3.163 check passed.
   - The owner's data folders were untouched; the run exits 255 by design.
 - **Test folder for the owner to delete:** C:\p3u66. Next version v3.164, test folder C:\p3u67.
+
+## 2026-12-18: v3.164 prepared, not released: compact relay rail, YouTube/MyLive waiting chat, Input Display sets
+
+The owner sent 3 requests with a screenshot of the compact platform list, where the KICK card's relay text spilled out. The owner did not ask for a release, so this is built and tested but not published.
+
+- **1. Compact platform list while relaying (src/relay_panel.css):**
+  - Cause: relay_panel.js puts a `.plat-relay-row` text row into every platform card. In compact mode the cards are 48x48 icons, so the row spilled out.
+  - Fix: in compact mode the row is hidden. A corner dot at top-left shows the stream state: red while streaming, yellow on warning or reconnecting, none when stopped.
+  - The normal list is unchanged.
+- **2. YouTube / MyLive chat that waits for the live room:**
+  - Before: their chat stays not-connected until the room opens, so the relay refused the stream switch with the chat-first box.
+  - `chat_bridge.is_waiting(platform)`: connect was pressed and not disconnected, but the chat is not connected yet.
+  - launch_dev.py: `RELAY_CHAT_CAN_WAIT = ('youtube', 'mylive')`. For these two, a waiting chat counts as chat-on for the relay, and a new `chat_waiting` is passed to RelayService.
+  - relay_service.py: each status row has `chat_waiting`.
+  - relay_panel.js shows the tag "แชทรอห้องไลฟ์เปิด" with a hint, and the switch can be turned on with no chat-first box.
+  - Twitch and the other platforms still need a connected chat. Pressing disconnect ends the waiting, so the stream is skipped as no_chat again.
+- **3. Input Display saved sets, switched from the Dock:**
+  - Composer, src/composer_studio.js:
+    - New "📚 ชุดที่บันทึกไว้" section in the Input Display settings: save the current look as a named set with the button or Enter, use, save over (💾), rename (✏️, Enter/Esc, Esc does not close the Composer), delete. Up to 8 sets.
+    - A set keeps every `id*` look field plus x, y, width and height, since a controller and a keyboard need different boxes.
+    - Stored on the widget as `idSets`; the set on screen is `idSetOn`. An edit by hand clears `idSetOn`.
+  - Dock, src/dock.html: under the Input Display widget in the "ควบคุม Overlay & ซีน" list, one button per set, with the set on screen lit.
+  - Server, launch_dev.py:
+    - A press sends `/api/dock/action` `{action:'input_display_set'}`.
+    - New `apply_input_display_set()` puts the set on the widget straight in the saved layout, so OBS changes on its next poll.
+    - This is done on the server because each window keeps its own copy of the layout, and the main window's copy can be out of date.
+  - The server then publishes DOCK_CONTROL with the new fields. dock_controls.js calls `ComposerStudio.patchInputDisplay`, which patches that window's copy and posts `INPUT_DISPLAY_PATCH {full:true}` on the BroadcastChannel so an open Composer window follows. Without this, a later save would put the old look back.
+  - CSS: composer_widget_themes.css for `.id-set-*`; dock.html for `.id-set-bar` and `.id-set-btn`.
+- **i18n:** 14 new English entries.
+- **Bumped to 3.164 and built:** 2 GATE PASSED.
+- **New test `tests/verify_relay_compact_wait_id_sets.py`, 35/35:**
+  - Waiting chat: backend rules, Twitch not affected, disconnect.
+  - Relay window: the tag shows, the switch turns on with no box, Twitch still shows the box.
+  - Compact cards at normal, 120% and 140% text: 48x48, no text row, nothing spills out, dot colours correct.
+  - Sets: save, Enter, hand edit, use (look, place and size come back), rename, Esc, delete.
+  - Dock buttons switch the OBS page within seconds; the saved layout, the open Composer and the lit Dock button all follow.
+  - Composer sets section at 120% and 140% text, using the app's real `BP3UiText.setMode`: text really larger and nothing pokes out.
+  - Screenshots checked.
+- **Existing tests, run one at a time after the build, all exit 0:**
+  - relay_core 22/22 (the printed traceback is the helper stream process the test stops on purpose), relay_chat_first 19/19, relay_ui 56/56, relay_rail_badge 15/15, relay_midlive 14/14, relay_fit 18/18 (needs a screenshot folder argument).
+  - input_display 63/63, after updating 2 expectations for the new "Saved sets" card: 4 cards, and the English card names. input_display_bare 26/26, input_display_pad_skins 18/18, input_display_skins 27/27, obs_scene_dock 1/1.
+  - i18n_coverage ALL PASS, no_browser_prompts 13/13.
+- **Not released.** The owner did not ask for a release. When they do: publish_release_v3164.py from v3163 (PREV_TAG v3.163), then the update test in C:\p3u67.

@@ -227,6 +227,7 @@
   // ---- step 2: targets
   function chatTag(t) {
     if (t.kind === 'custom') return '<span class="rl-tag">ไม่มีแชท</span>';
+    if (t.chat_waiting) return '<span class="rl-tag warn" title="แชทจะเชื่อมต่อเองเมื่อห้องไลฟ์เปิด เปิดสวิตช์ยิงสตรีมไว้ได้เลย">แชทรอห้องไลฟ์เปิด</span>';
     return t.chat_connected ? '<span class="rl-tag ok">เชื่อมต่อแชทแล้ว</span>' : '<span class="rl-tag">ยังไม่เชื่อมต่อแชท</span>';
   }
   function keyRow(t, link) {
@@ -266,7 +267,7 @@
   }
   function renderTargets() {
     const el = $('rlTargets'); if (!el) return;
-    const sig = JSON.stringify((full.targets || []).map((t) => [t.id, t.enabled, t.hidden, t.has_key, t.key_tail, t.url, t.server, t.backup, t.name, t.chat_connected, t.state === 'live'])) + (twitchServers || []).length;
+    const sig = JSON.stringify((full.targets || []).map((t) => [t.id, t.enabled, t.hidden, t.has_key, t.key_tail, t.url, t.server, t.backup, t.name, t.chat_connected, t.chat_waiting, t.state === 'live'])) + (twitchServers || []).length;
     if (sig === renderedTargets && el.childElementCount) return;
     const ae = document.activeElement;   // don't rebuild while typing or choosing (a clicked switch keeps focus but must not freeze the boxes)
     if (el.contains(ae) && (ae.tagName === 'SELECT' || (ae.tagName === 'INPUT' && ae.type !== 'checkbox'))) return;

@@ -204,7 +204,7 @@ with sync_playwright() as p:
     wid = w[0]['id']
     cp.evaluate(f"ComposerStudio.selectWidget('{wid}'); ComposerStudio.openWidgetSettings('{wid}')"); cp.wait_for_timeout(900)
     acc = cp.evaluate("[...document.querySelectorAll('.mk-sec[data-id-sec]')].map(x=>[x.dataset.idSec,x.classList.contains('open')])")
-    check('3 folding cards, the keys card open first', acc == [['layout', True], ['theme', False], ['look', False]], str(acc))
+    check('4 folding cards (saved sets first), the keys card open first', acc == [['sets', False], ['layout', True], ['theme', False], ['look', False]], str(acc))
     lay = cp.evaluate("[...document.querySelectorAll('#idLayout [data-id-v]')].map(b=>b.dataset.idV)")
     check('layout list: keyboards, mouse, own layout, Xbox pad, PlayStation pad, connected pad', lay == ['fps', 'fps_plus', 'wasd', 'arrows', 'mouse', 'custom', 'pad:xbox', 'pad:ps', 'pad:arcade', 'pad:auto'], str(lay))
     fake(keys=['W']); cp.wait_for_function(f"document.querySelector('#widget-{wid} g[data-k=\"W\"]').classList.contains('on')", timeout=4000); fake()
@@ -332,7 +332,7 @@ with sync_playwright() as p:
     en = cp.evaluate("[...document.querySelectorAll('[data-id-sec] .comp-card-title')].map(x=>x.textContent)")
     hint = cp.evaluate("(document.querySelector('[data-id-sec=\"layout\"] .pi-hint')||{}).textContent||''")
     cp.evaluate("BP3I18N.setLang('th')"); cp.wait_for_timeout(300)
-    check('English settings', en == ['⌨️ Keys shown', '🖼 Theme', '🎨 Colours and shape'] and 'anti-cheat' in hint, f'{en} {hint[:60]}')
+    check('English settings', en == ['📚 Saved sets', '⌨️ Keys shown', '🖼 Theme', '🎨 Colours and shape'] and 'anti-cheat' in hint, f'{en} {hint[:60]}')
     # ── the mouse button on the main window's left rail ──
     rb = app.evaluate("(()=>{const b=document.getElementById('btnRailInputDisplay');return b&&[b.title,!!b.querySelector('svg rect'),b.getBoundingClientRect().width>0]})()")
     check('left rail: a mouse button for the key editor', rb and 'Input Display' in rb[0] and rb[1] and rb[2], str(rb))

@@ -24,6 +24,7 @@ async function action(data){const a=data.action,p=data.payload || data;
  case 'toggle_hide_all_overlay':hidden=Boolean(p.hidden);await setHidden(true,hidden);break;
  case 'switch_overlay_page':ComposerStudio.switchPage(p.page_id);break;
  case 'toggle_widget_visibility':{const target=ComposerStudio.state.pages.find(pg=>pg.id===p.page_id) || page(),w=target?.widgets.find(w=>w.id===p.widget_id);if(w){w.hidden=!p.enabled;await persist();}break;}
+ case 'input_display_set':ComposerStudio.patchInputDisplay(p.widget_id,p.fields);break;   // the server already saved it
  case 'open_composer':if(p.page_id)ComposerStudio.switchPage(p.page_id);openToolWindow('composer');break;
  case 'open_ask_tool':openToolWindow('ask');break;
  case 'open_giveaway_tool':openToolWindow('giveaway');break;

@@ -2242,6 +2242,36 @@ def get_layout():
 _INPUT_DISPLAY_SAVE_LOCK = threading.Lock()
 
 
+import re as _id_re
+_ID_SET_GEOM = ('x', 'y', 'width', 'height')
+_ID_SET_LOCK = threading.Lock()
+def _id_look_key(k):
+    return isinstance(k, str) and _id_re.match(r'^id[A-Z]', k) is not None and k not in ('idSets', 'idSetOn')
+def apply_input_display_set(widget_id, set_id):
+    """Dock button: put a saved Input Display set on the widget in the saved layout (OBS reads it on its next poll).
+    Done here, not in a window, because each window holds its own copy of the layout and may be out of date.
+    Returns the widget's new look for the open windows to copy, or None when the widget or set is gone."""
+    with _ID_SET_LOCK:
+        layout = copy.deepcopy(get_layout() or {})
+        for page in layout.get('pages') or []:
+            for w in page.get('widgets') or []:
+                if not isinstance(w, dict) or str(w.get('id')) != str(widget_id) or w.get('type') != 'input_display':
+                    continue
+                sets = [x for x in (w.get('idSets') or []) if isinstance(x, dict) and isinstance(x.get('cfg'), dict)]
+                found = next((x for x in sets if str(x.get('id')) == str(set_id)), None)
+                if not found:
+                    return None
+                for k in [k for k in w if _id_look_key(k)]:
+                    del w[k]
+                for k, v in found['cfg'].items():
+                    if _id_look_key(k):
+                        w[k] = copy.deepcopy(v)
+                    elif k in _ID_SET_GEOM and isinstance(v, (int, float)) and not isinstance(v, bool):
+                        w[k] = v
+                w['idSetOn'] = found['id']
+                save_layout(layout)
+                return {k: copy.deepcopy(v) for k, v in w.items() if _id_look_key(k) or k in _ID_SET_GEOM or k == 'idSetOn'}
+        return None
 def save_layout(data):
 
 
@@ -2448,11 +2478,15 @@ import obs_audio
 obs_audio.audio = obs_audio.ObsAudio((lambda: {'enabled': False}) if _BP3_TEST_DATA is not None else (lambda: dict(obs_connection.config)))   # test runs never reach the owner's OBS
 # Multistream relay (ไลฟ์หลายที่): OBS -> local RTMP ingest -> one copy per platform. Problems go to the in-app chat only.
 import relay_service, speed_test
+# YouTube and MyLive chat wait for the live room to open, and the room opens once the stream arrives: their chat counts as
+# on while waiting, so the relay can start the stream that opens the room
+RELAY_CHAT_CAN_WAIT = ('youtube', 'mylive')
 relay = relay_service.RelayService((_BP3_TEST_DATA if _BP3_TEST_DATA is not None else bot_account_dir) / 'relay.dat',
     lambda text, level, src: chat_bridge.add_local_notice(text, level, src),
-    lambda p: bool((chat_bridge.get_status().get(p) or {}).get('connected')),
+    lambda p: bool((chat_bridge.get_status().get(p) or {}).get('connected')) or (p in RELAY_CHAT_CAN_WAIT and chat_bridge.is_waiting(p)),
     (lambda: {'enabled': False}) if _BP3_TEST_DATA is not None else (lambda: dict(obs_connection.config)),
-    test_mode=_BP3_TEST_DATA is not None)
+    test_mode=_BP3_TEST_DATA is not None,
+    chat_waiting=lambda p: p in RELAY_CHAT_CAN_WAIT and chat_bridge.is_waiting(p))
 relay_speed = speed_test.SpeedTest()
 # donation services: test runs get their own empty folder, so a test never sees (or changes) the owner's real connections
 _alerts_dir = _BP3_TEST_DATA if _BP3_TEST_DATA is not None else bot_account_dir
@@ -10073,6 +10107,10 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 
+                elif data.get('action')=='input_display_set':
+                    fields=apply_input_display_set(data.get('widget_id'),data.get('set_id'))
+                    if fields is None:self.send_json({'error':'Input Display set not found'},404);return
+                    overlay_events.publish({'event':'DOCK_CONTROL','payload':dict(data,fields=fields)})
                 else:overlay_events.publish({'event':'DOCK_CONTROL','payload':data})
 
 

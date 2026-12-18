@@ -5988,11 +5988,28 @@
       return `<div class="widget-type-input-display id-host-demo ${cls}" style="${style}">${idSvg(tw, { down: [] }, vb)}</div>`;
     },
   };
+  // the whole look of one widget, saved on the server by a Dock set button: replace this copy's look, place and size
+  function idPatchFull(widgetId, fields) {
+    if (!composerInitialized) return false;
+    let hit = null;
+    (state.pages || []).forEach(pg => (pg.widgets || []).forEach(w => { if (String(w.id) === String(widgetId) && w.type === 'input_display') hit = w; }));
+    if (!hit) return false;
+    idLookKeys(hit).forEach(k => delete hit[k]);
+    Object.entries(fields).forEach(([k, v]) => {
+      if (/^id[A-Z]/.test(k) && k !== 'idSets') hit[k] = JSON.parse(JSON.stringify(v));
+      else if (['x', 'y', 'width', 'height'].includes(k) && Number.isFinite(Number(v))) hit[k] = Number(v);
+    });
+    if (!fields.idSetOn) delete hit.idSetOn;
+    try { renderCanvasWidgets(); renderLayersList(); updateTransformInspector(); } catch (_) {}
+    try { if (state.selectedWidgetId === hit.id && document.querySelector('[data-id-sec]')) renderWidgetCustomizerPanel(hit.id); } catch (_) {}
+    return true;
+  }
   // the editor saved a widget on the server: the open Composer takes the same change, so its next save keeps it
   try {
     new BroadcastChannel('bp3_system_channel').addEventListener('message', (e) => {
       const m = e.data;
       if (!m || m.event !== 'INPUT_DISPLAY_PATCH' || !composerInitialized || !m.fields) return;
+      if (m.full) { idPatchFull(m.id, m.fields); return; }
       let hit = null;
       (state.pages || []).forEach(pg => (pg.widgets || []).forEach(w => { if (String(w.id) === String(m.id) && w.type === 'input_display') hit = w; }));
       if (!hit) return;
@@ -6155,6 +6172,73 @@
               ${o.btnAcc[sel] ? '<button type="button" class="mk-small-btn" id="idBpAccX">ใช้สีตอนกดรวม</button>' : ''}</div>
             ${Object.keys(o.btnFx).length || Object.keys(o.btnAcc).length ? '<div class="mk-row"><button type="button" class="mk-small-btn" id="idBpClear">↺ ล้างท่าตอนกดทุกปุ่ม</button></div>' : ''}`;
   }
+  // ── saved sets: a set keeps the widget's whole look plus its place and size (a controller and a keyboard need different
+  // boxes). The Dock shows one button per set; pressing it puts that set on the widget, so OBS changes right away.
+  const ID_SET_MAX = 8;
+  const idLookKeys = (w) => Object.keys(w).filter(k => /^id[A-Z]/.test(k) && k !== 'idSets' && k !== 'idSetOn');
+  function idSetsOf(w) {
+    return (Array.isArray(w.idSets) ? w.idSets : []).filter(x => x && x.id && x.cfg && typeof x.cfg === 'object').slice(0, ID_SET_MAX);
+  }
+  function idSnapshot(w) {
+    const cfg = {}; idLookKeys(w).forEach(k => { cfg[k] = JSON.parse(JSON.stringify(w[k])); });
+    ['x', 'y', 'width', 'height'].forEach(k => { if (Number.isFinite(Number(w[k]))) cfg[k] = Number(w[k]); });
+    return cfg;
+  }
+  function idApplySet(w, setId) {
+    const set = idSetsOf(w).find(x => x.id === setId); if (!set) return false;
+    idLookKeys(w).forEach(k => delete w[k]);
+    Object.entries(set.cfg).forEach(([k, v]) => { if (/^id[A-Z]/.test(k) && k !== 'idSets' && k !== 'idSetOn') w[k] = JSON.parse(JSON.stringify(v)); else if (['x', 'y', 'width', 'height'].includes(k) && Number.isFinite(Number(v))) w[k] = Number(v); });
+    w.idSetOn = set.id;
+    return true;
+  }
+  function idSetsHtml(w) {
+    const E = piEsc, sets = idSetsOf(w);
+    const rows = sets.map(st => `<div class="id-set-row${w.idSetOn === st.id ? ' active' : ''}" data-id-set="${E(st.id)}">
+        <button type="button" class="id-set-use" data-id-set-use="${E(st.id)}" title="ใช้ชุดนี้">${w.idSetOn === st.id ? '●' : '○'} <span class="id-set-name">${E(st.name)}</span></button>
+        <button type="button" class="mk-small-btn" data-id-set-save="${E(st.id)}" title="บันทึกลายตอนนี้ทับชุดนี้">💾</button>
+        <button type="button" class="mk-small-btn" data-id-set-ren="${E(st.id)}" title="เปลี่ยนชื่อ">✏️</button>
+        <button type="button" class="mk-small-btn" data-id-set-del="${E(st.id)}" title="ลบชุดนี้">✕</button></div>`).join('');
+    return `<div class="id-sets" id="idSets">${rows || '<div class="pi-hint">ยังไม่มีชุดที่บันทึกไว้</div>'}</div>
+            ${sets.length < ID_SET_MAX ? `<div class="mk-row id-set-new"><input type="text" class="cwc-input" id="idSetName" data-i18n-own maxlength="24" autocomplete="off" placeholder="ชื่อชุด เช่น จอย หรือ คีย์บอร์ด">
+              <button type="button" class="mk-small-btn id-set-add" id="idSetAdd">บันทึกลายนี้เป็นชุดใหม่</button></div>` : `<div class="pi-hint">บันทึกได้สูงสุด ${ID_SET_MAX} ชุด</div>`}
+            <div class="pi-hint">แต่ละชุดจำลาย ปุ่มที่แสดง สี ขนาด และตำแหน่ง ชุดที่บันทึกไว้จะขึ้นเป็นปุ่มใน Dock กดเพื่อสลับบน OBS ได้ทันที</div>`;
+  }
+  function idBindSets(w, done) {
+    const $ = (id) => document.getElementById(id);
+    const sets = () => idSetsOf(w);
+    const add = () => {
+      const inp = $('idSetName'); const name = String(inp ? inp.value : '').replace(/\s+/g, ' ').trim().slice(0, 24) || ('ชุดที่ ' + (sets().length + 1));
+      if (sets().length >= ID_SET_MAX) return;
+      const id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      w.idSets = [...sets(), { id, name, cfg: idSnapshot(w) }]; w.idSetOn = id; done();
+    };
+    $('idSetAdd')?.addEventListener('click', add);
+    $('idSetName')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+    document.querySelectorAll('[data-id-set-use]').forEach(b => b.addEventListener('click', () => { if (idApplySet(w, b.dataset.idSetUse)) done(); }));
+    document.querySelectorAll('[data-id-set-save]').forEach(b => b.addEventListener('click', () => {
+      w.idSets = sets().map(x => x.id === b.dataset.idSetSave ? { ...x, cfg: idSnapshot(w) } : x); w.idSetOn = b.dataset.idSetSave; done();
+    }));
+    document.querySelectorAll('[data-id-set-del]').forEach(b => b.addEventListener('click', () => {
+      w.idSets = sets().filter(x => x.id !== b.dataset.idSetDel); if (w.idSetOn === b.dataset.idSetDel) delete w.idSetOn;
+      if (!w.idSets.length) delete w.idSets; done();
+    }));
+    document.querySelectorAll('[data-id-set-ren]').forEach(b => b.addEventListener('click', () => {
+      const row = b.closest('.id-set-row'), nameEl = row && row.querySelector('.id-set-name'); if (!nameEl || row.querySelector('input')) return;
+      const st = sets().find(x => x.id === b.dataset.idSetRen); if (!st) return;
+      const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'cwc-input id-set-ren-inp'; inp.maxLength = 24; inp.value = st.name;
+      inp.setAttribute('autocomplete', 'off'); inp.setAttribute('data-i18n-own', ''); inp.setAttribute('data-esc-own', '');
+      row.querySelector('.id-set-use').replaceWith(inp); inp.focus(); inp.select();
+      let fin = false;
+      const finish = (ok) => {
+        if (fin) return; fin = true;
+        const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, 24);
+        if (ok && v) w.idSets = sets().map(x => x.id === st.id ? { ...x, name: v } : x);
+        done();
+      };
+      inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
+      inp.addEventListener('blur', () => finish(true));
+    }));
+  }
   function idSettingsHtml(w) {
     const o = idOpts(w), E = piEsc;
     ID_UI.wid = w.id;
@@ -6194,7 +6278,9 @@
           <button type="button" class="comp-card-header mk-acc" data-id-acc-sec="${key}"><span class="comp-card-title">${title}</span><span class="mk-acc-sum">${sum}</span><span class="mk-acc-arrow">▾</span></button>
           <div class="comp-card-body">${body}</div>
         </div>`;
-    return sec('layout', '⌨️ ปุ่มที่แสดง', E(layoutName), `
+    const setsSum = (() => { const on = idSetsOf(w).find(x => x.id === w.idSetOn); return on ? E(on.name) : (idSetsOf(w).length ? idSetsOf(w).length + ' ชุด' : ''); })();
+    return sec('sets', '📚 ชุดที่บันทึกไว้', setsSum, idSetsHtml(w))
+      + sec('layout', '⌨️ ปุ่มที่แสดง', E(layoutName), `
             ${seg('idLayout', ID_LAYOUTS, layoutVal)}
             ${o.layout === 'pad' ? idPadDevHtml(w, o) : `<button type="button" class="mk-small-btn id-open-editor" id="idOpenEditor">🧩 เปิดหน้าจัดปุ่มเอง</button>`}
             ${o.layout === 'pad' || o.layout === 'mouse' || o.layout === 'custom' ? '' : `<div class="mk-row">${chk('idMouse', o.mouse, 'แสดงเมาส์')}</div>`}
@@ -6221,7 +6307,9 @@
   }
   const ID_COLS = [['idAcc', 'idAcc'], ['idAccTxt', 'idAccTxt'], ['idCap', 'idCap'], ['idTxt', 'idTxt'], ['idEdge', 'idEdge'], ['idBody', 'idBody'], ['idBg', 'idBg']];
   function idBindSettings(w, redraw, save) {
-    const commit = (panel) => { redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
+    // an edit by hand: the widget no longer shows a saved set exactly (save it again with 💾 to keep it)
+    const commit = (panel) => { if (w.idSetOn) { delete w.idSetOn; panel = true; } redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
+    idBindSets(w, () => { redraw(); save(); renderWidgetCustomizerPanel(w.id); });
     let raf = 0; const live = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
     document.querySelectorAll('[data-id-acc-sec]').forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.idAccSec; ID_UI.open = ID_UI.open === k ? '' : k;
@@ -10865,7 +10953,15 @@
     renderWidgetInnerHtml: renderWidgetInnerHtml,
     isFullscreenWidget: isFullscreenWidget,
     openTestInBrowser: openComposerTestInBrowser,
-    copyObsUrl: copyComposerObsUrl
+    copyObsUrl: copyComposerObsUrl,
+    // a Dock set button: the server already saved the set on the widget; this window (and every other open one) copies
+    // it, so a later save from here does not put the old look back
+    patchInputDisplay(widgetId, fields) {
+      if (!fields || typeof fields !== 'object') return false;
+      const ok = idPatchFull(widgetId, fields);
+      try { new BroadcastChannel('bp3_system_channel').postMessage({ event: 'INPUT_DISPLAY_PATCH', id: widgetId, full: true, fields }); } catch (_) {}
+      return ok;
+    }
   };
   window.composerStudio = window.ComposerStudio;
 
