@@ -6815,3 +6815,13 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - input_display 63/63, after updating 2 expectations for the new "Saved sets" card: 4 cards, and the English card names. input_display_bare 26/26, input_display_pad_skins 18/18, input_display_skins 27/27, obs_scene_dock 1/1.
   - i18n_coverage ALL PASS, no_browser_prompts 13/13.
 - **Not released.** The owner did not ask for a release. When they do: publish_release_v3164.py from v3163 (PREV_TAG v3.163), then the update test in C:\p3u67.
+- **Released (owner: "Release now"), `publish_release_v3164.py`, PREV_TAG v3.163:**
+  - SAFETY and SMOKE gates passed.
+  - Changed-files gate: 4 runtime .py files (chat_bridge, relay_service, launch_dev, updater).
+  - SHA256 gate passed. Hugging Face received lite, full and version.json.
+  - composer_layout.json was excluded, and the private-data guard found nothing staged.
+  - Commit and tag v3.164 pushed, the GitHub Release created, jsDelivr purged.
+- **Real update test, v3.108 to v3.164, in C:\p3u67** (port 8801 checked free first): **71 PASS, 0 FAIL**.
+  - The new v3.164 check passed.
+  - The owner's data folders were untouched; the run exits 255 by design.
+- **Test folder for the owner to delete:** C:\p3u67. Next version v3.165, test folder C:\p3u68.
