@@ -12,6 +12,8 @@ async function snapshot(){if(syncing)return;syncing=true;try{const st=window._li
 function askWin(){const pop=window.BP3ToolPopout?.('ask');const phase=pop?._askPollState?.phase;return (pop && phase && phase!=='idle' && typeof pop.endAskPoll==='function')?pop:window;}
 function startAsk(data){const doc=getToolDocument('ask');doc.getElementById('askQuestion').value=data.question || '';const rows=doc.querySelector('#askChoicesList');rows.replaceChildren();for(const [index,value] of (data.choices || []).entries()){const row=doc.createElement('div');row.className='ask-choice-row';const input=doc.createElement('input');input.value=typeof value==='object'?value.text:value;row.append(input);rows.append(row);}doc.getElementById('askAnswerMode').value=data.answer_mode || 'letters';const select=doc.getElementById('askDurationSelect'),duration=data.no_limit?0:Number(data.duration_sec)||30;if(![...select.options].some(o=>Number(o.value)===duration)){const o=doc.createElement('option');o.value=duration;o.textContent=String(duration);select.append(o);}select.value=String(duration);startAskPoll();if(window._askPollState){_askPollState.realtime=data.realtime!==false;emitAskState();}}
 async function action(data){const a=data.action,p=data.payload || data;
+   // layout changes start from the saved file, not this window's copy (another window may have saved since)
+ if(['toggle_hide_chat','toggle_hide_all_overlay','switch_overlay_page','toggle_widget_visibility'].includes(a))await ComposerStudio.reloadFromServer?.();
  switch(a){
  case 'dock_get_status':break;
  case 'toggle_tts':{const desired=typeof p.reading==='boolean'?p.reading:!_masterTtsEnabled;if(desired!==_masterTtsEnabled)toggleMasterTts();break;}

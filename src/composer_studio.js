@@ -876,6 +876,7 @@
         widgetMemory: state.widgetMemory || {},
         updatedAt: Date.now()
       };
+      layoutStamp = Math.max(layoutStamp, payload.updatedAt);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.pages));
       localStorage.setItem(STORAGE_KEY + '_full', JSON.stringify(payload));
 
@@ -889,7 +890,7 @@
       try {
         if ('BroadcastChannel' in window) {
           const bus = new BroadcastChannel('bp3_system_channel');
-          bus.postMessage({ event: 'CANVAS_LAYOUT_SAVED', payload });
+          bus.postMessage({ event: 'CANVAS_LAYOUT_SAVED', payload, from: LAYOUT_WINDOW_ID });
         }
       } catch (e) {}
 
@@ -963,6 +964,62 @@
 
   // Initialize Composer Studio
   let composerInitialized = false;
+  // ── one layout, many windows: the main window, the Composer pop-out and every other tool window each hold their own
+  // copy. A window that saved an old copy wiped what another window had saved (Input Display sets vanished after a Dock
+  // 👁 press, 2026-12-19). Every window now takes the newest layout when another one saves, and the Dock reloads the
+  // file before it changes anything.
+  const LAYOUT_WINDOW_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let layoutStamp = 0;   // updatedAt of the layout this window holds
+  function adoptLayout(layout) {
+    if (!layout || !Array.isArray(layout.pages) || !layout.pages.length) return false;
+    // widgets are updated in place, so an open settings panel keeps editing the live object
+    const oldPages = new Map((state.pages || []).map(pg => [String(pg.id), pg]));
+    state.pages = layout.pages.map(np => {
+      const fresh = JSON.parse(JSON.stringify(np)), old = oldPages.get(String(fresh.id));
+      const oldW = new Map(((old && old.widgets) || []).map(w => [String(w.id), w]));
+      fresh.widgets = (fresh.widgets || []).map(nw => {
+        const w = normalizeWidget(nw), live = oldW.get(String(w && w.id));
+        if (!live || typeof w !== 'object') return w;
+        Object.keys(live).forEach(k => { if (!(k in w)) delete live[k]; });
+        Object.assign(live, w);
+        return live;
+      });
+      if (!old) return fresh;
+      Object.keys(old).forEach(k => { if (!(k in fresh)) delete old[k]; });
+      return Object.assign(old, fresh);
+    });
+    if (layout.activePageId && state.pages.some(pg => pg.id === layout.activePageId)) state.activePageId = layout.activePageId;
+    else if (!state.pages.some(pg => pg.id === state.activePageId)) state.activePageId = state.pages[0].id;
+    if (layout.canvasWidth) CANVAS_WIDTH = layout.canvasWidth;
+    if (layout.canvasHeight) CANVAS_HEIGHT = layout.canvasHeight;
+    ['legacyPlayroomTriggers', 'legacyTools', 'legacyChat', 'builtinTools', 'widgetMemory'].forEach(k => { if (layout[k] !== undefined) state[k] = layout[k]; });
+    layoutStamp = Math.max(layoutStamp, Number(layout.updatedAt) || 0);
+    const sel = state.selectedWidgetId, still = sel && getActivePage()?.widgets.some(w => w.id === sel);
+    if (sel && !still) state.selectedWidgetId = null;
+    try { renderPageTabs(); renderCanvasWidgets(); renderLayersList(); updateTransformInspector(); } catch (_) {}
+    try {
+      // redraw the open settings panel unless the owner is typing in it right now
+      const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.closest('#win-composer');
+      if (!still) renderWidgetCustomizerPanel(null); else if (!typing) renderWidgetCustomizerPanel(sel);
+    } catch (_) {}
+    return true;
+  }
+  async function reloadLayoutFromServer() {
+    if (!composerInitialized) return false;
+    try { await layoutWrites.catch(() => {}); } catch (_) {}   // this window's own save goes first
+    try {
+      const r = await fetch('/api/composer/layout', { cache: 'no-store' });
+      return r.ok ? adoptLayout(await r.json()) : false;
+    } catch (_) { return false; }
+  }
+  try {
+    new BroadcastChannel('bp3_system_channel').addEventListener('message', (e) => {
+      const m = e.data;
+      if (!m || m.event !== 'CANVAS_LAYOUT_SAVED' || !m.payload || m.from === LAYOUT_WINDOW_ID || !composerInitialized) return;
+      if ((Number(m.payload.updatedAt) || 0) < layoutStamp) return;   // an older save arriving late
+      adoptLayout(m.payload);
+    });
+  } catch (_) {}
   async function initComposerStudio() {
     if(composerInitialized || !document.getElementById('composerCanvasStage'))return;
     composerInitialized=true;
@@ -973,7 +1030,7 @@
         const layout=await response.json();
         CANVAS_WIDTH=layout.canvasWidth || 1920;CANVAS_HEIGHT=layout.canvasHeight || 1080;
         state.pages=layout.pages.map(page=>({...page,widgets:page.widgets.map(normalizeWidget)}));
-        state.activePageId=layout.activePageId || state.pages[0].id;
+        state.activePageId=layout.activePageId || state.pages[0].id;layoutStamp=Number(layout.updatedAt)||0;
         state.legacyPlayroomTriggers=layout.legacyPlayroomTriggers || [];
         state.legacyTools=layout.legacyTools || {}; state.legacyChat=layout.legacyChat || {}; state.builtinTools=layout.builtinTools || {}; state.widgetMemory=layout.widgetMemory || state.widgetMemory || {};
         if(window.applyLegacyToolData)window.applyLegacyToolData(layout);
@@ -10956,6 +11013,7 @@
     copyObsUrl: copyComposerObsUrl,
     // a Dock set button: the server already saved the set on the widget; this window (and every other open one) copies
     // it, so a later save from here does not put the old look back
+    reloadFromServer: reloadLayoutFromServer,
     patchInputDisplay(widgetId, fields) {
       if (!fields || typeof fields !== 'object') return false;
       const ok = idPatchFull(widgetId, fields);

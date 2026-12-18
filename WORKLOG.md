@@ -6825,3 +6825,31 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - The new v3.164 check passed.
   - The owner's data folders were untouched; the run exits 255 by design.
 - **Test folder for the owner to delete:** C:\p3u67. Next version v3.165, test folder C:\p3u68.
+
+## 2026-12-19: v3.165 prepared, not released: layout copies in all windows stay in sync
+
+- **Owner report:** Input Display sets "จอย" and "คีย์บอร์ด", saved in the Composer pop-out, were gone when the Composer was opened again.
+- **Cause, reproduced in a script:**
+  - Every window (the main window, the Composer pop-out, every tool pop-out) loads its own copy of the layout once, at start.
+  - The main window's copy never took the pop-out's saves.
+  - Dock 👁 show/hide, hide-all and hide-chat run in the main window and save its old copy, wiping everything saved in the pop-out since start.
+  - The same happened to any pop-out edit, such as moved widgets, before v3.164 too. The sets only made it visible.
+- **Fix, src/composer_studio.js:**
+  - `adoptLayout()` updates widgets in place, so an open settings panel keeps editing the live object.
+  - Each save sends `from: LAYOUT_WINDOW_ID` with `updatedAt`. Every other window takes the newest layout from the `CANVAS_LAYOUT_SAVED` BroadcastChannel message; older or own messages are ignored.
+  - The panel is not redrawn while the owner is typing in it.
+  - New `ComposerStudio.reloadFromServer()` waits for this window's own pending save, then loads the file.
+- **src/dock_controls.js:** toggle_widget_visibility, hide-all, hide-chat and switch page call `reloadFromServer()` first, so they start from the saved file even if a message was missed.
+- **Bumped to 3.165 and built:** 2 GATE PASSED.
+- **New test `tests/verify_layout_window_sync.py`, 13/13:**
+  - The pop-out save reaches the main window at once.
+  - Dock 👁 keeps the set, and the pop-out takes the Dock change.
+  - The pop-out's next save does not undo the Dock change.
+  - A change the windows missed survives a Dock press.
+  - Hide-all and show-all keep the sets.
+  - A late, older message is ignored.
+  - Dock set buttons still work.
+- **Other tests, one at a time:**
+  - Pass: relay_compact_wait_id_sets 35/35, input_display 63/63, composer_delete_settings 17/17, composer_demos, composer_layers_lock 12/12, layer_rename_wave_image 24/24, media_widgets, obs_scene_dock, popout_and_platform_hide 3/3, text_widget_font_shake 24/24, webcam_widgets, widget_additions, widget_parity, audio_wave 27/27, connection_budget 7/7, no_browser_prompts 13/13, i18n_coverage.
+  - The only failures are the 2 known ones from before v3.163: composer_toolbar one-row-at-1920 and layer_cards drag order.
+- **Not released.** Pending for v3.165: the owner's noted relay bug, a hidden destination losing its stream key.
