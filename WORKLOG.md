@@ -6853,3 +6853,14 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - Pass: relay_compact_wait_id_sets 35/35, input_display 63/63, composer_delete_settings 17/17, composer_demos, composer_layers_lock 12/12, layer_rename_wave_image 24/24, media_widgets, obs_scene_dock, popout_and_platform_hide 3/3, text_widget_font_shake 24/24, webcam_widgets, widget_additions, widget_parity, audio_wave 27/27, connection_budget 7/7, no_browser_prompts 13/13, i18n_coverage.
   - The only failures are the 2 known ones from before v3.163: composer_toolbar one-row-at-1920 and layer_cards drag order.
 - **Not released.** Pending for v3.165: the owner's noted relay bug, a hidden destination losing its stream key.
+- **Released (owner: "Release now"), `publish_release_v3165.py`, PREV_TAG v3.164:**
+  - SAFETY and SMOKE gates passed.
+  - Changed-files gate: 1 runtime .py file (updater).
+  - SHA256 gate passed. Hugging Face received lite, full and version.json.
+  - composer_layout.json was excluded, and the private-data guard found nothing staged.
+  - Commit and tag v3.165 pushed, the GitHub Release created, jsDelivr purged.
+- **Real update test, v3.108 to v3.165, in C:\p3u68** (port 8801 checked free first): **71 PASS, 0 FAIL**.
+  - The new v3.165 check passed.
+  - One traceback came from the test's own process-list logging thread, not from the app; no check was affected.
+  - The run exits 255 by design.
+- **Test folder for the owner to delete:** C:\p3u68. Next version v3.166, test folder C:\p3u69. Still pending: relay hidden destination loses its stream key.
