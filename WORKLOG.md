@@ -6909,3 +6909,16 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
 - **Test updates for the new key flow:** verify_relay_ui saves keys with Enter, and verify_layout_window_sync finds the Dock chip by set id.
 - **Other tests, one at a time, all exit 0:** layout_window_sync 13/13, relay_ui 56/56, relay_chat_first 19/19, relay_fit 18/18, relay_midlive 14/14, input_display 63/63, i18n_coverage, no_browser_prompts 13/13, obs_scene_dock, connection_budget 7/7. Earlier in the same round: relay_rail_badge 15/15, relay_core 22/22, popout_and_platform_hide 3/3, composer_delete_settings 17/17, layer_rename_wave_image 24/24.
 - **Not released.**
+
+## 2026-12-19: v3.166 released and verified
+
+- **Published with `publish_release_v3166.py`:**
+  - Release commit cd1c1ca, tag v3.166, GitHub Release, and the Hugging Face mirror (patch ZIPs and version.json).
+  - jsDelivr purged.
+  - composer_layout.json was excluded from the commit and the private-data guard passed.
+- **Real update test** with `scratchpad/update_check_v3166.py` in C:\p3u69, installed Lite updating itself from v3.165 to v3.166: **73/73 ALL PASS**.
+  - Covered: update found, patch downloaded and checked, app restarts as 3.166.
+  - New check: the v3.166 files shipped (rail hide menu, menu z-index, relay savekey/✔, Dock Input Display section with ⚙ panel and the new Dock actions).
+  - Earlier version checks still pass, and the owner's data folders are untouched.
+  - The test app was stopped and port 8801 is free. The wrapper exited 255, as usual.
+- **Test folder for the owner to delete:** C:\p3u69.
