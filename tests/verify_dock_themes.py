@@ -80,6 +80,28 @@ with sync_playwright() as p:
         if SHOTS: d.screenshot(path=str(SHOTS / f'dock_{th}.png'))
         d.evaluate("() => document.getElementById('settingsDrawer').classList.remove('open')"); d.wait_for_timeout(150)
         if SHOTS: d.screenshot(path=str(SHOTS / f'dock_{th}_closed.png'))
+        # pinned link: one row "📌 หน้า: [page name]" in place of the dropdown; scene/source in the tooltip; no ⚡ Dynamic badge
+        pin = d.evaluate("""() => { _sceneOverlay = { scene_name: 'MASK 16:9' };
+          renderOverlaySceneBar({ is_pinned: true, display_page_name: 'หน้า 2', source_name: 'MASK' });
+          const b = document.getElementById('boxOverlayPinned'); b.scrollIntoView({ block: 'center' });
+          const f = document.getElementById('txtPinnedPageName'), r = f.getBoundingClientRect();
+          const pinned = { shown: getComputedStyle(b).display === 'flex', name: f.textContent, tip: b.title, h: Math.round(r.height),
+                           dropdownHidden: getComputedStyle(document.getElementById('barOverlayPage')).display === 'none', badge: !!document.getElementById('badgeDynamicMode') };
+          renderOverlaySceneBar({ is_pinned: false });
+          const sel = document.getElementById('selOverlayPage').getBoundingClientRect();
+          pinned.selH = Math.round(sel.height); pinned.autoShown = getComputedStyle(document.getElementById('barOverlayPage')).display === 'flex' && getComputedStyle(b).display === 'none';
+          renderOverlaySceneBar({ is_pinned: true, display_page_name: 'หน้า 2', source_name: 'MASK' });
+          return pinned; }""")
+        check(f'{th}: pinned link shows the page name in one row like the dropdown; auto shows the dropdown; no Dynamic badge',
+              pin['shown'] and pin['name'] == 'หน้า 2' and 'MASK 16:9' in pin['tip'] and pin['dropdownHidden'] and not pin['badge'] and pin['autoShown'] and abs(pin['h'] - pin['selH']) <= 3, pin)
+        if SHOTS and th in ('default', 'light'):
+            d.locator('#boxOverlayPinned').screenshot(path=str(SHOTS / f'pin_{th}.png'))
+        # text on a solid colour button stays white in every theme (a light theme must not turn it black)
+        fills = d.evaluate("""() => [['button','cover-btn-composer'],['button','replie-card-btn is-looping'],['button','replie-card-btn is-active-launch'],
+            ['button','replie-card-btn is-scheduled'],['button','replie-demo-btn is-loop-all'],['button','btn-ask-quick'],['button','ask-confirm-btn-ok'],
+            ['button','ask-mode-btn active'],['button','btn-confirm']].map(([t, c]) => { const e = document.createElement(t); e.className = c; e.textContent = 'x';
+            document.body.appendChild(e); const col = getComputedStyle(e).color; e.remove(); return c + '=' + col; }).filter(x => !x.endsWith('rgb(255, 255, 255)'))""")
+        check(f'{th}: white text kept on coloured buttons', not fills, fills)
         sc = d.evaluate(SCAN)
         if th != 'default':
             left = sorted({f'{i} {k} {v}' for i, k, v in sc['slate'] if v in SLATE})
@@ -141,7 +163,7 @@ with sync_playwright() as p:
             c = br.new_context(viewport={'width': 380, 'height': 1000}); pg = c.new_page()
             if html: pg.route('**/dock.html', lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=html))
             pg.goto(B + '/dock.html'); pg.wait_for_timeout(2500)
-            pg.evaluate("() => document.querySelectorAll('#dockThemeList, .dk-theme-lab, .dk-theme-follow, #dockThemeObsNote').forEach(e => e.remove())")
+            pg.evaluate("() => document.querySelectorAll('#dockThemeList, .dk-theme-lab, .dk-theme-follow, #dockThemeObsNote, #boxOverlayPinned, #badgeDynamicMode').forEach(e => e.remove())")
             st = pg.evaluate(STYLES); c.close(); return st
         old = styles(Path(BEFORE).read_text(encoding='utf-8')); new = styles((ROOT / 'src' / 'dock.html').read_text(encoding='utf-8'))
         diff = [(a, b) for a, b in zip(old, new) if a != b]

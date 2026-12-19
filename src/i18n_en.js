@@ -153,6 +153,7 @@ window.BP3_I18N_EN = {
 "รูปแบบการสุ่ม": "Draw style",
 "ธีมสี": "Color theme",
 "ค่าเริ่มต้น": "Default",
+"ลิงก์ Overlay ของ Scene นี้ล็อกไว้ที่หน้านี้": "This scene's Overlay link is locked to this page",
 "ใช้ธีมเดียวกับ OBS อัตโนมัติ": "Match OBS's theme automatically",
 "ธีมของ OBS": "OBS theme",
 "หาธีมของ OBS ไม่เจอ ใช้ธีมที่เลือกไว้": "OBS theme not found, using the chosen theme",

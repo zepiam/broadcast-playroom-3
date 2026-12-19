@@ -7026,3 +7026,20 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - The test app was stopped and port 8801 is free. The wrapper exited 255, as usual.
 - **Still to check by the owner:** the themes and "ใช้ธีมเดียวกับ OBS อัตโนมัติ" inside the real OBS dock.
 - **Test folder for the owner to delete:** C:\p3u71.
+
+## 2026-12-19: Dock pinned-page card redesigned; white text on coloured buttons fixed for light themes (for v3.169, not released)
+
+- **Owner report, with picture:** the "📌 ปักหมุดตาม Scene / หน้า 2 / OBS Scene: MASK 16:9 (MASK)" box in the Overlay section sat to the left and looked plain. On the white Dock theme its purple label had black text that blended in.
+- **Cause of the black text:** the v3.168 theme work made every `color: #fff` follow the theme (`--dk-hi`), including text on fixed colour fills, which turned black on OBS Light and System.
+- **Fix:** white text is restored on the 11 CSS rules and 4 inline/JS spots that sit on a solid colour:
+  - Composer cover button, pinned tag, the Replie loop/launch/scheduled/loop-all buttons, quick Ask, Ask confirm/OK, the active Ask mode, the confirm button and the offline retry button;
+  - the Replie dismiss button, the schedule start/stop buttons and the command name badge.
+- **New pinned card in src/dock.html:**
+  - Centred column: a small purple "📌 ปักหมุดตาม Scene", the page name large and bold, then "🎬 scene · source" muted, with ellipsis when long. The full names are in the tooltip.
+  - The purple tint and border are translucent. The text uses theme variables (purple becomes dark purple and the page name becomes black on light themes), so it reads in all 8 themes.
+  - The source name is shown only when it differs from the scene name.
+- **Tests:**
+  - verify_dock_themes **61/61**, with new checks in every theme: the pinned card is shown and its 3 lines are centred within 2 px; the scene line text; white text kept on 9 coloured button types.
+  - Default is still identical to the pre-theme Dock, except the redesigned card.
+  - verify_obs_scene_dock pass; verify_i18n_coverage ALL PASS.
+- **Not released;** source is still 3.168.

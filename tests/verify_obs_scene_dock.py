@@ -11,6 +11,6 @@ with tempfile.TemporaryDirectory() as tmp:
  server=ThreadingHTTPServer(('127.0.0.1',0),launch_dev.QuietHandler);threading.Thread(target=server.serve_forever,daemon=True).start()
  try:
   with sync_playwright() as p:
-   browser=p.chromium.launch();page=browser.new_page();page.goto(f'http://127.0.0.1:{server.server_port}/dock.html');page.locator('#txtPinnedPageName').filter(has_text='Beta').wait_for(timeout=10000);page.locator('#txtPinnedSceneDesc').filter(has_text='Scene B').wait_for();assert launch_dev.get_layout()['activePageId']=='a'
+   browser=p.chromium.launch();page=browser.new_page();page.goto(f'http://127.0.0.1:{server.server_port}/dock.html');page.locator('#txtPinnedPageName').filter(has_text='Beta').wait_for(timeout=10000);assert 'Scene B' in (page.locator('#boxOverlayPinned').get_attribute('title') or '') and page.locator('#selOverlayPage').is_hidden() and page.locator('#badgeDynamicMode').count()==0;assert launch_dev.get_layout()['activePageId']=='a'
    print('PASS Dock shows current scene pinned page from simulated OBS without switching Composer');browser.close()
  finally:server.shutdown();server.server_close()

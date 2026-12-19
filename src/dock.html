@@ -243,7 +243,7 @@
     justify-content: center;
     gap: 6px;
     background: linear-gradient(135deg, #2563eb, #7c3aed);
-    color: var(--dk-hi);
+    color: #fff;
     border: none;
     border-radius: 6px;
     padding: 6px 13px;
@@ -433,62 +433,22 @@
     max-width: 140px;
   }
 
-  .overlay-pinned-box {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    background: rgba(147, 51, 234, 0.12);
-    border: 1px solid rgba(168, 85, 247, 0.35);
-    border-radius: 8px;
-    padding: 6px 10px;
-    margin-bottom: 8px;
-    font-size: 11px;
-  }
-  .overlay-pinned-box .pinned-info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    overflow: hidden;
+  /* Pinned link (?p=...): the scene always shows one page, so the row shows its name in a plain box instead of the dropdown.
+     Scene and source names are in the row's tooltip. */
+  .overlay-page-fixed {
+    flex: 1;
     min-width: 0;
-  }
-  .overlay-pinned-box .pinned-header {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .overlay-pinned-box .pinned-tag {
-    background: #7c3aed;
-    color: var(--dk-hi);
-    font-size: 10px;
-    font-weight: 500;
-    padding: 1px 6px;
-    border-radius: 4px;
-    white-space: nowrap;
-  }
-  .overlay-pinned-box .pinned-name {
-    color: var(--dk-f1f5f9);
-    font-weight: 500;
+    background: var(--dk-0b1120);
+    color: var(--dk-f8fafc);
+    border: 1px solid var(--dk-334155);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-  .overlay-pinned-box .pinned-sub {
-    color: var(--dk-94a3b8);
-    font-size: 10px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .overlay-dynamic-badge {
-    background: rgba(var(--dk-acc-rgb), 0.15);
-    color: var(--dk-38bdf8);
-    border: 1px solid rgba(var(--dk-acc-rgb), 0.3);
-    font-size: 10px;
-    padding: 1px 6px;
-    border-radius: 4px;
-    white-space: nowrap;
-    margin-left: auto;
+    cursor: default;
   }
   .overlay-page-bar {
     display: flex;
@@ -1129,7 +1089,7 @@
   }
   .replie-card-btn.is-looping {
     background: #7e22ce;
-    color: var(--dk-hi);
+    color: #fff;
     font-weight: 500;
   }
   .replie-card-btn.is-looping:hover {
@@ -1137,7 +1097,7 @@
   }
   .replie-card-btn.is-active-launch {
     background: #dc2626 !important;
-    color: var(--dk-hi) !important;
+    color: #fff !important;
     font-weight: 700 !important;
   }
   .replie-card-btn.is-active-launch:hover {
@@ -1145,7 +1105,7 @@
   }
   .replie-card-btn.is-scheduled {
     background: #c2410c !important;
-    color: var(--dk-hi) !important;
+    color: #fff !important;
     font-weight: 500 !important;
     border-color: #ea580c !important;
     display: inline-flex !important;
@@ -1284,7 +1244,7 @@
   }
   .replie-demo-btn.is-loop-all {
     background: #7e22ce;
-    color: var(--dk-hi);
+    color: #fff;
     font-weight: 500;
   }
 
@@ -1443,7 +1403,7 @@
     border-radius: 6px;
     border: 1px solid #7c3aed;
     background: #6d28d9;
-    color: var(--dk-hi);
+    color: #fff;
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;
@@ -1719,7 +1679,7 @@
     flex: 1.4;
     background: #059669;
     border: 1px solid var(--dk-10b981);
-    color: var(--dk-hi);
+    color: #fff;
     border-radius: 6px;
     padding: 7px 10px;
     font-size: 11.5px;
@@ -1755,7 +1715,7 @@
   }
   .ask-mode-btn.active {
     background: #7c3aed;
-    color: var(--dk-hi);
+    color: #fff;
   }
   .ask-choices-list {
     display: flex;
@@ -1922,7 +1882,7 @@
     font-weight: 500;
     cursor: pointer;
   }
-  .btn-confirm { background: var(--dk-10b981); color: var(--dk-hi); }
+  .btn-confirm { background: var(--dk-10b981); color: #fff; }
   .btn-reroll { background: var(--dk-334155); color: var(--dk-e2e8f0); }
 
   /* FOOTER TOAST */
@@ -2039,7 +1999,7 @@
     gap: 8px;
     width: 100%;
     background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-    color: var(--dk-hi);
+    color: #fff;
     border: none;
     border-radius: 10px;
     padding: 10px 16px;
@@ -2084,9 +2044,7 @@
   .section-badge,
   .overlay-source-tabs,
   .overlay-source-tab .tab-badge,
-  .overlay-pinned-box,
-  .overlay-pinned-box .pinned-tag,
-  .overlay-dynamic-badge,
+  .overlay-page-fixed,
   .overlay-page-select,
   .overlay-widget-item,
   .overlay-widget-empty,
@@ -2820,15 +2778,10 @@ window.addEventListener('keydown', function (e) {
         <!-- MULTI-SOURCE TABS (แสดงเมื่อใน Scene มี Browser Source หลายตัว) -->
         <div class="overlay-source-tabs" id="boxOverlaySourceTabs" style="display:none;"></div>
 
-        <!-- PINNED PAGE NOTICE (แสดงเมื่อ Scene OBS ใช้ URL ล็อกเฉพาะหน้า ?p=...) -->
-        <div class="overlay-pinned-box" id="boxOverlayPinned">
-          <div class="pinned-info">
-            <div class="pinned-header">
-              <span class="pinned-tag">📌 ปักหมุดตาม Scene</span>
-              <span class="pinned-name" id="txtPinnedPageName">หน้า 1</span>
-            </div>
-            <div class="pinned-sub" id="txtPinnedSceneDesc">OBS Scene: Play 16:9</div>
-          </div>
+        <!-- PINNED PAGE (ลิงก์ Overlay ของ Scene ล็อกหน้าไว้ ?p=...): แสดงชื่อหน้าแทน dropdown -->
+        <div class="overlay-page-bar" id="boxOverlayPinned" style="display:none;">
+          <span class="overlay-page-label">📌 หน้า:</span>
+          <div class="overlay-page-fixed" id="txtPinnedPageName">หน้า 1</div>
         </div>
 
         <!-- DYNAMIC PAGE SWITCHER (แสดงเมื่อ Scene ใช้ Dynamic Link หรือทั่วไป) -->
@@ -2839,7 +2792,6 @@ window.addEventListener('keydown', function (e) {
           <select id="selOverlayPage" class="overlay-page-select" onchange="onOverlayPageChange(this.value)">
             <option value="">(กำลังโหลดหน้า...)</option>
           </select>
-          <span class="overlay-dynamic-badge" id="badgeDynamicMode" title="ลิงก์ Dynamic บน OBS จะเปลี่ยนตามหน้านี้ทันที">⚡ Dynamic</span>
         </div>
 
         <!-- MASTER HIDE ALL OVERLAY BUTTON -->
@@ -3060,7 +3012,7 @@ window.addEventListener('keydown', function (e) {
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
               <span style="color:var(--dk-fca5a5); font-size:11.5px; font-weight:700; font-family:monospace; background:rgba(0,0,0,0.3); padding:2px 6px; border-radius:4px;" id="txtReplieCountdown">0.0s</span>
-              <button type="button" onclick="sendAction('replie_dismiss')" style="background:var(--dk-ef4444); color:var(--dk-hi); border:none; border-radius:5px; padding:4px 10px; font-weight:500; font-size:11.5px; cursor:pointer;" title="สั่งซ่อนออกจากจอ OBS ทันทีโดยไม่ต้องรอหมดเวลา">✕ ซ่อนทันที</button>
+              <button type="button" onclick="sendAction('replie_dismiss')" style="background:var(--dk-ef4444); color:#fff; border:none; border-radius:5px; padding:4px 10px; font-weight:500; font-size:11.5px; cursor:pointer;" title="สั่งซ่อนออกจากจอ OBS ทันทีโดยไม่ต้องรอหมดเวลา">✕ ซ่อนทันที</button>
             </div>
           </div>
           <!-- Live Countdown Progress Bar -->
@@ -4591,7 +4543,6 @@ window.addEventListener('keydown', function (e) {
     const pinnedBox = document.getElementById('boxOverlayPinned');
     const pageBar = document.getElementById('barOverlayPage');
     const pinnedName = document.getElementById('txtPinnedPageName');
-    const pinnedDesc = document.getElementById('txtPinnedSceneDesc');
     const src = source || _sceneOverlay;
     const isPinned = Boolean(src && src.is_pinned);
 
@@ -4601,9 +4552,10 @@ window.addEventListener('keydown', function (e) {
       if (pinnedName) {
         pinnedName.textContent = src.display_page_name || src.pinned_page || 'หน้าที่ล็อกไว้';
       }
-      if (pinnedDesc) {
+      if (pinnedBox) {
         const scName = (_sceneOverlay && _sceneOverlay.scene_name) ? _sceneOverlay.scene_name : '-';
-        pinnedDesc.textContent = `OBS Scene: ${scName} (${src.source_name || 'Browser Source'})`;
+        const srcName = src.source_name || '';
+        pinnedBox.title = 'ลิงก์ Overlay ของ Scene นี้ล็อกไว้ที่หน้านี้\nOBS Scene: ' + scName + (srcName ? '\nBrowser Source: ' + srcName : '');
       }
     } else {
       if (pinnedBox) pinnedBox.style.display = 'none';
@@ -5332,7 +5284,7 @@ window.addEventListener('keydown', function (e) {
 
       const nameBadge = document.createElement('span');
       nameBadge.style.background = cmd.enabled ? '#0284c7' : 'var(--dk-334155)';
-      nameBadge.style.color = 'var(--dk-hi)';
+      nameBadge.style.color = '#fff';
       nameBadge.style.fontSize = '11px';
       nameBadge.style.fontWeight = '700';
       nameBadge.style.padding = '2px 6px';
@@ -5463,7 +5415,7 @@ window.addEventListener('keydown', function (e) {
     <!-- Action Buttons -->
     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
       <button type="button" onclick="closeReplieScheduleDialog()" style="background:var(--dk-1e293b); color:var(--dk-94a3b8); border:1px solid var(--dk-334155); border-radius:4px; padding:6px 14px; font-size:12px; cursor:pointer;">ยกเลิก</button>
-      <button type="button" onclick="confirmStartSchedule()" style="background:#ea580c; color:var(--dk-hi); border:none; border-radius:4px; padding:6px 16px; font-size:12px; font-weight:500; cursor:pointer;">🚀 เริ่มรันอัตโนมัติ</button>
+      <button type="button" onclick="confirmStartSchedule()" style="background:#ea580c; color:#fff; border:none; border-radius:4px; padding:6px 16px; font-size:12px; font-weight:500; cursor:pointer;">🚀 เริ่มรันอัตโนมัติ</button>
     </div>
   </div>
 </div>
@@ -5477,7 +5429,7 @@ window.addEventListener('keydown', function (e) {
     </div>
     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
       <button type="button" onclick="closeStopScheduleDialog()" style="background:var(--dk-1e293b); color:var(--dk-94a3b8); border:1px solid var(--dk-334155); border-radius:4px; padding:6px 14px; font-size:12px; cursor:pointer;">ยกเลิก</button>
-      <button type="button" onclick="confirmStopSchedule()" style="background:#dc2626; color:var(--dk-hi); border:none; border-radius:4px; padding:6px 16px; font-size:12px; font-weight:500; cursor:pointer;">⏹️ หยุดรันอัตโนมัติ</button>
+      <button type="button" onclick="confirmStopSchedule()" style="background:#dc2626; color:#fff; border:none; border-radius:4px; padding:6px 16px; font-size:12px; font-weight:500; cursor:pointer;">⏹️ หยุดรันอัตโนมัติ</button>
     </div>
   </div>
 </div>
