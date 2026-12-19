@@ -7002,3 +7002,27 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - Also all pass: verify_i18n_coverage, verify_obs_scene_dock, verify_input_display 63/63, verify_no_browser_prompts, verify_connection_budget (rerun after the 30 s check was added), verify_mask_game_clock_fit, verify_f5_guard.
 - **Not verified:** inside the real OBS dock (CEF).
 - **Not released;** the version is still 3.167 in source.
+
+## 2026-12-19: v3.168 published (Dock colour themes matching OBS); update test waiting
+
+- Version bumped 3.167 → 3.168 and built (2 GATE PASSED).
+- Rechecked on the new build: verify_dock_themes 45/45, verify_f5_guard ALL PASS.
+- **Published with `publish_release_v3168.py`:**
+  - Release commit e8841b7, tag v3.168, GitHub Release, and the Hugging Face mirror (patch ZIPs and version.json).
+  - jsDelivr purged.
+  - The changed-files gate shipped both changed runtime .py files, launch_dev.py and updater.py.
+  - composer_layout.json was excluded and the private-data guard passed.
+- **Real update test not run yet:** port 8801 was answered by the owner's own installed BP3 Full (E:\DOCS\Documents\BroadcastPlayroom3\full, v3.167).
+  - The test is ready in `scratchpad/update_check_v3168.py` (folder C:\p3u71). It refuses to run while 8801 answers.
+  - It waits for the owner to close BP3.
+
+## 2026-12-19: v3.168 update test passed
+
+- The owner closed their BP3 and port 8801 was free.
+- **Real update test** with `scratchpad/update_check_v3168.py` in C:\p3u71, installed Lite updating itself from v3.167 to v3.168: **74/74 ALL PASS**.
+  - Covered: update found, patch downloaded and checked, app restarts as 3.168.
+  - New check: Dock themes and the match-OBS checkbox shipped, and `/api/obs_theme` answers on the installed app, which proves launch_dev.py was updated.
+  - Earlier version checks still pass, and the owner's data folders are untouched.
+  - The test app was stopped and port 8801 is free. The wrapper exited 255, as usual.
+- **Still to check by the owner:** the themes and "ใช้ธีมเดียวกับ OBS อัตโนมัติ" inside the real OBS dock.
+- **Test folder for the owner to delete:** C:\p3u71.
