@@ -7043,3 +7043,27 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - Default is still identical to the pre-theme Dock, except the redesigned card.
   - verify_obs_scene_dock pass; verify_i18n_coverage ALL PASS.
 - **Not released;** source is still 3.168.
+
+## 2026-12-19: v3.169 released and verified (Dock page row, Dynamic badge removed, white text on coloured buttons)
+
+- **Owner decisions:**
+  - Remove the "⚡ Dynamic" badge; it looked like a button and was only a label.
+  - Auto link: show the dropdown; changing the page switches the overlay at once (unchanged).
+  - Pinned link (`?p=`): just show the page name.
+- **src/dock.html:**
+  - Badge HTML and CSS removed.
+  - The pinned card from earlier today became one row `📌 หน้า: [page name]` (`#boxOverlayPinned` > `.overlay-page-fixed#txtPinnedPageName`), with the same height and look as the dropdown row, no arrow, not clickable, ellipsis for long names.
+  - Scene and source names moved to the row's tooltip, with the new Thai line "ลิงก์ Overlay ของ Scene นี้ล็อกไว้ที่หน้านี้" plus its English entry.
+  - `#txtPinnedSceneDesc` is gone.
+  - Also shipped: white text on coloured buttons and the theme fixes from the previous entry.
+- **Tests updated:**
+  - verify_obs_scene_dock now checks the tooltip holds the scene name, the dropdown is hidden and there is no badge.
+  - verify_dock_themes: per theme, the pinned row shows the page name, its height matches the dropdown within 3 px, Auto shows the dropdown, and there is no badge.
+- **Version** 3.168 → 3.169, build 2 GATE PASSED.
+- **Tests one at a time, all pass:** verify_dock_themes 61/61, verify_obs_scene_dock, verify_i18n_coverage, verify_no_browser_prompts, verify_connection_budget, verify_input_display 63/63, verify_f5_guard.
+- **Published with `publish_release_v3169.py`:**
+  - Release commit 4afd70f, tag v3.169, GitHub Release, and the Hugging Face mirror.
+  - jsDelivr purged.
+  - composer_layout.json was excluded and the private guard passed.
+- **Real update test** with `scratchpad/update_check_v3169.py` in C:\p3u72, from v3.168 to v3.169: **75/75 ALL PASS**, including the new v3.169 file check. Port 8801 is free after; the wrapper exited 255, as usual.
+- **Test folder for the owner to delete:** C:\p3u72.
