@@ -6954,3 +6954,17 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - Also: relay_compact_wait_id_sets 53/53, rail_menus_relay_key 30/30, layout_window_sync 13/13, input_display 63/63, obs_scene_dock, i18n_coverage, no_browser_prompts 13/13, connection_budget 7/7, composer_delete_settings 17/17, layer_rename_wave_image 24/24.
 - **Not verified:** a real F5 key press in the installed app. Windows would not let the test send real keys into the Edge window, so the check is the page cancelling the key, which Edge looks at before reloading.
 - **Not released.**
+
+## 2026-12-19: v3.167 released and verified
+
+- **Published with `publish_release_v3167.py`:**
+  - Release commit f7adcd9, tag v3.167, GitHub Release, and the Hugging Face mirror (patch ZIPs and version.json).
+  - jsDelivr purged.
+  - composer_layout.json was excluded from the commit and the private-data guard passed.
+- **Real update test** with `scratchpad/update_check_v3167.py` in C:\p3u70, installed Lite updating itself from v3.166 to v3.167: **73/73 ALL PASS**.
+  - Covered: update found, patch downloaded and checked, app restarts as 3.167.
+  - New check: the v3.167 files shipped (F5 guard in composer.html and index.html, MASK game size and place, Clock fit and box hug, OBS page fits clocks right after drawing, Giveaway hidden in the Dock).
+  - Earlier version checks still pass, and the owner's data folders are untouched.
+  - The test app was stopped and port 8801 is free. The wrapper exited 255, as usual.
+- **Still to check by the owner:** a real F5 press in the installed app.
+- **Test folder for the owner to delete:** C:\p3u70.
