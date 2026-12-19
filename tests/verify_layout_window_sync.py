@@ -72,7 +72,7 @@ with sync_playwright() as p:
 
     # Dock set buttons still work with all this
     d.wait_for_timeout(2500)
-    d.locator('.id-set-btn', has_text='ไฟล์').click(); d.wait_for_timeout(2500); ws = saved()
+    d.locator('.id-set-btn[data-id-set="sx"]').click(); d.wait_for_timeout(2500); ws = saved()
     check('Dock set button still switches the widget', ws['idw'].get('idLayout') == 'fps' and ws['idw'].get('idSetOn') == 'sx')
     check('Composer pop-out shows the switched set', c.evaluate(LIVE + "('idw')").get('idSetOn') == 'sx')
     check('no page errors', not errors, '; '.join(errors[:3]))

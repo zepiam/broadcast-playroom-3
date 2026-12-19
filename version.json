@@ -1,39 +1,39 @@
 {
-  "version": "3.165",
-  "latest_version": "3.165",
+  "version": "3.166",
+  "latest_version": "3.166",
   "release_date": "2026-12-08",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.165\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.165:\n- แก้ค่าใน Composer หายเอง: บันทึกใน Composer แบบหน้าต่างแยกแล้วไปกดปุ่มซ่อน/แสดงใน Dock ค่าที่เพิ่งบันทึก เช่น ชุดของ Input Display หรือตำแหน่ง widget ถูกเขียนทับเป็นของเก่า ตอนนี้ทุกหน้าต่างใช้เลย์เอาต์ล่าสุดเสมอ\n",
+  "changelog": "# Broadcast Playroom v3.166\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.166:\n- แก้คลิกขวาที่หัวข้อในหน้าตั้งค่าเพื่อปักหมุดไว้ที่แถบซ้ายไม่ได้\n- แถบซ้ายสุดของหน้าแรก: คลิกขวาที่ปุ่มเพื่อซ่อนได้ คลิกขวาตรงที่ว่างของแถบเพื่อคืนค่าปุ่มที่ซ่อนไว้\n- Relay: ช่องสตรีมคีย์มีปุ่มบันทึก บันทึกแล้วกลายเป็น ✔ ปุ่มลบคีย์ถามก่อนลบ และคีย์ที่พิมพ์ค้างไว้ไม่หายเมื่อกดซ่อน\n- Dock มีหัวข้อ Input Display ใหม่: ปุ่มใหญ่ของแต่ละชุดพร้อมไอคอนจอย คีย์บอร์ด หรือจอยอาเขต คลิกขวาเพื่อเปลี่ยนชื่อ ปุ่ม ⚙ สำหรับเปลี่ยนชื่อและลากเรียงลำดับ\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.165-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.165/patch-v3.165-lite.zip",
-      "sha256": "21bf3eb50260e65ec37045ff47d8df807c7833e00df9be3849c6c67086162e4f",
-      "size": 46218003,
+      "file": "patch-v3.166-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.166/patch-v3.166-lite.zip",
+      "sha256": "1269276ecaee3773287ae8d5dc794cc0fe143134531de8909ad1002fb8fc8c41",
+      "size": 46224994,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.165-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.166-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.165-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.165/patch-v3.165-full.zip",
-      "sha256": "21bf3eb50260e65ec37045ff47d8df807c7833e00df9be3849c6c67086162e4f",
-      "size": 46218003,
+      "file": "patch-v3.166-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.166/patch-v3.166-full.zip",
+      "sha256": "1269276ecaee3773287ae8d5dc794cc0fe143134531de8909ad1002fb8fc8c41",
+      "size": 46224994,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.165-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.166-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.165-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.165/patch-v3.165-lite.zip",
-    "sha256": "21bf3eb50260e65ec37045ff47d8df807c7833e00df9be3849c6c67086162e4f",
-    "size": 46218003
+    "file": "patch-v3.166-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.166/patch-v3.166-lite.zip",
+    "sha256": "1269276ecaee3773287ae8d5dc794cc0fe143134531de8909ad1002fb8fc8c41",
+    "size": 46224994
   },
   "full": {
-    "file": "patch-v3.165-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.165/patch-v3.165-full.zip",
-    "sha256": "21bf3eb50260e65ec37045ff47d8df807c7833e00df9be3849c6c67086162e4f",
-    "size": 46218003
+    "file": "patch-v3.166-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.166/patch-v3.166-full.zip",
+    "sha256": "1269276ecaee3773287ae8d5dc794cc0fe143134531de8909ad1002fb8fc8c41",
+    "size": 46224994
   }
 }

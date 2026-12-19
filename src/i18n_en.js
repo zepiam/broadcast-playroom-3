@@ -5203,5 +5203,12 @@ window.BP3_I18N_EN = {
 "แต่ละชุดจำลาย ปุ่มที่แสดง สี ขนาด และตำแหน่ง ชุดที่บันทึกไว้จะขึ้นเป็นปุ่มใน Dock กดเพื่อสลับบน OBS ได้ทันที": "Each set keeps the look, the buttons shown, colours, size and position. Saved sets show as buttons in the Dock: press one to switch it on OBS at once.",
 "ชุดที่ {0}": "Set {0}",
 "{0} ชุด": "{0} sets",
-"สลับ Input Display เป็นชุดนี้": "Switch Input Display to this set"
+"สลับ Input Display เป็นชุดนี้": "Switch Input Display to this set",
+"🚫 ซ่อนปุ่มนี้": "🚫 Hide this button",
+"ปุ่มแถบซ้าย": "Left bar buttons",
+"👁️ คืนค่าปุ่มที่ซ่อนอยู่": "👁️ Show hidden buttons",
+"บันทึกสตรีมคีย์แล้ว": "Stream key saved",
+"สตรีมคีย์ของปลายทางนี้จะถูกลบออกจากเครื่อง ถ้าจะยิงสตรีมไปที่นี่อีก ต้องไปรับคีย์มาใส่ใหม่": "This destination's stream key will be deleted from this PC. To stream here again, you will need to get the key and paste it again.",
+"บันทึกสตรีมคีย์": "Save stream key",
+"ซ่อนปุ่มนี้": "Hide this button"
 };

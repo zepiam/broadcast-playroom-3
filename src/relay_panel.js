@@ -12,6 +12,7 @@
     : `<img class="rl-pic" src="/logo/${esc(t.id)}" alt="" onerror="this.style.visibility='hidden'">`;
   const tName = (t) => esc(t.kind === 'custom' ? (t.name || 'Custom RTMP') : t.label);
   let full = null, compact = null, twitchServers = null, obs = null, speed = null, manualMbps = 0, obsKbps = null;
+  const pendingKeys = {};   // key typed but not saved yet, per destination: kept across list redraws
   let lastObsAt = 0, twitchTriedAt = 0, speedTimer = null, busyCompact = false, busyFull = false, renderedTargets = '';
 
   const mbps = (bps) => (bps / 1e6);
@@ -232,7 +233,9 @@
   }
   function keyRow(t, link) {
     const ph = t.has_key ? '••••••••••••' + esc(t.key_tail) : 'สตรีมคีย์';
-    return `<div class="rl-row"><input class="rl-input rl-key" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" translate="no" data-form-type="other" data-lpignore="true" data-f="key" placeholder="${ph}" aria-label="สตรีมคีย์ ${esc(t.label)}">
+    // a saved key shows only as dots in the box, which read as "empty" (owner 2026-12-19): say it is saved, in words
+    return `<div class="rl-row"><input class="rl-input rl-key${t.has_key ? ' rl-key-saved' : ''}" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" translate="no" data-form-type="other" data-lpignore="true" data-f="key" placeholder="${ph}" aria-label="สตรีมคีย์ ${esc(t.label)}">
+      <button type="button" class="rl-btn rl-sm rl-keysave" data-act="savekey"></button>
       <button type="button" class="rl-btn rl-sm" data-act="reveal" aria-label="แสดงสตรีมคีย์" title="แสดงสตรีมคีย์">👁</button>
       ${t.has_key ? '<button type="button" class="rl-btn rl-sm rl-danger" data-act="clearkey" aria-label="ลบสตรีมคีย์" title="ลบสตรีมคีย์">✕</button>' : ''}</div>
       ${link ? `<div><a class="rl-link" href="${esc(link)}" target="_blank" rel="noopener">รับสตรีมคีย์ ↗</a></div>` : ''}`;
@@ -299,21 +302,57 @@
           if (inp.checked && !custom && !t.chat_connected) { inp.checked = false; return chatFirst(t); }
           return send({ enabled: inp.checked });
         }
-        if (f === 'key') { const v = inp.value.trim(); if (!v) return; inp.value = ''; return send({ key: v }); }
+        if (f === 'key') return;   // saved by the Save button or Enter (owner 2026-12-19), see below
         send({ [f]: inp.value.trim() });
       });
     });
+    // stream key: [บันทึก] while something is typed, [✔] once a key is saved and nothing new is typed
+    const kin = box.querySelector('[data-f="key"]'), kbtn = box.querySelector('[data-act="savekey"]');
+    const tNow = () => (full.targets || []).find((x) => x.id === id) || {};
+    const keyState = () => {
+      if (!kin || !kbtn) return;
+      const typed = !kin.classList.contains('rl-shown') && kin.value.trim();
+      const saved = !typed && tNow().has_key;
+      kbtn.textContent = saved ? '✔' : 'บันทึก';
+      kbtn.classList.toggle('rl-primary', !!typed); kbtn.classList.toggle('rl-key-ok', !!saved);
+      kbtn.disabled = !typed;
+      kbtn.title = saved ? 'บันทึกสตรีมคีย์แล้ว' : 'บันทึกสตรีมคีย์';
+      kbtn.setAttribute('aria-label', kbtn.title);
+    };
+    const saveKey = () => {
+      const v = kin && !kin.classList.contains('rl-shown') ? kin.value.trim() : '';
+      if (!v) return;
+      kin.value = ''; delete pendingKeys[id]; keyState();
+      Promise.resolve(send({ key: v })).then(() => {   // the list does not redraw while the box keeps focus (Enter): update this card here
+        keyState(); const t = tNow();
+        if (t.has_key) { kin.placeholder = '••••••••••••' + (t.key_tail || ''); kin.classList.add('rl-key-saved'); }
+      });
+    };
+    if (kin) {
+      if (pendingKeys[id]) kin.value = pendingKeys[id];
+      kin.addEventListener('input', () => { if (!kin.classList.contains('rl-shown')) { if (kin.value.trim()) pendingKeys[id] = kin.value; else delete pendingKeys[id]; } keyState(); });
+      kin.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveKey(); } });
+      kbtn && kbtn.addEventListener('click', saveKey);
+      keyState();
+    }
     box.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', async () => {
       const act = b.dataset.act;
       if (act === 'reveal') {
         const inp = box.querySelector('[data-f="key"]');
-        if (inp.classList.contains('rl-shown')) { inp.classList.remove('rl-shown'); inp.value = ''; return; }
+        if (inp.classList.contains('rl-shown')) { inp.classList.remove('rl-shown'); inp.value = pendingKeys[id] || ''; return keyState(); }
         try { const r = await api('/api/relay/reveal', { id }); inp.classList.add('rl-shown'); inp.value = r.key || ''; } catch (_) {}
-      } else if (act === 'clearkey') send({ key: '', clear_key: true });
+        keyState();
+      } else if (act === 'clearkey') {   // ✕ sits next to the key box: ask first, a slip must not throw the key away
+        dangerBox('ลบสตรีมคีย์', 'สตรีมคีย์ของปลายทางนี้จะถูกลบออกจากเครื่อง ถ้าจะยิงสตรีมไปที่นี่อีก ต้องไปรับคีย์มาใส่ใหม่', 'ลบสตรีมคีย์', () => send({ key: '', clear_key: true }));
+      }
       else if (act === 'hide') {
         const t = (full.targets || []).find((x) => x.id === id) || {};
         if (t.state && !['idle', 'stopped_here'].includes(t.state)) return alertBox(`${tName(t)} กำลังถ่ายทอดสดอยู่ กรุณาหยุดยิงสตรีมก่อน จึงจะซ่อนได้`);
-        send({ hidden: true });
+        // a key typed but not saved yet goes with the hide, so it is there when the card comes back
+        const pend = kin && !kin.classList.contains('rl-shown') ? kin.value.trim() : '';
+        if (pend) { kin.value = ''; delete pendingKeys[id]; }
+        if (box.contains(document.activeElement)) document.activeElement.blur();   // the list waits while a box is being typed in
+        send(pend ? { hidden: true, key: pend } : { hidden: true });
       }
       else if (act === 'delcustom') confirmBox('ลบปลายทาง', 'ชื่อ URL และสตรีมคีย์ของปลายทางนี้จะถูกลบออกจากเครื่อง', 'ลบ', () => saveSettings({ customs: customsWith(id, null).filter((c) => 'c' + c.id !== 'c' + id.slice(7)) }));
     }));

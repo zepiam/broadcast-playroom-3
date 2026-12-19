@@ -4146,3 +4146,10 @@ html.popout-standalone-window .settings-sidebar, #win-settings .settings-sidebar
 #win-voice-settings .voice-pill-group { gap: 6px !important; margin-top: 6px; }
 
 
+
+/* left rail buttons the owner hid by right-click */
+#railSortable .rail-user-hidden { display: none !important; }
+
+/* right-click menus open above everything, also above a pop-out tool window (z-index 999999), which had covered the
+   Settings "pin to rail" menu so it could not be clicked */
+.custom-context-menu { z-index: 2147483000; }

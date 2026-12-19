@@ -135,10 +135,16 @@ with sync_playwright() as p:
     d = ctx.new_page(); d.set_viewport_size({'width': 420, 'height': 900}); d.goto(B + '/dock.html'); d.wait_for_timeout(3500)
     d.wait_for_function("document.querySelectorAll('.id-set-btn').length===2", timeout=20000)
     names = d.evaluate("[...document.querySelectorAll('.id-set-btn')].map(b=>[b.textContent,b.classList.contains('active')])")
-    check('Dock: one button per set, the one on screen lit (%s)' % names, names == [['จอย', True], ['คีย์บอร์ดเมาส์', False]])
+    check('Dock: one button per set, English name by kind, the one on screen lit (%s)' % names, names == [['Controller', True], ['M+KB', False]])
+    sec = d.locator('#mod_input_display')
+    check('Dock: "🎮 Input Display" section shows (2 sets saved)', sec.is_visible())
+    kinds = d.evaluate("[...document.querySelectorAll('#idSetsDock .id-dock-btn')].map(b=>[b.querySelector('.id-dock-name').textContent,b.dataset.kind,!!b.querySelector('svg'),b.classList.contains('active')])")
+    check('Dock section: one big button per set with a controller / keyboard icon, on-screen set lit (%s)' % kinds, kinds == [['Controller', 'pad', True, True], ['M+KB', 'keyboard', True, False]])
+    try: sec.screenshot(path=str(SHOTS / 'dock_id_section.png'))
+    except Exception: pass
     o = ctx.new_page(); o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.id-host')", timeout=20000); o.wait_for_timeout(1000)
     check('OBS page shows the controller', o.evaluate("document.querySelector('.id-host').dataset.idLayout") == 'pad')
-    d.locator('.id-set-btn', has_text='คีย์บอร์ดเมาส์').click()
+    d.locator('.id-set-btn', has_text='M+KB').click()
     ok = False
     for _ in range(40):
         o.wait_for_timeout(250)
@@ -150,7 +156,56 @@ with sync_playwright() as p:
     check('the open Composer follows (no stale copy to save over it)', c.evaluate("ComposerStudio.getActivePage().widgets.find(x=>x.id==='idw').idSetOn") == kb_id)
     d.wait_for_timeout(3000)
     names = d.evaluate("[...document.querySelectorAll('.id-set-btn')].map(b=>[b.textContent,b.classList.contains('active')])")
-    check('Dock: the lit button follows (%s)' % names, names == [['จอย', False], ['คีย์บอร์ดเมาส์', True]])
+    check('Dock: the lit button follows (%s)' % names, names == [['Controller', False], ['M+KB', True]])
+    check('Dock section: the lit big button follows', d.evaluate("[...document.querySelectorAll('#idSetsDock .id-dock-btn')].map(b=>b.classList.contains('active'))") == [False, True])
+    # arcade set: third set saved from an arcade look; the big button switches it on OBS
+    c.evaluate("(()=>{const w=ComposerStudio.getActivePage().widgets.find(x=>x.id==='idw');w.idLayout='pad';w.idPad='arcade';ComposerStudio.renderCanvasWidgets();ComposerStudio.saveState(true)})()"); c.wait_for_timeout(600)
+    c.evaluate("ComposerStudio.openWidgetSettings('idw')"); c.wait_for_timeout(600)
+    if not c.locator('#idSetName').is_visible(): c.evaluate("document.querySelector('[data-id-acc-sec=\"sets\"]').click()"); c.wait_for_timeout(300)
+    c.locator('#idSetName').fill('อาเขต'); c.locator('#idSetAdd').click(); c.wait_for_timeout(1000)
+    d.wait_for_timeout(3500)
+    kinds = d.evaluate("[...document.querySelectorAll('#idSetsDock .id-dock-btn')].map(b=>b.dataset.kind)")
+    check('arcade set gets the arcade stick icon (%s)' % kinds, kinds == ['pad', 'keyboard', 'arcade'])
+    d.locator('#idSetsDock .id-dock-btn', has_text='M+KB').click()
+    ok = False
+    for _ in range(40):
+        o.wait_for_timeout(250)
+        if o.evaluate("(document.querySelector('.id-host')||{dataset:{}}).dataset.idLayout") == 'fps': ok = True; break
+    check('big Dock button switches OBS to the keyboard set', ok)
+    d.locator('#idSetsDock .id-dock-btn', has_text='Arcade').click(); d.wait_for_timeout(2500)
+    check('big Dock button switches to the arcade set', saved_w().get('idPad') == 'arcade' and saved_w().get('idLayout') == 'pad')
+    try: d.locator('#mod_input_display').screenshot(path=str(SHOTS / 'dock_id_section_3.png'))
+    except Exception: pass
+    # right-click a big button: Rename (owner: several keyboard sets need their own names)
+    NAMES = "[...document.querySelectorAll('#idSetsDock .id-dock-btn .id-dock-name')].map(e=>e.textContent)"
+    d.locator('#idSetsDock .id-dock-btn', has_text='M+KB').click(button='right'); d.wait_for_timeout(300)
+    check('right-click a Dock button: menu with Rename', d.locator('#idDockMenu button', has_text='Rename').is_visible())
+    d.locator('#idDockMenu button', has_text='Rename').click(); d.wait_for_timeout(200)
+    d.keyboard.press('Control+A'); d.keyboard.type('KB Valorant'); d.keyboard.press('Enter'); d.wait_for_timeout(2500)
+    kbset = [x for x in saved_w()['idSets'] if x['name'] == 'คีย์บอร์ดเมาส์'][0]
+    check('Rename saves the Dock name, the Composer set name stays', kbset.get('dockName') == 'KB Valorant' and d.evaluate(NAMES) == ['Controller', 'KB Valorant', 'Arcade'], str(d.evaluate(NAMES)))
+    check('renaming did not switch the set', saved_w().get('idPad') == 'arcade')
+    check('the open Composer copy has the Dock name too', [x.get('dockName') for x in c.evaluate("ComposerStudio.getActivePage().widgets.find(x=>x.id==='idw').idSets")][1] == 'KB Valorant')
+    d.locator('#idSetsDock .id-dock-btn', has_text='Arcade').click(button='right'); d.locator('#idDockMenu button', has_text='Rename').click(); d.wait_for_timeout(200)
+    d.keyboard.type('xx'); d.keyboard.press('Escape'); d.wait_for_timeout(1500)
+    check('Esc cancels a rename', d.evaluate(NAMES) == ['Controller', 'KB Valorant', 'Arcade'] and 'dockName' not in saved_w()['idSets'][2])
+    # ⚙ panel: rename and drag to reorder
+    d.locator('#idSetsGear').click(); d.wait_for_timeout(300)
+    rows = d.locator('#idSetsManage .id-dm-row')
+    check('⚙ opens a panel with one row per set', rows.count() == 3 and d.evaluate("[...document.querySelectorAll('#idSetsManage .id-dm-name')].map(e=>e.value||e.placeholder)") == ['Controller', 'KB Valorant', 'Arcade'])
+    inp = rows.nth(0).locator('.id-dm-name'); inp.fill('PS5 Pad'); inp.press('Enter'); d.wait_for_timeout(2500)
+    check('⚙ rename saves', saved_w()['idSets'][0].get('dockName') == 'PS5 Pad' and d.evaluate(NAMES)[0] == 'PS5 Pad', str(d.evaluate(NAMES)))
+    rows.nth(2).locator('.id-dm-grip').drag_to(rows.nth(0), target_position={'x': 20, 'y': 3}); d.wait_for_timeout(2500)
+    order = [x.get('dockName') or x['name'] for x in saved_w()['idSets']]
+    check('⚙ drag moves Arcade to the top: saved order and Dock buttons follow (%s)' % order, order == ['อาเขต', 'PS5 Pad', 'KB Valorant'] and d.evaluate(NAMES) == ['Arcade', 'PS5 Pad', 'KB Valorant'], str(d.evaluate(NAMES)))
+    try: d.locator('#mod_input_display').screenshot(path=str(SHOTS / 'dock_id_manage.png'))
+    except Exception: pass
+    d.locator('#idSetsManage .id-dm-done').click(); d.wait_for_timeout(300)
+    check('Done closes the panel', not d.locator('#idSetsManage').is_visible())
+    c.wait_for_timeout(500)
+    check('Composer sets list follows the new order', c.evaluate("ComposerStudio.getActivePage().widgets.find(x=>x.id==='idw').idSets.map(x=>x.name)") == ['อาเขต', 'จอย', 'คีย์บอร์ดเมาส์'])
+    d.locator('#idSetsDock .id-dock-btn', has_text='KB Valorant').click(button='right'); d.locator('#idDockMenu button', has_text='Default name').click(); d.wait_for_timeout(2500)
+    check('Default name puts the English kind name back', d.evaluate(NAMES) == ['Arcade', 'PS5 Pad', 'M+KB'], str(d.evaluate(NAMES)))
     try: d.locator('.id-set-bar').first.screenshot(path=str(SHOTS / 'dock_sets.png'))
     except Exception: pass
     c.evaluate("ComposerStudio.openWidgetSettings('idw')"); c.wait_for_timeout(600)
@@ -167,9 +222,11 @@ with sync_playwright() as p:
         except Exception: pass
     c.evaluate("(window.BP3UiText||(window.opener&&window.opener.BP3UiText)).setMode('normal')")
     c.locator(f'[data-id-set-del="{pad_id}"]').click(); c.wait_for_timeout(800)
-    check('delete a set', [x['name'] for x in saved_w()['idSets']] == ['คีย์บอร์ดเมาส์'])
+    check('delete a set; names and order kept by the Composer save', [x['name'] for x in saved_w()['idSets']] == ['อาเขต', 'คีย์บอร์ดเมาส์'] and saved_w()['idSets'][0].get('dockName') is None)
     d.wait_for_timeout(3000)
-    check('Dock drops the deleted set', d.evaluate("document.querySelectorAll('.id-set-btn').length") == 1)
+    check('Dock drops the deleted set', d.evaluate("document.querySelectorAll('.id-set-btn').length") == 2)
+    c.locator('[data-id-set-del]').first.click(); c.wait_for_timeout(800); d.wait_for_timeout(3000)
+    check('only 1 set left: the Input Display section hides', not d.locator('#mod_input_display').is_visible())
     check('no page errors', not errors, '; '.join(errors[:3]))
     b.close()
 srv.shutdown()

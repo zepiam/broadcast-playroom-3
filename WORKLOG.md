@@ -6864,3 +6864,48 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - One traceback came from the test's own process-list logging thread, not from the app; no check was affected.
   - The run exits 255 by design.
 - **Test folder for the owner to delete:** C:\p3u68. Next version v3.166, test folder C:\p3u69. Still pending: relay hidden destination loses its stream key.
+
+## 2026-12-19: v3.166 prepared, not released: right-click menus, relay key Save button, Dock Input Display section
+
+- **Settings: right-click to pin a section did nothing.**
+  - Cause: in the Settings pop-out the window is `z-index: 999999 !important`, while `.custom-context-menu` was 100000. The menu opened under the Settings content and could not be clicked.
+  - Fix in styles.css: context menus use `z-index: 2147483000`. The events-list menu (inline 999999) was raised the same way.
+- **Main page left rail: right-click to hide did nothing.** There was no menu for normal rail buttons. New in index.html:
+  - `showRailContextMenu`: right-click a rail button for "🚫 ซ่อนปุ่มนี้".
+  - Right-click an empty part of the rail lists hidden buttons to bring back.
+  - Stored in localStorage `bp3_rail_hidden` and applied by the class `.rail-user-hidden`.
+  - Pinned settings and the plugin button keep their own menus. Platform-card and topbar menus were checked and already worked.
+- **Relay stream key "lost" after hide/show (backlog item 1):**
+  - Could not make the key actually disappear: service, page, reveal and reopen all keep it.
+  - A saved key showed only as faint dots in an empty-looking box, and ✕ "ลบสตรีมคีย์" deleted at once, right next to the box.
+  - Now:
+    - ✕ asks first, cancel focused.
+    - A key typed but not saved goes along with "ซ่อน", which also blurs the box so the list redraws.
+    - The saved-key dots are brighter.
+- **Relay key Save button (owner request):**
+  - The key box has [บันทึก]. It is off when empty and on while typing; Enter also saves.
+  - After saving it becomes a green [✔].
+  - Leaving the box no longer saves on its own.
+  - A typed, unsaved key stays across list redraws (`pendingKeys`).
+- **Dock "🎮 Input Display" section (owner request):**
+  - Shows when a widget has 2 or more sets: one big button per set, with a controller, keyboard or arcade-stick icon chosen from the set's look (`idLayout` / `idPad`).
+  - Names are English by kind: Controller, M+KB, Arcade. The small chips under the layer list use the same names.
+  - Right-click a button for Rename or Default name, stored as `idSets[].dockName`; the Composer set name is unchanged.
+  - The ⚙ button at the top right opens a panel to rename every button and drag them into order. The order is the set order, so the Composer list follows.
+  - New Dock actions `input_display_set_label` and `input_display_sets_edit` reload the layout first, then save, so every window gets the change.
+  - Registered as a Dock module; existing saved module orders get it right after "ควบคุม Overlay & ซีน".
+- **English:** new entries in i18n_en.js.
+- **Bumped to 3.166 and built:** 2 GATE PASSED.
+- **New test `tests/verify_rail_menus_relay_key.py`, 30/30:**
+  - Pin and unpin in the pop-out and in-app Settings, with the menu clickable.
+  - Rail hide, kept after reload, bring back, left-click still opens tools.
+  - Relay Save/✔/Enter, typed key kept across redraws, hide with an unsaved key, ✕ confirm and cancel.
+- **`tests/verify_relay_compact_wait_id_sets.py`, now 53/53:**
+  - Dock section and icons, including arcade.
+  - Big buttons switch OBS.
+  - Right-click Rename, Esc, Default name.
+  - ⚙ rename and drag order, with the Composer following.
+  - The section hides with 1 set.
+- **Test updates for the new key flow:** verify_relay_ui saves keys with Enter, and verify_layout_window_sync finds the Dock chip by set id.
+- **Other tests, one at a time, all exit 0:** layout_window_sync 13/13, relay_ui 56/56, relay_chat_first 19/19, relay_fit 18/18, relay_midlive 14/14, input_display 63/63, i18n_coverage, no_browser_prompts 13/13, obs_scene_dock, connection_budget 7/7. Earlier in the same round: relay_rail_badge 15/15, relay_core 22/22, popout_and_platform_hide 3/3, composer_delete_settings 17/17, layer_rename_wave_image 24/24.
+- **Not released.**

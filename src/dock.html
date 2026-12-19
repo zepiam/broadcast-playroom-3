@@ -604,6 +604,39 @@
     background: #131f33;
     border-color: #2b3952;
   }
+  /* Input Display section: big buttons, one per saved set, with an icon for its kind */
+  .id-sets-card:not(.has-sets) { display: none !important; }
+  .id-dock-list { display: flex; flex-direction: column; gap: 10px; }
+  .id-dock-wname { font-size: 11.5px; color: #94a3b8; margin: 0 0 5px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .id-dock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+  .id-dock-btn { font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 66px; padding: 8px 6px;
+    border-radius: 10px; border: 1px solid #2b3952; background: #0e1726; color: #cbd5e1; cursor: pointer; min-width: 0; }
+  .id-dock-btn:hover { border-color: #38bdf8; color: #e0f2fe; }
+  .id-dock-btn.active { background: rgba(56, 189, 248, 0.16); border-color: #38bdf8; color: #7dd3fc; box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35); }
+  .id-dock-btn svg { width: 30px; height: 30px; flex: none; }
+  .id-dock-btn .id-dock-name { font-size: 12px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .id-dock-headr { display: inline-flex; align-items: center; gap: 6px; }
+  .id-dock-gear { font: inherit; font-size: 14px; line-height: 1; width: 26px; height: 24px; border-radius: 6px; border: 1px solid #2b3952; background: #0e1726; color: #94a3b8; cursor: pointer; }
+  .id-dock-gear:hover, .id-dock-gear.on { color: #7dd3fc; border-color: #38bdf8; }
+  .id-dock-manage { margin-bottom: 10px; padding: 8px; border-radius: 10px; border: 1px solid #2b3952; background: #0b1220; }
+  .id-dock-manage[hidden] { display: none; }
+  .id-dm-head { font-size: 11.5px; color: #94a3b8; margin: 0 0 6px 2px; }
+  .id-dm-list { display: flex; flex-direction: column; gap: 5px; }
+  .id-dm-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; border: 1px solid #1e293b; background: #0e1726; }
+  .id-dm-row.dragging { opacity: .45; }
+  .id-dm-row.drop-before { box-shadow: 0 -2px 0 #38bdf8; }
+  .id-dm-row.drop-after { box-shadow: 0 2px 0 #38bdf8; }
+  .id-dm-grip { cursor: grab; color: #64748b; font-size: 14px; padding: 0 2px; user-select: none; }
+  .id-dm-row svg { width: 20px; height: 20px; flex: none; color: #7dd3fc; }
+  .id-dm-name { flex: 1 1 0; min-width: 0; width: 0; font: inherit; font-size: 12.5px; padding: 4px 7px; border-radius: 6px; border: 1px solid #2b3952; background: #0b1220; color: #e2e8f0; outline: none; }
+  .id-dm-name:focus { border-color: #38bdf8; }
+  .id-dm-done { margin-top: 8px; width: 100%; font: inherit; font-size: 12.5px; padding: 6px; border-radius: 7px; border: 1px solid #38bdf8; background: rgba(56,189,248,.14); color: #7dd3fc; cursor: pointer; }
+  .id-dock-rename { width: 100%; min-width: 0; font: inherit; font-size: 12px; font-weight: 600; text-align: center; padding: 2px 4px; border-radius: 6px;
+    border: 1px solid #38bdf8; background: #0b1220; color: #e0f2fe; outline: none; }
+  .id-dock-menu { position: fixed; z-index: 2147483000; display: flex; flex-direction: column; min-width: 150px; padding: 4px; border-radius: 8px;
+    background: #1e1f22; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 28px rgba(0,0,0,.6); }
+  .id-dock-menu button { font: inherit; font-size: 12.5px; text-align: left; padding: 7px 10px; border: 0; border-radius: 5px; background: none; color: #e2e8f0; cursor: pointer; }
+  .id-dock-menu button:hover { background: rgba(56,189,248,.16); color: #e0f2fe; }
   /* Input Display saved sets: one button per set, the one on screen is lit */
   .id-set-bar { display: flex; flex-wrap: wrap; gap: 5px; margin: -2px 0 2px 26px; }
   .id-set-btn { font: inherit; font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid #2b3952; background: #0e1726; color: #cbd5e1; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2331,6 +2364,25 @@
     </div>
 
 
+    <!-- MODULE: INPUT DISPLAY SETS (shows when a widget has 2 or more saved sets) -->
+    <div class="section-card id-sets-card" id="mod_input_display" data-module="input_display">
+      <div class="section-head">
+        <span class="section-title" style="color: #38bdf8;">
+          <span class="drag-handle" title="ลากเพื่อย้ายตำแหน่ง">⠿</span>
+          <span>🎮 Input Display</span>
+          <span class="collapse-icon" title="คลิกเพื่อพับเก็บ/ขยาย">▾</span>
+        </span>
+        <span class="id-dock-headr">
+          <span class="section-badge" id="idSetsBadge" style="color:#38bdf8; background: rgba(56,189,248,0.15);"></span>
+          <button type="button" class="id-dock-gear" id="idSetsGear" title="Settings" aria-label="Input Display settings" data-i18n-own>⚙</button>
+        </span>
+      </div>
+      <div class="section-body">
+        <div id="idSetsManage" class="id-dock-manage" hidden data-i18n-own></div>
+        <div id="idSetsDock" class="id-dock-list"></div>
+      </div>
+    </div>
+
     <div class="section-card" id="mod_ask" data-module="ask">
       <div class="section-head">
         <span class="section-title" style="color: #c084fc;">
@@ -2643,6 +2695,7 @@
     status:          { id: 'mod_status',          name: '📊 Viewer & Status' },
     tts_chat:        { id: 'mod_tts_chat',        name: '🔊 TTS & Chat Tools' },
     overlay_widgets: { id: 'mod_overlay_widgets', name: '🎨 ควบคุม Overlay & ซีน' },
+    input_display:   { id: 'mod_input_display',   name: '🎮 Input Display' },
     ask:             { id: 'mod_ask',             name: '💬 ASK โพล & คำถาม' },
     replie:          { id: 'mod_replie',          name: '💬 Replie ตอบกลับภาพบนจอ' },
     giveaway:        { id: 'mod_giveaway',        name: '🎰 Giveaway สุ่มรางวัล' }
@@ -2652,6 +2705,7 @@
     { key: 'status',          enabled: true },
     { key: 'tts_chat',        enabled: true },
     { key: 'overlay_widgets', enabled: true },
+    { key: 'input_display',   enabled: true },
     { key: 'ask',             enabled: true },
     { key: 'replie',          enabled: true },
     { key: 'giveaway',        enabled: true }
@@ -2670,7 +2724,9 @@
           _moduleState = parsed;
           for (const k in MODULES_META) {
             if (!keys.includes(k)) {
-              _moduleState.push({ key: k, enabled: true });
+              const di = DEFAULT_MODULE_ORDER.findIndex(d => d.key === k);
+              const prev = di > 0 ? _moduleState.findIndex(m => m.key === DEFAULT_MODULE_ORDER[di - 1].key) : -1;
+              if (prev >= 0) _moduleState.splice(prev + 1, 0, { key: k, enabled: true }); else _moduleState.push({ key: k, enabled: true });
             }
           }
         }
@@ -4020,7 +4076,141 @@
     sel.innerHTML = html;
   }
 
+  // ── Input Display section: big buttons for widgets with 2 or more saved sets ──
+  const ID_DOCK_ICONS = {
+    pad: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 9h13c3 0 5.2 2.2 5.8 5.2l1.1 6.2c.4 2.5-1.5 4.6-3.9 4.6-1.4 0-2.6-.7-3.3-1.9L20.9 21h-9.8l-1.3 2.1C9.1 24.3 7.9 25 6.5 25c-2.4 0-4.3-2.1-3.9-4.6l1.1-6.2C4.3 11.2 6.5 9 9.5 9z"/><path d="M9.5 13.5v4M7.5 15.5h4"/><circle cx="21.5" cy="14.3" r="1.1" fill="currentColor"/><circle cx="24.2" cy="17" r="1.1" fill="currentColor"/></svg>',
+    keyboard: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="8.5" width="27" height="15" rx="2.5"/><path d="M7 13h.01M11 13h.01M15 13h.01M19 13h.01M23 13h.01M7 17h.01M11 17h.01M15 17h.01M19 17h.01M23 17h.01" stroke-width="2.4"/><path d="M10 20.5h12"/></svg>',
+    arcade: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21.5l3-5h20l3 5v3.5a1.5 1.5 0 0 1-1.5 1.5h-23A1.5 1.5 0 0 1 3 25z"/><path d="M10 16.5V9"/><circle cx="10" cy="6.8" r="2.6" fill="currentColor"/><circle cx="18.5" cy="13.8" r="1.4" fill="currentColor"/><circle cx="22.5" cy="12.6" r="1.4" fill="currentColor"/><circle cx="20" cy="18.6" r="1.4" fill="currentColor"/><circle cx="24" cy="17.4" r="1.4" fill="currentColor"/></svg>'
+  };
+  // Dock labels are English by kind (owner 2026-12-19); right-click a button to give it its own name
+  const ID_KIND_LABEL = { pad: 'Controller', keyboard: 'M+KB', arcade: 'Arcade' };
+  const idDockLabel = (x) => (x && typeof x.dockName === 'string' && x.dockName.trim()) || ID_KIND_LABEL[idSetKind(x && x.cfg)];
+  let _idRenaming = false;
+  function idSetKind(cfg) {
+    const c = cfg || {};
+    if (c.idLayout === 'pad') return c.idPad === 'arcade' || /arcade|fight|stick/i.test(String(c.idPadDev || '')) ? 'arcade' : 'pad';
+    return 'keyboard';
+  }
+  function renderInputDisplaySets() {
+    const card = document.getElementById('mod_input_display'), list = document.getElementById('idSetsDock');
+    if (!card || !list) return;
+    const ws = (_activeWidgets || []).filter(w => w.type === 'input_display' && Array.isArray(w.idSets) && w.idSets.filter(x => x && x.id).length >= 2);
+    card.classList.toggle('has-sets', ws.length > 0);
+    if (!ws.length) idDockManageOpen(false);
+    const badge = document.getElementById('idSetsBadge');
+    if (badge) { const cur = ws.length === 1 ? ws[0].idSets.find(x => x.id === ws[0].idSetOn) : null, on = cur ? idDockLabel(cur) : ''; badge.textContent = on; badge.style.display = on ? '' : 'none'; }
+    const html = ws.map(w => `<div class="id-dock-w" data-id-w="${escapeHtml(w.id)}">
+        ${ws.length > 1 ? `<div class="id-dock-wname">${escapeHtml(w.name || w.title || 'Input Display')}</div>` : ''}
+        <div class="id-dock-grid">${w.idSets.filter(x => x && x.id).map(x => `<button type="button" class="id-dock-btn${w.idSetOn === x.id ? ' active' : ''}" data-id-set="${escapeHtml(x.id)}" data-kind="${idSetKind(x.cfg)}" title="${escapeHtml(x.name || '')}" data-i18n-own>${ID_DOCK_ICONS[idSetKind(x.cfg)]}<span class="id-dock-name">${escapeHtml(idDockLabel(x))}</span></button>`).join('')}</div>
+      </div>`).join('');
+    if (list.dataset.sig !== html && !_idRenaming) { list.innerHTML = html; list.dataset.sig = html; }   // not while a name is being typed
+    if (!list.dataset.bound) {
+      list.dataset.bound = '1';
+      list.addEventListener('click', (e) => {
+        const b = e.target.closest('.id-dock-btn'); if (!b) return;
+        const wrap = b.closest('.id-dock-w');
+        wrap.querySelectorAll('.id-dock-btn').forEach(x => x.classList.toggle('active', x === b));   // lit at once; the next status confirms it
+        list.dataset.sig = '';
+        sendAction('input_display_set', { widget_id: wrap.dataset.idW, set_id: b.dataset.idSet, page_id: _activePageId });
+      });
+      list.addEventListener('contextmenu', (e) => {
+        const b = e.target.closest('.id-dock-btn'); if (!b || _idRenaming) return;
+        e.preventDefault(); e.stopPropagation();
+        idDockMenu(e, b);
+      });
+    }
+  }
+  // ⚙ panel: rename every button and drag them into the order wanted (the order is the set order, so the Composer follows)
+  function idDockManageOpen(open) {
+    const box = document.getElementById('idSetsManage'), gear = document.getElementById('idSetsGear');
+    if (!box) return;
+    if (!open) { box.hidden = true; box.innerHTML = ''; gear && gear.classList.remove('on'); return; }
+    const ws = (_activeWidgets || []).filter(w => w.type === 'input_display' && Array.isArray(w.idSets) && w.idSets.filter(x => x && x.id).length >= 2);
+    box.innerHTML = ws.map(w => `<div class="id-dm-w" data-id-w="${escapeHtml(w.id)}">
+        <div class="id-dm-head">${ws.length > 1 ? escapeHtml(w.name || w.title || 'Input Display') + ' · ' : ''}Drag to reorder, type to rename</div>
+        <div class="id-dm-list">${w.idSets.filter(x => x && x.id).map(x => `<div class="id-dm-row" draggable="true" data-id-set="${escapeHtml(x.id)}">
+          <span class="id-dm-grip" title="Drag">⠿</span>${ID_DOCK_ICONS[idSetKind(x.cfg)]}
+          <input class="id-dm-name" type="text" maxlength="24" autocomplete="off" spellcheck="false" data-lpignore="true" value="${escapeHtml(typeof x.dockName === 'string' ? x.dockName : '')}" placeholder="${escapeHtml(ID_KIND_LABEL[idSetKind(x.cfg)])}" aria-label="Button name">
+        </div>`).join('')}</div>
+      </div>`).join('') + '<button type="button" class="id-dm-done">Done</button>';
+    box.hidden = false; gear && gear.classList.add('on');
+    box.querySelector('.id-dm-done').onclick = () => idDockManageOpen(false);
+    box.querySelectorAll('.id-dm-w').forEach(wrap => {
+      const wid = wrap.dataset.idW, list = wrap.querySelector('.id-dm-list');
+      const send = (data) => { document.getElementById('idSetsDock').dataset.sig = ''; sendAction('input_display_sets_edit', Object.assign({ widget_id: wid, page_id: _activePageId }, data)); };
+      list.querySelectorAll('.id-dm-name').forEach(inp => {
+        const row = inp.closest('.id-dm-row');
+        const commit = () => { const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, 24); if (v !== (inp.dataset.was ?? inp.defaultValue)) { inp.dataset.was = v; send({ labels: { [row.dataset.idSet]: v } }); } };
+        inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); commit(); inp.blur(); } });
+        inp.addEventListener('change', commit);
+        inp.addEventListener('dragstart', (e) => e.preventDefault());   // selecting text in the box must not drag the row
+      });
+      let drag = null;
+      list.addEventListener('dragstart', (e) => { const r = e.target.closest('.id-dm-row'); if (!r) return; drag = r; r.classList.add('dragging'); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', r.dataset.idSet); } catch (_) {} });
+      const clear = () => list.querySelectorAll('.id-dm-row').forEach(r => r.classList.remove('drop-before', 'drop-after'));
+      list.addEventListener('dragover', (e) => {
+        if (!drag) return; e.preventDefault();
+        const r = e.target.closest('.id-dm-row'); clear(); if (!r || r === drag) return;
+        const after = e.clientY > r.getBoundingClientRect().top + r.offsetHeight / 2; r.classList.add(after ? 'drop-after' : 'drop-before');
+      });
+      list.addEventListener('drop', (e) => {
+        if (!drag) return; e.preventDefault();
+        const r = e.target.closest('.id-dm-row');
+        if (r && r !== drag) { const after = e.clientY > r.getBoundingClientRect().top + r.offsetHeight / 2; if (after) r.after(drag); else r.before(drag); }
+        clear();
+      });
+      list.addEventListener('dragend', () => {
+        if (!drag) return; drag.classList.remove('dragging'); clear(); drag = null;
+        const order = [...list.querySelectorAll('.id-dm-row')].map(r => r.dataset.idSet);
+        const w = (_activeWidgets || []).find(x => String(x.id) === String(wid));
+        const before = ((w && w.idSets) || []).filter(x => x && x.id).map(x => x.id);
+        if (order.join('|') !== before.join('|')) {
+          if (w) w.idSets = order.map(id => w.idSets.find(x => x.id === id)).filter(Boolean);   // the buttons follow at once
+          renderInputDisplaySets(); send({ order });
+        }
+      });
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#idSetsGear')) { const box = document.getElementById('idSetsManage'); idDockManageOpen(!!(box && box.hidden)); }
+  });
+  function idDockMenuClose() { document.getElementById('idDockMenu')?.remove(); }
+  function idDockMenu(e, b) {
+    idDockMenuClose();
+    const m = document.createElement('div');
+    m.id = 'idDockMenu'; m.className = 'id-dock-menu'; m.setAttribute('data-i18n-own', '');
+    m.innerHTML = '<button type="button" data-a="rename">✏️ Rename</button><button type="button" data-a="reset">↺ Default name</button>';
+    document.body.appendChild(m);
+    m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - m.offsetWidth - 4)) + 'px';
+    m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - m.offsetHeight - 4)) + 'px';
+    const wrap = b.closest('.id-dock-w'), send = (label) => sendAction('input_display_set_label', { widget_id: wrap.dataset.idW, set_id: b.dataset.idSet, label, page_id: _activePageId });
+    m.querySelector('[data-a=reset]').onclick = () => { idDockMenuClose(); b.querySelector('.id-dock-name').textContent = '…'; document.getElementById('idSetsDock').dataset.sig = ''; send(''); };
+    m.querySelector('[data-a=rename]').onclick = () => { idDockMenuClose(); idDockRename(b, send); };
+    setTimeout(() => document.addEventListener('pointerdown', function off(ev) { if (!m.contains(ev.target)) { idDockMenuClose(); document.removeEventListener('pointerdown', off, true); } }, true), 0);
+  }
+  function idDockRename(b, send) {
+    const span = b.querySelector('.id-dock-name'); if (!span) return;
+    _idRenaming = true;
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.className = 'id-dock-rename'; inp.maxLength = 24; inp.value = span.textContent;
+    inp.setAttribute('autocomplete', 'off'); inp.setAttribute('spellcheck', 'false'); inp.setAttribute('data-i18n-own', ''); inp.setAttribute('data-lpignore', 'true');
+    span.replaceWith(inp); inp.focus(); inp.select();
+    let done = false;
+    const finish = (ok) => {
+      if (done) return; done = true; _idRenaming = false;
+      const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, 24);
+      const ns = document.createElement('span'); ns.className = 'id-dock-name'; ns.textContent = ok && v ? v : span.textContent;
+      inp.replaceWith(ns);
+      document.getElementById('idSetsDock').dataset.sig = '';
+      if (ok && v && v !== span.textContent) send(v);
+    };
+    // the button's own click must not switch the set while the name is being typed
+    ['click', 'pointerdown', 'mousedown'].forEach(t => inp.addEventListener(t, ev => ev.stopPropagation()));
+    inp.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); finish(true); } else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); } });
+    inp.addEventListener('blur', () => finish(true));
+  }
   function renderOverlayWidgetList() {
+    renderInputDisplaySets();
     const list = document.getElementById('overlayWidgetList');
     const countEl = document.getElementById('txtWidgetCount');
     if (!list) return;
@@ -4060,7 +4250,7 @@
         </div>
       `;
       const sets = w.type === 'input_display' && Array.isArray(w.idSets) ? w.idSets.filter(x => x && x.id) : [];
-      if (sets.length) html += `<div class="id-set-bar" data-id-w="${escapeHtml(w.id)}">${sets.map(x => `<button type="button" class="id-set-btn${w.idSetOn === x.id ? ' active' : ''}" data-id-set="${escapeHtml(x.id)}" title="สลับ Input Display เป็นชุดนี้">${escapeHtml(x.name || '')}</button>`).join('')}</div>`;
+      if (sets.length) html += `<div class="id-set-bar" data-id-w="${escapeHtml(w.id)}">${sets.map(x => `<button type="button" class="id-set-btn${w.idSetOn === x.id ? ' active' : ''}" data-id-set="${escapeHtml(x.id)}" title="สลับ Input Display เป็นชุดนี้" data-i18n-own>${escapeHtml(idDockLabel(x))}</button>`).join('')}</div>`;
     });
     list.innerHTML = html;
     if (!list.dataset.idSetBound) {
