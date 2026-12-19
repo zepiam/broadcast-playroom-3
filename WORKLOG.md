@@ -6922,3 +6922,35 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - Earlier version checks still pass, and the owner's data folders are untouched.
   - The test app was stopped and port 8801 is free. The wrapper exited 255, as usual.
 - **Test folder for the owner to delete:** C:\p3u69.
+
+## 2026-12-19: v3.167 prepared, not released: F5 guard, MASK game size and place, Clock styles fill their box, Giveaway out of the Dock
+
+- **F5 alone no longer reloads the program (owner request).**
+  - index.html: the key handler now runs in the capture phase. Plain F5 and Shift+F5 are cancelled (preventDefault only, so key-binding boxes still receive F5). Ctrl+R, Ctrl+Shift+R and Ctrl+F5 reload with a cache bust as before.
+  - The same guard is in composer.html, input_layout_editor.html, discord_voice_style.html, voice_save.html and dock.html, where Ctrl+R / Ctrl+F5 do `location.reload()`.
+  - OBS pages (overlay.html and the old chat pages) are untouched.
+- **MASK: game screen size and place (owner request).** New `maskGameScale` (80–120, default 100), `maskGameX` and `maskGameY` (0–1000).
+  - X is stored as seen on screen; the default is 0 with a right panel and 1000 with a left panel.
+  - `mkGeo`:
+    - Size is a % of the old default, capped so the game stays inside the frame and the side panel keeps at least 110 px at 1080p.
+    - X moves the game toward the panel and the panel narrows. Y moves it within the frame.
+    - The strip goes in the bigger free band, above or below the game.
+    - With all three at default the geometry is unchanged (verify_mask 453/453).
+  - The layout card has three sliders and a ↺ that deletes all three. Releasing a slider redraws the panel, so the OBS hole sizes update.
+  - `BP3MaskSpaces` also reads the OBS page's widget list.
+- **Clock: every style fills its box (owner picture: nx-ampm sat in the middle of a 344×125 box).**
+  - New `fitClockStyle`: measures what is really drawn (text, backgrounds, borders, SVG shapes; see-through parts that aren't animating don't count), then scales and centres it to 98% of the box on the limiting side.
+  - It runs after each per-second update, and again only when the style, box size, text length, nx font size or loaded fonts change.
+  - Applies to all 62 styles on the Composer canvas and the OBS page. The cc, lt, dot and fps families used fixed pixel sizes before.
+  - New `hugClockBox`: after a resize (not Alt-scale) or a style change, the box shrinks to the clock's shape, keeping the side opposite the dragged handle, so a clock can sit on the canvas edge.
+- **Dock:** the Giveaway section was removed from the module list and is hidden; old saved section orders drop unknown keys.
+- **English:** 4 new MASK strings in i18n_en.js.
+- **Version** bumped to 3.167. Build: 2 GATE PASSED.
+- **Tests, run one at a time, all pass:**
+  - New `tests/verify_f5_guard.py` 42/42: every program page cancels F5 and Shift+F5, listeners still see F5, Ctrl+R and Ctrl+F5 reload. Headless and in a visible Edge window.
+  - New `tests/verify_mask_game_clock_fit.py` 25/25: MASK sizes, places, frame bounds, left panel, ↺, OBS hole; Clock fill, box hug after resize and style change, edge placement within 1%, all 62 styles on OBS inside and filling; Dock without Giveaway.
+  - verify_mask 453/453.
+  - verify_clock_designs ALL PASS and verify_clock_digital 26/26. Their fit checks now measure the drawn clock, card background included, instead of the clock's padded inner frame.
+  - Also: relay_compact_wait_id_sets 53/53, rail_menus_relay_key 30/30, layout_window_sync 13/13, input_display 63/63, obs_scene_dock, i18n_coverage, no_browser_prompts 13/13, connection_budget 7/7, composer_delete_settings 17/17, layer_rename_wave_image 24/24.
+- **Not verified:** a real F5 key press in the installed app. Windows would not let the test send real keys into the Edge window, so the check is the page cancelling the key, which Edge looks at before reloading.
+- **Not released.**

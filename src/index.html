@@ -613,7 +613,7 @@ button.plat-edit-link:hover {
 
 
 
-  <title>Broadcast Playroom v3.166</title>
+  <title>Broadcast Playroom v3.167</title>
 
 
 
@@ -645,19 +645,11 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./styles.css?v=3.166">
+  <link rel="stylesheet" href="./styles.css?v=3.167">
 
 
 
-  <link rel="stylesheet" href="./ui_readability.css?v=3.166">
-
-
-
-
-
-
-
-  <link rel="stylesheet" href="./modal.css?v=3.166">
+  <link rel="stylesheet" href="./ui_readability.css?v=3.167">
 
 
 
@@ -665,7 +657,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./widget_customizer.css?v=3.166">
+  <link rel="stylesheet" href="./modal.css?v=3.167">
 
 
 
@@ -673,7 +665,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_studio.css?v=3.166">
+  <link rel="stylesheet" href="./widget_customizer.css?v=3.167">
 
 
 
@@ -681,9 +673,17 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.166">
-  <link rel="stylesheet" href="./viewer_styles.css?v=3.166">
-  <link rel="stylesheet" href="./relay_panel.css?v=3.166">
+  <link rel="stylesheet" href="./composer_studio.css?v=3.167">
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.167">
+  <link rel="stylesheet" href="./viewer_styles.css?v=3.167">
+  <link rel="stylesheet" href="./relay_panel.css?v=3.167">
 
 
 
@@ -1023,7 +1023,7 @@ button.plat-edit-link:hover {
 
 <script id="bp3-version-check">
 (function(){
-  const BUNDLE_VERSION = "3.166";
+  const BUNDLE_VERSION = "3.167";
   async function checkVersion(attempt){
     attempt = attempt || 0;
     try {
@@ -1211,16 +1211,18 @@ button.plat-edit-link:hover {
   }
 </style>
 <script>
-// Global shortcut: Ctrl+R, Ctrl+Shift+R, F5 for instant reload & cache bust across all environments
+// Reload keys: Ctrl+R, Ctrl+Shift+R and Ctrl+F5 reload (with a cache bust). F5 alone does nothing: a stray press must not
+// reload the program mid-stream (owner 2026-12-19). Capture phase; key-binding boxes still receive F5.
 window.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey && (e.key === 'r' || e.key === 'R')) || e.key === 'F5') {
+  if (e.key === 'F5' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return; }
+  if (e.ctrlKey && (e.key === 'r' || e.key === 'R' || e.key === 'F5')) {
     e.preventDefault();
     console.log('[BP3] Manual hard reload requested via keyboard shortcut');
     const url = new URL(window.location.href);
     url.searchParams.set('t', Date.now().toString());
     window.location.href = url.toString();
   }
-});
+}, true);
 </script>
 </head>
 
@@ -1335,7 +1337,7 @@ SOFTWARE.
     <div class="desktop-titlebar-left">
       <img src="./assets/bp-icon-64.png" class="desktop-titlebar-icon" style="width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex-shrink:0;display:inline-block;" alt="BP3" onerror="this.onerror=null;this.src='./assets/bp-full-icon.png'">
       <span class="desktop-titlebar-title">Broadcast Playroom</span>
-      <span class="desktop-titlebar-tag">v3.166</span>
+      <span class="desktop-titlebar-tag">v3.167</span>
     </div>
     <div class="desktop-titlebar-controls" id="appWindowControls">
       <button type="button" class="app-win-btn win-min" title="ย่อหน้าต่าง" onclick="windowFrameAction('minimize')">

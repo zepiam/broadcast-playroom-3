@@ -30,9 +30,9 @@ def check(name, ok, detail=''):
 def layout_widget(wid):
     lay = json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())
     return [w for w in lay['pages'][0]['widgets'] if w['id'] == wid][0]
-READ = """(id)=>{const r=document.querySelector('.composer-widget[data-id="'+id+'"] .nxc-digital');if(!r)return null;
+READ = """(id)=>{const ink=(root)=>{let L=1e9,T=1e9,R=-1e9,B=-1e9;const add=q=>{if(!q||q.width<0.5||q.height<0.5)return;L=Math.min(L,q.left);T=Math.min(T,q.top);R=Math.max(R,q.right);B=Math.max(B,q.bottom)};const clr=x=>!x||x==='transparent'||/rgba\\([^)]*,\\s*0\\)$/.test(x);root.querySelectorAll('*').forEach(e=>{const c=getComputedStyle(e);if(c.display==='none'||c.visibility==='hidden'||(+c.opacity<0.02&&!e.getAnimations().length))return;if(e instanceof SVGElement){if(!(e instanceof SVGSVGElement)&&!['g','defs','stop','linearGradient','radialGradient','clipPath','mask','filter'].includes(e.tagName))add(e.getBoundingClientRect());return}if(!clr(c.backgroundColor)||c.backgroundImage!=='none'||['Top','Right','Bottom','Left'].some(k=>parseFloat(c['border'+k+'Width'])>0&&!clr(c['border'+k+'Color'])))add(e.getBoundingClientRect());for(const n of e.childNodes)if(n.nodeType===3&&n.textContent.trim()){const g=document.createRange();g.selectNodeContents(n);add(g.getBoundingClientRect())}});return {left:L,top:T,right:R,bottom:B,width:R-L,height:B-T}};const r=document.querySelector('.composer-widget[data-id="'+id+'"] .nxc-digital');if(!r)return null;
   const digits=[...r.querySelectorAll('svg[data-dg]')].map(s=>[...s.querySelectorAll('path.on')].map(p=>p.dataset.s).sort().join(''));
-  const w=r.closest('.composer-widget').getBoundingClientRect(),b=r.getBoundingClientRect();const row=r.querySelector('.nx-dg-row'),box=r.querySelector('.nx-dg-box');
+  const w=r.closest('.composer-widget').getBoundingClientRect(),b=ink(r);const row=r.querySelector('.nx-dg-row'),box=r.querySelector('.nx-dg-box');
   const on=r.querySelector('path.on'),off=r.querySelector('path.off');
   return {digits,cols:r.querySelectorAll('.nx-dg-col').length,dim:r.querySelectorAll('.nx-dg-col.dim').length,ampm:(r.querySelector('.nx-dg-ampm')||{}).textContent||'',
    inside:b.left>=w.left-1&&b.top>=w.top-1&&b.right<=w.right+1&&b.bottom<=w.bottom+1,fill:Math.round(100*Math.max(b.width/w.width,b.height/w.height)),

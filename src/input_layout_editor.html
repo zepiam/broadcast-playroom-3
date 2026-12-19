@@ -66,6 +66,13 @@ svg.ov .hd{fill:#fde047;stroke:#3a2f00;stroke-width:1.5;cursor:nwse-resize}
 .pmeta{color:var(--muted);font-size:13px}
 @media (max-width:1100px){.app{grid-template-columns:230px minmax(0,1fr);height:auto}.props{grid-column:1/-1}}
 </style>
+<script>
+// F5 alone does nothing in the program's windows (a stray press must not reload mid-stream); Ctrl+R and Ctrl+F5 still reload.
+window.addEventListener('keydown', function (e) {
+  if (e.key === 'F5' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return; }
+  if (e.ctrlKey && !e.altKey && (e.key === 'r' || e.key === 'R' || e.key === 'F5')) { e.preventDefault(); location.reload(); }
+}, true);
+</script>
 </head>
 <body translate="no" class="notranslate">
 <div class="app" id="app">

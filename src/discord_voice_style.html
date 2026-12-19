@@ -61,6 +61,13 @@ ol.steps a{color:var(--accent)}
 .sizeinfo{color:var(--muted);font-size:12px;margin-left:auto}
 .cmp{display:flex;flex-direction:column;gap:6px}
 </style>
+<script>
+// F5 alone does nothing in the program's windows (a stray press must not reload mid-stream); Ctrl+R and Ctrl+F5 still reload.
+window.addEventListener('keydown', function (e) {
+  if (e.key === 'F5' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return; }
+  if (e.ctrlKey && !e.altKey && (e.key === 'r' || e.key === 'R' || e.key === 'F5')) { e.preventDefault(); location.reload(); }
+}, true);
+</script>
 </head>
 <body translate="no" class="notranslate">
 <div class="wrap">

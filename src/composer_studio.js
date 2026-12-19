@@ -1473,6 +1473,7 @@
       const frame=inner.querySelector('iframe[data-legacy-chat]');
       if(frame){const sync=()=>frame.contentWindow?.postMessage({type:'bp3-chat-widget',widget:w},location.origin);frame.addEventListener('load',sync,{once:true});sync();}
       el.appendChild(inner);
+      if (w.type === 'clock') requestAnimationFrame(() => { try { fitClockStyle(el, w, true); } catch (_) {} });
 
       // 8 Resize Handles - Do NOT add handles if noResize or Danmaku
       if (!w.noResize && !isDanmaku) {
@@ -2946,6 +2947,11 @@
       bblank: w.maskBadgeBlank === true && !String(w.maskBadgeText || '').trim(),
       // chat area: height as % of the room it has, and where it sits in that room (0 = top, 1000 = bottom)
       chatH: Math.max(15, Math.min(100, Number(w.maskChatH) || 100)), chatY: Math.max(0, Math.min(1000, Number(w.maskChatY) || 0)),
+      // game screen: size as % of the default (80-120) and where it sits in the room it has (0-1000; X runs left to right on screen,
+      // so the default is 0 with the panel on the right and 1000 with the panel on the left)
+      gs: Math.max(80, Math.min(120, Number(w.maskGameScale) || 100)),
+      gx: w.maskGameX === '' || w.maskGameX == null || !Number.isFinite(Number(w.maskGameX)) ? (w.maskSide === 'left' ? 1000 : 0) : Math.max(0, Math.min(1000, Number(w.maskGameX))),
+      gy: Math.max(0, Math.min(1000, Number(w.maskGameY) || 0)),
       wts: mkTextStyle(w, 'maskWord', '', ''),
       words: w.maskWords && typeof w.maskWords === 'object' ? w.maskWords : {},
       bx: Number.isFinite(Number(w.maskBadgeX)) && w.maskBadgeX !== '' && w.maskBadgeX != null ? Math.max(0, Math.min(1000, Number(w.maskBadgeX))) : null,
@@ -2960,14 +2966,23 @@
   }
   const mkLum = (hex) => { const h = hex.replace('#', ''); const f = h.length === 3 ? h.split('').map(c => c + c).join('') : h.slice(0, 6); const n = parseInt(f, 16); return ((n >> 16 & 255) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 255000; };
   // the spaces, for a panel on the right; a left panel mirrors every x
+  // X is kept as seen on screen (left to right); the geometry is worked out for a right panel and mirrored for a left one
+  const mkGameXv = (o) => o.side === 'left' ? 1000 - (o.gx ?? 1000) : (o.gx ?? 0);
   function mkGeo(o, W, H) {
     const s = Math.max(0.05, H / 1080), m = Math.round(28 * s), pad = Math.round(18 * s);
     const ga = o.game === '4:3' ? 4 / 3 : 16 / 9, ca = { '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9 }[o.cam];
     let gh = o.game === '4:3' ? H - 2 * m : Math.round(H * 0.75), gw = Math.round(gh * ga);
     const minP = Math.round(300 * s);
     if (W - gw - 3 * m < minP) { gw = Math.max(20, W - 3 * m - minP); gh = Math.round(gw / ga); }
-    const game = { x: m, y: m, w: gw, h: gh };
-    const panel = { x: 2 * m + gw, y: m, w: Math.max(20, W - 3 * m - gw), h: H - 2 * m };
+    // owner's size (80-120% of the default); never past the frame, and the side panel keeps a narrow strip
+    const gs = o.gs || 100, minPanel = Math.round(110 * s);
+    if (gs !== 100) { gw = Math.round(gw * gs / 100); gh = Math.round(gw / ga); }
+    const maxGw = Math.min(W - 3 * m - minPanel, Math.floor((H - 2 * m) * ga));
+    if (gw > maxGw) { gw = Math.max(20, maxGw); gh = Math.round(gw / ga); }
+    // owner's place: X moves the screen toward the panel (the panel gets narrower, never under minPanel), Y within the frame
+    const gxv = mkGameXv(o), slackX = Math.max(0, W - 3 * m - minPanel - gw), slackY = Math.max(0, H - 2 * m - gh);
+    const game = { x: m + Math.round(slackX * gxv / 1000), y: m + Math.round(slackY * (o.gy || 0) / 1000), w: gw, h: gh };
+    const panel = { x: game.x + gw + m, y: m, w: Math.max(20, W - 2 * m - (game.x + gw)), h: H - 2 * m };
     let cw = panel.w - 2 * pad, ch = Math.round(cw / ca);
     if (ch > panel.h * 0.55) { ch = Math.round(panel.h * 0.55); cw = Math.round(ch * ca); }
     // no webcam: no camera slot, the chat area runs down to the bottom of the panel
@@ -2975,8 +2990,10 @@
     const head = Math.round(118 * s), chatEnd = cam ? cam.y - pad : panel.y + panel.h - pad;
     const room = Math.max(0, chatEnd - panel.y - head), chH = Math.round(room * (o.chatH || 100) / 100);
     const chat = { x: panel.x + pad, y: panel.y + head + Math.round((room - chH) * (o.chatY || 0) / 1000), w: panel.w - 2 * pad, h: chH };
-    const stripY = game.y + game.h + m, stripH = H - m - stripY;
-    const strip = stripH > 50 * s ? { x: m, y: stripY, w: gw, h: stripH } : null;
+    // the strip goes in the bigger free band under or over the game screen
+    const below = H - m - (game.y + game.h + m), above = game.y - 2 * m;
+    const strip = below >= above ? (below > 50 * s ? { x: game.x, y: game.y + game.h + m, w: gw, h: below } : null)
+      : (above > 50 * s ? { x: game.x, y: m, w: gw, h: above } : null);
     const g = { W, H, s, m, pad, game, panel, cam, chat, strip, left: o.side === 'left' };
     if (g.left) [game, panel, cam, chat, strip].forEach(r => { if (r) r.x = W - r.x - r.w; });
     return g;
@@ -4246,7 +4263,7 @@
     const r = (q) => q ? { x: Math.round((Number(w.x) || 0) + q.x), y: Math.round((Number(w.y) || 0) + q.y), w: Math.round(q.w), h: Math.round(q.h) } : null;
     return { game: r(g.game), cam: r(g.cam), chat: r(g.chat), strip: r(g.strip) };
   }
-  window.BP3MaskSpaces = (id) => { const w = (getActivePage()?.widgets || []).find(x => String(x.id) === String(id)); return w ? mkSpaces(w) : null; };
+  window.BP3MaskSpaces = (id) => { const w = [...(getActivePage()?.widgets || []), ...(window._overlayWidgets || [])].find(x => String(x.id) === String(id)); return w ? mkSpaces(w) : null; };   // Composer or OBS page
   // an X / Y pair of 0–1000 position sliders (shown in %), side by side
   function mkXY(idx, idy, vx, vy, attr = '') {
     const one = (id, label, v) => `<label class="mk-xy-one"><span class="mk-xy-lab">${label}</span><input type="range" class="cwc-slider" id="${id}" ${attr} min="0" max="1000" value="${Math.round(v)}"><span class="cwc-slider-val">${(Math.round(v) / 10).toFixed(1)}%</span></label>`;
@@ -4321,6 +4338,10 @@
             </div>
             <div class="comp-field-row"><span class="comp-field-label">ช่องเว็บแคม</span><label class="cwc-switch"><input type="checkbox" id="mkCamOn" ${o.camOn ? 'checked' : ''}><span class="cwc-switch-slider"></span></label>
               <span id="mkCamRow" style="${o.camOn ? '' : 'display:none;'}"><select class="cwc-select" id="mkCam" title="ช่องกล้อง">${opt([['1:1', '1:1'], ['4:3', '4:3'], ['16:9', '16:9']], o.cam)}</select></span></div>
+            <div class="mk-row"><span class="mk-lab">ขนาดจอเกม</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkGameScale" min="80" max="120" value="${o.gs}"><span class="cwc-slider-val">${o.gs}%</span></div>
+              <button type="button" class="mk-small-btn" id="mkGameReset" title="ขนาดและตำแหน่งเดิม"${w.maskGameScale != null || w.maskGameX != null || w.maskGameY != null ? '' : ' disabled'}>↺</button></div>
+            <div class="mk-row"><span class="mk-lab">จอเกม แนวนอน</span><span class="mk-lab">ซ้าย</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkGameX" min="0" max="1000" value="${o.gx}"></div><span class="mk-lab">ขวา</span></div>
+            <div class="mk-row"><span class="mk-lab">จอเกม แนวตั้ง</span><span class="mk-lab">บน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkGameY" min="0" max="1000" value="${o.gy}"></div><span class="mk-lab">ล่าง</span></div>
             <div class="mk-row"><span class="mk-lab">ความสูงช่องแชท</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkChatH" min="15" max="100" value="${o.chatH}"><span class="cwc-slider-val">${o.chatH}%</span></div>
               <button type="button" class="mk-small-btn" id="mkChatReset" title="สูงเต็มพื้นที่"${o.chatH < 100 || o.chatY ? '' : ' disabled'}>↺</button></div>
             <div class="mk-row" id="mkChatYRow" style="${o.chatH < 100 ? '' : 'display:none;'}"><span class="mk-lab">ตำแหน่งช่องแชท</span><span class="mk-lab">บน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkChatY" min="0" max="1000" value="${o.chatY}"></div><span class="mk-lab">ล่าง</span></div>`)
@@ -4440,6 +4461,14 @@
     $('mkChatY')?.addEventListener('input', (e) => { w.maskChatY = Number(e.target.value); const b = $('mkChatReset'); if (b) b.disabled = false; live(); });
     $('mkChatY')?.addEventListener('change', () => save());
     $('mkChatReset')?.addEventListener('click', () => { delete w.maskChatH; delete w.maskChatY; commit(true); });
+    // game screen size and place; ↺ puts all three back to the default
+    $('mkGameScale')?.addEventListener('input', (e) => { w.maskGameScale = Number(e.target.value); e.target.parentElement.querySelector('.cwc-slider-val').textContent = e.target.value + '%'; const b = $('mkGameReset'); if (b) b.disabled = false; live(); });
+    $('mkGameScale')?.addEventListener('change', () => commit(true));   // redraws the panel too: the hole sizes for OBS change
+    ['X', 'Y'].forEach(k => {
+      $('mkGame' + k)?.addEventListener('input', (e) => { w['maskGame' + k] = Number(e.target.value); const b = $('mkGameReset'); if (b) b.disabled = false; live(); });
+      $('mkGame' + k)?.addEventListener('change', () => commit(true));
+    });
+    $('mkGameReset')?.addEventListener('click', () => { delete w.maskGameScale; delete w.maskGameX; delete w.maskGameY; commit(true); });
     [['mkBadgeX', 'maskBadgeX'], ['mkBadgeY', 'maskBadgeY']].forEach(([id, key]) => {
       $(id)?.addEventListener('input', (e) => { w[key] = Number(e.target.value); showVal(e.target); live(); });
       $(id)?.addEventListener('change', () => save());
@@ -6446,7 +6475,79 @@
     op?.addEventListener('input', (e) => { w.idBgOp = Number(e.target.value); const v = e.target.parentElement.querySelector('.cwc-slider-val'); if (v) v.textContent = e.target.value + '%'; live(); });
     op?.addEventListener('change', () => save());
   }
-  function updateClockWidget(el,w,now=new Date()){
+  // ── Clock styles fill their box (owner 2026-12-19): each style is drawn at its own size, then the part that is really
+  // drawn (text, backgrounds, borders, SVG shapes) is scaled and centred to fill the widget box, so the box can sit on the
+  // canvas edge with no empty margin. Re-measured only when the style, box size, text length or fonts change. ──
+  let clockFontGen = 0;
+  try { document.fonts?.addEventListener?.('loadingdone', () => { clockFontGen++; }); } catch (_) {}
+  const CLK_SKIP_TAGS = new Set(['g', 'defs', 'clipPath', 'mask', 'linearGradient', 'radialGradient', 'stop', 'filter', 'pattern', 'symbol', 'title']);
+  const clkClear = (c) => !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c);
+  function clockInk(box) {
+    let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+    const add = (r) => { if (!r || r.width < 0.5 || r.height < 0.5) return; L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); };
+    box.querySelectorAll('*').forEach(e => {
+      const c = getComputedStyle(e);
+      if (c.display === 'none' || c.visibility === 'hidden') return;
+      // fully see-through parts (unlit digit segments) are not part of the clock; a blinking part still counts
+      if (Number(c.opacity) < 0.02 && !(e.getAnimations && e.getAnimations().length)) return;
+      if (e instanceof SVGElement) {
+        if (!(e instanceof SVGSVGElement) && !CLK_SKIP_TAGS.has(e.tagName) && !e.closest('defs,clipPath,mask,pattern,symbol')) add(e.getBoundingClientRect());
+        return;
+      }
+      const bg = !clkClear(c.backgroundColor) || c.backgroundImage !== 'none';
+      const bd = ['Top', 'Right', 'Bottom', 'Left'].some(k => parseFloat(c['border' + k + 'Width']) > 0 && !clkClear(c['border' + k + 'Color']));
+      if (bg || bd || e.tagName === 'IMG' || e.tagName === 'CANVAS') add(e.getBoundingClientRect());
+      for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(n); add(rg.getBoundingClientRect()); }
+    });
+    return R > L && B > T ? { l: L, t: T, r: R, b: B } : null;
+  }
+  function fitClockStyle(el, w, force) {
+    const box = el && el.querySelector('.widget-type-clock.clock-style-set');   // Composer: inside .widget-inner; OBS page: right in the widget
+    if (!box || !w) return;
+    const bw = box.clientWidth, bh = box.clientHeight;
+    if (!bw || !bh) return;
+    const sig = [w.clockStyle, bw, bh, box.textContent.length, clockFontGen, (box.querySelector('.nxc') || {}).style?.fontSize, w.dgSeconds, w.dgHour12, w.dgBg, w.dateLang].join('|');
+    if (!force && box.dataset.fitSig === sig) return;
+    box.style.transform = '';
+    const br = box.getBoundingClientRect(), z = br.width / bw;
+    const ink = z > 0 ? clockInk(box) : null;
+    if (!ink) return;
+    box.dataset.fitSig = sig;
+    const iw = (ink.r - ink.l) / z, ih = (ink.b - ink.t) / z, ix = (ink.l - br.left) / z, iy = (ink.t - br.top) / z;
+    const k = Math.min(bw / iw, bh / ih) * 0.98;
+    if (!isFinite(k) || k <= 0) return;
+    const tx = bw / 2 - k * (ix + iw / 2), ty = bh / 2 - k * (iy + ih / 2);
+    box.style.transformOrigin = '0 0';
+    box.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${k.toFixed(4)})`;
+    el.dataset.clockAspect = (iw / ih).toFixed(4);
+  }
+  // after a resize (or a new style) the box shrinks to the clock, so it can be pushed right up to the canvas edge
+  function hugClockBox(w, handle) {
+    if (!w || w.type !== 'clock' || !(w.clockMode === 'style' && w.clockStyle && w.clockStyle !== 'none')) return false;
+    const el = document.getElementById('widget-' + w.id);
+    if (!el) return false;
+    fitClockStyle(el, w, true);
+    const a = Number(el.dataset.clockAspect);
+    if (!(a > 0)) return false;
+    const h = String(handle || ''), W = w.width, H = w.height;
+    if (W / H > a * 1.01) {
+      const nW = Math.max(20, Math.round(H * a));
+      w.x += /w/.test(h) ? W - nW : (h === 'n' || h === 's' || !h) ? Math.round((W - nW) / 2) : 0;
+      w.width = nW;
+    } else if (H > (W / a) * 1.01) {
+      const nH = Math.max(20, Math.round(W / a));
+      w.y += /n/.test(h) ? H - nH : (h === 'e' || h === 'w' || !h) ? Math.round((H - nH) / 2) : 0;
+      w.height = nH;
+    } else return false;
+    w.x = Math.round(w.x); w.y = Math.round(w.y);
+    return true;
+  }
+  // the per-second update first (it may change a style's font size), then the fit
+  function updateClockWidget(el, w, now = new Date()) {
+    if (!w) return;
+    try { updateClockWidgetNow(el, w, now); } finally { try { fitClockStyle(el, w); } catch (_) {} }
+  }
+  function updateClockWidgetNow(el,w,now=new Date()){
     if(!w)return;
           const hasStyle = (w.clockMode || (w.clockStyle && w.clockStyle !== 'none' ? 'style' : 'theme')) === 'style';
           if (hasStyle && w.clockStyle && w.clockStyle !== 'none') {
@@ -7491,6 +7592,10 @@
   // Mouse Up
   function onMouseUp() {
     if (state.isDragging || state.isResizing) {
+      if (state.isResizing && !state.resizeScaleMode) {
+        const rw = getActivePage()?.widgets.find(x => x.id === state.selectedWidgetId);
+        if (rw && rw.type === 'clock' && hugClockBox(rw, state.activeResizeHandle)) renderCanvasWidgets();
+      }
       state.isDragging = false;
       state.isResizing = false;
       state.activeResizeHandle = null;
@@ -10347,6 +10452,8 @@
       // digital clock options: shown only while the digital style is chosen
       document.getElementById('compClockStyle')?.addEventListener('change', (e) => {
         const box = document.getElementById('compClockDigitalBox'); if (box) box.style.display = e.target.value === 'nx-digital' ? '' : 'none';
+        // the new style may be wider or taller: once it is drawn, the box shrinks to it (centre kept)
+        setTimeout(() => { if (hugClockBox(w, '')) { renderCanvasWidgets(); saveState(); } }, 150);
       });
       [['compDgColor', 'dgColor'], ['compDgColor2', 'dgColor2'], ['compDgGlowColor', 'dgGlowColor'], ['compDgOutlineColor', 'dgOutlineColor'],
        ['compDgBgColor', 'dgBgColor'], ['compDgBorderColor', 'dgBorderColor']].forEach(([id, k]) => bindField(id, k));

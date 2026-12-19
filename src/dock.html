@@ -606,6 +606,7 @@
   }
   /* Input Display section: big buttons, one per saved set, with an icon for its kind */
   .id-sets-card:not(.has-sets) { display: none !important; }
+  #mod_giveaway { display: none !important; }   /* Giveaway on hold */
   .id-dock-list { display: flex; flex-direction: column; gap: 10px; }
   .id-dock-wname { font-size: 11.5px; color: #94a3b8; margin: 0 0 5px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .id-dock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
@@ -2145,6 +2146,13 @@
 
   .dock-brand .status-pill.status-dot-only { flex: 0 0 auto; width: 14px; height: 14px; }
 </style>
+<script>
+// F5 alone does nothing in the program's windows (a stray press must not reload mid-stream); Ctrl+R and Ctrl+F5 still reload.
+window.addEventListener('keydown', function (e) {
+  if (e.key === 'F5' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return; }
+  if (e.ctrlKey && !e.altKey && (e.key === 'r' || e.key === 'R' || e.key === 'F5')) { e.preventDefault(); location.reload(); }
+}, true);
+</script>
 </head>
 <body>
 
@@ -2697,8 +2705,8 @@
     overlay_widgets: { id: 'mod_overlay_widgets', name: '🎨 ควบคุม Overlay & ซีน' },
     input_display:   { id: 'mod_input_display',   name: '🎮 Input Display' },
     ask:             { id: 'mod_ask',             name: '💬 ASK โพล & คำถาม' },
-    replie:          { id: 'mod_replie',          name: '💬 Replie ตอบกลับภาพบนจอ' },
-    giveaway:        { id: 'mod_giveaway',        name: '🎰 Giveaway สุ่มรางวัล' }
+    replie:          { id: 'mod_replie',          name: '💬 Replie ตอบกลับภาพบนจอ' }
+    // Giveaway is not in the Dock while it is on hold (owner 2026-12-19); its card stays in the page, hidden
   };
 
   const DEFAULT_MODULE_ORDER = [
@@ -2707,8 +2715,7 @@
     { key: 'overlay_widgets', enabled: true },
     { key: 'input_display',   enabled: true },
     { key: 'ask',             enabled: true },
-    { key: 'replie',          enabled: true },
-    { key: 'giveaway',        enabled: true }
+    { key: 'replie',          enabled: true }
   ];
 
   let _moduleState = JSON.parse(JSON.stringify(DEFAULT_MODULE_ORDER));
@@ -2721,7 +2728,7 @@
         if (Array.isArray(parsed) && parsed.length > 0) {
           // Merge with any new modules if keys match
           const keys = parsed.map(m => m.key);
-          _moduleState = parsed;
+          _moduleState = parsed.filter(m => m && MODULES_META[m.key]);   // drops sections no longer in the Dock (Giveaway)
           for (const k in MODULES_META) {
             if (!keys.includes(k)) {
               const di = DEFAULT_MODULE_ORDER.findIndex(d => d.key === k);

@@ -5210,5 +5210,9 @@ window.BP3_I18N_EN = {
 "บันทึกสตรีมคีย์แล้ว": "Stream key saved",
 "สตรีมคีย์ของปลายทางนี้จะถูกลบออกจากเครื่อง ถ้าจะยิงสตรีมไปที่นี่อีก ต้องไปรับคีย์มาใส่ใหม่": "This destination's stream key will be deleted from this PC. To stream here again, you will need to get the key and paste it again.",
 "บันทึกสตรีมคีย์": "Save stream key",
-"ซ่อนปุ่มนี้": "Hide this button"
+"ซ่อนปุ่มนี้": "Hide this button",
+"ขนาดจอเกม": "Game screen size",
+"จอเกม แนวนอน": "Game screen, across",
+"จอเกม แนวตั้ง": "Game screen, up-down",
+"ขนาดและตำแหน่งเดิม": "Default size and place"
 };

@@ -311,6 +311,8 @@
       if (liveStates.ASK_UPDATE) handleAskUpdate(liveStates.ASK_UPDATE);
       if (liveStates.GIVEAWAY_UPDATE) handleGwUpdate(liveStates.GIVEAWAY_UPDATE);
       startClockTicker();
+      // clock styles are scaled to fill their box once drawn (not a second later)
+      requestAnimationFrame(()=>document.querySelectorAll('.composer-widget.type-clock').forEach(el=>{const w=(window._overlayWidgets||[]).find(x=>String(x.id)===el.dataset.id);if(w)window.BP3UpdateClock?.(el,w,new Date());}));
     }
 
     // Live Clock Ticker
