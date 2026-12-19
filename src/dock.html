@@ -12,19 +12,19 @@
   @font-face { font-family: 'BP3 Dock Thai'; src: url('/assets/fonts/NotoSansThai-Bold.ttf') format('truetype'); font-weight: 600 800; font-display: swap; }
 
   :root {
-    --bg-main: #080d1a;
-    --bg-card: #111a2e;
-    --bg-card-hover: #18243e;
-    --bg-inner: #0a0f1d;
-    --border-color: #1e293b;
-    --border-accent: #38bdf8;
-    --primary-blue: #38bdf8;
-    --primary-gold: #fbbf24;
-    --primary-green: #10b981;
-    --primary-red: #ef4444;
-    --primary-purple: #c084fc;
-    --text-main: #f8fafc;
-    --text-muted: #94a3b8;
+    --bg-main: var(--dk-080d1a);
+    --bg-card: var(--dk-111a2e);
+    --bg-card-hover: var(--dk-18243e);
+    --bg-inner: var(--dk-0a0f1d);
+    --border-color: var(--dk-1e293b);
+    --border-accent: var(--dk-38bdf8);
+    --primary-blue: var(--dk-38bdf8);
+    --primary-gold: var(--dk-fbbf24);
+    --primary-green: var(--dk-10b981);
+    --primary-red: var(--dk-ef4444);
+    --primary-purple: var(--dk-c084fc);
+    --text-main: var(--dk-f8fafc);
+    --text-muted: var(--dk-94a3b8);
     --font: "BP3 Dock Thai", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   }
 
@@ -51,8 +51,8 @@
   /* SCROLLBAR */
   ::-webkit-scrollbar { width: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
-  ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  ::-webkit-scrollbar-thumb { background: var(--dk-1e293b); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--dk-334155); }
 
   /* HEADER */
   .dock-header {
@@ -68,7 +68,7 @@
     gap: 8px;
     font-size: 13.5px;
     font-weight: 700;
-    color: #e2e8f0;
+    color: var(--dk-e2e8f0);
   }
   .dock-brand-icon { font-size: 17px; }
   .header-actions {
@@ -99,9 +99,9 @@
   .status-dot.green { background-color: var(--primary-green); }
 
   .btn-settings-toggle {
-    background: #1e293b;
-    border: 1px solid #334155;
-    color: #cbd5e1;
+    background: var(--dk-1e293b);
+    border: 1px solid var(--dk-334155);
+    color: var(--dk-cbd5e1);
     border-radius: 6px;
     padding: 3px 8px;
     font-size: 11.5px;
@@ -113,16 +113,16 @@
     transition: all 0.15s ease;
   }
   .btn-settings-toggle:hover {
-    background: #334155;
-    color: #fff;
-    border-color: #475569;
+    background: var(--dk-334155);
+    color: var(--dk-hi);
+    border-color: var(--dk-475569);
   }
 
   /* SETTINGS DRAWER (IN-PLACE THEATER MODE, ZERO GPU LOCKUP) */
   .settings-drawer {
     display: none;
-    background: #0f172a;
-    border: 1px solid #334155;
+    background: var(--dk-0f172a);
+    border: 1px solid var(--dk-334155);
     border-radius: 8px;
     padding: 10px;
     margin-bottom: 2px;
@@ -132,7 +132,7 @@
   .settings-title {
     font-size: 12px;
     font-weight: 700;
-    color: #38bdf8;
+    color: var(--dk-38bdf8);
     margin-bottom: 4px;
     display: flex;
     justify-content: space-between;
@@ -140,7 +140,7 @@
   }
   .settings-desc {
     font-size: 11px;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     margin-bottom: 8px;
   }
   .settings-module-list {
@@ -152,10 +152,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #182236;
+    background: var(--dk-182236);
     padding: 6px 10px;
     border-radius: 6px;
-    border: 1px solid #283548;
+    border: 1px solid var(--dk-283548);
     font-size: 12px;
   }
   .module-setting-label {
@@ -170,9 +170,9 @@
     gap: 3px;
   }
   .btn-reorder {
-    background: #25334c;
-    border: 1px solid #3b4d6e;
-    color: #94a3b8;
+    background: var(--dk-25334c);
+    border: 1px solid var(--dk-3b4d6e);
+    color: var(--dk-94a3b8);
     border-radius: 4px;
     width: 24px;
     height: 24px;
@@ -183,7 +183,7 @@
     align-items: center;
     justify-content: center;
   }
-  .btn-reorder:hover { color: #fff; background: #334668; }
+  .btn-reorder:hover { color: var(--dk-hi); background: var(--dk-334668); }
 
   /* SECTION CARDS */
   .section-card {
@@ -197,7 +197,7 @@
   }
   .section-card.dragging {
     opacity: 0.5;
-    border: 1px dashed #38bdf8;
+    border: 1px dashed var(--dk-38bdf8);
   }
 
   /* WIDGET MISSING LOCK COVER (Zero GPU Lockup compliant: semi-solid background, no backdrop-blur) */
@@ -227,12 +227,12 @@
   .cover-title {
     font-size: 12px;
     font-weight: 700;
-    color: #fbbf24;
+    color: var(--dk-fbbf24);
     margin-bottom: 3px;
   }
   .cover-desc {
     font-size: 11px;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     line-height: 1.35;
     margin-bottom: 10px;
     max-width: 270px;
@@ -243,7 +243,7 @@
     justify-content: center;
     gap: 6px;
     background: linear-gradient(135deg, #2563eb, #7c3aed);
-    color: #ffffff;
+    color: var(--dk-hi);
     border: none;
     border-radius: 6px;
     padding: 6px 13px;
@@ -284,12 +284,12 @@
   .collapse-icon {
     display: inline-block;
     font-size: 11px;
-    color: #64748b;
+    color: var(--dk-64748b);
     margin-left: 5px;
     transition: transform 0.2s ease, color 0.15s ease;
   }
   .section-head:hover .collapse-icon {
-    color: #cbd5e1;
+    color: var(--dk-cbd5e1);
   }
   .section-card.collapsed .collapse-icon {
     transform: rotate(-90deg);
@@ -311,7 +311,7 @@
     gap: 6px;
   }
   .drag-handle {
-    color: #64748b;
+    color: var(--dk-64748b);
     cursor: grab;
     font-size: 15px;
     padding: 2px 6px;
@@ -320,7 +320,7 @@
     transition: color 0.15s ease, transform 0.15s ease;
   }
   .drag-handle:hover {
-    color: #38bdf8;
+    color: var(--dk-38bdf8);
     transform: scale(1.15);
   }
   .drag-handle:active {
@@ -328,22 +328,22 @@
   }
   .section-card.is-dragging {
     opacity: 0.8 !important;
-    border: 1.5px dashed #38bdf8 !important;
-    background: rgba(15, 23, 42, 0.92) !important;
+    border: 1.5px dashed var(--dk-38bdf8) !important;
+    background: rgba(var(--dk-rgb-15-23-42), 0.92) !important;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
     transition: none !important;
     z-index: 10;
   }
   .section-card.drag-over-top {
-    border-top: 2.5px solid #38bdf8 !important;
+    border-top: 2.5px solid var(--dk-38bdf8) !important;
   }
   .section-card.drag-over-bottom {
-    border-bottom: 2.5px solid #38bdf8 !important;
+    border-bottom: 2.5px solid var(--dk-38bdf8) !important;
   }
   .section-badge {
     font-size: 11px;
     font-weight: 500;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     background: rgba(148, 163, 184, 0.1);
     padding: 2px 7px;
     border-radius: 6px;
@@ -356,7 +356,7 @@
     gap: 4px;
     background: rgba(167, 139, 250, 0.12);
     border: 1px solid rgba(167, 139, 250, 0.35);
-    color: #c4b5fd;
+    color: var(--dk-c4b5fd);
     font-size: 11px;
     font-weight: 500;
     padding: 3px 8px;
@@ -366,8 +366,8 @@
   }
   .dock-link-btn:hover {
     background: rgba(167, 139, 250, 0.25);
-    border-color: #a78bfa;
-    color: #ffffff;
+    border-color: var(--dk-a78bfa);
+    color: var(--dk-hi);
   }
   /* MULTI-SOURCE TABS */
   .overlay-source-tabs {
@@ -375,8 +375,8 @@
     align-items: center;
     gap: 6px;
     padding: 3px;
-    background: #0b1120;
-    border: 1px solid #1e293b;
+    background: var(--dk-0b1120);
+    border: 1px solid var(--dk-1e293b);
     border-radius: 8px;
     margin-bottom: 8px;
     overflow-x: auto;
@@ -393,7 +393,7 @@
     padding: 5px 8px;
     font-size: 11px;
     font-weight: 500;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
@@ -401,12 +401,12 @@
     user-select: none;
   }
   .overlay-source-tab:hover {
-    color: #f1f5f9;
+    color: var(--dk-f1f5f9);
     background: rgba(255, 255, 255, 0.05);
   }
   .overlay-source-tab.active {
-    background: #1e293b;
-    color: #f8fafc;
+    background: var(--dk-1e293b);
+    color: var(--dk-f8fafc);
     border-color: #3b82f6;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   }
@@ -420,12 +420,12 @@
     font-weight: 500;
   }
   .overlay-source-tab .tab-badge.dynamic {
-    background: rgba(56, 189, 248, 0.2);
-    color: #38bdf8;
+    background: rgba(var(--dk-acc-rgb), 0.2);
+    color: var(--dk-38bdf8);
   }
   .overlay-source-tab .tab-badge.pinned {
     background: rgba(168, 85, 247, 0.2);
-    color: #c084fc;
+    color: var(--dk-c084fc);
   }
   .overlay-source-tab .tab-name {
     overflow: hidden;
@@ -459,7 +459,7 @@
   }
   .overlay-pinned-box .pinned-tag {
     background: #7c3aed;
-    color: #ffffff;
+    color: var(--dk-hi);
     font-size: 10px;
     font-weight: 500;
     padding: 1px 6px;
@@ -467,23 +467,23 @@
     white-space: nowrap;
   }
   .overlay-pinned-box .pinned-name {
-    color: #f1f5f9;
+    color: var(--dk-f1f5f9);
     font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .overlay-pinned-box .pinned-sub {
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     font-size: 10px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .overlay-dynamic-badge {
-    background: rgba(56, 189, 248, 0.15);
-    color: #38bdf8;
-    border: 1px solid rgba(56, 189, 248, 0.3);
+    background: rgba(var(--dk-acc-rgb), 0.15);
+    color: var(--dk-38bdf8);
+    border: 1px solid rgba(var(--dk-acc-rgb), 0.3);
     font-size: 10px;
     padding: 1px 6px;
     border-radius: 4px;
@@ -499,7 +499,7 @@
   .overlay-page-label {
     font-size: 12px;
     font-weight: 500;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     white-space: nowrap;
     display: flex;
     align-items: center;
@@ -507,9 +507,9 @@
   }
   .overlay-page-select {
     flex: 1;
-    background: #0b1120;
-    color: #f8fafc;
-    border: 1px solid #334155;
+    background: var(--dk-0b1120);
+    color: var(--dk-f8fafc);
+    border: 1px solid var(--dk-334155);
     border-radius: 6px;
     padding: 6px 10px;
     font-size: 12px;
@@ -520,7 +520,7 @@
     transition: border-color 0.15s ease;
   }
   .overlay-page-select:focus {
-    border-color: #a78bfa;
+    border-color: var(--dk-a78bfa);
   }
   .overlay-master-ctrl {
     margin-bottom: 10px;
@@ -533,22 +533,22 @@
     gap: 8px;
     padding: 8px 12px;
     border-radius: 7px;
-    background: #1e293b;
-    border: 1px solid #334155;
-    color: #f1f5f9;
+    background: var(--dk-1e293b);
+    border: 1px solid var(--dk-334155);
+    color: var(--dk-f1f5f9);
     cursor: pointer;
     font-size: 12px;
     font-weight: 500;
     transition: background 0.15s ease, border-color 0.15s ease;
   }
   .btn-hide-all-overlay:hover {
-    background: #25334c;
-    border-color: #475569;
+    background: var(--dk-25334c);
+    border-color: var(--dk-475569);
   }
   .btn-hide-all-overlay.active-hidden {
     background: rgba(239, 68, 68, 0.15);
-    border: 1.5px solid #ef4444;
-    color: #fca5a5;
+    border: 1.5px solid var(--dk-ef4444);
+    color: var(--dk-fca5a5);
   }
   .btn-hide-all-overlay.active-hidden:hover {
     background: rgba(239, 68, 68, 0.25);
@@ -563,7 +563,7 @@
     font-weight: 500;
   }
   .btn-hide-all-overlay.active-hidden .hide-all-title {
-    color: #ef4444;
+    color: var(--dk-ef4444);
   }
 
   .overlay-layer-head {
@@ -571,16 +571,16 @@
     justify-content: space-between;
     align-items: center;
     padding: 4px 2px 6px;
-    border-bottom: 1px solid #1e293b;
+    border-bottom: 1px solid var(--dk-1e293b);
     margin-bottom: 6px;
     font-size: 11.5px;
   }
   .layer-head-title {
     font-weight: 500;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
   }
   .layer-head-count {
-    color: #64748b;
+    color: var(--dk-64748b);
     font-size: 11px;
     font-weight: 500;
   }
@@ -595,57 +595,57 @@
     justify-content: space-between;
     gap: 8px;
     padding: 6px 9px;
-    background: #0e1726;
-    border: 1px solid #1e293b;
+    background: var(--dk-0e1726);
+    border: 1px solid var(--dk-1e293b);
     border-radius: 6px;
     transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
   }
   .overlay-widget-item:hover {
-    background: #131f33;
-    border-color: #2b3952;
+    background: var(--dk-131f33);
+    border-color: var(--dk-2b3952);
   }
   /* Input Display section: big buttons, one per saved set, with an icon for its kind */
   .id-sets-card:not(.has-sets) { display: none !important; }
   #mod_giveaway { display: none !important; }   /* Giveaway on hold */
   .id-dock-list { display: flex; flex-direction: column; gap: 10px; }
-  .id-dock-wname { font-size: 11.5px; color: #94a3b8; margin: 0 0 5px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .id-dock-wname { font-size: 11.5px; color: var(--dk-94a3b8); margin: 0 0 5px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .id-dock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
   .id-dock-btn { font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 66px; padding: 8px 6px;
-    border-radius: 10px; border: 1px solid #2b3952; background: #0e1726; color: #cbd5e1; cursor: pointer; min-width: 0; }
-  .id-dock-btn:hover { border-color: #38bdf8; color: #e0f2fe; }
-  .id-dock-btn.active { background: rgba(56, 189, 248, 0.16); border-color: #38bdf8; color: #7dd3fc; box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35); }
+    border-radius: 10px; border: 1px solid var(--dk-2b3952); background: var(--dk-0e1726); color: var(--dk-cbd5e1); cursor: pointer; min-width: 0; }
+  .id-dock-btn:hover { border-color: var(--dk-38bdf8); color: var(--dk-e0f2fe); }
+  .id-dock-btn.active { background: rgba(var(--dk-acc-rgb), 0.16); border-color: var(--dk-38bdf8); color: var(--dk-7dd3fc); box-shadow: inset 0 0 0 1px rgba(var(--dk-acc-rgb), 0.35); }
   .id-dock-btn svg { width: 30px; height: 30px; flex: none; }
   .id-dock-btn .id-dock-name { font-size: 12px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .id-dock-headr { display: inline-flex; align-items: center; gap: 6px; }
-  .id-dock-gear { font: inherit; font-size: 14px; line-height: 1; width: 26px; height: 24px; border-radius: 6px; border: 1px solid #2b3952; background: #0e1726; color: #94a3b8; cursor: pointer; }
-  .id-dock-gear:hover, .id-dock-gear.on { color: #7dd3fc; border-color: #38bdf8; }
-  .id-dock-manage { margin-bottom: 10px; padding: 8px; border-radius: 10px; border: 1px solid #2b3952; background: #0b1220; }
+  .id-dock-gear { font: inherit; font-size: 14px; line-height: 1; width: 26px; height: 24px; border-radius: 6px; border: 1px solid var(--dk-2b3952); background: var(--dk-0e1726); color: var(--dk-94a3b8); cursor: pointer; }
+  .id-dock-gear:hover, .id-dock-gear.on { color: var(--dk-7dd3fc); border-color: var(--dk-38bdf8); }
+  .id-dock-manage { margin-bottom: 10px; padding: 8px; border-radius: 10px; border: 1px solid var(--dk-2b3952); background: var(--dk-0b1220); }
   .id-dock-manage[hidden] { display: none; }
-  .id-dm-head { font-size: 11.5px; color: #94a3b8; margin: 0 0 6px 2px; }
+  .id-dm-head { font-size: 11.5px; color: var(--dk-94a3b8); margin: 0 0 6px 2px; }
   .id-dm-list { display: flex; flex-direction: column; gap: 5px; }
-  .id-dm-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; border: 1px solid #1e293b; background: #0e1726; }
+  .id-dm-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--dk-1e293b); background: var(--dk-0e1726); }
   .id-dm-row.dragging { opacity: .45; }
-  .id-dm-row.drop-before { box-shadow: 0 -2px 0 #38bdf8; }
-  .id-dm-row.drop-after { box-shadow: 0 2px 0 #38bdf8; }
-  .id-dm-grip { cursor: grab; color: #64748b; font-size: 14px; padding: 0 2px; user-select: none; }
-  .id-dm-row svg { width: 20px; height: 20px; flex: none; color: #7dd3fc; }
-  .id-dm-name { flex: 1 1 0; min-width: 0; width: 0; font: inherit; font-size: 12.5px; padding: 4px 7px; border-radius: 6px; border: 1px solid #2b3952; background: #0b1220; color: #e2e8f0; outline: none; }
-  .id-dm-name:focus { border-color: #38bdf8; }
-  .id-dm-done { margin-top: 8px; width: 100%; font: inherit; font-size: 12.5px; padding: 6px; border-radius: 7px; border: 1px solid #38bdf8; background: rgba(56,189,248,.14); color: #7dd3fc; cursor: pointer; }
+  .id-dm-row.drop-before { box-shadow: 0 -2px 0 var(--dk-38bdf8); }
+  .id-dm-row.drop-after { box-shadow: 0 2px 0 var(--dk-38bdf8); }
+  .id-dm-grip { cursor: grab; color: var(--dk-64748b); font-size: 14px; padding: 0 2px; user-select: none; }
+  .id-dm-row svg { width: 20px; height: 20px; flex: none; color: var(--dk-7dd3fc); }
+  .id-dm-name { flex: 1 1 0; min-width: 0; width: 0; font: inherit; font-size: 12.5px; padding: 4px 7px; border-radius: 6px; border: 1px solid var(--dk-2b3952); background: var(--dk-0b1220); color: var(--dk-e2e8f0); outline: none; }
+  .id-dm-name:focus { border-color: var(--dk-38bdf8); }
+  .id-dm-done { margin-top: 8px; width: 100%; font: inherit; font-size: 12.5px; padding: 6px; border-radius: 7px; border: 1px solid var(--dk-38bdf8); background: rgba(var(--dk-acc-rgb),.14); color: var(--dk-7dd3fc); cursor: pointer; }
   .id-dock-rename { width: 100%; min-width: 0; font: inherit; font-size: 12px; font-weight: 600; text-align: center; padding: 2px 4px; border-radius: 6px;
-    border: 1px solid #38bdf8; background: #0b1220; color: #e0f2fe; outline: none; }
+    border: 1px solid var(--dk-38bdf8); background: var(--dk-0b1220); color: var(--dk-e0f2fe); outline: none; }
   .id-dock-menu { position: fixed; z-index: 2147483000; display: flex; flex-direction: column; min-width: 150px; padding: 4px; border-radius: 8px;
-    background: #1e1f22; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 28px rgba(0,0,0,.6); }
-  .id-dock-menu button { font: inherit; font-size: 12.5px; text-align: left; padding: 7px 10px; border: 0; border-radius: 5px; background: none; color: #e2e8f0; cursor: pointer; }
-  .id-dock-menu button:hover { background: rgba(56,189,248,.16); color: #e0f2fe; }
+    background: var(--dk-1e1f22); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 28px rgba(0,0,0,.6); }
+  .id-dock-menu button { font: inherit; font-size: 12.5px; text-align: left; padding: 7px 10px; border: 0; border-radius: 5px; background: none; color: var(--dk-e2e8f0); cursor: pointer; }
+  .id-dock-menu button:hover { background: rgba(var(--dk-acc-rgb),.16); color: var(--dk-e0f2fe); }
   /* Input Display saved sets: one button per set, the one on screen is lit */
   .id-set-bar { display: flex; flex-wrap: wrap; gap: 5px; margin: -2px 0 2px 26px; }
-  .id-set-btn { font: inherit; font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid #2b3952; background: #0e1726; color: #cbd5e1; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .id-set-btn:hover { border-color: #38bdf8; color: #e0f2fe; }
-  .id-set-btn.active { background: rgba(56, 189, 248, 0.18); border-color: #38bdf8; color: #7dd3fc; font-weight: 600; }
+  .id-set-btn { font: inherit; font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--dk-2b3952); background: var(--dk-0e1726); color: var(--dk-cbd5e1); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .id-set-btn:hover { border-color: var(--dk-38bdf8); color: var(--dk-e0f2fe); }
+  .id-set-btn.active { background: rgba(var(--dk-acc-rgb), 0.18); border-color: var(--dk-38bdf8); color: var(--dk-7dd3fc); font-weight: 600; }
   .overlay-widget-item.is-hidden {
     opacity: 0.58;
-    background: #090e18;
+    background: var(--dk-090e18);
     border-style: dashed;
   }
   .widget-item-left {
@@ -667,18 +667,18 @@
   .widget-item-name {
     font-size: 12px;
     font-weight: 500;
-    color: #f1f5f9;
+    color: var(--dk-f1f5f9);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .overlay-widget-item.is-hidden .widget-item-name {
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     text-decoration: line-through;
   }
   .widget-item-z {
     font-size: 10px;
-    color: #64748b;
+    color: var(--dk-64748b);
     margin-top: 1px;
   }
   .btn-widget-toggle {
@@ -696,30 +696,30 @@
     flex-shrink: 0;
   }
   .btn-widget-toggle.visible {
-    background: rgba(56, 189, 248, 0.1);
-    border-color: rgba(56, 189, 248, 0.3);
-    color: #38bdf8;
+    background: rgba(var(--dk-acc-rgb), 0.1);
+    border-color: rgba(var(--dk-acc-rgb), 0.3);
+    color: var(--dk-38bdf8);
   }
   .btn-widget-toggle.visible:hover {
-    background: rgba(56, 189, 248, 0.2);
-    border-color: #38bdf8;
+    background: rgba(var(--dk-acc-rgb), 0.2);
+    border-color: var(--dk-38bdf8);
   }
   .btn-widget-toggle.hidden {
     background: rgba(239, 68, 68, 0.1);
     border-color: rgba(239, 68, 68, 0.3);
-    color: #ef4444;
+    color: var(--dk-ef4444);
   }
   .btn-widget-toggle.hidden:hover {
     background: rgba(239, 68, 68, 0.2);
-    border-color: #ef4444;
+    border-color: var(--dk-ef4444);
   }
   .overlay-widget-empty {
     text-align: center;
     padding: 18px 12px;
-    background: #090e18;
-    border: 1px dashed #233148;
+    background: var(--dk-090e18);
+    border: 1px dashed var(--dk-233148);
     border-radius: 6px;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     font-size: 11.5px;
     line-height: 1.5;
   }
@@ -743,9 +743,9 @@
     gap: 6px;
   }
   .collapsed-viewers-badge {
-    background: rgba(56, 189, 248, 0.15);
-    color: #38bdf8;
-    border: 1px solid rgba(56, 189, 248, 0.3);
+    background: rgba(var(--dk-acc-rgb), 0.15);
+    color: var(--dk-38bdf8);
+    border: 1px solid rgba(var(--dk-acc-rgb), 0.3);
     border-radius: 6px;
     padding: 2px 7px;
     font-size: 11px;
@@ -757,7 +757,7 @@
   .dock-live-chat-wrap {
     margin-top: 10px;
     background: rgba(11, 17, 32, 0.7);
-    border: 1px solid rgba(51, 65, 85, 0.5);
+    border: 1px solid rgba(var(--dk-rgb-51-65-85), 0.5);
     border-radius: 8px;
     overflow: hidden;
   }
@@ -766,18 +766,18 @@
     align-items: center;
     justify-content: space-between;
     padding: 6px 10px;
-    background: rgba(15, 23, 42, 0.9);
-    border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+    background: rgba(var(--dk-rgb-15-23-42), 0.9);
+    border-bottom: 1px solid rgba(var(--dk-rgb-51-65-85), 0.4);
     cursor: pointer;
     user-select: none;
   }
   .live-chat-header:hover {
-    background: rgba(30, 41, 59, 0.8);
+    background: rgba(var(--dk-rgb-30-41-59), 0.8);
   }
   .live-chat-title {
     font-size: 11.5px;
     font-weight: 500;
-    color: #38bdf8;
+    color: var(--dk-38bdf8);
     display: flex;
     align-items: center;
     gap: 5px;
@@ -785,13 +785,13 @@
   .btn-chat-toggle {
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     font-size: 12px;
     cursor: pointer;
     transition: transform 0.2s ease, color 0.15s ease;
   }
   .btn-chat-toggle:hover {
-    color: #f8fafc;
+    color: var(--dk-f8fafc);
   }
   .dock-live-chat-wrap.collapsed .live-chat-body {
     display: none !important;
@@ -814,13 +814,13 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    background: rgba(8, 12, 22, 0.95);
+    background: rgba(var(--dk-rgb-8-12-22), 0.95);
     font-size: 12px;
-    border-bottom: 1px solid rgba(51, 65, 85, 0.3);
+    border-bottom: 1px solid rgba(var(--dk-rgb-51-65-85), 0.3);
   }
   .live-chat-empty {
     margin: auto;
-    color: #475569;
+    color: var(--dk-475569);
     font-size: 11.5px;
     text-align: center;
     padding: 20px 0;
@@ -840,11 +840,11 @@
   .live-chat-row .chat-heading { display:flex; align-items:center; gap:6px; min-width:0; }
   .live-chat-row .chat-platform-badge { width:16px; height:16px; object-fit:contain; }
   .live-chat-row:hover {
-    background: rgba(30, 41, 59, 0.7);
+    background: rgba(var(--dk-rgb-30-41-59), 0.7);
   }
   .live-chat-row .chat-author {
     font-weight: 500;
-    color: #38bdf8;
+    color: var(--dk-38bdf8);
     flex-shrink: 0;
     cursor: pointer;
   }
@@ -852,7 +852,7 @@
     text-decoration: underline;
   }
   .live-chat-row .chat-text {
-    color: #e2e8f0;
+    color: var(--dk-e2e8f0);
     flex: 1;
     min-width: 0;
   }
@@ -868,8 +868,8 @@
     transform: translateY(-50%);
     align-items: center;
     gap: 2px;
-    background: rgba(15, 23, 42, 0.95);
-    border: 1px solid rgba(51, 65, 85, 0.8);
+    background: rgba(var(--dk-rgb-15-23-42), 0.95);
+    border: 1px solid rgba(var(--dk-rgb-51-65-85), 0.8);
     border-radius: 4px;
     padding: 1px 3px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
@@ -886,7 +886,7 @@
     cursor: pointer;
     border-radius: 3px;
     line-height: 1;
-    color: #cbd5e1;
+    color: var(--dk-cbd5e1);
     transition: background 0.15s ease;
   }
   .btn-chat-row-tool:hover {
@@ -894,14 +894,14 @@
   }
   .btn-chat-row-tool.btn-tool-danger:hover {
     background: rgba(239, 68, 68, 0.3);
-    color: #fca5a5;
+    color: var(--dk-fca5a5);
   }
   .live-chat-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 5px 8px;
-    background: rgba(15, 23, 42, 0.9);
+    background: rgba(var(--dk-rgb-15-23-42), 0.9);
   }
   .chat-font-tools {
     display: flex;
@@ -909,9 +909,9 @@
     gap: 4px;
   }
   .btn-chat-font {
-    background: #1e293b;
-    border: 1px solid #334155;
-    color: #f8fafc;
+    background: var(--dk-1e293b);
+    border: 1px solid var(--dk-334155);
+    color: var(--dk-f8fafc);
     border-radius: 3px;
     font-size: 10.5px;
     font-weight: 500;
@@ -919,18 +919,18 @@
     cursor: pointer;
   }
   .btn-chat-font:hover {
-    background: #334155;
+    background: var(--dk-334155);
   }
   .chat-font-val {
     font-size: 11px;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     min-width: 28px;
     text-align: center;
   }
   .btn-chat-clear {
     background: transparent;
-    border: 1px solid #334155;
-    color: #94a3b8;
+    border: 1px solid var(--dk-334155);
+    color: var(--dk-94a3b8);
     border-radius: 3px;
     font-size: 10.5px;
     padding: 2px 6px;
@@ -938,7 +938,7 @@
   }
   .btn-chat-clear:hover {
     background: rgba(239, 68, 68, 0.15);
-    color: #fca5a5;
+    color: var(--dk-fca5a5);
     border-color: rgba(239, 68, 68, 0.4);
   }
 
@@ -946,8 +946,8 @@
   .dock-context-menu {
     position: fixed;
     z-index: 9999;
-    background: #0f172a;
-    border: 1px solid #334155;
+    background: var(--dk-0f172a);
+    border: 1px solid var(--dk-334155);
     border-radius: 6px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
     padding: 4px;
@@ -962,7 +962,7 @@
     gap: 8px;
     background: transparent;
     border: none;
-    color: #f1f5f9;
+    color: var(--dk-f1f5f9);
     font-size: 12px;
     font-weight: 500;
     padding: 6px 10px;
@@ -972,7 +972,7 @@
   }
   .dock-menu-item:hover {
     background: rgba(239, 68, 68, 0.2);
-    color: #fca5a5;
+    color: var(--dk-fca5a5);
   }
 
   /* MODULE 1: TTS & CHAT TOOLS */
@@ -990,8 +990,8 @@
     padding: 9px 8px;
     border-radius: 8px;
     border: 1px solid var(--border-color);
-    background: #182337;
-    color: #e2e8f0;
+    background: var(--dk-182337);
+    color: var(--dk-e2e8f0);
     font-size: 11.5px;
     font-weight: 500;
     cursor: pointer;
@@ -999,31 +999,31 @@
     gap: 3px;
     transition: background 0.12s ease;
   }
-  .tts-action-btn:hover { background: #22324e; border-color: #3b82f6; }
+  .tts-action-btn:hover { background: var(--dk-22324e); border-color: #3b82f6; }
   .tts-action-btn.active-green {
     background: rgba(16, 185, 129, 0.2);
-    border-color: #10b981;
-    color: #6ee7b7;
+    border-color: var(--dk-10b981);
+    color: var(--dk-6ee7b7);
   }
   .tts-action-btn.active-red {
     background: rgba(239, 68, 68, 0.2);
-    border-color: #ef4444;
-    color: #fca5a5;
+    border-color: var(--dk-ef4444);
+    color: var(--dk-fca5a5);
   }
   .tts-action-btn.active-purple {
     background: rgba(192, 132, 252, 0.2);
     border-color: #a855f7;
-    color: #e9d5ff;
+    color: var(--dk-e9d5ff);
   }
   .tts-action-btn.active-pink {
     background: rgba(244, 114, 182, 0.2);
-    border-color: #f472b6;
-    color: #fbcfe8;
+    border-color: var(--dk-f472b6);
+    color: var(--dk-fbcfe8);
   }
   .tts-action-btn.active-cyan {
-    background: rgba(56, 189, 248, 0.2);
-    border-color: #38bdf8;
-    color: #bae6fd;
+    background: rgba(var(--dk-acc-rgb), 0.2);
+    border-color: var(--dk-38bdf8);
+    color: var(--dk-bae6fd);
   }
   .tts-mini-tools {
     display: flex;
@@ -1035,36 +1035,36 @@
     padding: 6px;
     border-radius: 6px;
     border: 1px solid var(--border-color);
-    background: #131d2e;
-    color: #94a3b8;
+    background: var(--dk-131d2e);
+    color: var(--dk-94a3b8);
     font-size: 11px;
     font-weight: 500;
     cursor: pointer;
     text-align: center;
     transition: all 0.15s ease;
   }
-  .tts-mini-btn:hover { background: #1c2b44; color: #f1f5f9; }
+  .tts-mini-btn:hover { background: var(--dk-1c2b44); color: var(--dk-f1f5f9); }
   .tts-mini-btn.active-orange {
     background: rgba(249, 115, 22, 0.18);
-    color: #fb923c;
+    color: var(--dk-fb923c);
     border-color: rgba(249, 115, 22, 0.4);
     font-weight: 500;
   }
   .tts-mini-btn.active-orange:hover {
     background: rgba(249, 115, 22, 0.28);
-    color: #fdba74;
+    color: var(--dk-fdba74);
   }
   .tts-mini-btn.btn-disabled {
     opacity: 0.45;
     cursor: not-allowed;
     filter: grayscale(0.5);
-    background: #0d1524;
-    border-color: #1e293b;
-    color: #64748b;
+    background: var(--dk-0d1524);
+    border-color: var(--dk-1e293b);
+    color: var(--dk-64748b);
   }
   .tts-mini-btn.btn-disabled:hover {
-    background: #0d1524;
-    color: #64748b;
+    background: var(--dk-0d1524);
+    color: var(--dk-64748b);
   }
 
   /* REPLIE Flush Action Buttons (No inner border-radius, zero gap, flush to bottom) */
@@ -1096,14 +1096,14 @@
     padding: 0;
     gap: 0;
     border-top: 1px solid var(--border-color);
-    background: #0c1424;
+    background: var(--dk-0c1424);
   }
   .replie-card-btn {
     border: none;
     border-right: 1px solid var(--border-color);
     border-radius: 0;
-    background: #111a2c;
-    color: #94a3b8;
+    background: var(--dk-111a2c);
+    color: var(--dk-94a3b8);
     font-size: 11.5px;
     font-weight: 500;
     padding: 7px 0;
@@ -1121,15 +1121,15 @@
     border-right: none;
   }
   .replie-card-btn:hover {
-    background: #1c2b44;
-    color: #f1f5f9;
+    background: var(--dk-1c2b44);
+    color: var(--dk-f1f5f9);
   }
   .replie-card-btn:active {
-    background: #0f172a;
+    background: var(--dk-0f172a);
   }
   .replie-card-btn.is-looping {
     background: #7e22ce;
-    color: #ffffff;
+    color: var(--dk-hi);
     font-weight: 500;
   }
   .replie-card-btn.is-looping:hover {
@@ -1137,15 +1137,15 @@
   }
   .replie-card-btn.is-active-launch {
     background: #dc2626 !important;
-    color: #ffffff !important;
+    color: var(--dk-hi) !important;
     font-weight: 700 !important;
   }
   .replie-card-btn.is-active-launch:hover {
-    background: #ef4444 !important;
+    background: var(--dk-ef4444) !important;
   }
   .replie-card-btn.is-scheduled {
     background: #c2410c !important;
-    color: #ffffff !important;
+    color: var(--dk-hi) !important;
     font-weight: 500 !important;
     border-color: #ea580c !important;
     display: inline-flex !important;
@@ -1219,27 +1219,27 @@
     gap: 4px;
   }
   .replie-status-pill.is-ready {
-    color: #34d399;
+    color: var(--dk-34d399);
     background: rgba(16, 185, 129, 0.12);
     border: 1px solid rgba(52, 211, 153, 0.3);
   }
   .replie-status-pill.is-ready:hover {
     background: rgba(16, 185, 129, 0.25);
-    border-color: #34d399;
-    color: #6ee7b7;
+    border-color: var(--dk-34d399);
+    color: var(--dk-6ee7b7);
   }
   .replie-status-pill.is-disabled {
-    color: #fbbf24;
+    color: var(--dk-fbbf24);
     background: rgba(245, 158, 11, 0.12);
     border: 1px solid rgba(251, 191, 36, 0.3);
   }
   .replie-status-pill.is-disabled:hover {
     background: rgba(245, 158, 11, 0.25);
-    border-color: #fbbf24;
-    color: #fde047;
+    border-color: var(--dk-fbbf24);
+    color: var(--dk-fde047);
   }
   .replie-status-pill.is-muted {
-    color: #f87171;
+    color: var(--dk-f87171);
     background: rgba(239, 68, 68, 0.12);
     border: 1px solid rgba(239, 68, 68, 0.3);
   }
@@ -1247,10 +1247,10 @@
     background: rgba(239, 68, 68, 0.25);
   }
   .replie-card-btn.is-muted {
-    color: #fbbf24;
+    color: var(--dk-fbbf24);
   }
   .replie-card-btn.is-muted:hover {
-    color: #fef08a;
+    color: var(--dk-fef08a);
   }
 
   /* Segmented Demo Buttons */
@@ -1265,8 +1265,8 @@
     border: none;
     border-right: 1px solid var(--border-color);
     border-radius: 0;
-    background: #131d2e;
-    color: #94a3b8;
+    background: var(--dk-131d2e);
+    color: var(--dk-94a3b8);
     font-size: 10.5px;
     font-weight: 500;
     padding: 5px 6px;
@@ -1279,19 +1279,19 @@
     border-right: none;
   }
   .replie-demo-btn:hover {
-    background: #1c2b44;
-    color: #f1f5f9;
+    background: var(--dk-1c2b44);
+    color: var(--dk-f1f5f9);
   }
   .replie-demo-btn.is-loop-all {
     background: #7e22ce;
-    color: #fff;
+    color: var(--dk-hi);
     font-weight: 500;
   }
 
   /* MODULE 2: STATUS & TTS HEALTH (EXPLICIT TEXT, NO HOVER) */
   .status-banner-box {
     background: var(--bg-inner);
-    border: 1px solid #1e293b;
+    border: 1px solid var(--dk-1e293b);
     border-radius: 8px;
     padding: 8px 10px;
     margin-bottom: 8px;
@@ -1303,12 +1303,12 @@
     font-size: 12px;
     font-weight: 500;
   }
-  .tts-health-badge.green { color: #34d399; }
-  .tts-health-badge.yellow { color: #fbbf24; }
-  .tts-health-badge.red { color: #f87171; }
+  .tts-health-badge.green { color: var(--dk-34d399); }
+  .tts-health-badge.yellow { color: var(--dk-fbbf24); }
+  .tts-health-badge.red { color: var(--dk-f87171); }
   .tts-health-sub {
     font-size: 10.5px;
-    color: #64748b;
+    color: var(--dk-64748b);
     margin-top: 2px;
     padding-left: 14px;
   }
@@ -1318,14 +1318,14 @@
     align-items: center;
     justify-content: space-between;
     background: var(--bg-inner);
-    border: 1px solid #1e293b;
+    border: 1px solid var(--dk-1e293b);
     border-radius: 8px;
     padding: 8px 10px;
   }
   .audience-total {
     font-size: 16px;
     font-weight: 900;
-    color: #38bdf8;
+    color: var(--dk-38bdf8);
     display: flex;
     align-items: center;
     gap: 5px;
@@ -1354,11 +1354,11 @@
     display: block;
     border-radius: 2px;
   }
-  .plat-yt { color: #f87171; background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.25); }
-  .plat-tw { color: #c084fc; background: rgba(168, 85, 247, 0.12); border-color: rgba(168, 85, 247, 0.25); }
-  .plat-tt { color: #22d3ee; background: rgba(6, 182, 212, 0.12); border-color: rgba(6, 182, 212, 0.25); }
-  .plat-kc { color: #4ade80; background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.25); }
-  .plat-fb { color: #60a5fa; background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.25); }
+  .plat-yt { color: var(--dk-f87171); background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.25); }
+  .plat-tw { color: var(--dk-c084fc); background: rgba(168, 85, 247, 0.12); border-color: rgba(168, 85, 247, 0.25); }
+  .plat-tt { color: var(--dk-22d3ee); background: rgba(6, 182, 212, 0.12); border-color: rgba(6, 182, 212, 0.25); }
+  .plat-kc { color: var(--dk-4ade80); background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.25); }
+  .plat-fb { color: var(--dk-60a5fa); background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.25); }
 
   /* MODULE 3: ASK & QUICK POLL */
   .ask-live-box {
@@ -1372,7 +1372,7 @@
     font-size: 12.5px;
     font-weight: 500;
     margin-bottom: 6px;
-    color: #f1f5f9;
+    color: var(--dk-f1f5f9);
   }
   .poll-bar-item { margin-bottom: 6px; }
   .poll-bar-label {
@@ -1384,7 +1384,7 @@
   }
   .poll-track {
     height: 7px;
-    background: #0f172a;
+    background: var(--dk-0f172a);
     border-radius: 999px;
     overflow: hidden;
   }
@@ -1393,9 +1393,9 @@
     border-radius: 999px;
     transition: width 0.3s ease;
   }
-  .poll-fill.a { background: #38bdf8; }
-  .poll-fill.b { background: #f472b6; }
-  .poll-fill.c { background: #34d399; }
+  .poll-fill.a { background: var(--dk-38bdf8); }
+  .poll-fill.b { background: var(--dk-f472b6); }
+  .poll-fill.c { background: var(--dk-34d399); }
 
   .ask-live-actions {
     display: flex;
@@ -1406,9 +1406,9 @@
     flex: 1;
     padding: 8px 6px;
     border-radius: 6px;
-    border: 1px solid #f59e0b;
+    border: 1px solid var(--dk-f59e0b);
     background: rgba(245, 158, 11, 0.2);
-    color: #fde047;
+    color: var(--dk-fde047);
     font-size: 11px;
     font-weight: 500;
     cursor: pointer;
@@ -1417,15 +1417,15 @@
   }
   .ask-btn-stop:hover {
     background: rgba(245, 158, 11, 0.35);
-    color: #fff;
+    color: var(--dk-hi);
   }
   .ask-btn-close {
     flex: 1;
     padding: 8px 6px;
     border-radius: 6px;
-    border: 1px solid #ef4444;
+    border: 1px solid var(--dk-ef4444);
     background: rgba(239, 68, 68, 0.2);
-    color: #fca5a5;
+    color: var(--dk-fca5a5);
     font-size: 11px;
     font-weight: 500;
     cursor: pointer;
@@ -1434,7 +1434,7 @@
   }
   .ask-btn-close:hover {
     background: rgba(239, 68, 68, 0.35);
-    color: #fff;
+    color: var(--dk-hi);
   }
 
   .btn-ask-quick {
@@ -1443,7 +1443,7 @@
     border-radius: 6px;
     border: 1px solid #7c3aed;
     background: #6d28d9;
-    color: #fff;
+    color: var(--dk-hi);
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;
@@ -1455,8 +1455,8 @@
   .btn-ask-quick:hover { background: #7c3aed; }
   .ask-prompt-drawer {
     display: none;
-    background: #0b1120;
-    border: 1px solid #334155;
+    background: var(--dk-0b1120);
+    border: 1px solid var(--dk-334155);
     border-radius: 8px;
     padding: 10px;
     margin-top: 8px;
@@ -1466,9 +1466,9 @@
     width: 100%;
     padding: 6px 8px;
     border-radius: 6px;
-    background: #162032;
-    border: 1px solid #283548;
-    color: #fff;
+    background: var(--dk-162032);
+    border: 1px solid var(--dk-283548);
+    color: var(--dk-hi);
     font-size: 12px;
     margin-bottom: 6px;
     font-family: var(--font);
@@ -1481,21 +1481,21 @@
     flex-wrap: wrap;
   }
   .ask-preset-btn {
-    background: #1e293b;
-    border: 1px solid #334155;
-    color: #94a3b8;
+    background: var(--dk-1e293b);
+    border: 1px solid var(--dk-334155);
+    color: var(--dk-94a3b8);
     border-radius: 4px;
     padding: 3px 6px;
     font-size: 10.5px;
     cursor: pointer;
   }
-  .ask-preset-btn:hover { color: #f1f5f9; background: #283548; }
+  .ask-preset-btn:hover { color: var(--dk-f1f5f9); background: var(--dk-283548); }
 
   /* ONE-CLICK ASK PRESETS */
   .ask-quick-presets-section {
     margin-bottom: 8px;
-    background: #0f172a;
-    border: 1px solid #1e293b;
+    background: var(--dk-0f172a);
+    border: 1px solid var(--dk-1e293b);
     border-radius: 8px;
     padding: 8px;
   }
@@ -1508,14 +1508,14 @@
   .ask-presets-title {
     font-size: 11px;
     font-weight: 500;
-    color: #cbd5e1;
+    color: var(--dk-cbd5e1);
     display: flex;
     align-items: center;
     gap: 4px;
   }
   .ask-presets-count {
     font-size: 10px;
-    color: #c084fc;
+    color: var(--dk-c084fc);
     background: rgba(192, 132, 252, 0.15);
     padding: 1px 6px;
     border-radius: 10px;
@@ -1532,15 +1532,15 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    background: #162032;
-    border: 1px solid #283548;
+    background: var(--dk-162032);
+    border: 1px solid var(--dk-283548);
     border-radius: 6px;
     padding: 6px 8px;
     transition: all 0.15s ease;
   }
   .ask-preset-card:hover {
     border-color: #7c3aed;
-    background: #1e293b;
+    background: var(--dk-1e293b);
   }
   .ask-preset-launch-btn {
     flex: 1;
@@ -1558,7 +1558,7 @@
   .ask-preset-name {
     font-size: 11.5px;
     font-weight: 500;
-    color: #f1f5f9;
+    color: var(--dk-f1f5f9);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1572,9 +1572,9 @@
   .ask-preset-tag {
     font-size: 9.5px;
     font-weight: 500;
-    color: #94a3b8;
-    background: #0b1120;
-    border: 1px solid #1e293b;
+    color: var(--dk-94a3b8);
+    background: var(--dk-0b1120);
+    border: 1px solid var(--dk-1e293b);
     padding: 1px 5px;
     border-radius: 4px;
   }
@@ -1584,9 +1584,9 @@
     gap: 4px;
   }
   .ask-preset-tool-btn {
-    background: #1e293b;
-    border: 1px solid #334155;
-    color: #94a3b8;
+    background: var(--dk-1e293b);
+    border: 1px solid var(--dk-334155);
+    color: var(--dk-94a3b8);
     border-radius: 4px;
     width: 24px;
     height: 24px;
@@ -1598,30 +1598,30 @@
     transition: all 0.12s ease;
   }
   .ask-preset-tool-btn:hover {
-    background: #283548;
-    color: #fff;
-    border-color: #64748b;
+    background: var(--dk-283548);
+    color: var(--dk-hi);
+    border-color: var(--dk-64748b);
   }
   .ask-preset-tool-btn.btn-del:hover {
     background: rgba(239, 68, 68, 0.2);
-    color: #f87171;
-    border-color: #ef4444;
+    color: var(--dk-f87171);
+    border-color: var(--dk-ef4444);
   }
   .ask-presets-empty {
     font-size: 11px;
-    color: #64748b;
+    color: var(--dk-64748b);
     text-align: center;
     padding: 10px 6px;
-    background: rgba(15, 23, 42, 0.4);
+    background: rgba(var(--dk-rgb-15-23-42), 0.4);
     border-radius: 6px;
-    border: 1px dashed #334155;
+    border: 1px dashed var(--dk-334155);
   }
 
   /* CONFIRMATION POPUP FOR ASK PRESET (ZERO GPU LOCKUP) */
   .ask-confirm-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(2, 6, 23, 0.88);
+    background: rgba(var(--dk-rgb-2-6-23), 0.88);
     z-index: 10000;
     display: none;
     align-items: center;
@@ -1634,7 +1634,7 @@
     display: flex;
   }
   .ask-confirm-dialog {
-    background: #0f172a;
+    background: var(--dk-0f172a);
     border: 1px solid #7c3aed;
     border-radius: 10px;
     padding: 14px 16px;
@@ -1649,12 +1649,12 @@
     gap: 6px;
     font-size: 13px;
     font-weight: 500;
-    color: #f8fafc;
+    color: var(--dk-f8fafc);
     margin-bottom: 8px;
   }
   .ask-confirm-box-content {
-    background: #162032;
-    border: 1px solid #283548;
+    background: var(--dk-162032);
+    border: 1px solid var(--dk-283548);
     border-radius: 6px;
     padding: 8px 10px;
     margin-bottom: 10px;
@@ -1662,7 +1662,7 @@
   .ask-confirm-pname {
     font-size: 12px;
     font-weight: 500;
-    color: #c084fc;
+    color: var(--dk-c084fc);
     margin-bottom: 3px;
     display: flex;
     align-items: center;
@@ -1670,7 +1670,7 @@
   }
   .ask-confirm-qtext {
     font-size: 11.5px;
-    color: #e2e8f0;
+    color: var(--dk-e2e8f0);
     margin-bottom: 6px;
     word-break: break-word;
     line-height: 1.35;
@@ -1683,15 +1683,15 @@
   .ask-confirm-tag {
     font-size: 9.5px;
     font-weight: 500;
-    color: #94a3b8;
-    background: #0b1120;
-    border: 1px solid #1e293b;
+    color: var(--dk-94a3b8);
+    background: var(--dk-0b1120);
+    border: 1px solid var(--dk-1e293b);
     padding: 1px 5px;
     border-radius: 4px;
   }
   .ask-confirm-subtext {
     font-size: 11px;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     margin-bottom: 12px;
     line-height: 1.4;
   }
@@ -1701,9 +1701,9 @@
   }
   .ask-confirm-btn-cancel {
     flex: 1;
-    background: #1e293b;
-    border: 1px solid #334155;
-    color: #cbd5e1;
+    background: var(--dk-1e293b);
+    border: 1px solid var(--dk-334155);
+    color: var(--dk-cbd5e1);
     border-radius: 6px;
     padding: 7px 10px;
     font-size: 11.5px;
@@ -1712,14 +1712,14 @@
     transition: all 0.12s ease;
   }
   .ask-confirm-btn-cancel:hover {
-    background: #283548;
-    color: #fff;
+    background: var(--dk-283548);
+    color: var(--dk-hi);
   }
   .ask-confirm-btn-ok {
     flex: 1.4;
     background: #059669;
-    border: 1px solid #10b981;
-    color: #fff;
+    border: 1px solid var(--dk-10b981);
+    color: var(--dk-hi);
     border-radius: 6px;
     padding: 7px 10px;
     font-size: 11.5px;
@@ -1734,8 +1734,8 @@
   /* DYNAMIC ASK CHOICES BUILDER */
   .ask-mode-toggle {
     display: flex;
-    background: #162032;
-    border: 1px solid #283548;
+    background: var(--dk-162032);
+    border: 1px solid var(--dk-283548);
     border-radius: 6px;
     padding: 2px;
     margin-bottom: 8px;
@@ -1745,7 +1745,7 @@
     flex: 1;
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     padding: 5px 6px;
     font-size: 11px;
     font-weight: 500;
@@ -1755,7 +1755,7 @@
   }
   .ask-mode-btn.active {
     background: #7c3aed;
-    color: #ffffff;
+    color: var(--dk-hi);
   }
   .ask-choices-list {
     display: flex;
@@ -1773,9 +1773,9 @@
   .ask-choice-badge {
     width: 26px;
     height: 28px;
-    background: #25334c;
-    border: 1px solid #3b4d6e;
-    color: #c084fc;
+    background: var(--dk-25334c);
+    border: 1px solid var(--dk-3b4d6e);
+    color: var(--dk-c084fc);
     font-weight: 700;
     font-size: 11.5px;
     display: flex;
@@ -1788,9 +1788,9 @@
     flex: 1;
     padding: 6px 8px;
     border-radius: 6px;
-    background: #162032;
-    border: 1px solid #283548;
-    color: #fff;
+    background: var(--dk-162032);
+    border: 1px solid var(--dk-283548);
+    color: var(--dk-hi);
     font-size: 11.5px;
     font-family: var(--font);
   }
@@ -1801,7 +1801,7 @@
   .btn-remove-choice {
     background: rgba(239, 68, 68, 0.12);
     border: 1px solid rgba(239, 68, 68, 0.3);
-    color: #fca5a5;
+    color: var(--dk-fca5a5);
     border-radius: 6px;
     width: 26px;
     height: 28px;
@@ -1814,13 +1814,13 @@
   }
   .btn-remove-choice:hover {
     background: rgba(239, 68, 68, 0.25);
-    color: #fff;
+    color: var(--dk-hi);
   }
   .btn-add-choice {
     width: 100%;
-    background: #182337;
-    border: 1px dashed #3b4d6e;
-    color: #94a3b8;
+    background: var(--dk-182337);
+    border: 1px dashed var(--dk-3b4d6e);
+    color: var(--dk-94a3b8);
     padding: 6px 8px;
     border-radius: 6px;
     font-size: 11px;
@@ -1833,9 +1833,9 @@
     gap: 4px;
   }
   .btn-add-choice:hover {
-    background: #22324e;
+    background: var(--dk-22324e);
     border-color: #a855f7;
-    color: #e2e8f0;
+    color: var(--dk-e2e8f0);
   }
 
   /* MODULE 4: GIVEAWAY (NO DEMO / NO ANIMATION SETTINGS) */
@@ -1851,8 +1851,8 @@
     padding: 10px 12px;
     border-radius: 8px;
     border: 1px solid rgba(251, 191, 36, 0.35);
-    background: #182337;
-    color: #fde047;
+    background: var(--dk-182337);
+    color: var(--dk-fde047);
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
@@ -1863,9 +1863,9 @@
     transition: all 0.15s ease;
   }
   .gw-btn-open-tool:hover {
-    background: #202f4a;
-    border-color: #fbbf24;
-    color: #ffffff;
+    background: var(--dk-202f4a);
+    border-color: var(--dk-fbbf24);
+    color: var(--dk-hi);
     box-shadow: 0 2px 10px rgba(251, 191, 36, 0.2);
   }
   .gw-btn-open-tool:active {
@@ -1881,7 +1881,7 @@
   .gw-active-title {
     font-size: 12px;
     font-weight: 700;
-    color: #34d399;
+    color: var(--dk-34d399);
     margin-bottom: 4px;
     display: flex;
     align-items: center;
@@ -1889,7 +1889,7 @@
   }
   .gw-active-detail {
     font-size: 11px;
-    color: #cbd5e1;
+    color: var(--dk-cbd5e1);
     display: flex;
     justify-content: space-between;
     margin-top: 2px;
@@ -1898,7 +1898,7 @@
   .winner-mini-card {
     margin-top: 8px;
     background: rgba(16, 185, 129, 0.15);
-    border: 1.5px solid #10b981;
+    border: 1.5px solid var(--dk-10b981);
     border-radius: 8px;
     padding: 8px 10px;
     display: flex;
@@ -1908,7 +1908,7 @@
   .winner-mini-info {
     font-size: 12.5px;
     font-weight: 700;
-    color: #34d399;
+    color: var(--dk-34d399);
   }
   .winner-mini-actions {
     display: flex;
@@ -1922,8 +1922,8 @@
     font-weight: 500;
     cursor: pointer;
   }
-  .btn-confirm { background: #10b981; color: #fff; }
-  .btn-reroll { background: #334155; color: #e2e8f0; }
+  .btn-confirm { background: var(--dk-10b981); color: var(--dk-hi); }
+  .btn-reroll { background: var(--dk-334155); color: var(--dk-e2e8f0); }
 
   /* FOOTER TOAST */
   .dock-toast {
@@ -1931,11 +1931,11 @@
     bottom: 8px; left: 10px; right: 10px;
     padding: 7px 12px;
     border-radius: 6px;
-    background: #1e293b;
-    border: 1px solid #334155;
+    background: var(--dk-1e293b);
+    border: 1px solid var(--dk-334155);
     font-size: 11.5px;
     font-weight: 500;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     text-align: center;
     opacity: 0;
     transform: translateY(10px);
@@ -1953,7 +1953,7 @@
     position: fixed;
     inset: 0;
     z-index: 99999;
-    background: rgba(8, 13, 26, 0.98);
+    background: rgba(var(--dk-rgb-8-13-26), 0.98);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1965,8 +1965,8 @@
     isolation: isolate;
     width: 90%;
     max-width: 380px;
-    background: #0f172a;
-    border: 1px solid #1e293b;
+    background: var(--dk-0f172a);
+    border: 1px solid var(--dk-1e293b);
     border-radius: 16px;
     padding: 26px 20px 22px 20px;
     text-align: center;
@@ -1983,7 +1983,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, rgba(15, 23, 42, 0) 70%);
+    background: radial-gradient(circle, rgba(var(--dk-acc-rgb), 0.12) 0%, rgba(var(--dk-rgb-15-23-42), 0) 70%);
   }
   .offline-card .character-img {
     max-width: 120px;
@@ -1998,7 +1998,7 @@
     gap: 6px;
     background: rgba(239, 68, 68, 0.15);
     border: 1px solid rgba(239, 68, 68, 0.35);
-    color: #fca5a5;
+    color: var(--dk-fca5a5);
     padding: 3px 12px;
     border-radius: 999px;
     font-size: 11.5px;
@@ -2008,29 +2008,29 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background-color: #ef4444;
+    background-color: var(--dk-ef4444);
   }
   .offline-card .title {
     font-size: 16.5px;
     font-weight: 700;
-    color: #f8fafc;
+    color: var(--dk-f8fafc);
     line-height: 1.35;
     letter-spacing: 0.2px;
   }
   .offline-card .description {
     font-size: 13px;
-    color: #94a3b8;
+    color: var(--dk-94a3b8);
     line-height: 1.55;
     padding: 0 8px;
   }
   .offline-card .link-retry {
-    color: #38bdf8;
+    color: var(--dk-38bdf8);
     text-decoration: underline;
     font-weight: 500;
     cursor: pointer;
     transition: color 0.15s ease;
   }
-  .offline-card .link-retry:hover { color: #7dd3fc; }
+  .offline-card .link-retry:hover { color: var(--dk-7dd3fc); }
   .offline-card .btn-retry {
     margin-top: 4px;
     display: inline-flex;
@@ -2039,7 +2039,7 @@
     gap: 8px;
     width: 100%;
     background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-    color: #ffffff;
+    color: var(--dk-hi);
     border: none;
     border-radius: 10px;
     padding: 10px 16px;
@@ -2057,7 +2057,7 @@
   .offline-card .btn-retry:active { transform: scale(0.98); }
   .offline-card .auto-poll-hint {
     font-size: 11px;
-    color: #64748b;
+    color: var(--dk-64748b);
     display: flex;
     align-items: center;
     gap: 5px;
@@ -2066,7 +2066,7 @@
     width: 12px;
     height: 12px;
     border: 2px solid rgba(100, 116, 139, 0.3);
-    border-top-color: #38bdf8;
+    border-top-color: var(--dk-38bdf8);
     border-radius: 50%;
     animation: spin-dock 1s linear infinite;
   }
@@ -2145,6 +2145,492 @@
   .status-pill.status-dot-only #connText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   .dock-brand .status-pill.status-dot-only { flex: 0 0 auto; width: 14px; height: 14px; }
+
+  /* ── Dock colour themes (owner 2026-12-19). Default = the BP3 look; the others follow OBS Studio's own themes so the
+     Dock does not clash with OBS. Every neutral colour of the Dock reads one of these. ── */
+  :root {
+      --dk-080d1a: #080d1a;
+      --dk-0a0f1d: #0a0f1d;
+      --dk-0b1120: #0b1120;
+      --dk-0b1220: #0b1220;
+      --dk-0e1726: #0e1726;
+      --dk-0f172a: #0f172a;
+      --dk-090e18: #090e18;
+      --dk-0d1524: #0d1524;
+      --dk-0c1424: #0c1424;
+      --dk-111a2e: #111a2e;
+      --dk-162032: #162032;
+      --dk-111a2c: #111a2c;
+      --dk-131d2e: #131d2e;
+      --dk-131f33: #131f33;
+      --dk-18243e: #18243e;
+      --dk-182337: #182337;
+      --dk-1c2b44: #1c2b44;
+      --dk-25334c: #25334c;
+      --dk-1e1f22: #1e1f22;
+      --dk-22324e: #22324e;
+      --dk-233148: #233148;
+      --dk-202f4a: #202f4a;
+      --dk-182236: #182236;
+      --dk-334668: #334668;
+      --dk-1e293b: #1e293b;
+      --dk-283548: #283548;
+      --dk-2b3952: #2b3952;
+      --dk-334155: #334155;
+      --dk-3b4d6e: #3b4d6e;
+      --dk-475569: #475569;
+      --dk-f8fafc: #f8fafc;
+      --dk-f1f5f9: #f1f5f9;
+      --dk-e2e8f0: #e2e8f0;
+      --dk-cbd5e1: #cbd5e1;
+      --dk-94a3b8: #94a3b8;
+      --dk-64748b: #64748b;
+      --dk-38bdf8: #38bdf8;
+      --dk-7dd3fc: #7dd3fc;
+      --dk-bae6fd: #bae6fd;
+      --dk-e0f2fe: #e0f2fe;
+      --dk-hi: #fff;
+      --dk-acc-rgb: 56,189,248;
+      --dk-rgb-15-23-42: 15,23,42;
+      --dk-rgb-2-6-23: 2,6,23;
+      --dk-rgb-8-13-26: 8,13,26;
+      --dk-rgb-8-12-22: 8,12,22;
+      --dk-rgb-30-41-59: 30,41,59;
+      --dk-rgb-51-65-85: 51,65,85;
+      --dk-10b981: #10b981;
+      --dk-34d399: #34d399;
+      --dk-6ee7b7: #6ee7b7;
+      --dk-4ade80: #4ade80;
+      --dk-fbbf24: #fbbf24;
+      --dk-fde047: #fde047;
+      --dk-fef08a: #fef08a;
+      --dk-f59e0b: #f59e0b;
+      --dk-c084fc: #c084fc;
+      --dk-a78bfa: #a78bfa;
+      --dk-c4b5fd: #c4b5fd;
+      --dk-e9d5ff: #e9d5ff;
+      --dk-f87171: #f87171;
+      --dk-fca5a5: #fca5a5;
+      --dk-ef4444: #ef4444;
+      --dk-f472b6: #f472b6;
+      --dk-fbcfe8: #fbcfe8;
+      --dk-fb923c: #fb923c;
+      --dk-fdba74: #fdba74;
+      --dk-22d3ee: #22d3ee;
+      --dk-60a5fa: #60a5fa;
+    }
+  html[data-dock-theme="yami"] {
+      --dk-080d1a: #272A33;
+      --dk-0a0f1d: #1D1F26;
+      --dk-0b1120: #1D1F26;
+      --dk-0b1220: #1D1F26;
+      --dk-0e1726: #1D1F26;
+      --dk-0f172a: #1D1F26;
+      --dk-090e18: #1D1F26;
+      --dk-0d1524: #1D1F26;
+      --dk-0c1424: #1D1F26;
+      --dk-111a2e: #323540;
+      --dk-162032: #323540;
+      --dk-111a2c: #323540;
+      --dk-131d2e: #323540;
+      --dk-131f33: #323540;
+      --dk-18243e: #3C404D;
+      --dk-182337: #3C404D;
+      --dk-1c2b44: #3C404D;
+      --dk-25334c: #3C404D;
+      --dk-1e1f22: #3C404D;
+      --dk-22324e: #3C404D;
+      --dk-233148: #3C404D;
+      --dk-202f4a: #3C404D;
+      --dk-182236: #3C404D;
+      --dk-334668: #3C404D;
+      --dk-1e293b: #3C404D;
+      --dk-283548: #3C404D;
+      --dk-2b3952: #3C404D;
+      --dk-334155: #5B6273;
+      --dk-3b4d6e: #5B6273;
+      --dk-475569: #5B6273;
+      --dk-f8fafc: #FFFFFF;
+      --dk-f1f5f9: #FFFFFF;
+      --dk-e2e8f0: #E1E1E1;
+      --dk-cbd5e1: #E1E1E1;
+      --dk-94a3b8: #969696;
+      --dk-64748b: #828282;
+      --dk-38bdf8: #718CDC;
+      --dk-7dd3fc: #9AAEE6;
+      --dk-bae6fd: #9AAEE6;
+      --dk-e0f2fe: #E1E1E1;
+      --dk-hi: #FFFFFF;
+      --dk-acc-rgb: 113,140,220;
+      --dk-rgb-15-23-42: 29,31,38;
+      --dk-rgb-2-6-23: 29,31,38;
+      --dk-rgb-8-13-26: 39,42,51;
+      --dk-rgb-8-12-22: 29,31,38;
+      --dk-rgb-30-41-59: 60,64,77;
+      --dk-rgb-51-65-85: 91,98,115;
+      color-scheme: dark;
+    }
+  html[data-dock-theme="classic"] {
+      --dk-080d1a: #3A393A;
+      --dk-0a0f1d: #1F1E1F;
+      --dk-0b1120: #1F1E1F;
+      --dk-0b1220: #1F1E1F;
+      --dk-0e1726: #1F1E1F;
+      --dk-0f172a: #1F1E1F;
+      --dk-090e18: #1F1E1F;
+      --dk-0d1524: #1F1E1F;
+      --dk-0c1424: #1F1E1F;
+      --dk-111a2e: #464546;
+      --dk-162032: #464546;
+      --dk-111a2c: #464546;
+      --dk-131d2e: #464546;
+      --dk-131f33: #464546;
+      --dk-18243e: #4C4C4C;
+      --dk-182337: #4C4C4C;
+      --dk-1c2b44: #4C4C4C;
+      --dk-25334c: #4C4C4C;
+      --dk-1e1f22: #4C4C4C;
+      --dk-22324e: #4C4C4C;
+      --dk-233148: #4C4C4C;
+      --dk-202f4a: #4C4C4C;
+      --dk-182236: #4C4C4C;
+      --dk-334668: #4C4C4C;
+      --dk-1e293b: #2E2D2E;
+      --dk-283548: #2E2D2E;
+      --dk-2b3952: #2E2D2E;
+      --dk-334155: #616161;
+      --dk-3b4d6e: #616161;
+      --dk-475569: #616161;
+      --dk-f8fafc: #FFFFFF;
+      --dk-f1f5f9: #FFFFFF;
+      --dk-e2e8f0: #E1E1E1;
+      --dk-cbd5e1: #E1E1E1;
+      --dk-94a3b8: #B4B4B4;
+      --dk-64748b: #969696;
+      --dk-38bdf8: #5A9BD8;
+      --dk-7dd3fc: #8DBBE6;
+      --dk-bae6fd: #8DBBE6;
+      --dk-e0f2fe: #E1E1E1;
+      --dk-hi: #FFFFFF;
+      --dk-acc-rgb: 90,155,216;
+      --dk-rgb-15-23-42: 31,30,31;
+      --dk-rgb-2-6-23: 31,30,31;
+      --dk-rgb-8-13-26: 58,57,58;
+      --dk-rgb-8-12-22: 31,30,31;
+      --dk-rgb-30-41-59: 46,45,46;
+      --dk-rgb-51-65-85: 97,97,97;
+      color-scheme: dark;
+    }
+  html[data-dock-theme="grey"] {
+      --dk-080d1a: #2F2F2F;
+      --dk-0a0f1d: #212121;
+      --dk-0b1120: #212121;
+      --dk-0b1220: #212121;
+      --dk-0e1726: #212121;
+      --dk-0f172a: #212121;
+      --dk-090e18: #212121;
+      --dk-0d1524: #212121;
+      --dk-0c1424: #212121;
+      --dk-111a2e: #393939;
+      --dk-162032: #393939;
+      --dk-111a2c: #393939;
+      --dk-131d2e: #393939;
+      --dk-131f33: #393939;
+      --dk-18243e: #434343;
+      --dk-182337: #434343;
+      --dk-1c2b44: #434343;
+      --dk-25334c: #434343;
+      --dk-1e1f22: #434343;
+      --dk-22324e: #434343;
+      --dk-233148: #434343;
+      --dk-202f4a: #434343;
+      --dk-182236: #434343;
+      --dk-334668: #434343;
+      --dk-1e293b: #434343;
+      --dk-283548: #434343;
+      --dk-2b3952: #434343;
+      --dk-334155: #616161;
+      --dk-3b4d6e: #616161;
+      --dk-475569: #616161;
+      --dk-f8fafc: #FFFFFF;
+      --dk-f1f5f9: #FFFFFF;
+      --dk-e2e8f0: #E1E1E1;
+      --dk-cbd5e1: #E1E1E1;
+      --dk-94a3b8: #969696;
+      --dk-64748b: #828282;
+      --dk-38bdf8: #718CDC;
+      --dk-7dd3fc: #9AAEE6;
+      --dk-bae6fd: #9AAEE6;
+      --dk-e0f2fe: #E1E1E1;
+      --dk-hi: #FFFFFF;
+      --dk-acc-rgb: 113,140,220;
+      --dk-rgb-15-23-42: 33,33,33;
+      --dk-rgb-2-6-23: 33,33,33;
+      --dk-rgb-8-13-26: 47,47,47;
+      --dk-rgb-8-12-22: 33,33,33;
+      --dk-rgb-30-41-59: 67,67,67;
+      --dk-rgb-51-65-85: 97,97,97;
+      color-scheme: dark;
+    }
+  html[data-dock-theme="light"] {
+      --dk-080d1a: #E5E5E5;
+      --dk-0a0f1d: #F5F5F5;
+      --dk-0b1120: #F5F5F5;
+      --dk-0b1220: #F5F5F5;
+      --dk-0e1726: #F5F5F5;
+      --dk-0f172a: #F5F5F5;
+      --dk-090e18: #F5F5F5;
+      --dk-0d1524: #F5F5F5;
+      --dk-0c1424: #F5F5F5;
+      --dk-111a2e: #ECECEC;
+      --dk-162032: #ECECEC;
+      --dk-111a2c: #ECECEC;
+      --dk-131d2e: #ECECEC;
+      --dk-131f33: #ECECEC;
+      --dk-18243e: #FEFEFE;
+      --dk-182337: #FEFEFE;
+      --dk-1c2b44: #FEFEFE;
+      --dk-25334c: #FEFEFE;
+      --dk-1e1f22: #FEFEFE;
+      --dk-22324e: #FEFEFE;
+      --dk-233148: #FEFEFE;
+      --dk-202f4a: #FEFEFE;
+      --dk-182236: #FEFEFE;
+      --dk-334668: #FEFEFE;
+      --dk-1e293b: #C1C1C1;
+      --dk-283548: #C1C1C1;
+      --dk-2b3952: #C1C1C1;
+      --dk-334155: #8C8C8C;
+      --dk-3b4d6e: #8C8C8C;
+      --dk-475569: #8C8C8C;
+      --dk-f8fafc: #0A0A0A;
+      --dk-f1f5f9: #0A0A0A;
+      --dk-e2e8f0: #1F1F1F;
+      --dk-cbd5e1: #1F1F1F;
+      --dk-94a3b8: #414141;
+      --dk-64748b: #646464;
+      --dk-38bdf8: #2F6FD6;
+      --dk-7dd3fc: #2F6FD6;
+      --dk-bae6fd: #2F6FD6;
+      --dk-e0f2fe: #14396F;
+      --dk-hi: #0A0A0A;
+      --dk-acc-rgb: 47,111,214;
+      --dk-rgb-15-23-42: 245,245,245;
+      --dk-rgb-2-6-23: 245,245,245;
+      --dk-rgb-8-13-26: 229,229,229;
+      --dk-rgb-8-12-22: 245,245,245;
+      --dk-rgb-30-41-59: 193,193,193;
+      --dk-rgb-51-65-85: 140,140,140;
+      --dk-10b981: #047857;
+      --dk-34d399: #047857;
+      --dk-6ee7b7: #047857;
+      --dk-4ade80: #15803d;
+      --dk-fbbf24: #b45309;
+      --dk-fde047: #a16207;
+      --dk-fef08a: #a16207;
+      --dk-f59e0b: #b45309;
+      --dk-c084fc: #7e22ce;
+      --dk-a78bfa: #6d28d9;
+      --dk-c4b5fd: #6d28d9;
+      --dk-e9d5ff: #6b21a8;
+      --dk-f87171: #b91c1c;
+      --dk-fca5a5: #b91c1c;
+      --dk-ef4444: #dc2626;
+      --dk-f472b6: #be185d;
+      --dk-fbcfe8: #9d174d;
+      --dk-fb923c: #c2410c;
+      --dk-fdba74: #c2410c;
+      --dk-22d3ee: #0e7490;
+      --dk-60a5fa: #1d4ed8;
+      color-scheme: light;
+    }
+  html[data-dock-theme="acri"] {
+      --dk-080d1a: #181819;
+      --dk-0a0f1d: #101010;
+      --dk-0b1120: #101010;
+      --dk-0b1220: #101010;
+      --dk-0e1726: #101010;
+      --dk-0f172a: #101010;
+      --dk-090e18: #101010;
+      --dk-0d1524: #101010;
+      --dk-0c1424: #101010;
+      --dk-111a2e: #28282A;
+      --dk-162032: #28282A;
+      --dk-111a2c: #28282A;
+      --dk-131d2e: #28282A;
+      --dk-131f33: #28282A;
+      --dk-18243e: #162458;
+      --dk-182337: #162458;
+      --dk-1c2b44: #162458;
+      --dk-25334c: #162458;
+      --dk-1e1f22: #162458;
+      --dk-22324e: #162458;
+      --dk-233148: #162458;
+      --dk-202f4a: #162458;
+      --dk-182236: #162458;
+      --dk-334668: #162458;
+      --dk-1e293b: #3D3D3F;
+      --dk-283548: #3D3D3F;
+      --dk-2b3952: #3D3D3F;
+      --dk-334155: #575757;
+      --dk-3b4d6e: #575757;
+      --dk-475569: #575757;
+      --dk-f8fafc: #FFFFFF;
+      --dk-f1f5f9: #FFFFFF;
+      --dk-e2e8f0: #E1E1E1;
+      --dk-cbd5e1: #E1E1E1;
+      --dk-94a3b8: #969696;
+      --dk-64748b: #828282;
+      --dk-38bdf8: #6F86D6;
+      --dk-7dd3fc: #97A8E3;
+      --dk-bae6fd: #97A8E3;
+      --dk-e0f2fe: #E1E1E1;
+      --dk-hi: #FFFFFF;
+      --dk-acc-rgb: 111,134,214;
+      --dk-rgb-15-23-42: 16,16,16;
+      --dk-rgb-2-6-23: 16,16,16;
+      --dk-rgb-8-13-26: 24,24,25;
+      --dk-rgb-8-12-22: 16,16,16;
+      --dk-rgb-30-41-59: 61,61,63;
+      --dk-rgb-51-65-85: 87,87,87;
+      color-scheme: dark;
+    }
+  html[data-dock-theme="rachni"] {
+      --dk-080d1a: #232629;
+      --dk-0a0f1d: #191B26;
+      --dk-0b1120: #191B26;
+      --dk-0b1220: #191B26;
+      --dk-0e1726: #191B26;
+      --dk-0f172a: #191B26;
+      --dk-090e18: #191B26;
+      --dk-0d1524: #191B26;
+      --dk-0c1424: #191B26;
+      --dk-111a2e: #2A2E32;
+      --dk-162032: #2A2E32;
+      --dk-111a2c: #2A2E32;
+      --dk-131d2e: #2A2E32;
+      --dk-131f33: #2A2E32;
+      --dk-18243e: #3B4147;
+      --dk-182337: #3B4147;
+      --dk-1c2b44: #3B4147;
+      --dk-25334c: #3B4147;
+      --dk-1e1f22: #3B4147;
+      --dk-22324e: #3B4147;
+      --dk-233148: #3B4147;
+      --dk-202f4a: #3B4147;
+      --dk-182236: #3B4147;
+      --dk-334668: #3B4147;
+      --dk-1e293b: #31363B;
+      --dk-283548: #31363B;
+      --dk-2b3952: #31363B;
+      --dk-334155: #76797C;
+      --dk-3b4d6e: #76797C;
+      --dk-475569: #76797C;
+      --dk-f8fafc: #FFFFFF;
+      --dk-f1f5f9: #FFFFFF;
+      --dk-e2e8f0: #E1E1E1;
+      --dk-cbd5e1: #E1E1E1;
+      --dk-94a3b8: #A8AAAD;
+      --dk-64748b: #8A8D90;
+      --dk-38bdf8: #00BCD4;
+      --dk-7dd3fc: #F06092;
+      --dk-bae6fd: #F06092;
+      --dk-e0f2fe: #E1E1E1;
+      --dk-hi: #FFFFFF;
+      --dk-acc-rgb: 0,188,212;
+      --dk-rgb-15-23-42: 25,27,38;
+      --dk-rgb-2-6-23: 25,27,38;
+      --dk-rgb-8-13-26: 35,38,41;
+      --dk-rgb-8-12-22: 25,27,38;
+      --dk-rgb-30-41-59: 49,54,59;
+      --dk-rgb-51-65-85: 118,121,124;
+      color-scheme: dark;
+    }
+  html[data-dock-theme="system"] {
+      --dk-080d1a: #F0F0F0;
+      --dk-0a0f1d: #FFFFFF;
+      --dk-0b1120: #FFFFFF;
+      --dk-0b1220: #FFFFFF;
+      --dk-0e1726: #FFFFFF;
+      --dk-0f172a: #FFFFFF;
+      --dk-090e18: #FFFFFF;
+      --dk-0d1524: #FFFFFF;
+      --dk-0c1424: #FFFFFF;
+      --dk-111a2e: #FFFFFF;
+      --dk-162032: #FFFFFF;
+      --dk-111a2c: #FFFFFF;
+      --dk-131d2e: #FFFFFF;
+      --dk-131f33: #FFFFFF;
+      --dk-18243e: #E5E5E5;
+      --dk-182337: #E5E5E5;
+      --dk-1c2b44: #E5E5E5;
+      --dk-25334c: #E5E5E5;
+      --dk-1e1f22: #E5E5E5;
+      --dk-22324e: #E5E5E5;
+      --dk-233148: #E5E5E5;
+      --dk-202f4a: #E5E5E5;
+      --dk-182236: #E5E5E5;
+      --dk-334668: #E5E5E5;
+      --dk-1e293b: #D9D9D9;
+      --dk-283548: #D9D9D9;
+      --dk-2b3952: #D9D9D9;
+      --dk-334155: #ADADAD;
+      --dk-3b4d6e: #ADADAD;
+      --dk-475569: #ADADAD;
+      --dk-f8fafc: #000000;
+      --dk-f1f5f9: #000000;
+      --dk-e2e8f0: #1F1F1F;
+      --dk-cbd5e1: #1F1F1F;
+      --dk-94a3b8: #5F5F5F;
+      --dk-64748b: #7A7A7A;
+      --dk-38bdf8: #0078D7;
+      --dk-7dd3fc: #0067B8;
+      --dk-bae6fd: #0067B8;
+      --dk-e0f2fe: #0B3C6E;
+      --dk-hi: #000000;
+      --dk-acc-rgb: 0,120,215;
+      --dk-rgb-15-23-42: 255,255,255;
+      --dk-rgb-2-6-23: 255,255,255;
+      --dk-rgb-8-13-26: 240,240,240;
+      --dk-rgb-8-12-22: 255,255,255;
+      --dk-rgb-30-41-59: 217,217,217;
+      --dk-rgb-51-65-85: 173,173,173;
+      --dk-10b981: #047857;
+      --dk-34d399: #047857;
+      --dk-6ee7b7: #047857;
+      --dk-4ade80: #15803d;
+      --dk-fbbf24: #b45309;
+      --dk-fde047: #a16207;
+      --dk-fef08a: #a16207;
+      --dk-f59e0b: #b45309;
+      --dk-c084fc: #7e22ce;
+      --dk-a78bfa: #6d28d9;
+      --dk-c4b5fd: #6d28d9;
+      --dk-e9d5ff: #6b21a8;
+      --dk-f87171: #b91c1c;
+      --dk-fca5a5: #b91c1c;
+      --dk-ef4444: #dc2626;
+      --dk-f472b6: #be185d;
+      --dk-fbcfe8: #9d174d;
+      --dk-fb923c: #c2410c;
+      --dk-fdba74: #c2410c;
+      --dk-22d3ee: #0e7490;
+      --dk-60a5fa: #1d4ed8;
+      color-scheme: light;
+    }
+  .dk-theme-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 4px 0 12px; }
+  .dk-theme-btn { font: inherit; font-size: 11.5px; display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 7px; cursor: pointer; text-align: left;
+    border: 1px solid var(--dk-2b3952); background: var(--dk-0e1726); color: var(--dk-cbd5e1); min-width: 0; }
+  .dk-theme-btn:hover { border-color: var(--dk-38bdf8); }
+  .dk-theme-btn.active { border-color: var(--dk-38bdf8); color: var(--dk-hi); box-shadow: inset 0 0 0 1px var(--dk-38bdf8); }
+  .dk-theme-btn .dk-sw { display: inline-flex; flex: none; border-radius: 4px; overflow: hidden; border: 1px solid rgba(127,127,127,.45); }
+  .dk-theme-btn .dk-sw i { width: 9px; height: 16px; display: block; }
+  .dk-theme-btn .dk-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dk-theme-follow { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--dk-cbd5e1); margin: 4px 0 2px; cursor: pointer; }
+  .dk-theme-follow input { accent-color: var(--dk-38bdf8); width: 14px; height: 14px; cursor: pointer; }
+  .dk-theme-note { font-size: 10.5px; color: var(--dk-94a3b8); margin: 0 0 2px 21px; }
+  .dk-theme-row.following .dk-theme-btn:not(.active) { opacity: .55; }
+  .dk-theme-lab { font-size: 11px; font-weight: 700; color: var(--dk-94a3b8); margin: 2px 0 2px; }
 </style>
 <script>
 // F5 alone does nothing in the program's windows (a stray press must not reload mid-stream); Ctrl+R and Ctrl+F5 still reload.
@@ -2204,8 +2690,12 @@ window.addEventListener('keydown', function (e) {
   <div class="settings-drawer" id="settingsDrawer">
     <div class="settings-title">
       <span>⚙️ ปรับแต่ง Dock</span>
-      <span style="font-size:10px; color:#10b981;">✓ บันทึกอัตโนมัติ</span>
+      <span style="font-size:10px; color:var(--dk-10b981);">✓ บันทึกอัตโนมัติ</span>
     </div>
+    <div class="dk-theme-lab">🎨 ธีมสี</div>
+    <label class="dk-theme-follow"><input type="checkbox" id="dockThemeFollow"> ใช้ธีมเดียวกับ OBS อัตโนมัติ</label>
+    <div class="dk-theme-note" id="dockThemeObsNote" hidden></div>
+    <div class="dk-theme-row" id="dockThemeList"></div>
     <div class="settings-desc">เลือกติ๊กเปิด/ปิด หรือกด ⬆️ / ⬇️ เพื่อจัดเรียงลำดับหัวข้อ</div>
     <div class="settings-module-list" id="settingsModuleList">
       <!-- Items generated dynamically by JS -->
@@ -2218,7 +2708,7 @@ window.addEventListener('keydown', function (e) {
     <!-- MODULE: VIEWER & STATUS -->
     <div class="section-card" id="mod_status" data-module="status">
       <div class="section-head">
-        <span class="section-title" style="color: #38bdf8;">
+        <span class="section-title" style="color: var(--dk-38bdf8);">
           <span class="drag-handle" title="ลากเพื่อย้ายตำแหน่ง">⠿</span>
           <span>📊 Viewer & Status</span>
           <span class="collapse-icon" title="คลิกเพื่อพับเก็บ/ขยาย">▾</span>
@@ -2276,7 +2766,7 @@ window.addEventListener('keydown', function (e) {
           </button>
         </div>
         <div class="tts-mini-tools">
-          <button class="tts-mini-btn active-pink" id="btnVoiceGender" onclick="toggleVoiceGender()" style="font-weight:500; color:#f472b6; border-color:rgba(244,114,182,0.3); background:rgba(244,114,182,0.08);">
+          <button class="tts-mini-btn active-pink" id="btnVoiceGender" onclick="toggleVoiceGender()" style="font-weight:500; color:var(--dk-f472b6); border-color:rgba(244,114,182,0.3); background:rgba(244,114,182,0.08);">
             <span id="iconVoiceGender">👧</span> <span id="txtVoiceGender">เสียงอ่านแชท : หญิง</span>
           </button>
         </div>
@@ -2298,7 +2788,7 @@ window.addEventListener('keydown', function (e) {
             </div>
             <div class="live-chat-footer">
               <div class="chat-font-tools">
-                <span style="font-size: 11px; color: #64748b; font-weight: 500;">ฟอนต์:</span>
+                <span style="font-size: 11px; color: var(--dk-64748b); font-weight: 500;">ฟอนต์:</span>
                 <button class="btn-chat-font" type="button" onclick="changeChatFontSize(-1)" title="ลดขนาดฟอนต์">A-</button>
                 <span class="chat-font-val" id="chatFontVal">12px</span>
                 <button class="btn-chat-font" type="button" onclick="changeChatFontSize(1)" title="เพิ่มขนาดฟอนต์">A+</button>
@@ -2315,7 +2805,7 @@ window.addEventListener('keydown', function (e) {
     <!-- MODULE: OVERLAY & SCENE CONTROLS -->
     <div class="section-card" id="mod_overlay_widgets" data-module="overlay_widgets">
       <div class="section-head">
-        <span class="section-title" style="color: #a78bfa;">
+        <span class="section-title" style="color: var(--dk-a78bfa);">
           <span class="drag-handle" title="ลากเพื่อย้ายตำแหน่ง">⠿</span>
           <span>🎨 ควบคุม Overlay & ซีน</span>
           <span class="collapse-icon" title="คลิกเพื่อพับเก็บ/ขยาย">▾</span>
@@ -2375,13 +2865,13 @@ window.addEventListener('keydown', function (e) {
     <!-- MODULE: INPUT DISPLAY SETS (shows when a widget has 2 or more saved sets) -->
     <div class="section-card id-sets-card" id="mod_input_display" data-module="input_display">
       <div class="section-head">
-        <span class="section-title" style="color: #38bdf8;">
+        <span class="section-title" style="color: var(--dk-38bdf8);">
           <span class="drag-handle" title="ลากเพื่อย้ายตำแหน่ง">⠿</span>
           <span>🎮 Input Display</span>
           <span class="collapse-icon" title="คลิกเพื่อพับเก็บ/ขยาย">▾</span>
         </span>
         <span class="id-dock-headr">
-          <span class="section-badge" id="idSetsBadge" style="color:#38bdf8; background: rgba(56,189,248,0.15);"></span>
+          <span class="section-badge" id="idSetsBadge" style="color:var(--dk-38bdf8); background: rgba(var(--dk-acc-rgb),0.15);"></span>
           <button type="button" class="id-dock-gear" id="idSetsGear" title="Settings" aria-label="Input Display settings" data-i18n-own>⚙</button>
         </span>
       </div>
@@ -2393,12 +2883,12 @@ window.addEventListener('keydown', function (e) {
 
     <div class="section-card" id="mod_ask" data-module="ask">
       <div class="section-head">
-        <span class="section-title" style="color: #c084fc;">
+        <span class="section-title" style="color: var(--dk-c084fc);">
           <span class="drag-handle" title="ลากเพื่อย้ายตำแหน่ง">⠿</span>
           <span>💬 ASK โพล & คำถามสด</span>
           <span class="collapse-icon" title="คลิกเพื่อพับเก็บ/ขยาย">▾</span>
         </span>
-        <span class="section-badge" style="color: #c084fc; background: rgba(192,132,252,0.15);" id="askBadge">พร้อมตั้งคำถาม</span>
+        <span class="section-badge" style="color: var(--dk-c084fc); background: rgba(192,132,252,0.15);" id="askBadge">พร้อมตั้งคำถาม</span>
       </div>
 
       <div class="section-body">
@@ -2411,7 +2901,7 @@ window.addEventListener('keydown', function (e) {
             <button type="button" class="cover-btn-composer" onclick="openComposer()">
               <span>🌐</span> เปิด Composer
             </button>
-            <button type="button" class="cover-btn-composer" style="background:#1e293b; border-color:rgba(192,132,252,0.4); color:#c084fc;" onclick="sendAction('open_ask_tool')">
+            <button type="button" class="cover-btn-composer" style="background:var(--dk-1e293b); border-color:rgba(192,132,252,0.4); color:var(--dk-c084fc);" onclick="sendAction('open_ask_tool')">
               <span>🗳️</span> เปิด ASK Tools
             </button>
           </div>
@@ -2420,7 +2910,7 @@ window.addEventListener('keydown', function (e) {
         <div class="ask-live-box" id="askLiveBox" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <div class="poll-title" id="pollTitle" style="margin-bottom:0;">กำลังรอตั้งคำถาม...</div>
-          <span style="font-size:11px; font-weight:500; color:#38bdf8;" id="pollVotersCount">👥 0 โหวต</span>
+          <span style="font-size:11px; font-weight:500; color:var(--dk-38bdf8);" id="pollVotersCount">👥 0 โหวต</span>
         </div>
         <div id="pollOptionsContainer">
           <!-- Dynamically populated options -->
@@ -2454,27 +2944,27 @@ window.addEventListener('keydown', function (e) {
       <!-- QUICK ASK PROMPT DRAWER -->
       <div class="ask-prompt-drawer" id="askPromptDrawer">
         <!-- Load preset dropdown -->
-        <div style="font-size:11px; font-weight:500; color:#cbd5e1; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-size:11px; font-weight:500; color:var(--dk-cbd5e1); margin-bottom:4px; display:flex; justify-content:space-between; align-items:center;">
           <span>📂 โหลดจากพรีเซ็ต:</span>
-          <span style="font-size:10px; color:#94a3b8;">เลือกเพื่อแก้ไข</span>
+          <span style="font-size:10px; color:var(--dk-94a3b8);">เลือกเพื่อแก้ไข</span>
         </div>
-        <select id="selPresetDropdown" onchange="onSelectPresetDropdown(this.value)" style="width:100%; background:#162032; border:1px solid #283548; color:#cbd5e1; border-radius:6px; padding:6px; font-size:11px; margin-bottom:8px;">
+        <select id="selPresetDropdown" onchange="onSelectPresetDropdown(this.value)" style="width:100%; background:var(--dk-162032); border:1px solid var(--dk-283548); color:var(--dk-cbd5e1); border-radius:6px; padding:6px; font-size:11px; margin-bottom:8px;">
           <option value="">-- เลือกพรีเซ็ตเพื่อนำมาแก้ไข --</option>
         </select>
 
-        <div style="font-size:11px; font-weight:500; color:#cbd5e1; margin-bottom:4px;">💬 หัวข้อคำถาม:</div>
+        <div style="font-size:11px; font-weight:500; color:var(--dk-cbd5e1); margin-bottom:4px;">💬 หัวข้อคำถาม:</div>
         <input type="text" class="ask-input" id="inpAskQuestion" placeholder="พิมพ์คำถาม เช่น แผนที่ไหนดี? หรือ เล่นต่อไหม?" />
 
         <div class="ask-presets-row">
-          <span style="font-size:10.5px; color:#64748b; line-height:22px;">แม่แบบด่วน:</span>
+          <span style="font-size:10.5px; color:var(--dk-64748b); line-height:22px;">แม่แบบด่วน:</span>
           <button class="ask-preset-btn" onclick="setAskPreset('2choice')">A / B</button>
           <button class="ask-preset-btn" onclick="setAskPreset('yesno')">เห็นด้วย / ไม่เห็นด้วย</button>
           <button class="ask-preset-btn" onclick="setAskPreset('continue')">เล่นต่อ / พักก่อน</button>
         </div>
 
-        <div style="font-size:11px; font-weight:500; color:#cbd5e1; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-size:11px; font-weight:500; color:var(--dk-cbd5e1); margin-bottom:4px; display:flex; justify-content:space-between; align-items:center;">
           <span>📝 ตัวเลือกคำตอบ:</span>
-          <span style="font-size:10px; color:#94a3b8;">โหมดคำตอบ</span>
+          <span style="font-size:10px; color:var(--dk-94a3b8);">โหมดคำตอบ</span>
         </div>
 
         <!-- Mode selector: Letters vs Numbers -->
@@ -2495,8 +2985,8 @@ window.addEventListener('keydown', function (e) {
         <!-- Timers row: voting duration & results hide duration -->
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
           <div>
-            <div style="font-size:10px; font-weight:500; color:#94a3b8; margin-bottom:3px;">⏱️ เวลาเปิดโหวต:</div>
-            <select id="selAskDuration" style="width:100%; background:#162032; border:1px solid #283548; color:#cbd5e1; border-radius:6px; padding:6px; font-size:11px;">
+            <div style="font-size:10px; font-weight:500; color:var(--dk-94a3b8); margin-bottom:3px;">⏱️ เวลาเปิดโหวต:</div>
+            <select id="selAskDuration" style="width:100%; background:var(--dk-162032); border:1px solid var(--dk-283548); color:var(--dk-cbd5e1); border-radius:6px; padding:6px; font-size:11px;">
               <option value="15">15 วินาที</option>
               <option value="30">30 วินาที</option>
               <option value="60" selected>60 วินาที (1 นาที)</option>
@@ -2506,8 +2996,8 @@ window.addEventListener('keydown', function (e) {
             </select>
           </div>
           <div>
-            <div style="font-size:10px; font-weight:500; color:#94a3b8; margin-bottom:3px;">👁️ สรุปผลแล้วหาย:</div>
-            <select id="selAskResultDuration" style="width:100%; background:#162032; border:1px solid #283548; color:#cbd5e1; border-radius:6px; padding:6px; font-size:11px;">
+            <div style="font-size:10px; font-weight:500; color:var(--dk-94a3b8); margin-bottom:3px;">👁️ สรุปผลแล้วหาย:</div>
+            <select id="selAskResultDuration" style="width:100%; background:var(--dk-162032); border:1px solid var(--dk-283548); color:var(--dk-cbd5e1); border-radius:6px; padding:6px; font-size:11px;">
               <option value="5">5 วินาที</option>
               <option value="10">10 วินาที</option>
               <option value="15">15 วินาที</option>
@@ -2520,7 +3010,7 @@ window.addEventListener('keydown', function (e) {
         </div>
 
         <!-- Checkbox realtime -->
-        <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#cbd5e1; margin-bottom:8px; cursor:pointer;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--dk-cbd5e1); margin-bottom:8px; cursor:pointer;">
           <input type="checkbox" id="chkAskRealtime" checked style="accent-color:#7c3aed;" />
           <span>แสดงยอดโหวตสดทันทีระหว่างเปิดโหวต (Real-time)</span>
         </label>
@@ -2528,7 +3018,7 @@ window.addEventListener('keydown', function (e) {
         <!-- Action buttons -->
         <div style="display:flex; gap:6px;">
           <button class="winner-mini-btn btn-confirm" style="flex:1.4; padding:8px;" onclick="startQuickAsk()">🚀 เริ่มตั้งโพล</button>
-          <button type="button" class="btn-add-choice" style="flex:1; margin-bottom:0; justify-content:center; background:#1e293b; border-color:#7c3aed; color:#c084fc;" onclick="saveAskPresetFromDock()">💾 บันทึก Preset</button>
+          <button type="button" class="btn-add-choice" style="flex:1; margin-bottom:0; justify-content:center; background:var(--dk-1e293b); border-color:#7c3aed; color:var(--dk-c084fc);" onclick="saveAskPresetFromDock()">💾 บันทึก Preset</button>
         </div>
       </div>
       </div>
@@ -2539,12 +3029,12 @@ window.addEventListener('keydown', function (e) {
     <!-- MODULE: REPLIE (ตอบกลับภาพ & ข้อความบนจอ) -->
     <div class="section-card" id="mod_replie" data-module="replie">
       <div class="section-head">
-        <span class="section-title" style="color: #38bdf8;">
+        <span class="section-title" style="color: var(--dk-38bdf8);">
           <span class="drag-handle" title="ลากเพื่อย้ายตำแหน่ง">⠿</span>
           <span>💬 Replie (ตอบกลับภาพบนจอ)</span>
           <span class="collapse-icon" title="คลิกเพื่อพับเก็บ/ขยาย">▾</span>
         </span>
-        <span class="section-badge" id="badgeReplieStatus" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3);">พร้อมรับคำสั่ง</span>
+        <span class="section-badge" id="badgeReplieStatus" style="background: rgba(16, 185, 129, 0.15); color: var(--dk-34d399); border: 1px solid rgba(52, 211, 153, 0.3);">พร้อมรับคำสั่ง</span>
       </div>
       <div class="section-body">
         <!-- COVER WHEN REPLIE WIDGET IS NOT INSTALLED IN OVERLAY COMPOSER -->
@@ -2556,7 +3046,7 @@ window.addEventListener('keydown', function (e) {
             <button type="button" class="cover-btn-composer" onclick="openComposer()">
               <span>🌐</span> เปิด Composer
             </button>
-            <button type="button" class="cover-btn-composer" style="background:#1e293b; border-color:rgba(56,189,248,0.4); color:#38bdf8;" onclick="sendAction('open_replie_tool')">
+            <button type="button" class="cover-btn-composer" style="background:var(--dk-1e293b); border-color:rgba(var(--dk-acc-rgb),0.4); color:var(--dk-38bdf8);" onclick="sendAction('open_replie_tool')">
               <span>💬</span> เปิด Replie Tools
             </button>
           </div>
@@ -2565,17 +3055,17 @@ window.addEventListener('keydown', function (e) {
         <div id="replieLiveStatus" style="display:none; flex-direction:column; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; gap: 7px; overflow: hidden;">
           <div style="display:flex; align-items:center; justify-content:space-between;">
             <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-              <span style="display:inline-block; width:8px; height:8px; min-width:8px; border-radius:50%; background:#ef4444; box-shadow:0 0 8px #ef4444;"></span>
-              <span style="color:#f87171; font-weight:500; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="txtReplieLive">กำลังแสดง: !donate</span>
+              <span style="display:inline-block; width:8px; height:8px; min-width:8px; border-radius:50%; background:var(--dk-ef4444); box-shadow:0 0 8px var(--dk-ef4444);"></span>
+              <span style="color:var(--dk-f87171); font-weight:500; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="txtReplieLive">กำลังแสดง: !donate</span>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-              <span style="color:#fca5a5; font-size:11.5px; font-weight:700; font-family:monospace; background:rgba(0,0,0,0.3); padding:2px 6px; border-radius:4px;" id="txtReplieCountdown">0.0s</span>
-              <button type="button" onclick="sendAction('replie_dismiss')" style="background:#ef4444; color:#fff; border:none; border-radius:5px; padding:4px 10px; font-weight:500; font-size:11.5px; cursor:pointer;" title="สั่งซ่อนออกจากจอ OBS ทันทีโดยไม่ต้องรอหมดเวลา">✕ ซ่อนทันที</button>
+              <span style="color:var(--dk-fca5a5); font-size:11.5px; font-weight:700; font-family:monospace; background:rgba(0,0,0,0.3); padding:2px 6px; border-radius:4px;" id="txtReplieCountdown">0.0s</span>
+              <button type="button" onclick="sendAction('replie_dismiss')" style="background:var(--dk-ef4444); color:var(--dk-hi); border:none; border-radius:5px; padding:4px 10px; font-weight:500; font-size:11.5px; cursor:pointer;" title="สั่งซ่อนออกจากจอ OBS ทันทีโดยไม่ต้องรอหมดเวลา">✕ ซ่อนทันที</button>
             </div>
           </div>
           <!-- Live Countdown Progress Bar -->
           <div style="width:100%; height:4px; background:rgba(255,255,255,0.12); border-radius:2px; overflow:hidden;">
-            <div id="barReplieLiveProgress" style="height:100%; width:100%; background:linear-gradient(90deg, #ef4444, #f59e0b); border-radius:2px; transition: width 0.08s linear;"></div>
+            <div id="barReplieLiveProgress" style="height:100%; width:100%; background:linear-gradient(90deg, var(--dk-ef4444), var(--dk-f59e0b)); border-radius:2px; transition: width 0.08s linear;"></div>
           </div>
         </div>
 
@@ -2590,12 +3080,12 @@ window.addEventListener('keydown', function (e) {
     <!-- MODULE: GIVEAWAY TOOLS LAUNCHER & LIVE RADAR -->
     <div class="section-card" id="mod_giveaway" data-module="giveaway">
       <div class="section-head">
-        <span class="section-title" style="color: #fbbf24;">
+        <span class="section-title" style="color: var(--dk-fbbf24);">
           <span class="drag-handle" title="ลากเพื่อย้ายตำแหน่ง">⠿</span>
           <span>🎰 Giveaway สุ่มรางวัล</span>
           <span class="collapse-icon" title="คลิกเพื่อพับเก็บ/ขยาย">▾</span>
         </span>
-        <span class="section-badge" style="color: #fbbf24; background: rgba(251,191,36,0.15);" id="gwStatusBadge">ปิดรับ</span>
+        <span class="section-badge" style="color: var(--dk-fbbf24); background: rgba(251,191,36,0.15);" id="gwStatusBadge">ปิดรับ</span>
       </div>
 
       <div class="section-body">
@@ -2608,7 +3098,7 @@ window.addEventListener('keydown', function (e) {
             <button type="button" class="cover-btn-composer" onclick="openComposer()">
               <span>🌐</span> เปิด Composer
             </button>
-            <button type="button" class="cover-btn-composer" style="background:#1e293b; border-color:rgba(251,191,36,0.4); color:#fbbf24;" onclick="openGiveawayTool()">
+            <button type="button" class="cover-btn-composer" style="background:var(--dk-1e293b); border-color:rgba(251,191,36,0.4); color:var(--dk-fbbf24);" onclick="openGiveawayTool()">
               <span>🎰</span> เปิด Giveaway Tools
             </button>
           </div>
@@ -2617,11 +3107,11 @@ window.addEventListener('keydown', function (e) {
         <div class="gw-active-banner" id="gwActiveBanner" style="display:none;">
         <div class="gw-active-title">
           <span id="gwActiveTitleText">🟢 กำลังเปิดรับกิจกรรม</span>
-          <span style="font-size:11px; color:#fde047;" id="gwActiveTimeText">⏱️ 00:00</span>
+          <span style="font-size:11px; color:var(--dk-fde047);" id="gwActiveTimeText">⏱️ 00:00</span>
         </div>
         <div class="gw-active-detail">
-          <span>คำสั่งเช็คชื่อ: <b style="color:#fde047;" id="gwActiveCodeText">#join</b></span>
-          <span>ผู้เข้าร่วม: <b style="color:#38bdf8;" id="gwActiveCountText">0 คน</b></span>
+          <span>คำสั่งเช็คชื่อ: <b style="color:var(--dk-fde047);" id="gwActiveCodeText">#join</b></span>
+          <span>ผู้เข้าร่วม: <b style="color:var(--dk-38bdf8);" id="gwActiveCountText">0 คน</b></span>
         </div>
       </div>
 
@@ -2720,6 +3210,59 @@ window.addEventListener('keydown', function (e) {
 
   let _moduleState = JSON.parse(JSON.stringify(DEFAULT_MODULE_ORDER));
 
+  // ── Dock colour theme: chosen in the ⚙️ drawer, kept in this browser (OBS keeps its own dock storage) ──
+  const DOCK_THEMES = [["default", "ค่าเริ่มต้น", ["#080d1a", "#111a2e", "#38bdf8"]], ["yami", "OBS Yami", ["#272A33", "#323540", "#718CDC"]], ["classic", "OBS Classic", ["#3A393A", "#464546", "#5A9BD8"]], ["grey", "OBS Grey", ["#2F2F2F", "#393939", "#718CDC"]], ["light", "OBS Light", ["#E5E5E5", "#ECECEC", "#2F6FD6"]], ["acri", "OBS Acri", ["#181819", "#28282A", "#6F86D6"]], ["rachni", "OBS Rachni", ["#232629", "#2A2E32", "#00BCD4"]], ["system", "OBS System", ["#F0F0F0", "#FFFFFF", "#0078D7"]]];
+  function applyDockTheme(id) {
+    const ok = DOCK_THEMES.some(t => t[0] === id) ? id : 'default';
+    if (ok === 'default') document.documentElement.removeAttribute('data-dock-theme'); else document.documentElement.setAttribute('data-dock-theme', ok);
+    document.querySelectorAll('#dockThemeList .dk-theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === ok));
+    return ok;
+  }
+  function renderDockThemes() {
+    const box = document.getElementById('dockThemeList'); if (!box) return;
+    const tr = (t) => (window.BP3I18n && BP3I18n.t) ? BP3I18n.t(t) : t;
+    box.innerHTML = DOCK_THEMES.map(([id, name, sw]) => `<button type="button" class="dk-theme-btn" data-theme="${id}"><span class="dk-sw">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</span><span class="dk-nm">${tr(name)}</span></button>`).join('');
+    box.addEventListener('click', (e) => { const b = e.target.closest('.dk-theme-btn'); if (!b) return; setObsFollow(false); const id = applyDockTheme(b.dataset.theme); try { localStorage.setItem('bp_dock_theme', id); } catch (_) {} });
+    let cur = 'default'; try { cur = localStorage.getItem('bp_dock_theme') || 'default'; } catch (_) {}
+    applyDockTheme(cur);
+    const fol = document.getElementById('dockThemeFollow');
+    if (fol) { fol.checked = obsFollowOn(); fol.addEventListener('change', () => setObsFollow(fol.checked)); }
+    showObsFollow(); syncObsTheme();
+  }
+  // "Match OBS": OBS gives browser docks no theme API, so the app reads OBS's own settings file (/api/obs_theme).
+  // One small request when the Dock opens, when it is shown again, and every 30 s while it is on screen.
+  let _obsThemeNote = '';
+  function obsFollowOn() { try { return localStorage.getItem('bp_dock_theme_follow') === '1'; } catch (_) { return false; } }
+  function showObsFollow() {
+    const on = obsFollowOn(), fol = document.getElementById('dockThemeFollow'), note = document.getElementById('dockThemeObsNote'), row = document.getElementById('dockThemeList');
+    if (fol) fol.checked = on;
+    if (row) row.classList.toggle('following', on);
+    if (note) { note.hidden = !on || !_obsThemeNote; note.textContent = _obsThemeNote; }
+  }
+  function setObsFollow(on) {
+    try { if (on) localStorage.setItem('bp_dock_theme_follow', '1'); else localStorage.removeItem('bp_dock_theme_follow'); } catch (_) {}
+    if (!on) { _obsThemeNote = ''; let cur = 'default'; try { cur = localStorage.getItem('bp_dock_theme') || 'default'; } catch (_) {} applyDockTheme(cur); }
+    showObsFollow(); if (on) syncObsTheme();
+  }
+  let _obsThemeBusy = false;
+  async function syncObsTheme() {
+    if (!obsFollowOn() || _obsThemeBusy) return;
+    _obsThemeBusy = true;
+    try {
+      const r = await fetch('/api/obs_theme', { cache: 'no-store' }); const j = await r.json();
+      if (!obsFollowOn()) return;
+      if (j && j.theme) { applyDockTheme(j.theme); _obsThemeNote = 'ธีมของ OBS: ' + j.name; }
+      else _obsThemeNote = 'หาธีมของ OBS ไม่เจอ ใช้ธีมที่เลือกไว้';
+      showObsFollow();
+    } catch (_) {} finally { _obsThemeBusy = false; }
+  }
+  setInterval(() => { if (document.visibilityState === 'visible') syncObsTheme(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncObsTheme(); });
+  try { applyDockTheme(localStorage.getItem('bp_dock_theme') || 'default'); } catch (_) {}
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'bp_dock_theme' && !obsFollowOn()) applyDockTheme(e.newValue || 'default');
+    if (e.key === 'bp_dock_theme_follow') { if (e.newValue === '1') { showObsFollow(); syncObsTheme(); } else setObsFollow(false); }
+  });
   function loadModuleSettings() {
     try {
       const saved = localStorage.getItem('bp_dock_modules_v3');
@@ -2743,6 +3286,7 @@ window.addEventListener('keydown', function (e) {
     }
     applyModuleLayout();
     renderSettingsDrawerList();
+    if (!document.querySelector('#dockThemeList .dk-theme-btn')) renderDockThemes();
   }
 
   function saveModuleSettings() {
@@ -2881,7 +3425,7 @@ window.addEventListener('keydown', function (e) {
       if (badge) {
         badge.textContent = '🟢 พร้อมใช้งาน';
         badge.style.background = 'rgba(16, 185, 129, 0.15)';
-        badge.style.color = '#34d399';
+        badge.style.color = 'var(--dk-34d399)';
         badge.style.borderColor = 'rgba(52, 211, 153, 0.3)';
       }
       document.querySelectorAll('.replie-card-btn.is-active-launch').forEach(btn => {
@@ -3001,15 +3545,15 @@ window.addEventListener('keydown', function (e) {
     if (gender === 'male' || gender === 'niwat') {
       _voiceGender = 'male';
       btn.className = 'tts-mini-btn active-cyan';
-      btn.style.color = '#38bdf8';
-      btn.style.borderColor = 'rgba(56, 189, 248, 0.35)';
-      btn.style.background = 'rgba(56, 189, 248, 0.08)';
+      btn.style.color = 'var(--dk-38bdf8)';
+      btn.style.borderColor = 'rgba(var(--dk-acc-rgb), 0.35)';
+      btn.style.background = 'rgba(var(--dk-acc-rgb), 0.08)';
       if (icon) icon.textContent = '👦';
       if (txt) txt.textContent = 'เสียงอ่านแชท : ชาย';
     } else {
       _voiceGender = 'female';
       btn.className = 'tts-mini-btn active-pink';
-      btn.style.color = '#f472b6';
+      btn.style.color = 'var(--dk-f472b6)';
       btn.style.borderColor = 'rgba(244, 114, 182, 0.35)';
       btn.style.background = 'rgba(244, 114, 182, 0.08)';
       if (icon) icon.textContent = '👧';
@@ -3197,7 +3741,7 @@ window.addEventListener('keydown', function (e) {
     if (!data || !data.active) {
       box.style.display = 'none';
       badge.textContent = 'พร้อมตั้งคำถาม';
-      badge.style.color = '#c084fc';
+      badge.style.color = 'var(--dk-c084fc)';
       badge.style.background = 'rgba(192,132,252,0.15)';
       if (btnQuick) btnQuick.innerHTML = '<span>⚡</span> สร้างคำถามขึ้นบนจอ';
       return;
@@ -3206,7 +3750,7 @@ window.addEventListener('keydown', function (e) {
     box.style.display = 'block';
     const isEnded = (data.phase === 'ended');
     badge.textContent = isEnded ? '🟢 สรุปผลแล้ว' : '🔴 กำลังโหวตสด';
-    badge.style.color = isEnded ? '#34d399' : '#f87171';
+    badge.style.color = isEnded ? 'var(--dk-34d399)' : 'var(--dk-f87171)';
     badge.style.background = isEnded ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)';
     if (btnQuick) btnQuick.innerHTML = '<span>✏️</span> ตั้งคำถามใหม่ / เปลี่ยนคำถาม';
 
@@ -3656,7 +4200,7 @@ window.addEventListener('keydown', function (e) {
     document.getElementById('askLiveBox').style.display = 'none';
     const badge = document.getElementById('askBadge');
     badge.textContent = 'พร้อมตั้งคำถาม';
-    badge.style.color = '#c084fc';
+    badge.style.color = 'var(--dk-c084fc)';
     badge.style.background = 'rgba(192,132,252,0.15)';
     const btnQuick = document.querySelector('.btn-ask-quick');
     if (btnQuick) btnQuick.innerHTML = '<span>⚡</span> สร้างคำถามขึ้นบนจอ';
@@ -3689,7 +4233,7 @@ window.addEventListener('keydown', function (e) {
     if (state.active) {
       if (badge) {
         badge.textContent = '🟢 กำลังเปิดรับ';
-        badge.style.color = '#34d399';
+        badge.style.color = 'var(--dk-34d399)';
         badge.style.background = 'rgba(16,185,129,0.15)';
       }
       if (banner) banner.style.display = 'block';
@@ -3697,7 +4241,7 @@ window.addEventListener('keydown', function (e) {
     } else {
       if (badge) {
         badge.textContent = 'ปิดรับแล้ว';
-        badge.style.color = '#fbbf24';
+        badge.style.color = 'var(--dk-fbbf24)';
         badge.style.background = 'rgba(251,191,36,0.15)';
       }
       if (banner) banner.style.display = 'none';
@@ -3713,7 +4257,7 @@ window.addEventListener('keydown', function (e) {
 
     if (badge) {
       badge.textContent = '🟢 กำลังเปิดรับ';
-      badge.style.color = '#34d399';
+      badge.style.color = 'var(--dk-34d399)';
       badge.style.background = 'rgba(16,185,129,0.15)';
     }
     if (banner) banner.style.display = 'block';
@@ -3747,7 +4291,7 @@ window.addEventListener('keydown', function (e) {
     const banner = document.getElementById('gwActiveBanner');
     if (badge) {
       badge.textContent = 'ปิดรับแล้ว';
-      badge.style.color = '#fbbf24';
+      badge.style.color = 'var(--dk-fbbf24)';
       badge.style.background = 'rgba(251,191,36,0.15)';
     }
     if (banner) banner.style.display = 'none';
@@ -3780,12 +4324,12 @@ window.addEventListener('keydown', function (e) {
       if (isLocked) {
         badge.textContent = '⚠️ ยังไม่มี Widget บนจอ';
         badge.style.background = 'rgba(239, 68, 68, 0.15)';
-        badge.style.color = '#f87171';
+        badge.style.color = 'var(--dk-f87171)';
         badge.style.borderColor = 'rgba(239, 68, 68, 0.3)';
       } else if (badge.textContent.includes('ยังไม่มี Widget')) {
         badge.textContent = 'พร้อมตั้งคำถาม';
         badge.style.background = 'rgba(192,132,252,0.15)';
-        badge.style.color = '#c084fc';
+        badge.style.color = 'var(--dk-c084fc)';
         badge.style.borderColor = '';
       }
     }
@@ -3805,12 +4349,12 @@ window.addEventListener('keydown', function (e) {
       if (isLocked) {
         badge.textContent = '⚠️ ยังไม่มี Widget บนจอ';
         badge.style.background = 'rgba(239, 68, 68, 0.15)';
-        badge.style.color = '#f87171';
+        badge.style.color = 'var(--dk-f87171)';
         badge.style.borderColor = 'rgba(239, 68, 68, 0.3)';
       } else if (badge.textContent.includes('ยังไม่มี Widget')) {
         badge.textContent = 'ปิดรับ';
         badge.style.background = 'rgba(251,191,36,0.15)';
-        badge.style.color = '#fbbf24';
+        badge.style.color = 'var(--dk-fbbf24)';
         badge.style.borderColor = '';
       }
     }
@@ -3832,12 +4376,12 @@ window.addEventListener('keydown', function (e) {
       if (isLocked) {
         badge.textContent = '⚠️ ยังไม่มี Widget บนจอ';
         badge.style.background = 'rgba(239, 68, 68, 0.15)';
-        badge.style.color = '#f87171';
+        badge.style.color = 'var(--dk-f87171)';
         badge.style.borderColor = 'rgba(239, 68, 68, 0.3)';
       } else if (badge.textContent.includes('ยังไม่มี Widget')) {
         badge.textContent = 'พร้อมรับคำสั่ง';
         badge.style.background = 'rgba(16, 185, 129, 0.15)';
-        badge.style.color = '#34d399';
+        badge.style.color = 'var(--dk-34d399)';
         badge.style.borderColor = 'rgba(52, 211, 153, 0.3)';
       }
     }
@@ -4655,10 +5199,10 @@ window.addEventListener('keydown', function (e) {
         const res = await fetch('/api/dock/status', { method: 'GET', cache: 'no-store' });
         if (res.ok) {
           document.getElementById('dockOfflineBadgeText').textContent = 'พบโปรแกรมแล้ว! กำลังเชื่อมต่อ...';
-          document.getElementById('dockOfflineDot').style.backgroundColor = '#10b981';
+          document.getElementById('dockOfflineDot').style.backgroundColor = 'var(--dk-10b981)';
           const badge = document.getElementById('dockOfflineBadge');
           badge.style.borderColor = 'rgba(16, 185, 129, 0.4)';
-          badge.style.color = '#34d399';
+          badge.style.color = 'var(--dk-34d399)';
           badge.style.background = 'rgba(16, 185, 129, 0.15)';
           setTimeout(() => {
             window.location.reload();
@@ -4744,7 +5288,7 @@ window.addEventListener('keydown', function (e) {
       if (badge && _hasReplieWidget) {
         badge.textContent = replie.loop_active ? '🔁 กำลังวนลูป' : '🔴 กำลังขึ้นจอ';
         badge.style.background = replie.loop_active ? 'rgba(168, 85, 247, 0.15)' : 'rgba(239, 68, 68, 0.15)';
-        badge.style.color = replie.loop_active ? '#c084fc' : '#f87171';
+        badge.style.color = replie.loop_active ? 'var(--dk-c084fc)' : 'var(--dk-f87171)';
         badge.style.borderColor = replie.loop_active ? 'rgba(192, 132, 252, 0.3)' : 'rgba(248, 113, 113, 0.3)';
       }
     } else {
@@ -4757,12 +5301,12 @@ window.addEventListener('keydown', function (e) {
         if (replie.loop_active) {
           badge.textContent = '🔁 รอวนลูปรอบถัดไป';
           badge.style.background = 'rgba(168, 85, 247, 0.15)';
-          badge.style.color = '#c084fc';
+          badge.style.color = 'var(--dk-c084fc)';
           badge.style.borderColor = 'rgba(192, 132, 252, 0.3)';
         } else {
           badge.textContent = '🟢 พร้อมรับคำสั่ง';
           badge.style.background = 'rgba(16, 185, 129, 0.15)';
-          badge.style.color = '#34d399';
+          badge.style.color = 'var(--dk-34d399)';
           badge.style.borderColor = 'rgba(52, 211, 153, 0.3)';
         }
       }
@@ -4787,8 +5331,8 @@ window.addEventListener('keydown', function (e) {
       titleGroup.style.flex = '1';
 
       const nameBadge = document.createElement('span');
-      nameBadge.style.background = cmd.enabled ? '#0284c7' : '#334155';
-      nameBadge.style.color = '#fff';
+      nameBadge.style.background = cmd.enabled ? '#0284c7' : 'var(--dk-334155)';
+      nameBadge.style.color = 'var(--dk-hi)';
       nameBadge.style.fontSize = '11px';
       nameBadge.style.fontWeight = '700';
       nameBadge.style.padding = '2px 6px';
@@ -4893,47 +5437,47 @@ window.addEventListener('keydown', function (e) {
 </script>
 
 <!-- MODAL: SET REPLIE SCHEDULE -->
-<div id="modalReplieSchedule" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(2, 6, 23, 0.88); z-index:99999; align-items:center; justify-content:center; contain:strict; isolation:isolate;">
-  <div style="background:#0b1120; border:1px solid #334155; border-radius:0; width:340px; max-width:92vw; padding:18px; box-shadow:0 12px 35px rgba(0,0,0,0.85); display:flex; flex-direction:column; gap:14px;">
-    <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #1e293b; padding-bottom:8px;">
-      <span style="font-weight:500; font-size:13.5px; color:#f8fafc;" id="lblSchedCmdName">⏱️ ตั้งเวลาขึ้นจออัตโนมัติ</span>
-      <button type="button" onclick="closeReplieScheduleDialog()" style="background:none; border:none; color:#94a3b8; font-size:16px; cursor:pointer;">✕</button>
+<div id="modalReplieSchedule" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(var(--dk-rgb-2-6-23), 0.88); z-index:99999; align-items:center; justify-content:center; contain:strict; isolation:isolate;">
+  <div style="background:var(--dk-0b1120); border:1px solid var(--dk-334155); border-radius:0; width:340px; max-width:92vw; padding:18px; box-shadow:0 12px 35px rgba(0,0,0,0.85); display:flex; flex-direction:column; gap:14px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--dk-1e293b); padding-bottom:8px;">
+      <span style="font-weight:500; font-size:13.5px; color:var(--dk-f8fafc);" id="lblSchedCmdName">⏱️ ตั้งเวลาขึ้นจออัตโนมัติ</span>
+      <button type="button" onclick="closeReplieScheduleDialog()" style="background:none; border:none; color:var(--dk-94a3b8); font-size:16px; cursor:pointer;">✕</button>
     </div>
-    <div style="font-size:12px; color:#cbd5e1; line-height:1.5;">
+    <div style="font-size:12px; color:var(--dk-cbd5e1); line-height:1.5;">
       จะให้อันนี้ขึ้นจออัตโนมัติเอง ทุกๆกี่นาที?
     </div>
     <!-- Quick Preset Buttons -->
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-      <button type="button" class="btn-sched-preset" onclick="setSchedPreset(3)" style="background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:4px; padding:5px 9px; font-size:11.5px; font-weight:500; cursor:pointer;">3 นาที</button>
-      <button type="button" class="btn-sched-preset" onclick="setSchedPreset(5)" style="background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:4px; padding:5px 9px; font-size:11.5px; font-weight:500; cursor:pointer;">5 นาที</button>
-      <button type="button" class="btn-sched-preset" onclick="setSchedPreset(10)" style="background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:4px; padding:5px 9px; font-size:11.5px; font-weight:500; cursor:pointer;">10 นาที</button>
-      <button type="button" class="btn-sched-preset" onclick="setSchedPreset(15)" style="background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:4px; padding:5px 9px; font-size:11.5px; font-weight:500; cursor:pointer;">15 นาที</button>
-      <button type="button" class="btn-sched-preset" onclick="setSchedPreset(30)" style="background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:4px; padding:5px 9px; font-size:11.5px; font-weight:500; cursor:pointer;">30 นาที</button>
+      <button type="button" class="btn-sched-preset" onclick="setSchedPreset(3)" style="background:var(--dk-1e293b); color:var(--dk-f8fafc); border:1px solid var(--dk-334155); border-radius:4px; padding:5px 9px; font-size:11.5px; font-weight:500; cursor:pointer;">3 นาที</button>
+      <button type="button" class="btn-sched-preset" onclick="setSchedPreset(5)" style="background:var(--dk-1e293b); color:var(--dk-f8fafc); border:1px solid var(--dk-334155); border-radius:4px; padding:5px 9px; font-size:11.5px; font-weight:500; cursor:pointer;">5 นาที</button>
+      <button type="button" class="btn-sched-preset" onclick="setSchedPreset(10)" style="background:var(--dk-1e293b); color:var(--dk-f8fafc); border:1px solid var(--dk-334155); border-radius:4px; padding:5px 9px; font-size:11.5px; font-weight:500; cursor:pointer;">10 นาที</button>
+      <button type="button" class="btn-sched-preset" onclick="setSchedPreset(15)" style="background:var(--dk-1e293b); color:var(--dk-f8fafc); border:1px solid var(--dk-334155); border-radius:4px; padding:5px 9px; font-size:11.5px; font-weight:500; cursor:pointer;">15 นาที</button>
+      <button type="button" class="btn-sched-preset" onclick="setSchedPreset(30)" style="background:var(--dk-1e293b); color:var(--dk-f8fafc); border:1px solid var(--dk-334155); border-radius:4px; padding:5px 9px; font-size:11.5px; font-weight:500; cursor:pointer;">30 นาที</button>
     </div>
     <!-- Custom Number Input -->
     <div style="display:flex; align-items:center; gap:8px;">
-      <span style="font-size:11.5px; color:#94a3b8;">หรือระบุ:</span>
-      <input type="number" id="inpSchedMinutes" value="5" min="1" max="180" style="width:70px; background:#1e293b; border:1px solid #38bdf8; border-radius:4px; color:#fff; padding:5px 8px; font-size:13px; font-weight:500; text-align:center;">
-      <span style="font-size:12px; color:#e2e8f0;">นาที</span>
+      <span style="font-size:11.5px; color:var(--dk-94a3b8);">หรือระบุ:</span>
+      <input type="number" id="inpSchedMinutes" value="5" min="1" max="180" style="width:70px; background:var(--dk-1e293b); border:1px solid var(--dk-38bdf8); border-radius:4px; color:var(--dk-hi); padding:5px 8px; font-size:13px; font-weight:500; text-align:center;">
+      <span style="font-size:12px; color:var(--dk-e2e8f0);">นาที</span>
     </div>
     <!-- Action Buttons -->
     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
-      <button type="button" onclick="closeReplieScheduleDialog()" style="background:#1e293b; color:#94a3b8; border:1px solid #334155; border-radius:4px; padding:6px 14px; font-size:12px; cursor:pointer;">ยกเลิก</button>
-      <button type="button" onclick="confirmStartSchedule()" style="background:#ea580c; color:#fff; border:none; border-radius:4px; padding:6px 16px; font-size:12px; font-weight:500; cursor:pointer;">🚀 เริ่มรันอัตโนมัติ</button>
+      <button type="button" onclick="closeReplieScheduleDialog()" style="background:var(--dk-1e293b); color:var(--dk-94a3b8); border:1px solid var(--dk-334155); border-radius:4px; padding:6px 14px; font-size:12px; cursor:pointer;">ยกเลิก</button>
+      <button type="button" onclick="confirmStartSchedule()" style="background:#ea580c; color:var(--dk-hi); border:none; border-radius:4px; padding:6px 16px; font-size:12px; font-weight:500; cursor:pointer;">🚀 เริ่มรันอัตโนมัติ</button>
     </div>
   </div>
 </div>
 
 <!-- MODAL: CONFIRM STOP REPLIE SCHEDULE -->
-<div id="modalReplieStopSchedule" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(2, 6, 23, 0.88); z-index:99999; align-items:center; justify-content:center; contain:strict; isolation:isolate;">
-  <div style="background:#0b1120; border:1px solid #334155; border-radius:0; width:330px; max-width:92vw; padding:18px; box-shadow:0 12px 35px rgba(0,0,0,0.85); display:flex; flex-direction:column; gap:14px;">
-    <div style="font-weight:500; font-size:14px; color:#f8fafc;" id="lblStopSchedTitle">⏹️ หยุดการรันอัตโนมัติ?</div>
-    <div style="font-size:12.5px; color:#cbd5e1; line-height:1.5;" id="lblStopSchedMsg">
+<div id="modalReplieStopSchedule" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(var(--dk-rgb-2-6-23), 0.88); z-index:99999; align-items:center; justify-content:center; contain:strict; isolation:isolate;">
+  <div style="background:var(--dk-0b1120); border:1px solid var(--dk-334155); border-radius:0; width:330px; max-width:92vw; padding:18px; box-shadow:0 12px 35px rgba(0,0,0,0.85); display:flex; flex-direction:column; gap:14px;">
+    <div style="font-weight:500; font-size:14px; color:var(--dk-f8fafc);" id="lblStopSchedTitle">⏹️ หยุดการรันอัตโนมัติ?</div>
+    <div style="font-size:12.5px; color:var(--dk-cbd5e1); line-height:1.5;" id="lblStopSchedMsg">
       จะหยุดการรันคำสั่งอัตโนมัติตามเวลาหรือไม่?
     </div>
     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
-      <button type="button" onclick="closeStopScheduleDialog()" style="background:#1e293b; color:#94a3b8; border:1px solid #334155; border-radius:4px; padding:6px 14px; font-size:12px; cursor:pointer;">ยกเลิก</button>
-      <button type="button" onclick="confirmStopSchedule()" style="background:#dc2626; color:#fff; border:none; border-radius:4px; padding:6px 16px; font-size:12px; font-weight:500; cursor:pointer;">⏹️ หยุดรันอัตโนมัติ</button>
+      <button type="button" onclick="closeStopScheduleDialog()" style="background:var(--dk-1e293b); color:var(--dk-94a3b8); border:1px solid var(--dk-334155); border-radius:4px; padding:6px 14px; font-size:12px; cursor:pointer;">ยกเลิก</button>
+      <button type="button" onclick="confirmStopSchedule()" style="background:#dc2626; color:var(--dk-hi); border:none; border-radius:4px; padding:6px 16px; font-size:12px; font-weight:500; cursor:pointer;">⏹️ หยุดรันอัตโนมัติ</button>
     </div>
   </div>
 </div>

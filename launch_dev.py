@@ -3036,6 +3036,45 @@ def _truemoney_link_from_clipboard():
     return m.group(0) if m else ''
 
 
+
+# ── OBS Studio's own theme, for the Dock's "match OBS" option (OBS gives browser docks no way to ask) ──
+# OBS 30+ keeps it in %APPDATA%\obs-studio\user.ini [Appearance] Theme=com.obsproject.Yami.Grey; older OBS in
+# global.ini [General] CurrentTheme3/CurrentTheme2. Read-only, small files, cached by modified time.
+_OBS_THEME_IDS = {'com.obsproject.yami.original': 'yami', 'com.obsproject.yami': 'yami', 'com.obsproject.yami.classic': 'classic',
+                  'com.obsproject.yami.grey': 'grey', 'com.obsproject.yami.light': 'light', 'com.obsproject.yami.acri': 'acri',
+                  'com.obsproject.yami.rachni': 'rachni', 'com.obsproject.system': 'system',
+                  'yami': 'yami', 'dark': 'grey', 'acri': 'acri', 'rachni': 'rachni', 'system': 'system', 'light': 'light', 'grey': 'grey'}
+_OBS_THEME_NAMES = {'yami': 'Yami', 'classic': 'Classic', 'grey': 'Grey', 'light': 'Light', 'acri': 'Acri', 'rachni': 'Rachni', 'system': 'System'}
+_obs_theme_cache = {'key': None, 'val': None}
+def _ini_value(path, section, keys):
+    try:
+        with open(path, 'r', encoding='utf-8-sig', errors='replace') as f: text = f.read(400000)
+    except OSError:
+        return None
+    cur = None
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith('[') and line.endswith(']'): cur = line[1:-1].strip().lower(); continue
+        if cur == section and '=' in line:
+            k, v = line.split('=', 1)
+            if k.strip().lower() in keys and v.strip(): return v.strip()
+    return None
+def read_obs_theme():
+    base = os.path.join(os.environ.get('APPDATA') or '', 'obs-studio')
+    user_ini, global_ini = os.path.join(base, 'user.ini'), os.path.join(base, 'global.ini')
+    key = []
+    for f in (user_ini, global_ini):
+        try: key.append(os.path.getmtime(f))
+        except OSError: key.append(None)
+    key = tuple(key)
+    if _obs_theme_cache['key'] == key: return _obs_theme_cache['val']
+    raw = _ini_value(user_ini, 'appearance', ('theme',)) or _ini_value(global_ini, 'appearance', ('theme',)) \
+        or _ini_value(global_ini, 'general', ('currenttheme3', 'currenttheme2', 'currenttheme'))
+    tid = _OBS_THEME_IDS.get((raw or '').lower())
+    val = {'found': bool(raw), 'raw': raw or '', 'theme': tid, 'name': _OBS_THEME_NAMES.get(tid, raw or '')}
+    _obs_theme_cache.update(key=key, val=val)
+    return val
+
 class QuietHandler(SimpleHTTPRequestHandler):
 
 
@@ -3372,6 +3411,10 @@ class QuietHandler(SimpleHTTPRequestHandler):
                     return
                 except Exception:
                     pass
+
+        if path == '/api/obs_theme':
+            self.send_json(read_obs_theme())
+            return
 
         if path == '/api/avatars/cache-info':
             import avatar_cache_service

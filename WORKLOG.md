@@ -6968,3 +6968,37 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - The test app was stopped and port 8801 is free. The wrapper exited 255, as usual.
 - **Still to check by the owner:** a real F5 press in the installed app.
 - **Test folder for the owner to delete:** C:\p3u70.
+
+## 2026-12-19: Dock colour themes matching OBS, plus "Match OBS's theme automatically" (for v3.168, not released)
+
+- **Owner request:** let the Dock switch to OBS Studio's colours so it doesn't clash, with the current look as the default and one theme per OBS theme.
+- **Source of the colours:** obsproject/obs-studio `frontend/data/themes` (Yami.obt plus the variant files). OBS ships 6 Yami variants (Default, Classic, Grey, Light, Acri, Rachni) and System.
+- **src/dock.html:**
+  - Every neutral colour (296 uses of 30 slate hex values, white text, and the see-through slate and light-blue rgba values) now reads a `--dk-*` variable. `:root` gives each variable its old value, so Default is unchanged.
+  - `html[data-dock-theme=yami|classic|grey|light|acri|rachni|system]` maps them to that OBS theme's window, base, button, border, text and accent colours.
+  - The bright status colours (green, yellow, purple, red, pink and others) switch to darker shades on Light and System so they stay readable.
+  - The ⚙️ drawer has a "🎨 ธีมสี" row of 8 buttons, each with colour swatches: ค่าเริ่มต้น, OBS Yami, OBS Classic, OBS Grey, OBS Light, OBS Acri, OBS Rachni, OBS System.
+  - The choice is saved in localStorage `bp_dock_theme`, and other open Docks follow through the storage event.
+- **"ใช้ธีมเดียวกับ OBS อัตโนมัติ" checkbox:**
+  - OBS gives browser docks no way to read its theme; the obs-browser JS API has none. So the new backend route `GET /api/obs_theme` (`read_obs_theme()` in **launch_dev.py**) reads OBS's own settings file:
+    - `%APPDATA%\obs-studio\user.ini` `[Appearance] Theme=` for OBS 30+;
+    - `global.ini` `[General] CurrentTheme3/2` for older OBS.
+  - The route is read-only and cached by file modified time. Unknown or custom themes give `theme: null`. On the owner's PC it reads `com.obsproject.Yami.Grey` → grey.
+  - The Dock asks once on open, again when shown, and every 30 s while visible. Each is a single short request, not a stream.
+  - The Dock shows "ธีมของ OBS: Grey", or "หาธีมของ OBS ไม่เจอ ใช้ธีมที่เลือกไว้" (keeping the last theme).
+  - Picking a theme by hand unticks the box. Unticking returns to the chosen theme.
+  - Portable OBS installs keep settings next to obs64.exe and won't be found; the Dock then keeps the chosen theme.
+- **English:** 4 new entries in i18n_en.js.
+- **launch_dev.py changed:** the release patch must include it (CORE_FILES gate).
+- **Tests on the built dist:**
+  - New `tests/verify_dock_themes.py`: **45/45**.
+    - 8 buttons; fresh Dock on Default; each theme's page, card and text colours.
+    - No old slate colour left on screen in any OBS theme (108 visible parts).
+    - Text contrast at least 3:1 in every theme. The faint empty-chat placeholder is skipped; it is the same in the old look.
+    - The choice is kept after reload and synced to another Dock.
+    - /api/obs_theme with no file, old global.ini, user.ini with BOM, all 7 ids, and a custom theme.
+    - Follow on, another Dock follows, OBS changes to Light and the Dock follows, kept after reload, unknown theme keeps the last one, a manual pick unticks, unticking restores.
+    - Default compared element by element against the pre-theme dock.html: all 389 parts have the same colours.
+  - Also all pass: verify_i18n_coverage, verify_obs_scene_dock, verify_input_display 63/63, verify_no_browser_prompts, verify_connection_budget (rerun after the 30 s check was added), verify_mask_game_clock_fit, verify_f5_guard.
+- **Not verified:** inside the real OBS dock (CEF).
+- **Not released;** the version is still 3.167 in source.
