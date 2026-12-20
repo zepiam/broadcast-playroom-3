@@ -7522,3 +7522,34 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 
   - Close-up screenshot of the button checked by eye.
 - **Not released.**
+
+## 2026-12-21: v3.173 released and verified
+
+- **Owner:** "release ได้เลย".
+- **Contents:**
+  - Game Result widget, OBS Dock module and history page; text size slider and font list
+  - ASK: Save per page, OBS page follow, long choices slide, 1 2 3 4 tags, countdown bar
+  - Popup Info size in OBS and the "ปรับขนาด" label
+  - Rotate button icon centred; turned widgets reach the edges and can be turned back next to an edge
+- **Bump:** package.json, updater.py, copy_dist_assets.py, src/index.html to 3.173.
+- **Release script:** `publish_release_v3173.py` adds `game_result_store.py` to CORE_FILES. The changed-files gate passed.
+- **Before publishing** (fresh build, safety and smoke gates passed):
+
+  | Test | Result |
+  |---|---|
+  | verify_game_result | ALL PASS |
+  | verify_rotate_edges | ALL PASS |
+  | verify_ask_popup_fixes | ALL PASS |
+  | verify_i18n_coverage | ALL PASS |
+  | verify_obs_scene_dock | PASS |
+  | verify_widget_rotate | ALL PASS |
+  | verify_popup_info_fit | ALL PASS |
+  | verify_ask_per_page | ALL PASS |
+
+- **Published:**
+  - Hugging Face patches and version.json; GitHub commit 9f8db04, tag v3.173, Release v3.173 with both zips. SHA-256 gate passed.
+  - Private-data guard: nothing private staged; composer_layout.json left out.
+- **Update test** in C:\p3u76: an installed v3.108 Lite found v3.173, downloaded and checked the patch, and restarted as v3.173.
+  - 80 PASS, 0 FAIL, including the new v3.173 check: Game Result API win 0 to 1, `game_result_store.py` installed, log page served, Dock module, ASK and rotate code present.
+  - Owner data folders untouched. The wrapper exits 255 by design.
+- **Test folder for the owner to delete:** C:\p3u76. Next version v3.174, test folder C:\p3u77.
