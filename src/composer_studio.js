@@ -2981,6 +2981,14 @@
     cctv: [['cctvCam', 'ข้อความซ้าย', 'CAM 01'], ['cctvInfo', 'ข้อความขวา', '1080P 60FPS']]
   };
   // each style's own colours: a1 / a2 = accent colours, base = the frame
+  // moving styles: what the light on the game / camera frames does ('glow' when not listed)
+  const MK_FRAME_FX = {
+    aurora: 'run', circuit: 'run', terminal: 'run', songkran: 'run', digirain: 'run', hologram: 'run', nightcity: 'run', rainy: 'run',
+    millennium: 'run', ninja: 'run', biolab: 'run', radar: 'run', cctv: 'run', server: 'run',
+    xmas: 'chase', fireworks: 'chase', lunar: 'chase', arcade: 'chase', studio: 'chase',
+    spooky: 'flicker', glitch: 'flicker', gothic: 'flicker', neonalley: 'flicker'
+  };
+  const MK_FRAME_KINDS = ['run', 'glow', 'chase', 'flicker'];
   const MK_DEFAULT_TONE = {
     techwhite: ['#22d3ee', '#e040fb', '#f3f5fa'], neon: ['#22d3ee', '#f472b6', '#0b0d1a'], pastel: ['#f9a8d4', '#a5b4fc', '#fdf2f8'],
     hud: ['#22d3ee', '#facc15', '#0d1117'], glass: ['#7dd3fc', '#c4b5fd', '#94a3b8'], pixel: ['#f472b6', '#38bdf8', '#1b1033'],
@@ -3493,11 +3501,9 @@
         for (let i = 0; i <= n; i++) x += circ(a.x + a.w * i / n, a.y, S(5), `fill="${i % 2 ? A1 : A2}"`) + circ(a.x + a.w * i / n, a.y + a.h, S(5), `fill="${i % 2 ? A1 : A2}"`);
         for (let j = 1; j < m; j++) x += circ(a.x, a.y + a.h * j / m, S(5), `fill="${j % 2 ? A1 : A2}"`) + circ(a.x + a.w, a.y + a.h * j / m, S(5), `fill="${j % 2 ? A1 : A2}"`);
         return x; };
-      const row = (w, h) => { let x = ''; const n = Math.max(6, Math.round(w / S(40))); for (let i = 0; i < n; i++) x += circ((i + .5) * w / n, h / 2, Math.min(S(7), h / 5), `fill="${i % 2 ? A1 : A2}"`); return x; };
-      if (stripR) moving({ x: stripR.x + S(20), y: stripR.y + stripR.h / 2 - S(23), w: stripR.w - S(40), h: S(46) }, 'left', 24, row);
       const aw7 = lab(28, 3, 80);
       badge = rr(hx - aw7 / 2, hy - S(32), aw7, S(64), `rx="${S(10)}" fill="#000000" stroke="${A1}" stroke-width="${S(4)}" filter="url(#${id}g)"`) + word(28, A1, `font-family="Consolas, monospace" font-weight="900" filter="url(#${id}g)"`, 3);
-      lines = both((r) => ring(r, 5, 3, `stroke="${A2}" stroke-width="${S(4)}" filter="url(#${id}g)"`) + bulbs(r));
+      lines = both((r) => ring(r, 5, 3, `stroke="${A2}" stroke-width="${S(4)}" filter="url(#${id}g)"`));   // its bulbs are the frame lights below
     } else if (st === 'chalk') {
       rad = 6;
       deco += `<rect x="${S(6)}" y="${S(6)}" width="${mkR(g.W - S(12))}" height="${mkR(g.H - S(12))}" fill="none" stroke="#8b5a2b" stroke-width="${S(12)}"/>`
@@ -4428,6 +4434,52 @@
         + corners({ x: hx - lw / 2, y: hy - S(32), w: lw, h: S(64) }, 4, (x, y, sx, sy) => `<path d="M${mkR(x)} ${mkR(y - sy * S(12))}V${mkR(y)}H${mkR(x - sx * S(12))}" fill="none" stroke="${A2}" stroke-width="${S(2.5)}"/>`)
         + word(30, A1, 'font-weight="500"', 8);
     }
+    // ── frame lights: every moving style also has light moving on the frames round the game and the camera, in thin
+    // layers just outside each hole (never over it). A layer on a frame is marked `frame`: it stays with the owner's
+    // background picture, while the moving background patterns give way to the picture. ──
+    const nearOne = (a, h) => h && a.r.x >= h.x - S(60) && a.r.y >= h.y - S(60) && a.r.x + a.r.w <= h.x + h.w + S(60) && a.r.y + a.r.h <= h.y + h.h + S(60);
+    anims.forEach(a => { a.frame = nearOne(a, G) || nearOne(a, C); });
+    const fxKind = MK_FRAME_FX[st] || (anims.length || /class="mk-(fl|blk)"/.test(badge) ? 'glow' : '');
+    if (fxKind) {
+      const scr = { x: 0, y: 0, w: g.W, h: g.H }, inScr = (b) => b && b.w > 1 && b.h > 1 && b.x >= 0 && b.y >= 0 && b.x + b.w <= g.W && b.y + b.h <= g.H;
+      const mark = (n) => { for (let i = anims.length - n; i < anims.length; i++) anims[i].frame = true; };
+      [[G, 1, 'g'], [C, .6, 'c']].forEach(([h, k, hk]) => {
+        if (!h || anims.some(a => nearOne(a, h))) return;   // a frame that already has its own light keeps it
+        const n0 = anims.length;
+        if (fxKind === 'run') {   // one short light runs round the frame, clockwise, fading into each corner
+          const dr = S(5), D = S(18), q = mkGrow(h, dr), rr = Math.min(Math.max(S(rad) + dr, S(10)), q.w / 3, q.h / 3), cl = S(240) * k;
+          const sw = q.w - 2 * rr, sh = q.h - 2 * rr, arc = Math.PI / 2 * rr, Pm = 2 * sw + 2 * sh + 4 * arc, per = Math.max(8, Pm / S(220));
+          [{ b: { x: q.x + rr, y: h.y - D, w: sw, h: D }, ax: 'x', rev: 0, s: 0, ln: D - dr, L: sw },
+           { b: { x: h.x + h.w, y: q.y + rr, w: D, h: sh }, ax: 'y', rev: 0, s: sw + arc, ln: dr, L: sh },
+           { b: { x: q.x + rr, y: h.y + h.h, w: sw, h: D }, ax: 'x', rev: 1, s: sw + sh + 2 * arc, ln: dr, L: sw },
+           { b: { x: h.x - D, y: q.y + rr, w: D, h: sh }, ax: 'y', rev: 1, s: 2 * sw + sh + 3 * arc, ln: D - dr, L: sh }].forEach((e, i) => {
+            if (!inScr(e.b) || e.L < S(20)) return;
+            const gid = `${id}r${hk}${i}`, x = e.ax === 'x', hw = S(4.5), cw = S(1.6);
+            const gr = `<linearGradient id="${gid}" x1="${x ? e.rev : 0}" y1="${x ? 0 : e.rev}" x2="${x ? 1 - e.rev : 0}" y2="${x ? 0 : 1 - e.rev}"><stop offset="0" stop-color="${A1}" stop-opacity="0"/><stop offset=".78" stop-color="${A1}" stop-opacity=".95"/><stop offset="1" stop-color="#ffffff"/></linearGradient>`;
+            const bar = (t, op) => x ? `<rect x="0" y="${mkR(e.ln - t)}" width="${mkR(cl)}" height="${mkR(2 * t)}" rx="${mkR(t)}" fill="url(#${gid})" opacity="${op}"/>`
+              : `<rect x="${mkR(e.ln - t)}" y="0" width="${mkR(2 * t)}" height="${mkR(cl)}" rx="${mkR(t)}" fill="url(#${gid})" opacity="${op}"/>`;
+            const mf = e.rev ? (e.L + e.s) / cl * 100 : (-e.s - cl) / cl * 100, mt = e.rev ? (e.L + e.s - Pm) / cl * 100 : (Pm - e.s - cl) / cl * 100;
+            anims.push({ r: e.b, kind: x ? 'runx' : 'runy', dur: per, delay: 0, fade: e.ax, run: { len: cl, mf, mt }, body: () => `<defs>${gr}</defs>${bar(hw, .35)}${bar(cw, 1)}` });
+          });
+        } else if (fxKind === 'glow') {   // the frame line glows brighter and softer, slowly
+          edges(h, 22).forEach(b => { if (inScr(b)) lay(b, 'breathe', 6, tube(ringD(h, 5), A1, 2.2)); });
+        } else if (fxKind === 'flicker') {   // a neon tube on the frame that drops out now and then
+          lines += tube(ringD(h, 5), A1, 2.2);
+          edges(h, 22).forEach(b => { if (inScr(b)) lay(b, 'flick', 9, tube(ringD(h, 5), A1, 2.2, false), hk === 'c' ? 3.1 : 0); });
+        } else if (fxKind === 'chase') {   // bulbs round the frame, every other one glowing up in turn
+          const q = mkGrow(h, S(9)), gap = S(34), pts = [];
+          const nx = Math.max(3, Math.round(q.w / gap)), ny = Math.max(2, Math.round(q.h / gap));
+          for (let i = 0; i <= nx; i++) pts.push([q.x + q.w * i / nx, q.y], [q.x + q.w * i / nx, q.y + q.h]);
+          for (let j = 1; j < ny; j++) pts.push([q.x, q.y + q.h * j / ny], [q.x + q.w, q.y + q.h * j / ny]);
+          const set = ([x, y]) => (Math.round((x - q.x) / gap) + Math.round((y - q.y) / gap)) % 2, col = (k) => k ? A2 : A1;   // two sets in the style's two colours
+          lines += pts.map((pt) => circ(pt[0], pt[1], S(3.6), `fill="${col(set(pt))}" fill-opacity=".4"`)).join('');
+          const lit = (odd) => pts.filter(pt => set(pt) === odd)
+            .map(([x, y]) => circ(x, y, S(10), `fill="${col(odd)}" fill-opacity=".22"`) + circ(x, y, S(5), `fill="${col(odd)}"`) + circ(x, y, S(2), `fill="#ffffff"`)).join('');
+          edges(h, 22).forEach(b => { if (!inScr(b)) return; lay(b, 'breathe', 5, lit(0)); lay(b, 'breathe', 5, lit(1), 5); });
+        }
+        mark(anims.length - n0);
+      });
+    }
     return { holeD, rad, fill, defs, deco, lines, ink, badge, hx, hy, anims };
   }
   // The label's width is first guessed from its letters; fonts differ (bold, italic, the owner's own font), so once the
@@ -4455,6 +4507,8 @@
   }
   function mkFitSoon() { if (!mkFitT) mkFitT = setTimeout(mkFitLabels, 40); }
   try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { if (document.querySelector('.mk-svg text[data-mkfit]')) mkFitSoon(); }); } catch (e) { /* old browser */ }
+  // how fast the MASK moves, in % of its own speed (the owner's slider; 100 = as the style was made)
+  const mkSpeed = (w) => { const v = Number(w.maskAnimSpeed); return Number.isFinite(v) ? Math.min(300, Math.max(25, v)) : 100; };
   function mkSvg(w, W, H, editor) {
     mkFitSoon();
     const o = mkOpts(w), g = mkGeo(o, W, H), id = 'mk' + String(w.id || 'x').replace(/[^a-zA-Z0-9]/g, '');
@@ -4494,20 +4548,30 @@
     const base = open('mk-svg') + `<defs>${p.defs}${bfx.def}${wfx.def}${ifx.def}<clipPath id="${id}c"><path d="${frame}" clip-rule="evenodd"/></clipPath></defs>`
       + `<path d="${frame}" fill-rule="evenodd" fill="${p.fill}"/>`
       + `<g clip-path="url(#${id}c)">${bgImg || deco}${lines}</g>`;
-    if (!p.anims.length || bgImg) return base + top + `</svg>`;   // the owner's picture replaces the style's patterns, moving ones too
+    // the owner's picture replaces the style's patterns, the moving ones too; the light on the game / camera frames stays
+    const list = bgImg ? p.anims.filter(a => a.frame) : p.anims;
+    if (!list.length) return base + top + `</svg>`;
     // moving layers sit between the frame and the label / icons. Style tiles and "patterns still" draw them standing still.
-    const still = W < 400 || w.maskAnim === false;
+    const still = W < 400 || w.maskAnim === false, spd = mkSpeed(w) / 100;
     const pc = (v, t) => (v / t * 100).toFixed(3) + '%';
-    const layers = p.anims.map((a) => {
+    const layers = list.map((a) => {
+      const fm0 = a.fade ? `;-webkit-mask-image:linear-gradient(${a.fade === 'x' ? 90 : 180}deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(${a.fade === 'x' ? 90 : 180}deg,transparent,#000 18%,#000 82%,transparent)` : '';
+      if (a.run) {   // a light running round a frame: a short piece slides the whole way round in one go (hidden when standing still)
+        if (still) return '';
+        const r = a.r, x = a.kind === 'runx', L = a.run.len;
+        return `<div class="mk-anim" style="left:${pc(r.x, W)};top:${pc(r.y, H)};width:${pc(r.w, W)};height:${pc(r.h, H)}${fm0}">`
+          + `<svg class="mk-a mk-a-${a.kind}" viewBox="0 0 ${mkR(x ? L : r.w)} ${mkR(x ? r.h : L)}" preserveAspectRatio="none" `
+          + `style="width:${x ? (L / r.w * 100).toFixed(3) : 100}%;height:${x ? 100 : (L / r.h * 100).toFixed(3)}%;--mf:${a.run.mf.toFixed(2)}%;--mt:${a.run.mt.toFixed(2)}%;animation-duration:${(a.dur / spd).toFixed(2)}s" xmlns="http://www.w3.org/2000/svg">${a.body()}</svg></div>`;
+      }
       const r = a.r, dir = { down: 'y', up: 'y', left: 'x', right: 'x' }[a.kind] || '', one = a.body(r.w, r.h, r);
       let inner = one;   // a sliding pattern is drawn 4 times end to end, so the loop has no seam
       if (dir) { inner = ''; for (let k = -1; k <= 2; k++) inner += `<g transform="translate(${dir === 'x' ? mkR(k * r.w) : 0} ${dir === 'y' ? mkR(k * r.h) : 0})">${one}</g>`; }
       const fm = a.fade ? `linear-gradient(${a.fade === 'x' ? 90 : 180}deg,transparent,#000 18%,#000 82%,transparent)` : '';
       return `<div class="mk-anim" style="left:${pc(r.x, W)};top:${pc(r.y, H)};width:${pc(r.w, W)};height:${pc(r.h, H)}${fm ? `;-webkit-mask-image:${fm};mask-image:${fm}` : ''}">`
         + `<svg class="mk-a mk-a-${a.kind}${still ? ' mk-a-still' : ''}" viewBox="0 0 ${mkR(dir === 'x' ? r.w * 2 : r.w)} ${mkR(dir === 'y' ? r.h * 2 : r.h)}" preserveAspectRatio="none" `
-        + `style="width:${dir === 'x' ? 200 : 100}%;height:${dir === 'y' ? 200 : 100}%;animation-duration:${a.dur}s;animation-delay:${a.delay ? -a.delay : 0}s" xmlns="http://www.w3.org/2000/svg">${inner}</svg></div>`;
+        + `style="width:${dir === 'x' ? 200 : 100}%;height:${dir === 'y' ? 200 : 100}%;animation-duration:${(a.dur / spd).toFixed(2)}s;animation-delay:${a.delay ? (-a.delay / spd).toFixed(2) : 0}s" xmlns="http://www.w3.org/2000/svg">${inner}</svg></div>`;
     }).join('');
-    return base + `</svg>` + layers + open('mk-svg mk-top') + top + `</svg>`;
+    return base + `</svg>` + layers + open('mk-svg mk-top').replace('<svg ', `<svg style="--mk-spd:${spd}" `) + top + `</svg>`;
   }
   function renderMask(w) {
     const W = Math.max(40, Math.round(Number(w.width) || 1920)), H = Math.max(24, Math.round(Number(w.height) || 1080));
@@ -4607,7 +4671,9 @@
     return sec('style', '🖼 สไตล์หน้ากาก', piEsc(styleName), `<div class="mk-tabs" id="mkStyleTabs">${[['static', 'แบบนิ่ง'], ['anim', 'แบบเคลื่อนไหว']].map(([k, n]) => `<button type="button" class="mk-tab${MK_UI.stab === k ? ' active' : ''}" data-mk-stab="${k}">${n}</button>`).join('')}</div>
             <div class="pi-style-grid mk-style-grid" id="mkStyleGrid">${tiles}</div>
             <div class="pi-pager" id="mkPager">${mkPagerHtml(curList.length, page)}</div>
-            ${mkStyleParts(o.style, o, g0, 'x').anims.length && !o.bg.url ? `<div class="comp-field-row"><span class="comp-field-label">ลวดลายขยับช้าๆ</span><label class="cwc-switch" title="ปิดไว้ ลวดลายจะหยุดนิ่ง"><input type="checkbox" id="mkAnim" ${w.maskAnim !== false ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>` : ''}`)
+            ${(o.bg.url ? mkStyleParts(o.style, o, g0, 'x').anims.some(a => a.frame) : mkStyleParts(o.style, o, g0, 'x').anims.length) ? `<div class="comp-field-row"><span class="comp-field-label">ลวดลายขยับช้าๆ</span><label class="cwc-switch" title="ปิดไว้ ลวดลายจะหยุดนิ่ง"><input type="checkbox" id="mkAnim" ${w.maskAnim !== false ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
+            <div class="mk-row" id="mkSpeedRow" style="${w.maskAnim === false ? 'display:none;' : ''}"><span class="mk-lab">ความเร็วอนิเมชั่น</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkSpeed" min="25" max="300" step="5" value="${mkSpeed(w)}"><span class="cwc-slider-val" id="mkSpeedVal">${mkSpeed(w)}%</span></div>
+              <button type="button" class="mk-small-btn" id="mkSpeedReset" title="กลับความเร็วเดิม"${mkSpeed(w) !== 100 ? '' : ' disabled'}>↺</button></div>` : ''}`)
       + sec('layout', '📐 การจัดวาง', `${o.side === 'left' ? 'ซ้าย' : 'ขวา'} · ${o.game} · ${o.camOn ? o.cam : 'ไม่มีกล้อง'}`, `
             <div class="mk-grid2">
               <label class="mk-mini"><span>แผงด้านข้าง</span><select class="cwc-select" id="mkSide">${opt([['right', 'ด้านขวา'], ['left', 'ด้านซ้าย']], o.side)}</select></label>
@@ -4706,7 +4772,10 @@
     $('mkBadgeOn')?.addEventListener('change', (e) => { w.maskBadgeOn = !!e.target.checked; commit(true); });
     $('mkBadgeText')?.addEventListener('input', (e) => { w.maskBadgeText = e.target.value.slice(0, 80); w.maskBadgeBlank = !w.maskBadgeText.trim(); live(); });
     $('mkBadgeMarquee')?.addEventListener('change', (e) => { w.maskBadgeMarquee = !!e.target.checked; commit(false); });
-    $('mkAnim')?.addEventListener('change', (e) => { w.maskAnim = !!e.target.checked; commit(false); });
+    $('mkAnim')?.addEventListener('change', (e) => { w.maskAnim = !!e.target.checked; const r = $('mkSpeedRow'); if (r) r.style.display = w.maskAnim ? '' : 'none'; commit(false); });
+    $('mkSpeed')?.addEventListener('input', (e) => { w.maskAnimSpeed = Number(e.target.value); const v = $('mkSpeedVal'); if (v) v.textContent = e.target.value + '%'; const b = $('mkSpeedReset'); if (b) b.disabled = w.maskAnimSpeed === 100; live(); });
+    $('mkSpeed')?.addEventListener('change', () => save());
+    $('mkSpeedReset')?.addEventListener('click', () => { delete w.maskAnimSpeed; commit(true); });
     // background picture: pick a file, import it into the app, keep its size for the zoom / X / Y sums
     $('mkBgPick')?.addEventListener('click', (ev) => {
       const doc = ev.currentTarget.ownerDocument, en = !!(window.BP3I18N && window.BP3I18N.lang === 'en');
@@ -4855,7 +4924,11 @@
     ['highlight', 'ปากกาเน้นข้อความ'], ['ribbon', 'ริบบิ้น'], ['capsule', 'แคปซูล'], ['knob', 'สไลเดอร์'], ['outline', 'เส้นขอบลายทาง'], ['halloween', 'ฮาโลวีน'],
     ['snow', 'หิมะคริสต์มาส'], ['ocean', 'คลื่นทะเล'], ['fire', 'เปลวไฟ'], ['arrow', 'ลูกศรพุ่ง'], ['steampunk', 'สตีมพังก์'], ['jelly', 'เยลลี่'],
     ['coffee', 'ลาเต้'], ['holo', 'โฮโลแกรม'], ['film', 'ฟิล์มหนัง'], ['vapor', 'เวเปอร์เวฟ'], ['bamboo', 'ไม้ไผ่'], ['thai', 'ลายไทย'],
-    ['stars', 'ดาวเรียง'], ['coins', 'เหรียญทอง'], ['hud', 'จอ HUD'], ['chalk', 'กระดานชอล์ก'], ['sticker', 'สติกเกอร์'], ['cloud', 'ปุยเมฆ']
+    ['stars', 'ดาวเรียง'], ['coins', 'เหรียญทอง'], ['hud', 'จอ HUD'], ['chalk', 'กระดานชอล์ก'], ['sticker', 'สติกเกอร์'], ['cloud', 'ปุยเมฆ'],
+    ['washi', 'เทปวาชิ'], ['denim', 'ผ้ายีนส์'], ['marble', 'หินอ่อน'], ['glitch', 'กลิตช์'], ['lego', 'ตัวต่อ'], ['cardboard', 'กล่องลัง'],
+    ['origami', 'กระดาษพับ'], ['halftone', 'หนังสือพิมพ์'], ['gameboy', 'เกมพกพา'], ['brush', 'พู่กันหมึก'], ['velvet', 'กำมะหยี่'], ['sunset', 'พระอาทิตย์ตก'],
+    ['aurora', 'แสงเหนือ'], ['hazard', 'ลายเตือนภัย'], ['gem', 'อัญมณี'], ['piano', 'คีย์เปียโน'], ['stitch', 'ครอสติช'], ['crt', 'จอทีวีเก่า'],
+    ['barcode', 'บาร์โค้ด'], ['ticket', 'ตั๋ว']
   ];
   const GL_PER_PAGE = 6;
   // each style's own colours: bar start, bar end, track, text
@@ -4878,7 +4951,14 @@
     coffee: ['#a16207', '#713f12', '#292524', '#fef3c7'], holo: ['#f0abfc', '#93c5fd', '#111827', '#ffffff'], film: ['#f59e0b', '#ef4444', '#0a0a0a', '#ffffff'],
     vapor: ['#f472b6', '#8b5cf6', '#120326', '#fdf2f8'], bamboo: ['#84cc16', '#65a30d', '#1a2e05', '#ecfccb'], thai: ['#dc2626', '#f59e0b', '#1c0a0a', '#fde68a'],
     stars: ['#fde047', '#f59e0b', '#475569', '#ffffff'], coins: ['#fcd34d', '#b45309', '#3f3f46', '#ffffff'], hud: ['#22d3ee', '#a5f3fc', '#04131a', '#a5f3fc'],
-    chalk: ['#ffffff', '#fde68a', '#1f3b2c', '#ffffff'], sticker: ['#38bdf8', '#a78bfa', '#1e293b', '#ffffff'], cloud: ['#93c5fd', '#c4b5fd', '#dbeafe', '#3b82f6']
+    chalk: ['#ffffff', '#fde68a', '#1f3b2c', '#ffffff'], sticker: ['#38bdf8', '#a78bfa', '#1e293b', '#ffffff'], cloud: ['#93c5fd', '#c4b5fd', '#dbeafe', '#3b82f6'],
+    washi: ['#f9a8d4', '#a5b4fc', '#fdf2f8', '#ffffff'], denim: ['#fbbf24', '#f59e0b', '#1e3a8a', '#ffffff'], marble: ['#d4af37', '#f5e6a8', '#f4f4f5', '#fefce8'],
+    glitch: ['#22d3ee', '#f43f5e', '#0a0a0f', '#ffffff'], lego: ['#ef4444', '#dc2626', '#e5e7eb', '#ffffff'], cardboard: ['#c8a26b', '#a47c48', '#d9b98a', '#ffffff'],
+    origami: ['#f472b6', '#60a5fa', '#f8fafc', '#ffffff'], halftone: ['#111827', '#ef4444', '#ffffff', '#ffffff'], gameboy: ['#306230', '#0f380f', '#9bbc0f', '#e0f8d0'],
+    brush: ['#dc2626', '#7f1d1d', '#fef3c7', '#ffffff'], velvet: ['#7f1d1d', '#b91c1c', '#2a0a0f', '#fde68a'], sunset: ['#f97316', '#db2777', '#1e1b4b', '#ffffff'],
+    aurora: ['#34d399', '#818cf8', '#06121f', '#ecfeff'], hazard: ['#facc15', '#111111', '#1f2937', '#facc15'], gem: ['#10b981', '#064e3b', '#0b1f1a', '#d1fae5'],
+    piano: ['#8b5cf6', '#ec4899', '#ffffff', '#ffffff'], stitch: ['#e11d48', '#be123c', '#fefce8', '#ffffff'], crt: ['#fbbf24', '#f59e0b', '#120c02', '#fde68a'],
+    barcode: ['#111827', '#374151', '#ffffff', '#ffffff'], ticket: ['#f43f5e', '#fb923c', '#fff7ed', '#ffffff']
   };
   const GL_SRC = { donate: [['easydonate', 'EasyDonate'], ['hiwdo', 'Hiwdo'], ['men9ch', 'men9ch']], subs: [['twitch', 'Twitch ซับ'], ['kick', 'Kick ซับ'], ['youtube', 'YouTube สมาชิก']] };
   // where the goal name and the summary (amount so far / goal, then the percent) sit, and how they line up
@@ -4915,6 +4995,7 @@
       titlePos: GL_POS.some(x => x[0] === w.goalTitlePos) ? w.goalTitlePos : 'above', titleAlign: GL_ALIGN.some(x => x[0] === w.goalTitleAlign) ? w.goalTitleAlign : 'left',
       sumPos: GL_POS.some(x => x[0] === w.goalSumPos) ? w.goalSumPos : 'above', sumAlign: GL_ALIGN.some(x => x[0] === w.goalSumAlign) ? w.goalSumAlign : 'right',
       barH: num(w.goalBarH, 26, 6, 120), size: num(w.goalSize, 22, 10, 80),
+      compact: w.goalCompact === true, lineH: num(w.goalLineH, 6, 2, 20),   // flat bar: a thin line of its own thickness
       a1: dgSafeColor(w.goalA1, t[0]), a2: dgSafeColor(w.goalA2, t[1]), track: dgSafeColor(w.goalTrack, t[2]),
       ts: mkTextStyle(w, 'goal', 'Kanit', t[3])
     };
@@ -4949,11 +5030,14 @@
   const glKey = (o, cur) => `${cur}|${o.pend}|${o.target}`;
   function glBoxHtml(o, cur) {
     const pct = glPct(o, cur), done = cur >= o.target, E = piEsc;
+    if (o.compact) {   // a thin line has no room inside it: words set to go inside sit above it instead
+      o = { ...o, titlePos: o.titlePos === 'inside' ? 'above' : o.titlePos, sumPos: o.sumPos === 'inside' ? 'above' : o.sumPos };
+    }
     const title = o.showTitle && o.title.trim() ? `<span class="gl-title">${E(o.title)}</span>` : '';
     // summary: how much so far out of how much (a unit after the number is written once, at the end), then the percent
     const numTxt = o.unit.trim() && !o.before ? `${glFmt(cur)} / ${glFmt(o.target)} ${o.unit}` : `${glNum(o, cur)} / ${glNum(o, o.target)}`;
     const sum = o.showNums || o.showPct ? `<span class="gl-sum">${o.showNums ? `<span class="gl-nums">${E(numTxt)}</span>` : ''}`
-      + `${o.showPct ? `<span class="gl-pct">${E(done && o.doneText.trim() ? o.doneText : Math.floor(pct) + '%')}</span>` : ''}</span>` : '';
+      + `${o.showPct ? `<span class="gl-pct">${E(done && o.doneText.trim() ? o.doneText : '(' + Math.floor(pct) + '%)')}</span>` : ''}</span>` : '';
     const row = (pos, cls) => {   // three slots (left / centre / right) so the name and the summary can each line up on their own
       const slot = { left: '', center: '', right: '' };
       if (title && o.titlePos === pos) slot[o.titleAlign] += title;
@@ -4962,7 +5046,7 @@
     };
     const inside = row('inside', 'gl-in');
     const body = row('above', 'gl-head') + `<div class="gl-track${inside ? ' gl-has-in' : ''}">${glPendHtml(o, pct)}<div class="gl-fill" data-w="${pct.toFixed(2)}%" style="width:${pct.toFixed(2)}%">${o.showShine ? '<div class="gl-shine"></div>' : ''}</div>${inside}</div>` + row('below', 'gl-foot');
-    return `<div data-i18n-skip class="gl-box gl-s-${o.style}${done ? ' gl-done' : ''}" style="--a1:${o.a1};--a2:${o.a2};--tr:${o.track};--bh:${o.barH}px;${o.style === 'stars' ? GL_STAR : ''}${glTextCss(o)}">${body}</div>`;
+    return `<div data-i18n-skip class="gl-box gl-s-${o.style}${done ? ' gl-done' : ''}${o.compact ? ' gl-compact' : ''}" style="--a1:${o.a1};--a2:${o.a2};--tr:${o.track};--bh:${o.compact ? o.lineH : o.barH}px;${o.style === 'stars' ? GL_STAR : ''}${glTextCss(o)}">${body}</div>`;
   }
   function glRender(w) {
     GL_REG.set(String(w.id), w);
@@ -5042,7 +5126,10 @@
             <div class="pi-hint">นับโดเนทและซับจริงที่เข้ามาตั้งแต่เริ่มนับ แม้ตอนที่ปิด OBS อยู่ ปุ่มทดสอบแจ้งเตือนไม่ถูกนับ ยอดตั้งต้นใช้ใส่ยอดที่ได้มาก่อนแล้ว</div>`)
       + sec('style', '🖼 สไตล์หลอด', E(styleName), `<div class="pi-style-grid mk-style-grid gl-style-grid" id="glStyleGrid">${tiles}</div>
             <div class="pi-pager" id="glPager">${Array.from({ length: pages }, (_, p) => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-gl-goto="${p}">${p + 1}</button>`).join('')}</div>
-            <div class="mk-row"><span class="mk-lab">ความสูงหลอด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="glBarH" min="6" max="120" value="${o.barH}"><span class="cwc-slider-val">${o.barH}px</span></div></div>
+            <div class="mk-row">${chk('id="glCompact"', o.compact, 'หลอดแบน')}</div>
+            ${o.compact ? `<div class="mk-row"><span class="mk-lab">ความหนาเส้น</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="glLineH" min="2" max="20" value="${o.lineH}"><span class="cwc-slider-val">${o.lineH}px</span></div>
+              <button type="button" class="mk-small-btn" id="glLineReset" title="ความหนาเดิม"${o.lineH !== 6 ? '' : ' disabled'}>↺</button></div>`
+            : `<div class="mk-row"><span class="mk-lab">ความสูงหลอด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="glBarH" min="6" max="120" value="${o.barH}"><span class="cwc-slider-val">${o.barH}px</span></div></div>`}
             <div class="mk-row">${chk('data-gl-show="Shine"', o.showShine, 'เงาแว๊บวิ่งบนหลอด')}</div>`)
       + sec('text', '🔤 ข้อความ', E(o.title), `
             <div class="mk-row">${chk('data-gl-show="Title"', o.showTitle, 'ชื่อ')}<input type="text" class="cwc-input" id="glTitle" data-i18n-own maxlength="60" value="${E(o.title)}" placeholder="ชื่อเป้าหมาย"></div>
@@ -5106,8 +5193,10 @@
         w[key] = b.dataset.glV; document.querySelectorAll(`#${id} .mk-seg-btn`).forEach(x => x.classList.toggle('active', x === b)); commit(false);
       }));
     });
-    [['glBarH', 'goalBarH'], ['glSize', 'goalSize']].forEach(([id, key]) => {
-      $(id)?.addEventListener('input', (e) => { w[key] = Number(e.target.value); const v = e.target.parentElement.querySelector('.cwc-slider-val'); if (v) v.textContent = e.target.value + 'px'; live(); });
+    $('glCompact')?.addEventListener('change', (e) => { if (e.target.checked) w.goalCompact = true; else delete w.goalCompact; commit(true); });
+    $('glLineReset')?.addEventListener('click', () => { delete w.goalLineH; commit(true); });
+    [['glBarH', 'goalBarH'], ['glSize', 'goalSize'], ['glLineH', 'goalLineH']].forEach(([id, key]) => {
+      $(id)?.addEventListener('input', (e) => { w[key] = Number(e.target.value); const v = e.target.parentElement.querySelector('.cwc-slider-val'); if (v) v.textContent = e.target.value + 'px'; if (id === 'glLineH') { const b = $('glLineReset'); if (b) b.disabled = w[key] === 6; } live(); });
       $(id)?.addEventListener('change', () => save());
     });
     [['glTitle', 'goalTitle'], ['glUnit', 'goalUnit'], ['glDone', 'goalDoneText']].forEach(([id, key]) => {
@@ -6660,6 +6749,7 @@
             ${o.layout === 'pad' ? idPadDevHtml(w, o) : `<button type="button" class="mk-small-btn id-open-editor" id="idOpenEditor">🧩 เปิดหน้าจัดปุ่มเอง</button>`}
             ${o.layout === 'pad' || o.layout === 'mouse' || o.layout === 'custom' ? '' : `<div class="mk-row">${chk('idMouse', o.mouse, 'แสดงเมาส์')}</div>`}
             ${o.layout === 'pad' ? `<div class="mk-row">${chk('idPadBare', o.bare, 'ปุ่มล้วน ไม่มีตัวจอย')}</div><div class="mk-row">${chk('idPadLab', !o.padLab, 'ซ่อนตัวอักษรบนปุ่มจอย')}</div>` : ''}
+            <div class="mk-row">${chk('idBgOn2', o.bgOn, 'แสดงฉากหลัง')}</div>
             ${o.layout !== 'pad' ? `<div class="mk-row">${chk('idLine', o.line, 'วงกลมทิศทางเมาส์มีเส้นชี้')}</div>` : ''}
             <div class="pi-hint">ปุ่มติดสีตอนกดค้าง กดรัวก็กระพริบตาม ส่งเฉพาะปุ่มที่อยู่บน widget และไม่บันทึกสิ่งที่พิมพ์ เกมที่มีระบบกันโกงบางเกมอาจไม่ให้โปรแกรมเห็นปุ่มขณะเล่น</div>
             ${o.layout !== 'pad' ? `<div class="mk-row">${chk('idAdmin', ID_UI.admin ? ID_UI.admin.on : true, 'อ่านปุ่มในเกมที่เปิดแบบ Administrator')}</div><div class="pi-hint id-admin-st" id="idAdminSt">${idAdminText(ID_UI.admin)}</div>` : ''}`)
@@ -6729,7 +6819,8 @@
       fetch('/api/input/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on }) })
         .then(r => r.json()).then(st => { if (st && !st.error) idAdminShow(st); }).catch(() => {});
     });
-    document.getElementById('idBgOn')?.addEventListener('change', (e) => { if (e.target.checked) delete w.idBgOn; else w.idBgOn = false; commit(true); });
+    // "แสดงฉากหลัง" is in two cards (ปุ่มที่แสดง and สีและรูปทรง): one setting, so ticking either redraws both ticks
+    ['idBgOn', 'idBgOn2'].forEach(k => document.getElementById(k)?.addEventListener('change', (e) => { if (e.target.checked) delete w.idBgOn; else w.idBgOn = false; commit(true); }));
     document.getElementById('idPadLab')?.addEventListener('change', (e) => { if (e.target.checked) w.idPadLab = false; else delete w.idPadLab; commit(false); });
     document.getElementById('idPadBare')?.addEventListener('change', (e) => { if (e.target.checked) w.idPadBare = true; else delete w.idPadBare; commit(false); });
     const setBtnCols = (m) => { const c = idBtnCols(m); if (Object.keys(c).length) w.idBtnCol = c; else delete w.idBtnCol; };
@@ -6819,6 +6910,19 @@
     const a = Number(el.dataset.clockAspect);
     if (!(a > 0)) return false;
     const h = String(handle || ''), W = w.width, H = w.height;
+    if (!h) {   // a new style: the box takes its shape at the size the owner set (same area, same centre), never from the last
+      // style's box, so going through styles one after another never shrinks it
+      const base = w.clockBase && w.clockBase.w > 0 && w.clockBase.h > 0 ? w.clockBase : { w: W, h: H };
+      // the centre kept unrounded, so rounding never walks the clock away; if the owner moved it, its new place counts
+      let cx = w.x + W / 2, cy = w.y + H / 2;
+      if (Number.isFinite(base.cx) && Math.abs(base.cx - cx) <= 1 && Math.abs(base.cy - cy) <= 1) { cx = base.cx; cy = base.cy; }
+      w.clockBase = { w: base.w, h: base.h, cx, cy };
+      const A = base.w * base.h, k = Math.min(1, CANVAS_WIDTH / Math.sqrt(A * a), CANVAS_HEIGHT / Math.sqrt(A / a));
+      const nW = Math.max(20, Math.round(Math.sqrt(A * a) * k)), nH = Math.max(20, Math.round(Math.sqrt(A / a) * k));
+      if (Math.abs(nW - W) <= 1 && Math.abs(nH - H) <= 1) return false;
+      w.x = Math.round(cx - nW / 2); w.y = Math.round(cy - nH / 2); w.width = nW; w.height = nH;
+      return true;
+    }
     if (W / H > a * 1.01) {
       const nW = Math.max(20, Math.round(H * a));
       w.x += /w/.test(h) ? W - nW : (h === 'n' || h === 's' || !h) ? Math.round((W - nW) / 2) : 0;
@@ -6827,8 +6931,9 @@
       const nH = Math.max(20, Math.round(W / a));
       w.y += /n/.test(h) ? H - nH : (h === 'e' || h === 'w' || !h) ? Math.round((H - nH) / 2) : 0;
       w.height = nH;
-    } else return false;
+    } else { w.clockBase = { w: W, h: H }; return false; }
     w.x = Math.round(w.x); w.y = Math.round(w.y);
+    w.clockBase = { w: w.width, h: w.height };   // the owner's size: later style changes keep this area
     return true;
   }
   // the per-second update first (it may change a style's font size), then the fit
@@ -8328,9 +8433,14 @@
     if (!widget && !hoverObsOn) return;
     hoverObsOn = !!widget;
     const body = JSON.stringify({ widget: widget || null });
-    const send = () => fetch('/api/composer/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+    // no keepalive: the browser shares a small keepalive allowance with the layout saves, which must always get through
+    const send = () => fetch('/api/composer/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => {});
     send();
-    if (widget) hoverObsTimer = setInterval(send, 1500);
+    if (widget) hoverObsTimer = setInterval(() => {
+      // the tile under the mouse was redrawn away (panel refreshed, widget closed): the preview ends, the OBS page goes back
+      if (!hoverTile || !hoverTile.isConnected) { hoverTile = null; hoverObs(null); renderCanvasWidgets(); return; }
+      send();
+    }, 1500);
   }
   window.addEventListener('pagehide', () => { if (hoverObsOn) navigator.sendBeacon?.('/api/composer/preview', new Blob(['{"widget":null}'], { type: 'application/json' })); });
   function hoverWidget() {
@@ -8509,6 +8619,10 @@
 
       const title=item.querySelector('.composer-layer-name');title.textContent=w.title || w.type;title.title=w.title || w.type;
       // Drag & Drop Reordering
+      item.addEventListener('contextmenu', (e) => {   // same menu as on the canvas, for this layer
+        e.preventDefault(); e.stopPropagation(); hideContextMenu();
+        const page = getActivePage(); if (page) showWidgetContextMenu(e, [w], page);
+      });
       item.addEventListener('dragstart', (e) => {
         e.dataTransfer.setData('text/plain', w.id);
         item.classList.add('dragging');
@@ -8814,80 +8928,84 @@
 
       if (widgetsAtPoint.length === 0) return;
 
-      const menu = document.createElement('div');
-      menu.id = 'composerContextMenu';
-      menu.className = 'composer-context-menu';
-      menu.style.left = `${e.clientX + 4}px`;
-      menu.style.top = `${e.clientY + 4}px`;
+      showWidgetContextMenu(e, widgetsAtPoint, page);
+    });
+  }
+  // the right-click menu for widgets: from the canvas (every widget under the mouse) or from a layer row (that one)
+  function showWidgetContextMenu(e, widgetsAtPoint, page) {
+    const menu = document.createElement('div');
+    menu.id = 'composerContextMenu';
+    menu.className = 'composer-context-menu';
+    menu.style.left = `${e.clientX + 4}px`;
+    menu.style.top = `${e.clientY + 4}px`;
 
-      let menuHtml = `
-        <div class="composer-ctx-header">
-          <span>📦 วิดเจ็ตที่จุดนี้</span>
-          <span style="color:#38bdf8; font-weight:700;">${widgetsAtPoint.length} เลเยอร์</span>
-        </div>
-        <div class="composer-ctx-list">
-      `;
+    let menuHtml = `
+      <div class="composer-ctx-header">
+        <span>📦 วิดเจ็ตที่จุดนี้</span>
+        <span style="color:#38bdf8; font-weight:700;">${widgetsAtPoint.length} เลเยอร์</span>
+      </div>
+      <div class="composer-ctx-list">
+    `;
 
-      // "duplicate to page …": one line for each other page, when there is more than one page
-      const otherPages = (state.pages || []).filter(p => p.id !== page.id);
-      const escCtx = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-      widgetsAtPoint.forEach(targetW => {
-        menuHtml += `
-          <div class="composer-ctx-widget-row" data-widget-id="${targetW.id}">
-            <div class="composer-ctx-widget-info">
-              <span class="composer-ctx-widget-icon">${getWidgetIcon(targetW.type)}</span>
-              <span class="composer-ctx-widget-title">${targetW.title}</span>
-            </div>
-            <span class="composer-ctx-arrow">▶</span>
-            <div class="composer-ctx-flyout-menu">
-              <div class="composer-ctx-action" data-action="setting">⚙️ ตั้งค่าวิดเจ็ต</div>
-              <div class="composer-ctx-action" data-action="duplicate">📋 ทำซ้ำ</div>
-              ${otherPages.map(p => `<div class="composer-ctx-action" data-action="dup-page" data-page-id="${escCtx(p.id)}">📄 ทำซ้ำไปหน้า ${escCtx(p.name)}</div>`).join('')}
-              <div class="composer-ctx-action" data-action="toggle-hide">${targetW.hidden ? '👁️‍🗨️ แสดงวิดเจ็ต' : '👁️ ซ่อนวิดเจ็ต'}</div>
-              <div class="composer-ctx-action" data-action="toggle-lock">${targetW.locked ? '🔓 ปลดล็อควิดเจ็ต' : '🔒 ล็อควิดเจ็ต'}</div>
-              <div class="composer-ctx-divider"></div>
-              <div class="composer-ctx-action danger${targetW.locked ? ' is-locked' : ''}" data-action="delete"${targetW.locked ? ' aria-disabled="true" title="ล็อคอยู่ ปลดล็อคก่อนจึงจะลบได้" style="opacity:.4;cursor:not-allowed"' : ''}>🗑️ ลบวิดเจ็ต</div>
-            </div>
+    // "duplicate to page …": one line for each other page, when there is more than one page
+    const otherPages = (state.pages || []).filter(p => p.id !== page.id);
+    const escCtx = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    widgetsAtPoint.forEach(targetW => {
+      menuHtml += `
+        <div class="composer-ctx-widget-row" data-widget-id="${targetW.id}">
+          <div class="composer-ctx-widget-info">
+            <span class="composer-ctx-widget-icon">${getWidgetIcon(targetW.type)}</span>
+            <span class="composer-ctx-widget-title">${targetW.title}</span>
           </div>
-        `;
-      });
+          <span class="composer-ctx-arrow">▶</span>
+          <div class="composer-ctx-flyout-menu">
+            <div class="composer-ctx-action" data-action="setting">⚙️ ตั้งค่าวิดเจ็ต</div>
+            <div class="composer-ctx-action" data-action="duplicate">📋 ทำซ้ำ</div>
+            ${otherPages.map(p => `<div class="composer-ctx-action" data-action="dup-page" data-page-id="${escCtx(p.id)}">📄 ทำซ้ำไปหน้า ${escCtx(p.name)}</div>`).join('')}
+            <div class="composer-ctx-action" data-action="toggle-hide">${targetW.hidden ? '👁️‍🗨️ แสดงวิดเจ็ต' : '👁️ ซ่อนวิดเจ็ต'}</div>
+            <div class="composer-ctx-action" data-action="toggle-lock">${targetW.locked ? '🔓 ปลดล็อควิดเจ็ต' : '🔒 ล็อควิดเจ็ต'}</div>
+            <div class="composer-ctx-divider"></div>
+            <div class="composer-ctx-action danger${targetW.locked ? ' is-locked' : ''}" data-action="delete"${targetW.locked ? ' aria-disabled="true" title="ล็อคอยู่ ปลดล็อคก่อนจึงจะลบได้" style="opacity:.4;cursor:not-allowed"' : ''}>🗑️ ลบวิดเจ็ต</div>
+          </div>
+        </div>
+      `;
+    });
 
-      menuHtml += `</div>`;
-      menu.innerHTML = menuHtml;
-      document.body.appendChild(menu);
+    menuHtml += `</div>`;
+    menu.innerHTML = menuHtml;
+    document.body.appendChild(menu);
 
-      // Bind flyout actions
-      menu.querySelectorAll('.composer-ctx-widget-row').forEach(row => {
-        const wid = row.dataset.widgetId;
-        const targetW = page.widgets.find(w => w.id === wid);
-        if (!targetW) return;
+    // Bind flyout actions
+    menu.querySelectorAll('.composer-ctx-widget-row').forEach(row => {
+      const wid = row.dataset.widgetId;
+      const targetW = page.widgets.find(w => w.id === wid);
+      if (!targetW) return;
 
-        row.querySelectorAll('.composer-ctx-action').forEach(actBtn => {
-          actBtn.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            hideContextMenu();
-            const action = actBtn.dataset.action;
-            if (action === 'setting') {
-              selectWidget(targetW.id);
-              openWidgetSettings(targetW.id);
-            } else if (action === 'duplicate') {
-              duplicateWidget(targetW.id);
-            } else if (action === 'dup-page') {
-              duplicateWidgetToPage(targetW.id, actBtn.dataset.pageId);
-            } else if (action === 'toggle-hide') {
-              targetW.hidden = !targetW.hidden;
-              renderCanvasWidgets();
-              renderLayersList();
-              saveState();
-            } else if (action === 'toggle-lock') {
-              targetW.locked = !targetW.locked;
-              renderCanvasWidgets();
-              renderLayersList();
-              saveState();
-            } else if (action === 'delete') {
-              deleteWidget(targetW.id);
-            }
-          });
+      row.querySelectorAll('.composer-ctx-action').forEach(actBtn => {
+        actBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          hideContextMenu();
+          const action = actBtn.dataset.action;
+          if (action === 'setting') {
+            selectWidget(targetW.id);
+            openWidgetSettings(targetW.id);
+          } else if (action === 'duplicate') {
+            duplicateWidget(targetW.id);
+          } else if (action === 'dup-page') {
+            duplicateWidgetToPage(targetW.id, actBtn.dataset.pageId);
+          } else if (action === 'toggle-hide') {
+            targetW.hidden = !targetW.hidden;
+            renderCanvasWidgets();
+            renderLayersList();
+            saveState();
+          } else if (action === 'toggle-lock') {
+            targetW.locked = !targetW.locked;
+            renderCanvasWidgets();
+            renderLayersList();
+            saveState();
+          } else if (action === 'delete') {
+            deleteWidget(targetW.id);
+          }
         });
       });
     });

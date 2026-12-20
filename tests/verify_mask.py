@@ -114,7 +114,8 @@ with sync_playwright() as p:
       const an=document.getAnimations().filter(a=>a.effect&&a.effect.target&&a.effect.target.closest&&a.effect.target.closest('.mk-anim')).map(a=>[a.animationName,[...new Set(a.effect.getKeyframes().flatMap(k=>Object.keys(k).filter(x=>!['offset','easing','composite','computedOffset'].includes(x))))],a.effect.getTiming().duration]);
       return {n:L.length,boxes:L.map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round)}),an,top:!!document.querySelector('.mk-top .mk-badge'),still:document.querySelectorAll('.mk-a-still').length}})()'''
     hit = lambda b, q: b[0] < q['x'] + q['w'] - 1 and b[2] > q['x'] + 1 and b[1] < q['y'] + q['h'] - 1 and b[3] > q['y'] + 1
-    movers, mv_bad = [], []
+    movers, mv_bad, no_frame, ring_only = [], [], [], {}
+    ring_near = lambda b, q: q and b[0] >= q['x'] - 61 and b[1] >= q['y'] - 61 and b[2] <= q['x'] + q['w'] + 61 and b[3] <= q['y'] + q['h'] + 61
     for side in ('right', 'left'):
         g_, pn_, c_ = geo(side)
         for st in STYLES:
@@ -127,10 +128,26 @@ with sync_playwright() as p:
             if len(r['an']) != r['n']: mv_bad.append(f"{st}/{side}: {r['n']} layers but {len(r['an'])} moving")
             for b in r['boxes']:
                 if hit(b, g_) or hit(b, c_): mv_bad.append(f'{st}/{side}: layer {b} over a hole')
+            if side == 'right':   # owner: the motion belongs on the game and camera frames
+                if not (any(ring_near(b, g_) for b in r['boxes']) and any(ring_near(b, c_) for b in r['boxes'])): no_frame.append(st)
+                ring_only[st] = all(ring_near(b, g_) or ring_near(b, c_) for b in r['boxes'])
             for nm, props, dur in r['an']:
                 if not set(props) <= {'transform', 'opacity'} or dur < 5000: mv_bad.append(f'{st}/{side}: {nm} {props} {dur} ms')
     check(f'{len(movers)} styles with moving patterns (20 or more)', len(movers) >= 20, ','.join(movers))
     check('moving patterns: 5 s or slower, transform / opacity only, never over the game or camera, label on top', not mv_bad, '; '.join(mv_bad[:6]) + (f' (+{len(mv_bad) - 6})' if len(mv_bad) > 6 else ''))
+    check(f'every moving style has light moving on both the game frame and the camera frame ({len(movers)} styles)', not no_frame, ','.join(no_frame))
+    check('arcade: only its frame bulbs move (the sliding dot row under the game is gone)', ring_only.get('arcade') is True)
+    # speed: the owner's slider scales every moving layer; 100 % is the style's own speed; kept between 25 and 300
+    DUR = "document.getAnimations().filter(a=>a.effect&&a.effect.target&&a.effect.target.closest&&a.effect.target.closest('.mk-anim')).map(a=>a.effect.getTiming().duration).sort((a,b)=>a-b)"
+    sp = {}
+    for v in (None, 200, 50, 10, 999):
+        wd = {'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'isFullScreen': True, 'maskStyle': 'aurora'}
+        if v is not None: wd['maskAnimSpeed'] = v
+        save([wd]); o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-anim')", timeout=15000); o.wait_for_timeout(200)
+        sp[v] = o.evaluate(DUR)
+    ratio = lambda v: [round(a / b, 2) for a, b in zip(sp[v], sp[None])]
+    check('speed 200 % halves every duration, 50 % doubles it', sp[None] and set(ratio(200)) == {0.5} and set(ratio(50)) == {2.0}, f'{ratio(200)} {ratio(50)}')
+    check('speed is kept between 25 % and 300 %', set(ratio(10)) == {4.0} and set(ratio(999)) == {0.33}, f'{ratio(10)} {ratio(999)}')
     save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'isFullScreen': True, 'maskStyle': movers[0], 'maskAnim': False}])
     o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(300)
     r = o.evaluate(MV)
@@ -344,7 +361,10 @@ with sync_playwright() as p:
         near = px is None or all(abs(a - b) < 40 for a, b in zip(pv, px))
         check(f'background picture zoom {zoom}% X {bx / 10:.0f}% Y {by / 10:.0f}%: placed right, holes see-through, picture shows in the panel', got == want and gk and ck and near, f'{got} want {want} {gd} {cd} {pv}')
     mv = o.evaluate("[document.querySelectorAll('.mk-anim').length, !!document.querySelector('.mk-top'), document.querySelectorAll('.mk-badge').length]")
-    check('with a picture the moving patterns are gone; the label stays', mv[0] == 0 and mv[2] == 1, str(mv))
+    pb = o.evaluate("[...document.querySelectorAll('.mk-anim')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round)})")
+    g_, pn_, c_ = geo('right')
+    check('with a picture the moving background patterns are gone, the light on the game and camera frames keeps moving; the label stays',
+          mv[0] > 0 and all(ring_near(b, g_) or ring_near(b, c_) for b in pb) and any(ring_near(b, c_) for b in pb) and mv[2] == 1 and o.evaluate("document.querySelectorAll('.mk-anim svg').length") == len([a for a in o.evaluate("document.getAnimations().map(a=>a.animationName)") if str(a).startswith('mk-a')]), str((mv, pb[:3])))
     for bad in ('https://example.com/x.png', 'javascript:alert(1)', '/playroom-media/../launch_dev.py', '"><script>'):
         save([{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'maskStyle': 'aurora', 'maskBgImg': bad}])
         o.goto(B + '/overlay.html'); o.wait_for_function("!!document.querySelector('.mk-svg')", timeout=15000); o.wait_for_timeout(200)
@@ -411,6 +431,16 @@ with sync_playwright() as p:
     cp.click('label:has(#mkAnim)'); cp.wait_for_timeout(2800)
     sv = [x for x in layout_widgets() if x['id'] == 'k'][0]
     check('moving style: the "slow moving patterns" switch is shown, on by default, and turning it off is saved', on is True and sv.get('maskStyle') == movers[0] and sv.get('maskAnim') is False, f'{on} {sv.get("maskStyle")} {sv.get("maskAnim")}')
+    hid = cp.evaluate("(()=>{const r=document.getElementById('mkSpeedRow');return !!r && r.style.display==='none'})()")
+    cp.click('label:has(#mkAnim)'); cp.wait_for_timeout(2800)
+    sp0 = cp.evaluate("[document.getElementById('mkSpeedRow').style.display, mkSpeed.min, mkSpeed.max, mkSpeed.value, mkSpeedVal.textContent, mkSpeedReset.disabled]")
+    check('speed slider: hidden while the switch is off; shown when on, 25-300, starts at 100 %, ↺ off at 100', hid and sp0 == ['', '25', '300', '100', '100%', True], f'{hid} {sp0}')
+    cp.evaluate("(()=>{const e=document.getElementById('mkSpeed');e.value=180;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})()"); cp.wait_for_timeout(2800)
+    sv = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    check('moving the speed slider saves it and turns the ↺ on', sv.get('maskAnimSpeed') == 180 and cp.evaluate("mkSpeedVal.textContent") == '180%' and cp.evaluate("!mkSpeedReset.disabled"), str(sv.get('maskAnimSpeed')))
+    cp.click('#mkSpeedReset'); cp.wait_for_timeout(2800)
+    sv = [x for x in layout_widgets() if x['id'] == 'k'][0]
+    check('↺ puts the speed back to the style default', 'maskAnimSpeed' not in sv and cp.evaluate("mkSpeed.value") == '100', str(sv.get('maskAnimSpeed')))
     check('after picking a moving style the แบบเคลื่อนไหว tab stays open', cp.evaluate("document.querySelector('[data-mk-stab=\"anim\"]').classList.contains('active')"))
     goto('neon')
     check('a style without moving patterns: no switch', cp.evaluate("!document.getElementById('mkAnim')"))

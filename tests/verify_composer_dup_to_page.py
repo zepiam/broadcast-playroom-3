@@ -72,6 +72,16 @@ with sync_playwright() as p:
     p2 = page('พักจอ'); mk = [w for w in p2['widgets'] if w['type'] == 'mask']
     check('MASK copy keeps its style, side and colour', len(mk) == 1 and mk[0]['maskStyle'] == 'neonsign' and mk[0]['maskSide'] == 'left' and mk[0]['maskA1'] == '#123456' and mk[0].get('isFullScreen'), str(mk))
     check('MASK copy is the bottom layer there', mk and mk[0]['z'] < min(w.get('z', 0) for w in p2['widgets'] if w['type'] != 'mask'), str([(w['type'], w.get('z')) for w in p2['widgets']]))
+    # the layer panel: right-click a layer row gives the same menu, for that one widget
+    cp.click('body', position={'x': 5, 'y': 5}); cp.wait_for_timeout(200)
+    cp.click('#composerLayersList .composer-layer-item[data-id="txt"]', button='right'); cp.wait_for_timeout(400)
+    rows = cp.evaluate("[...document.querySelectorAll('#composerContextMenu .composer-ctx-widget-row')].map(r=>r.dataset.widgetId)")
+    m = cp.evaluate(MENU, 'txt')
+    check('layer panel right-click: the menu for that layer only, with a "ทำซ้ำไปหน้า" line for each other page', rows == ['txt'] and m and len(m) == 2, f'{rows} {m}')
+    cp.evaluate(CLICK, ['txt', 'p3']); cp.wait_for_timeout(900)
+    p3 = [pg for pg in json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())['pages'] if pg['id'] == 'p3'][0]
+    t3 = [w for w in p3['widgets'] if w['type'] == 'text']
+    check('layer panel: duplicate to the third page copies it there, same place', len(t3) == 1 and t3[0]['x'] == TXT['x'] and t3[0]['y'] == TXT['y'] and t3[0]['text'] == TXT['text'], str(t3))
     # one page only: no page lines
     one = json.loads(json.dumps(LAYOUT)); one['pages'] = one['pages'][:1]
     launch_dev._LAYOUT_CACHE = None; launch_dev.save_layout(one)

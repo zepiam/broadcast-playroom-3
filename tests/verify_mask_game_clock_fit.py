@@ -119,6 +119,18 @@ with sync_playwright() as p:
     c.select_option('#compClockStyle', 'nx-scoreboard'); c.wait_for_timeout(1500)
     w = saved('cc'); f = c.evaluate(INK, 'cc')
     check('new style (wide scoreboard): box reshapes to it, filled both ways (%sx%s, %.0f%% x %.0f%%)' % (w['width'], w['height'], 100 * f['fx'], 100 * f['fy']), f['fx'] > 0.94 and f['fy'] > 0.94 and f['inside'] and w['width'] / w['height'] > 2.5)
+    # going through styles one after another (wide, tall, round...) must never shrink the clock (owner's bug report)
+    opts = c.evaluate("[...document.querySelectorAll('#compClockStyle option')].map(o=>o.value).filter(v=>v&&v!=='none')")
+    a0 = saved('cc'); area0 = a0['width'] * a0['height']; areas = []
+    for k in range(3):
+        for st in opts[:12]:
+            c.select_option('#compClockStyle', st); c.wait_for_timeout(450)
+    c.select_option('#compClockStyle', 'nx-scoreboard'); c.wait_for_timeout(1500)
+    w2 = saved('cc'); f2 = c.evaluate(INK, 'cc')
+    check('36 style changes in a row, then back to the scoreboard: same size as before (%sx%s vs %sx%s), still filled' % (w2['width'], w2['height'], a0['width'], a0['height']),
+          abs(w2['width'] - a0['width']) <= 3 and abs(w2['height'] - a0['height']) <= 3 and f2['fx'] > 0.94 and f2['fy'] > 0.94 and f2['inside'], str(f2))
+    cx0, cy0, cx2, cy2 = a0['x'] + a0['width'] / 2, a0['y'] + a0['height'] / 2, w2['x'] + w2['width'] / 2, w2['y'] + w2['height'] / 2
+    check('and it stays where it was (centre within 3 px)', abs(cx0 - cx2) <= 3 and abs(cy0 - cy2) <= 3, f'{(cx0, cy0)} {(cx2, cy2)}')
     # every style on the OBS page: fills its box on one side, never spills out
     bad = []
     ws2 = [{'id': 'z%d' % k, 'type': 'clock', 'x': (n % 4) * 470, 'y': (n // 4) * 250, 'width': 440, 'height': 230, 'clockMode': 'style', 'clockStyle': st} for n, (k, st) in enumerate(enumerate(STY))]

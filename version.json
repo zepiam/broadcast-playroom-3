@@ -1,39 +1,39 @@
 {
-  "version": "3.170",
-  "latest_version": "3.170",
-  "release_date": "2026-12-20",
+  "version": "3.171",
+  "latest_version": "3.171",
+  "release_date": "2026-12-21",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.170\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.170:\n- MASK: เพิ่มธีมไฟขยับเบาๆ 10 แบบ เช่น ป้ายนีออนไฟตก ป้ายไฟโรงละคร หลอดไฟฟลูออเรสเซนต์ กล้องวงจรปิด ห้องเซิร์ฟเวอร์\n- MASK: หน้าเลือกสไตล์แยกแท็บ แบบนิ่ง กับ แบบเคลื่อนไหว\n- Composer: เอาเมาส์ชี้สไตล์ แคนวาสและหน้า OBS เปลี่ยนให้ดูทันที เอาเมาส์ออกกลับเป็นแบบเดิม คลิกเพื่อเลือกจริง\n- Composer: คลิกขวาวิดเจ็ต ทำซ้ำไปหน้าอื่นได้ ตั้งค่าและตำแหน่งเหมือนเดิมทุกอย่าง\n- แชท Danmaku: กำหนดพื้นที่แสดงเป็นกรอบสี่เหลี่ยม ลากย้ายและปรับขนาดได้ในจอ\n",
+  "changelog": "# Broadcast Playroom v3.171\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.171:\n- MASK: ไฟขยับที่กรอบจอเกมและกรอบกล้องทุกสไตล์ที่เคลื่อนไหว ปรับความเร็วได้ด้วย slider มีปุ่มกลับค่าเดิม\n- MASK: ใส่ภาพฉากหลังแล้ว ไฟที่กรอบยังเล่นอยู่ ตู้เกมอาเขตเหลือแค่ไฟรอบกรอบ\n- Donate Goal: เพิ่มดีไซน์ใหม่ 20 แบบ และ % แสดงในวงเล็บ\n- Donate Goal: โหมดหลอดแบน ปรับความหนาเส้นได้ 2-20 px\n- Composer: คลิกขวาที่แถบ Layer ทำซ้ำไปหน้าอื่นได้\n- Clock: เปลี่ยนสไตล์หลายครั้งแล้วไม่หดเล็กลงอีก\n- Input Display: ติ๊กแสดงฉากหลังได้จากหัวข้อปุ่มที่แสดงด้วย\n- แก้หน้า OBS ค้างแสดงสไตล์ที่ชี้เมาส์ไว้ ถ้าหน้าตั้งค่าวาดใหม่ระหว่างชี้\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.170-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.170/patch-v3.170-lite.zip",
-      "sha256": "30f8b1d9dd05d133c9fd260add6cabac15611a301c2396ffb34d6bcc63927355",
-      "size": 46248939,
+      "file": "patch-v3.171-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.171/patch-v3.171-lite.zip",
+      "sha256": "736e0027e06722aa66f2c84413a30f753af70575721a19db12893815c8090bb1",
+      "size": 46259309,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.170-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.171-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.170-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.170/patch-v3.170-full.zip",
-      "sha256": "30f8b1d9dd05d133c9fd260add6cabac15611a301c2396ffb34d6bcc63927355",
-      "size": 46248939,
+      "file": "patch-v3.171-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.171/patch-v3.171-full.zip",
+      "sha256": "736e0027e06722aa66f2c84413a30f753af70575721a19db12893815c8090bb1",
+      "size": 46259309,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.170-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.171-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.170-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.170/patch-v3.170-lite.zip",
-    "sha256": "30f8b1d9dd05d133c9fd260add6cabac15611a301c2396ffb34d6bcc63927355",
-    "size": 46248939
+    "file": "patch-v3.171-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.171/patch-v3.171-lite.zip",
+    "sha256": "736e0027e06722aa66f2c84413a30f753af70575721a19db12893815c8090bb1",
+    "size": 46259309
   },
   "full": {
-    "file": "patch-v3.170-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.170/patch-v3.170-full.zip",
-    "sha256": "30f8b1d9dd05d133c9fd260add6cabac15611a301c2396ffb34d6bcc63927355",
-    "size": 46248939
+    "file": "patch-v3.171-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.171/patch-v3.171-full.zip",
+    "sha256": "736e0027e06722aa66f2c84413a30f753af70575721a19db12893815c8090bb1",
+    "size": 46259309
   }
 }

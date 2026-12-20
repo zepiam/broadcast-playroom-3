@@ -3,7 +3,7 @@ YouTube members, gift subs optional).
 Server: running totals per source (real events only: no tests, demos, doubles, or other event types), saved in the test
 folder and read back; the owner's own goal_counts.json is never touched.
 OBS page: amounts from the chosen sources since each goal's starting point plus its starting amount, unit before / after,
-percent, goal reached, a new event arriving live (the bar slides once to its new width), all 56 styles drawn and looking
+percent, goal reached, a new event arriving live (the bar slides once to its new width), all 76 styles drawn and looking
 different, the 3 text layouts, the text look (font, colour, stroke, shadow), the owner's words never translated, no
 never-ending animations.
 Composer: the toolbar button (a new goal starts counting now), the 4 folding cards, every setting saved, ↺ start again.
@@ -75,8 +75,8 @@ with sync_playwright() as p:
     o = ctx.new_page(); o.goto(B + '/overlay.html'); o.wait_for_function("document.querySelectorAll('.gl-host').length===7", timeout=15000); o.wait_for_timeout(1200)
     GET = "id=>{const h=document.querySelector('.gl-host[data-gl=\"'+id+'\"]');const q=s=>{const e=h.querySelector(s);return e&&e.textContent};return {nums:q('.gl-nums'),pct:q('.gl-pct'),title:q('.gl-title'),w:h.querySelector('.gl-fill').dataset.w,done:h.querySelector('.gl-box').classList.contains('gl-done')}}"
     g = {k: o.evaluate(GET, k) for k in 'dhsnbrz'}
-    check('donation goal: EasyDonate + Hiwdo + starting amount, ฿ before the number', g['d']['nums'] == '฿2,000 / ฿5,000' and g['d']['pct'] == '40%' and g['d']['w'] == '40.00%' and g['d']['title'] == 'เป้าหมายโดเนท', str(g['d']))
-    check('a source switched off is not counted (Hiwdo only)', g['h']['nums'] == '฿500 / ฿1,000' and g['h']['pct'] == '50%', str(g['h']))
+    check('donation goal: EasyDonate + Hiwdo + starting amount, ฿ before the number', g['d']['nums'] == '฿2,000 / ฿5,000' and g['d']['pct'] == '(40%)' and g['d']['w'] == '40.00%' and g['d']['title'] == 'เป้าหมายโดเนท', str(g['d']))
+    check('a source switched off is not counted (Hiwdo only)', g['h']['nums'] == '฿500 / ฿1,000' and g['h']['pct'] == '(50%)', str(g['h']))
     check('sub goal: Twitch + Kick + YouTube subs and gift subs, unit after the number', g['s']['nums'] == '10 / 20 ซับ' and g['s']['title'] == 'เป้าหมายซับ', str(g['s']))
     check('gift subs off and Kick off: only Twitch and YouTube subs', g['n']['nums'] == '2 / 20 ซับ', str(g['n']))
     check('a goal counts only what came in after its starting point', g['b']['nums'] == '฿0 / ฿100' and g['b']['w'] == '0.00%', str(g['b']))
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     check('a goal with no starting point yet shows only its starting amount on OBS', g['z']['nums'] == '฿0 / ฿100', str(g['z']))
     # a new donation arrives while OBS is open
     alert('d9', event='donation', platform='easydonate', username='k', amount=1500)
-    o.wait_for_function("document.querySelector('.gl-host[data-gl=\"d\"] .gl-pct').textContent==='70%'", timeout=40000)
+    o.wait_for_function("document.querySelector('.gl-host[data-gl=\"d\"] .gl-pct').textContent==='(70%)'", timeout=40000)
     mid = o.evaluate("parseFloat(document.querySelector('.gl-host[data-gl=\"d\"] .gl-fill').getBoundingClientRect().width)")
     o.wait_for_timeout(1300)
     end = o.evaluate("(()=>{const f=document.querySelector('.gl-host[data-gl=\"d\"] .gl-fill');return {w:f.getBoundingClientRect().width,track:f.parentElement.getBoundingClientRect().width,tr:getComputedStyle(f).transitionDuration}})()")
@@ -98,7 +98,7 @@ with sync_playwright() as p:
     rm = o.evaluate("document.getAnimations().filter(a=>a.animationName==='gl-shine').length")
     o.emulate_media(reduced_motion='no-preference')
     check('with Windows animation effects off (reduced motion) the shine still runs: its own switch decides', rm == 7, str(rm))
-    # all 56 styles, name / summary placement, the text look
+    # all 76 styles, name / summary placement, the text look
     PLACES = [{}, {'goalTitlePos': 'inside', 'goalTitleAlign': 'center', 'goalSumPos': 'inside', 'goalSumAlign': 'right'},
               {'goalTitleAlign': 'center', 'goalSumPos': 'below', 'goalSumAlign': 'left', 'goalShowPct': False}]
     hashes = []
@@ -112,7 +112,7 @@ with sync_playwright() as p:
             bb = o.evaluate(f"(()=>{{const r=document.querySelector('.gl-host[data-gl=\"x{i}\"] .gl-track').getBoundingClientRect();return {{x:r.x,y:r.y,width:r.width,height:r.height}}}})()")
             hashes.append(hashlib.md5(o.screenshot(clip={'x': bb['x'] + 20, 'y': bb['y'], 'width': 400, 'height': max(8, bb['height'])})).hexdigest())
     lay = o.evaluate("[0,1,2].map(i=>{const b=document.querySelector('.gl-host[data-gl=\"x'+i+'\"]');const at=e=>e?[...['gl-head','gl-in','gl-foot']].find(c=>e.closest('.'+c))+'/'+e.parentElement.className:'-';return [at(b.querySelector('.gl-title')),at(b.querySelector('.gl-sum')),!!b.querySelector('.gl-pct'),!!b.querySelector('.gl-nums')]})")
-    check(f'all {len(STYLES)} bar styles drawn and each looks different', len(STYLES) == 56 and len(set(hashes)) == 56, f'{len(set(hashes))} different')
+    check(f'all {len(STYLES)} bar styles drawn and each looks different', len(STYLES) == 76 and len(set(hashes)) == 76, f'{len(set(hashes))} different')
     check('goal name and summary each go above, inside or below the bar, left / centre / right; % can be turned off',
           lay == [['gl-head/gl-sl', 'gl-head/gl-sr', True, True], ['gl-in/gl-sc', 'gl-in/gl-sr', True, True], ['gl-head/gl-sc', 'gl-foot/gl-sl', False, True]], str(lay))
     al = o.evaluate("(()=>{const r=s=>document.querySelector('.gl-host[data-gl=\"x2\"] '+s).getBoundingClientRect(),t=r('.gl-title'),k=r('.gl-track'),m=r('.gl-sum');return {mid:Math.abs((t.left+t.right)/2-(k.left+k.right)/2),left:m.left-k.left,below:m.top-k.bottom}})()")
@@ -185,6 +185,21 @@ with sync_playwright() as p:
     check('font list has the Thai and the English gaming groups', len(fg) == 2 and fg[1] >= 15, str(fg))
     cv = cp.evaluate(f"(()=>{{const b=document.querySelector('#widget-{gid} .gl-box');return {{cls:b.className,tin:!!b.querySelector('.gl-track .gl-in .gl-sc .gl-title'),sbl:!!b.querySelector('.gl-foot .gl-sl .gl-sum'),title:b.querySelector('.gl-title').textContent,pct:!!b.querySelector('.gl-pct'),shine:!!b.querySelector('.gl-shine'),ff:getComputedStyle(b).fontFamily}}}})()")
     check('the canvas follows: style, name in the bar centred, summary below left, percent hidden, font', 'gl-s-sakura' in cv['cls'] and cv['tin'] and cv['sbl'] and cv['title'] == 'ซับครบ 50 เล่นเกมผี' and not cv['pct'] and not cv['shine'] and cv['ff'].startswith('Bungee'), str(cv))
+    # flat bar (owner): a switch, then a line-thickness slider 2-20 px; words set inside the bar sit above it
+    opn('style')
+    cp.locator('label:has(#glCompact)').click(); cp.wait_for_timeout(500)
+    ui = cp.evaluate("[!!document.getElementById('glLineH'), !document.getElementById('glBarH'), glLineH.min, glLineH.max, glLineH.value, glLineReset.disabled]")
+    cp.evaluate("(()=>{const e=document.getElementById('glLineH');e.value=3;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))})()"); cp.wait_for_timeout(2800)
+    fb = cp.evaluate(f"(()=>{{const b=document.querySelector('#widget-{gid} .gl-box');const t=b.querySelector('.gl-track');return {{cmp:b.classList.contains('gl-compact'),h:Math.round(t.getBoundingClientRect().height/ (t.getBoundingClientRect().height?1:1)),css:getComputedStyle(t).height,inTrack:!!t.querySelector('.gl-title'),head:!!b.querySelector('.gl-head .gl-title')}}}})()")
+    w = [x for x in layout_widgets() if x['id'] == gid][0]
+    check('flat bar: switch shows a 2-20 px thickness slider instead of the height, a 3 px line, the name moves from inside the bar to above it, saved',
+          ui == [True, True, '2', '20', '6', True] and fb['cmp'] and fb['css'] == '3px' and not fb['inTrack'] and fb['head'] and w.get('goalCompact') is True and w.get('goalLineH') == 3, f'{ui} {fb} {w.get("goalCompact")} {w.get("goalLineH")}')
+    cp.click('#glLineReset'); cp.wait_for_timeout(600)
+    cp.locator('label:has(#glCompact)').click(); cp.wait_for_timeout(2800)
+    w = [x for x in layout_widgets() if x['id'] == gid][0]
+    check('↺ thickness back to 6 px; switching flat off brings the bar height (40 px) and the name inside the bar back', 'goalLineH' not in w and 'goalCompact' not in w and w.get('goalBarH') == 40
+          and cp.evaluate(f"!!document.querySelector('#widget-{gid} .gl-track .gl-title')"), str({k: w.get(k) for k in ('goalLineH', 'goalCompact', 'goalBarH')}))
+    opn('tone')
     cp.click('#glResetTone'); cp.wait_for_timeout(300)
     opn('goal')
     alert('s2', event='sub', platform='twitch', username='l'); cp.wait_for_timeout(200)

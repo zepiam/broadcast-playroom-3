@@ -7163,3 +7163,44 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - It includes a new v3.170 check: the new MASK styles, style tabs, hover preview code, Duplicate to page, the Danmaku area and `preview=1` on the OBS pages, and `POST /api/composer/preview` answers ok.
   - Port 8801 is free afterwards. The wrapper exited 255, as usual.
 - **Test folders for the owner to delete:** C:\p3u73, plus the older C:\p3u70, C:\p3u71, C:\p3u72 and C:\bp3tts_lab.
+
+## 2026-12-20: MASK frame lights + speed, layer right-click duplicate, Clock fix, Input Display tick, Goal brackets / 20 designs / flat bar, hover preview fix (not released, source still 3.170)
+
+- **MASK frame lights** (`src/composer_studio.js`, `src/composer_widget_themes.css`):
+  - Every moving style now has light on the game and camera frames.
+  - New `MK_FRAME_FX` gives each style one of four kinds:
+    - run: a comet runs round the frame (new `mk-a-runx` / `mk-a-runy` keyframes);
+    - chase: bulbs;
+    - flicker;
+    - glow: a breathing ring, the default.
+  - A hole that already has its own moving pattern nearby gets no extra light.
+  - Arcade: the sliding dot row under the game is gone; only its frame bulbs move.
+  - With a background picture, only the frame lights stay (they keep moving), and the label stays.
+- **Speed slider** "ความเร็วอนิเมชั่น", 25–300 %, default 100:
+  - saved as `maskAnimSpeed`; the ↺ "กลับความเร็วเดิม" deletes it;
+  - hidden while the animation switch is off.
+- **Layer panel right-click** opens the same menu as the canvas, for that layer only, including duplicate to another page. The menu was moved into `showWidgetContextMenu`.
+- **Clock no longer shrinks** when changing styles over and over:
+  - `hugClockBox` keeps `w.clockBase` and fits each style to the same area and centre;
+  - a resize resets the base.
+- **Input Display:** a second "แสดงฉากหลัง" tick under "ซ่อนตัวอักษรบนปุ่มจอย" in "ปุ่มที่แสดง". Both ticks write `idBgOn` and stay in sync.
+- **Goal:**
+  - the percent shows in brackets, e.g. "(40%)";
+  - 20 new styles (56 → 76), none repeating the old ones: washi, denim, marble, glitch, lego, cardboard, origami, halftone, gameboy, brush, velvet, sunset, aurora, hazard, gem, piano, stitch, crt, barcode, ticket. They are pure CSS: no `url()`, nothing that moves.
+  - New flat bar: the "หลอดแบน" tick swaps the height slider for "ความหนาเส้น" 2–20 px (default 6, ↺ "ความหนาเดิม").
+    - Saved as `goalCompact` / `goalLineH`.
+    - Words set to go inside the bar sit above it.
+    - Pieces that stick out of the fill are left off, and style borders are capped so the line can get thin.
+- **Hover preview fix:** if the pointed style tile disappears (panel redrawn), the preview now ends and the OBS page goes back to the set style.
+  - Before, it kept renewing every 1.5 s. In `verify_mask` this made the next layout saves never reach the server (3 FAIL + KeyError).
+  - The preview POST also no longer uses `keepalive`.
+- **English:** "Animation speed", "Reset speed", 13 new goal names, "Flat bar", "Line thickness", "Reset thickness".
+- **Tests** (run one at a time, BP3_TEST_ISOLATE=1, on fresh builds):
+  - verify_mask: 495 PASS, ALL PASS. New checks: frame lights on every moving style, arcade, speed ratios and clamp, picture keeps the frame lights, the slider and its ↺.
+  - verify_goal: 34 PASS, ALL PASS. 76 distinct styles, brackets, and the flat bar: slider 2–20, a 3 px line, name moved above, saved, ↺, switching back.
+  - verify_input_display_pad_skins: 19/19 ALL PASS. Includes the second tick sitting under the pad letters and staying in sync.
+  - verify_style_hover_preview: 17 PASS, ALL PASS. Includes the new vanished-tile check.
+  - verify_i18n_coverage: ALL PASS.
+  - Run on earlier builds this session: verify_mask_game_clock_fit (36 style changes keep size and centre) and verify_composer_dup_to_page (layer right-click) ALL PASS.
+  - Screenshot of the 20 goal designs and two flat bars checked by eye.
+- **Not released.** Next version v3.171 (bump + build before the release tests).

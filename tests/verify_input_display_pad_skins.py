@@ -163,6 +163,16 @@ with sync_playwright() as p:
     opn('layout'); cp.click('#idLayout [data-id-v="pad:ps"]'); cp.wait_for_timeout(700); opn('theme')
     g1 = grid(); i = g1.index('#สกินจอย') if '#สกินจอย' in g1 else -1
     check('controller layout: a "สกินจอย" heading and the 20 controller skins, before the other skins', i == 16 and g1[17:37] == list(SKINS) and g1[37] == '#สกินลวดลาย', str(g1[15:18]))
+    # owner: "แสดงฉากหลัง" also in ปุ่มที่แสดง, right under ซ่อนตัวอักษรบนปุ่มจอย; the two ticks are one setting
+    opn('layout')
+    pos = cp.evaluate("(()=>{const rows=[...document.querySelectorAll('[data-id-sec=\"layout\"] .mk-row')];const a=rows.findIndex(r=>r.querySelector('#idPadLab')),b=rows.findIndex(r=>r.querySelector('#idBgOn2'));return [a,b,document.getElementById('idBgOn2')?.checked,document.getElementById('idBgOn').checked]})()")
+    cp.locator('label:has(#idBgOn2)').click(); cp.wait_for_timeout(600)
+    s1 = [layout_widgets()[0].get('idBgOn'), cp.evaluate("[document.getElementById('idBgOn2').checked, document.getElementById('idBgOn').checked, document.querySelectorAll('#widget-w1 .id-bg').length]")]
+    opn('look'); cp.locator('label:has(#idBgOn)').click(); cp.wait_for_timeout(600)
+    s2 = ['idBgOn' in layout_widgets()[0], cp.evaluate("[document.getElementById('idBgOn2').checked, document.getElementById('idBgOn').checked]")]
+    check('"แสดงฉากหลัง" also sits right under "ซ่อนตัวอักษรบนปุ่มจอย"; ticking either one changes both and is saved',
+          pos[0] >= 0 and pos[1] == pos[0] + 1 and pos[2] is True and pos[3] is True and s1 == [False, [False, False, 0]] and s2 == [False, [True, True]], f'{pos} {s1} {s2}')
+    opn('theme')
     tile = cp.evaluate("""(()=>{const t=document.querySelector('#idThemes [data-id-theme="pk_tiger"] .id-host-demo');return [t.className, t.querySelectorAll('.id-pskin').length, t.querySelectorAll('.id-pad-ps').length]})()""")
     check('a controller skin tile shows the pattern on this widget\'s controller', 'id-pk-tiger' in tile[0] and tile[1] == 1 and tile[2] == 1, str(tile))
     cp.click('#idThemes [data-id-theme="pk_camo"]'); cp.wait_for_timeout(600)

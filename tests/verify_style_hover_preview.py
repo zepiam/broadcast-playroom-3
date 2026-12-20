@@ -83,6 +83,15 @@ with sync_playwright() as p:
     try: o.wait_for_function("n=>document.querySelector('.mk-host').innerHTML.length===n", arg=o0, timeout=6000); gone = True
     except Exception: gone = False
     check('a preview nobody renews disappears from the OBS page by itself within a few seconds', shown and gone and saved('k').get('maskStyle') == 'ember', f'{shown} {gone}')
+    # the tiles vanish under a still mouse (panel redrawn): the preview stops and the OBS page goes back by itself
+    tile_on('[data-mk-style="cctv"]')
+    try: o.wait_for_function("document.querySelector('.mk-host').innerHTML.includes('#ff3b3b')", timeout=3000); on_obs = True
+    except Exception: on_obs = False
+    cp.evaluate("document.getElementById('mkStyleGrid').replaceChildren()")
+    try: o.wait_for_function("document.querySelector('.mk-host').innerHTML.includes('#ff6a13') && !document.querySelector('.mk-host').innerHTML.includes('#ff3b3b')", timeout=4500); back = True
+    except Exception: back = False
+    check('if the pointed tile disappears (panel redrawn), the preview ends and the OBS page shows the set style again', on_obs and back and saved('k').get('maskStyle') == 'ember', f'{on_obs} {back}')
+    cp.evaluate("ComposerStudio.openWidgetSettings('k')"); cp.wait_for_timeout(600)
     # Goal
     cp.evaluate("ComposerStudio.openWidgetSettings('g')"); cp.wait_for_timeout(900)
     cp.click('[data-gl-acc="style"]'); cp.wait_for_timeout(400)   # the style card starts folded
