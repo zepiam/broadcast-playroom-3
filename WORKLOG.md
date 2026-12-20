@@ -7357,3 +7357,38 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 
   - Screenshots of the row (a page chosen, and ทุกหน้า) checked by eye.
 - **Not released.** Next version v3.172.
+
+## 2026-12-21: v3.172 released and verified (ASK look per Overlay page, ASK Thai fonts, widget rotation, 20 Popup Info styles, context menu fixes)
+
+- **Version bumped to 3.172** in package.json, updater.py, copy_dist_assets.py and src/index.html, then built.
+- **Tests rerun one at a time on the 3.172 build** (BP3_TEST_ISOLATE=1), all exit 0:
+
+  | Test | Result |
+  |---|---|
+  | verify_ask_per_page | 18, ALL PASS |
+  | verify_ask_font | 7, ALL PASS |
+  | verify_ask_designs | 9, ALL PASS |
+  | verify_ask_live_panel | 31, ALL PASS |
+  | verify_widget_rotate | 9, ALL PASS |
+  | verify_popup_info | 71, ALL PASS |
+  | verify_popup_info_fit | ALL PASS |
+  | verify_goal | 35, ALL PASS |
+  | verify_composer_dup_to_page | 17, ALL PASS |
+  | verify_mask | 496, ALL PASS |
+  | verify_style_hover_preview | 17, ALL PASS |
+  | verify_mask_game_clock_fit | 27, ALL PASS |
+  | verify_layout_window_sync | 13, ALL PASS |
+  | verify_obs_links | PASS |
+  | verify_input_display_pad_skins | 19/19 |
+  | verify_i18n_coverage | ALL PASS |
+
+- **Correction:** the ASK per-page entry above says verify_ask_per_page has 20 checks. It has 18; every one passed.
+- **Published with `publish_release_v3172.py`:**
+  - Release commit 5a6f370, tag v3.172, and a GitHub Release with the lite and full patches plus version.json.
+  - The Hugging Face mirror has the same files (HF patch URL answers 200). jsDelivr purged.
+  - The safety gate, smoke-test gate, changed-files gate (1 runtime .py) and SHA-256 gate all passed.
+  - composer_layout.json was excluded and the private guard passed.
+- **Real update test** with `scratchpad/update_check_v3172.py` in C:\p3u75, from 3.108 through the real update channel: **78 PASS, 0 FAIL, ALL PASS**.
+  - It includes a new v3.172 check: ASK per-page and font code, OBS page id, rotation, the galaxy style, MASK guide switch, one-menu close, and the compact pager.
+  - Port 8801 is free afterwards.
+- **Test folder for the owner to delete:** C:\p3u75.
