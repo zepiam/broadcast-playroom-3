@@ -7150,3 +7150,16 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - verify_danmaku_area, verify_composer_dup_to_page and verify_composer_delete_settings: ALL PASS.
   - verify_obs_links and verify_obs_refresh: exit 0.
 - **Not released.**
+
+## 2026-12-20: v3.170 released and verified (MASK light themes, style tabs, hover preview on canvas and OBS, duplicate to page, Danmaku area)
+
+- **Published with `publish_release_v3170.py`:**
+  - Release commit 087d1f3, tag v3.170, and a GitHub Release with the lite and full patches plus version.json.
+  - The Hugging Face mirror has the same files (HF patch URL answers 200). jsDelivr purged.
+  - The build passed the safety gate and the smoke-test gate.
+  - The changed-files gate shipped both changed runtime .py files, including launch_dev.py for `/api/composer/preview`.
+  - The SHA-256 gate passed. composer_layout.json was excluded and the private guard passed.
+- **Real update test** with `scratchpad/update_check_v3170.py` in C:\p3u73, through the real update channel: **77/77 ALL PASS**.
+  - It includes a new v3.170 check: the new MASK styles, style tabs, hover preview code, Duplicate to page, the Danmaku area and `preview=1` on the OBS pages, and `POST /api/composer/preview` answers ok.
+  - Port 8801 is free afterwards. The wrapper exited 255, as usual.
+- **Test folders for the owner to delete:** C:\p3u73, plus the older C:\p3u70, C:\p3u71, C:\p3u72 and C:\bp3tts_lab.
