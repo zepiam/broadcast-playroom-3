@@ -3196,3 +3196,12 @@ body.preview-clean-mode .composer-widget.type-playroom {
 .composer-layers-resizer::after { content: ''; position: absolute; left: 50%; top: 3px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: rgba(148,163,184,.35); }
 .composer-layers-resizer:hover::after, .composer-layers-resizer.dragging::after { background: var(--dc-blurple, #5865F2); }
 .composer-layer-rename { flex: 1 1 0; min-width: 0; width: 0; height: 22px; padding: 0 6px; font-size: inherit; }
+
+/* Danmaku display box (editor only): the widget stays full screen, chat runs inside this box */
+.dm-area-box { position: absolute; box-sizing: border-box; border: 2px dashed rgba(56,189,248,.75); background: rgba(56,189,248,.06); pointer-events: none; z-index: 5; }
+.composer-widget.selected > .dm-area-box { pointer-events: auto; cursor: move; border-color: #38bdf8; }
+.dm-area-lab { position: absolute; left: 8px; top: 6px; font: 600 22px Kanit, sans-serif; color: #38bdf8; text-shadow: 0 1px 3px rgba(0,0,0,.8); pointer-events: none; }
+.dm-area-h { position: absolute; width: 26px; height: 26px; background: #38bdf8; border: 3px solid #fff; border-radius: 50%; display: none; }
+.composer-widget.selected > .dm-area-box .dm-area-h { display: block; }
+.dm-area-h[data-h="nw"] { left: -14px; top: -14px; cursor: nwse-resize; } .dm-area-h[data-h="ne"] { right: -14px; top: -14px; cursor: nesw-resize; }
+.dm-area-h[data-h="sw"] { left: -14px; bottom: -14px; cursor: nesw-resize; } .dm-area-h[data-h="se"] { right: -14px; bottom: -14px; cursor: nwse-resize; }

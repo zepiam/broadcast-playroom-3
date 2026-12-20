@@ -1823,6 +1823,36 @@ _LAYOUT_MTIME = 0
 
 
 
+# Hover preview from the Composer style pickers: one widget drawn in another style on the OBS page while the
+# mouse points at a style tile. Kept in memory only, never saved; it lapses by itself a few seconds after the
+# Composer stops renewing it (mouse off, window closed, app crash), so the OBS page always falls back to the layout.
+_COMPOSER_PREVIEW = {'widget': None, 'until': 0.0}
+_COMPOSER_PREVIEW_LOCK = threading.Lock()
+_COMPOSER_PREVIEW_TTL = 3.0
+
+def set_composer_preview(widget):
+    with _COMPOSER_PREVIEW_LOCK:
+        if isinstance(widget, dict) and widget.get('id') not in (None, ''):
+            _COMPOSER_PREVIEW['widget'] = widget; _COMPOSER_PREVIEW['until'] = time.monotonic() + _COMPOSER_PREVIEW_TTL
+        else:
+            _COMPOSER_PREVIEW['widget'] = None; _COMPOSER_PREVIEW['until'] = 0.0
+
+def layout_with_preview(layout):
+    """The layout as the OBS page should draw it: the previewed widget swapped in (a copy; the saved layout is untouched)."""
+    with _COMPOSER_PREVIEW_LOCK:
+        w = _COMPOSER_PREVIEW['widget'] if _COMPOSER_PREVIEW['until'] > time.monotonic() else None
+    if not w or not isinstance(layout, dict): return layout
+    wid = str(w.get('id'))
+    for pi, page in enumerate(layout.get('pages') or []):
+        ws = page.get('widgets') if isinstance(page, dict) else None
+        if not isinstance(ws, list): continue
+        for i, x in enumerate(ws):
+            if isinstance(x, dict) and str(x.get('id')) == wid:
+                out = dict(layout); pages = list(layout['pages']); np = dict(page); nws = list(ws)
+                nws[i] = w; np['widgets'] = nws; pages[pi] = np; out['pages'] = pages
+                return out
+    return layout
+
 def get_layout():
 
 
@@ -6156,6 +6186,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
             layout_data = get_layout()
+            if 'preview=1' in (parsed.query or ''): layout_data = layout_with_preview(layout_data)   # OBS pages only, never the editor
 
 
 
@@ -6702,6 +6733,16 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
         path = parsed.path
+        if path == '/api/composer/preview':
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 4194304: raise ValueError()
+                body = json.loads(self.rfile.read(size))
+                set_composer_preview(body.get('widget') if isinstance(body, dict) else None)
+                self.send_json({'ok': True})
+            except (ValueError, TypeError):
+                self.send_json({'error': 'bad preview'}, 400)
+            return
         # --- plugin system hook (isolated; any failure falls through to core handlers) ---
         try:
             from plugin_manager import plugin_manager as _plg_pm

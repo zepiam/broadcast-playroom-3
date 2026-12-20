@@ -590,6 +590,72 @@
 
   // ═══ V2/V3 Universal Schema Migration & Dual-Key Normalizer ═══
   // Helper to identify widgets that are forced to cover the full canvas (1920x1080)
+  // Danmaku: the widget stays full screen; the owner may keep the flying chat inside a box of it (canvas px).
+  // The chat frame is placed in that box, so lanes and the run from the right edge follow the box.
+  function dmArea(w) {
+    if (!w || w.type !== 'chat' || (w.chatMode || w.chat_mode) !== 'danmaku' || !w.dmArea) return null;
+    const n = (v, d) => (v === '' || v == null || !Number.isFinite(Number(v))) ? d : Number(v);
+    const W = CANVAS_WIDTH, H = CANVAS_HEIGHT;
+    const aw = Math.round(Math.max(160, Math.min(W, n(w.dmW, 1280)))), ah = Math.round(Math.max(80, Math.min(H, n(w.dmH, 480))));
+    const ax = Math.round(Math.max(0, Math.min(W - aw, n(w.dmX, (W - aw) / 2)))), ay = Math.round(Math.max(0, Math.min(H - ah, n(w.dmY, 60))));
+    return { x: ax, y: ay, w: aw, h: ah };
+  }
+  const DM_FRAME_BASE = 'border:0;width:100%;height:100%;background:transparent;';
+  function dmFrameCss(w) {
+    const a = dmArea(w), pc = (v, t) => (v / t * 100).toFixed(4) + '%';
+    return a ? `position:absolute;left:${pc(a.x, CANVAS_WIDTH)};top:${pc(a.y, CANVAS_HEIGHT)};width:${pc(a.w, CANVAS_WIDTH)};height:${pc(a.h, CANVAS_HEIGHT)};` : '';
+  }
+  // editor only: the box drawn on the canvas, moved by dragging it and sized by its corners (when the widget is selected)
+  function dmSyncBox(el, w) {
+    if (!el) return;
+    const frame = el.querySelector('iframe[data-legacy-chat]');
+    if (frame) frame.style.cssText = DM_FRAME_BASE + 'pointer-events:none;' + dmFrameCss(w);
+    const a = dmArea(w);
+    let box = el.querySelector(':scope > .dm-area-box');
+    if (!a) { if (box) box.remove(); return; }
+    if (!box) {
+      box = document.createElement('div'); box.className = 'dm-area-box';
+      box.innerHTML = '<span class="dm-area-lab">พื้นที่ดันมากุ</span>' + ['nw', 'ne', 'sw', 'se'].map(h => `<i class="dm-area-h" data-h="${h}"></i>`).join('');
+      box.addEventListener('mousedown', (e) => dmDragStart(e, el));
+      el.append(box);
+    }
+    const pc = (v, t) => (v / t * 100).toFixed(4) + '%';
+    Object.assign(box.style, { left: pc(a.x, CANVAS_WIDTH), top: pc(a.y, CANVAS_HEIGHT), width: pc(a.w, CANVAS_WIDTH), height: pc(a.h, CANVAS_HEIGHT) });
+  }
+  function dmDragStart(e, el) {
+    if (e.button !== 0) return;
+    e.stopPropagation(); e.preventDefault();
+    const page = getActivePage(), w = page && page.widgets.find(x => String(x.id) === el.dataset.id), a0 = dmArea(w);
+    if (!a0) return;
+    if (state.selectedWidgetId !== w.id) selectWidget(w.id);
+    const sc = (el.getBoundingClientRect().width / CANVAS_WIDTH) || 1, h = e.target.dataset.h || 'move', sx = e.clientX, sy = e.clientY;
+    const W = CANVAS_WIDTH, H = CANVAS_HEIGHT, right = a0.x + a0.w, bottom = a0.y + a0.h;
+    const mv = (ev) => {
+      const dx = (ev.clientX - sx) / sc, dy = (ev.clientY - sy) / sc;
+      let { x, y, w: aw, h: ah } = a0;
+      if (h === 'move') { x = Math.max(0, Math.min(W - aw, a0.x + dx)); y = Math.max(0, Math.min(H - ah, a0.y + dy)); }
+      else {
+        if (h.includes('w')) { x = Math.max(0, Math.min(right - 160, a0.x + dx)); aw = right - x; }
+        if (h.includes('e')) aw = Math.max(160, Math.min(W - a0.x, a0.w + dx));
+        if (h.includes('n')) { y = Math.max(0, Math.min(bottom - 80, a0.y + dy)); ah = bottom - y; }
+        if (h.includes('s')) ah = Math.max(80, Math.min(H - a0.y, a0.h + dy));
+      }
+      Object.assign(w, { dmX: Math.round(x), dmY: Math.round(y), dmW: Math.round(aw), dmH: Math.round(ah) });
+      dmSyncBox(el, w); dmSyncSliders(w);
+    };
+    const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); saveState(); };
+    window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+  }
+  // the X / Y / width / height sliders in the settings follow the box while it is dragged
+  function dmSyncSliders(w) {
+    const a = dmArea(w); if (!a) return;
+    [['X', a.x], ['Y', a.y], ['W', a.w], ['H', a.h]].forEach(([k, v]) => {
+      const s = document.getElementById('cwcDm' + k), t = document.getElementById('cwcDm' + k + 'Val');
+      if (s && document.activeElement !== s) s.value = v; if (t) t.textContent = v + 'px';
+    });
+  }
+  window.BP3DanmakuFrameCss = dmFrameCss;
+
   function isFullscreenWidget(w) {
     if (!w) return false;
     return !!(
@@ -1402,7 +1468,7 @@
         Object.assign(old.style,{left:w.x+'px',top:w.y+'px',width:w.width+'px',height:w.height+'px',zIndex:w.z || 1,opacity:w.opacity ?? 1});
         old.classList.toggle('selected',w.id===state.selectedWidgetId);
         if(old._bpSignature!==signature)old.querySelector('iframe')?.contentWindow?.postMessage({type:'bp3-chat-widget',widget:w},location.origin);
-        old._bpSignature=signature;return;
+        dmSyncBox(old,w);old._bpSignature=signature;return;
       }
       if(old && old._bpSignature===signature){old.classList.toggle('selected',w.id===state.selectedWidgetId);return;}
       const isDanmaku = isFull;
@@ -1500,6 +1566,7 @@
         selectWidget(w.id);
       });
 
+      if (w.type === 'chat') dmSyncBox(el, w);   // Danmaku: its own display box, if the owner set one
       el._bpSignature=signature;
       if(old)window.BP3PatchWidget(old,el);else stage.appendChild(el);
       if(old)old._bpSignature=signature;
@@ -2754,7 +2821,9 @@
     ['vinyl', 'แผ่นเสียง'], ['film', 'ฟิล์มภาพยนตร์'], ['desert', 'ทะเลทราย'], ['safari', 'ซาฟารีลายเสือ'], ['chess', 'กระดานหมากรุก'], ['beach', 'ชายหาด'],
     ['alpine', 'ภูเขาหิมะ'], ['ricefield', 'ทุ่งนา'], ['treasure', 'แผนที่สมบัติ'], ['western', 'คาวบอยตะวันตก'], ['castle', 'ปราสาทหิน'], ['newspaper', 'หนังสือพิมพ์'],
     ['cassette', 'เทปคาสเซ็ท'], ['pitch', 'สนามฟุตบอล'], ['dusk', 'ท้องฟ้ายามเย็น'], ['moroccan', 'กระเบื้องโมร็อกโก'], ['tartan', 'ลายสก๊อต'], ['bubbletea', 'ชานมไข่มุก'],
-    ['circus', 'ละครสัตว์'], ['loykrathong', 'ลอยกระทง']
+    ['circus', 'ละครสัตว์'], ['loykrathong', 'ลอยกระทง'],
+    ['neonsign', 'ป้ายนีออนไฟตก'], ['neonalley', 'ซอยนีออน'], ['marquee', 'ป้ายไฟโรงละคร'], ['fluoro', 'หลอดไฟฟลูออเรสเซนต์'], ['rgbstrip', 'ไฟเส้น RGB'],
+    ['cctv', 'กล้องวงจรปิด'], ['ember', 'ขอบถ่านไฟ'], ['firefly', 'หิ่งห้อยยามค่ำ'], ['server', 'ห้องเซิร์ฟเวอร์'], ['lightrail', 'เส้นแสงวิ่ง']
   ];
   const MK_PER_PAGE = 6;
   // decoration icons the owner can tick on: drawn in-house on a 24×24 grid. [key, name, path, group, 1 = drawn as an outline]
@@ -2821,7 +2890,7 @@
   }
   const mkIconSvg = (ic, size, color = 'currentColor') => `<svg viewBox="0 0 24 24" width="${size}" height="${size}">${mkIconPath(ic, color)}</svg>`;
   // what the settings panel remembers between redraws: the open card, the icon group, the icon being moved
-  const MK_UI = { open: 'style', tab: 'live', edit: '', txt: false, itxt: false };
+  const MK_UI = { open: 'style', tab: 'live', edit: '', txt: false, itxt: false, stab: '' };
   function mkIconList(v) {
     const out = {};
     if (v && typeof v === 'object') MK_ICONS.forEach(([k]) => { const q = v[k]; if (q && typeof q === 'object') {
@@ -2899,7 +2968,8 @@
     moonlight: 'NIGHT LIVE', rainy: 'LIVE', autumn: 'LIVE', knit: 'LIVE', gingham: 'LIVE', seventies: 'LIVE', millennium: 'LIVE', retroos: 'LIVE.EXE', manga: 'LIVE!!', studio: 'ON AIR', ninja: 'LIVE', arcane: 'LIVE', biolab: 'LIVE', papercut: 'LIVE', scrapbook: 'LIVE', botanical: 'LIVE', mecha: 'LIVE', gothic: 'LIVE', zen: 'LIVE', radar: 'SCANNING',
     vinyl: 'NOW PLAYING', film: 'NOW SHOWING', desert: 'LIVE', safari: 'WILD LIVE', chess: 'CHECKMATE', beach: 'BEACH LIVE', alpine: 'LIVE', ricefield: 'LIVE',
     treasure: 'LIVE', western: 'WANTED', castle: 'LIVE', newspaper: 'BREAKING LIVE', cassette: 'SIDE A', pitch: 'KICK OFF', dusk: 'LIVE', moroccan: 'LIVE',
-    tartan: 'LIVE', bubbletea: 'LIVE', circus: 'SHOWTIME', loykrathong: 'LIVE'
+    tartan: 'LIVE', bubbletea: 'LIVE', circus: 'SHOWTIME', loykrathong: 'LIVE',
+    neonsign: 'ON AIR', neonalley: 'LIVE', marquee: 'LIVE TONIGHT', fluoro: 'LIVE', rgbstrip: 'LIVE', cctv: 'REC', ember: 'LIVE', firefly: 'LIVE', server: 'ONLINE', lightrail: 'LIVE'
   };
   // other words some styles draw on the frame: [key, field name, the style's own word]. The owner can change each one; empty hides it.
   const MK_WORDS = {
@@ -2907,7 +2977,8 @@
     techwear: [['twTop', 'หัวแผง', 'CURRENT'], ['twNum', 'มุมขวาแผง', '// 0303'], ['twStrip', 'แถบล่าง', '#0303 // STREAM']],
     rpg: [['rpgChat', 'หัวช่องแชท', 'COMMENT']],
     sumi: [['sumiSeal', 'ตราประทับ', 'ON AIR']],
-    blueprint: [['bpScreen', 'ป้ายจอเกม', 'SCREEN']]
+    blueprint: [['bpScreen', 'ป้ายจอเกม', 'SCREEN']],
+    cctv: [['cctvCam', 'ข้อความซ้าย', 'CAM 01'], ['cctvInfo', 'ข้อความขวา', '1080P 60FPS']]
   };
   // each style's own colours: a1 / a2 = accent colours, base = the frame
   const MK_DEFAULT_TONE = {
@@ -2926,7 +2997,10 @@
     chess: ['#111827', '#92400e', '#f5e6c8'], beach: ['#0ea5e9', '#f97316', '#fef3c7'], alpine: ['#1e3a8a', '#93c5fd', '#e0f2fe'], ricefield: ['#65a30d', '#facc15', '#ecfccb'],
     treasure: ['#7c2d12', '#b91c1c', '#f3e3bf'], western: ['#3b1d0b', '#fde68a', '#c2834a'], castle: ['#374151', '#b91c1c', '#9ca3af'], newspaper: ['#111111', '#6b7280', '#f5f5f0'],
     cassette: ['#f97316', '#facc15', '#27272a'], pitch: ['#ffffff', '#86efac', '#15803d'], dusk: ['#fb923c', '#fde68a', '#1e1b4b'], moroccan: ['#fbbf24', '#f8fafc', '#0f766e'],
-    tartan: ['#14532d', '#facc15', '#7f1d1d'], bubbletea: ['#7c4a2d', '#f9a8d4', '#fdf4e3'], circus: ['#dc2626', '#facc15', '#fff7ed'], loykrathong: ['#facc15', '#f472b6', '#0c1445']
+    tartan: ['#14532d', '#facc15', '#7f1d1d'], bubbletea: ['#7c4a2d', '#f9a8d4', '#fdf4e3'], circus: ['#dc2626', '#facc15', '#fff7ed'], loykrathong: ['#facc15', '#f472b6', '#0c1445'],
+    neonsign: ['#ff3fa4', '#3ef0ff', '#120c16'], neonalley: ['#ff4f7b', '#ffcc33', '#0c0f1d'], marquee: ['#ffd98a', '#c8962e', '#24070f'], fluoro: ['#eafff7', '#8d969e', '#2a2e33'],
+    rgbstrip: ['#00e5ff', '#ff2bd6', '#0c0e13'], cctv: ['#ff3b3b', '#dfe7dc', '#101412'], ember: ['#ff6a13', '#ffc56e', '#130a06'], firefly: ['#d8ff70', '#2e6b4b', '#08140f'],
+    server: ['#39ff88', '#ffb020', '#15181d'], lightrail: ['#7cf7ff', '#b69cff', '#0a0d18']
   };
   const MK_TONES = [['#22d3ee', '#e040fb'], ['#3b82f6', '#06b6d4'], ['#22c55e', '#a3e635'], ['#fb923c', '#f43f5e'], ['#8b5cf6', '#ec4899'],
     ['#f5c542', '#d97706'], ['#ef4444', '#f97316'], ['#f9a8d4', '#a5b4fc'], ['#14b8a6', '#0ea5e9'], ['#e5e7eb', '#9ca3af']];
@@ -3096,6 +3170,18 @@
     const corners = (r, d, fn) => { const q = mkGrow(r, S(d)); return [[q.x, q.y, -1, -1], [q.x + q.w, q.y, 1, -1], [q.x + q.w, q.y + q.h, 1, 1], [q.x, q.y + q.h, -1, 1]].map(([x, y, sx, sy], i) => fn(x, y, sx, sy, i)).join(''); };
     const star5 = (cx, cy, R, fill, attrs = '') => `<path d="M${Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? R * .45 : R; return mkR(cx + q * Math.cos(a)) + ' ' + mkR(cy + q * Math.sin(a)); }).join('L')}Z" fill="${fill}" ${attrs}/>`;
     const word = (size, fill, extra = '', ls = 0, dx = 0, dy = 0) => text(hx + dx, hy + dy, T, size, fill, `${mid} letter-spacing="${S(ls)}" ${extra}`);
+    // ── helpers for the v3.170 light styles: light changes in thin layers along a hole's edges (never over the hole),
+    // and they only fade (opacity) or slide (transform), so nothing is redrawn ──
+    // four boxes round a hole, d px deep: the top and bottom ones take the corners
+    const edges = (r, d) => { const D = S(d); return r ? [{ x: r.x - D, y: r.y - D, w: r.w + 2 * D, h: D }, { x: r.x - D, y: r.y + r.h, w: r.w + 2 * D, h: D }, { x: r.x - D, y: r.y, w: D, h: r.h }, { x: r.x + r.w, y: r.y, w: D, h: r.h }] : []; };
+    // a layer drawn in screen positions and cut to its box
+    const lay = (r, kind, dur, art, delay = 0, fade = '') => { if (r && r.w > 1 && r.h > 1) anims.push({ r, kind, dur, body: () => `<g transform="translate(${mkR(-r.x)} ${mkR(-r.y)})">${art}</g>`, delay, fade }); };
+    const cut = (a, b) => { if (!a || !b) return null; const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), w = Math.min(a.x + a.w, b.x + b.w) - x, h = Math.min(a.y + a.h, b.y + b.h) - y; return w > 1 && h > 1 ? { x, y, w, h } : null; };
+    // a glass light tube: soft halo, its colour, a bright core. lit = false: the same tube switched off (drawn over the lit one)
+    const tubeP = (d, c, op, w, cap = 'round') => `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${mkR(w)}" stroke-linecap="${cap}" stroke-linejoin="round"/>`;
+    const tube = (d, c, w, lit = true) => lit ? tubeP(d, c, .1, S(w * 5)) + tubeP(d, c, .22, S(w * 2.6)) + tubeP(d, c, 1, S(w)) + tubeP(d, '#ffffff', .75, S(w * .38))
+      : tubeP(d, B, 1, S(w * 5.4)) + tubeP(d, c, .26, S(w)) + tubeP(d, '#ffffff', .12, S(w * .3));
+    const ringD = (r, d) => holeD(mkGrow(r, S(d)), shape === 'notch' ? Math.max(0, rad - d) : rad + d);
     if (st === 'techwhite') {
       rad = 26;
       defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${B}"/><stop offset="1" stop-color="${dark ? B : '#e6e9f2'}"/></linearGradient>` + glow(6) + dots(26, 1.8, soft);
@@ -4166,6 +4252,181 @@
       badge = pill(hx, hy, lw, S(56), `fill="#1e3a8a" stroke="${A1}" stroke-width="${S(3)}"`) + word(28, A1, 'font-weight="700"', 3);
       lines = both((r) => band(r, 6, `stroke="${A1}" stroke-width="${S(4)}"`) + band(r, 15, `stroke="${A1}" stroke-width="${S(1.5)}"`)
         + corners(r, 12, (x, y, sx, sy, i) => i % 2 ? '' : [-38, 0, 38].map(a => `<ellipse cx="${mkR(x)}" cy="${mkR(y - S(14))}" rx="${S(9)}" ry="${S(20)}" transform="rotate(${a} ${mkR(x)} ${mkR(y + S(4))})" fill="#f472b6" stroke="#fbcfe8" stroke-width="${S(1.5)}"/>`).join('') + circ(x, y + S(4), S(5), `fill="${A1}"`)));
+    } else if (st === 'neonsign') {
+      rad = 30; defs += glow(7);
+      defs += `<radialGradient id="${id}xh"><stop offset="0" stop-color="${A1}" stop-opacity=".2"/><stop offset="1" stop-color="${A1}" stop-opacity="0"/></radialGradient><radialGradient id="${id}xk"><stop offset="0" stop-color="${A2}" stop-opacity=".2"/><stop offset="1" stop-color="${A2}" stop-opacity="0"/></radialGradient>`;
+      deco += pat('w', S(6), S(6), `<rect width="${S(3)}" height="${S(3)}" fill="#ffffff" fill-opacity=".02"/>`) + full('w')
+        + `<ellipse cx="${mkR(G.x + G.w / 2)}" cy="${mkR(G.y + G.h / 2)}" rx="${mkR(G.w * .62)}" ry="${mkR(G.h * .68)}" fill="url(#${id}xh)"/>`
+        + (C ? `<ellipse cx="${mkR(C.x + C.w / 2)}" cy="${mkR(C.y + C.h / 2)}" rx="${mkR(C.w * .75)}" ry="${mkR(C.h * .75)}" fill="url(#${id}xk)"/>` : '')
+        + `<ellipse cx="${mkR(hx)}" cy="${mkR(hy)}" rx="${mkR(P.w * .5)}" ry="${S(90)}" fill="url(#${id}xk)"/>`;
+      const clips = (r, d) => { const q = mkGrow(r, S(d)); let c = ''; const n = Math.max(2, Math.round(q.w / S(260))); for (let k = 1; k < n; k++) { const x = q.x + q.w * k / n; c += rr(x - S(5), q.y - S(9), S(10), S(18), `rx="${S(2)}" fill="#3b3944"`) + rr(x - S(5), q.y + q.h - S(9), S(10), S(18), `rx="${S(2)}" fill="#3b3944"`); } return c; };
+      lines = tube(ringD(G, 12), A1, 5) + clips(G, 12) + (C ? tube(ringD(C, 10), A2, 4) + clips(C, 10) : '')
+        + `<path d="M${mkR(hx)} 0V${mkR(hy - S(40))}" stroke="#2a2830" stroke-width="${S(3)}"/>`;
+      // two pieces of tube that are going: now and then they drop out for a blink
+      const gy = G.y - S(12), gxL = G.x - S(12);
+      lay(edges(G, 26)[0], 'flick', 9, tube(`M${mkR(G.x + G.w * .58)} ${mkR(gy)}H${mkR(G.x + G.w * .86)}`, A1, 5, false));
+      lay(edges(G, 26)[2], 'flick', 13, tube(`M${mkR(gxL)} ${mkR(G.y + G.h * .52)}V${mkR(G.y + G.h * .82)}`, A1, 5, false), 4);
+      if (C) lay(edges(C, 24)[1], 'flick', 11, tube(`M${mkR(C.x + C.w * .2)} ${mkR(C.y + C.h + S(10))}H${mkR(C.x + C.w * .62)}`, A2, 4, false), 7);
+      const lw = lab(40, 5, 96);
+      badge = rr(hx - lw / 2, hy - S(38), lw, S(76), `rx="${S(38)}" fill="#0a0610" fill-opacity=".7"`) + tube(mkRound({ x: hx - lw / 2, y: hy - S(38), w: lw, h: S(76) }, S(38)), A1, 3)
+        + `<g class="mk-fl">` + word(40, '#f2feff', `font-weight="700" stroke="${A2}" stroke-width="${S(2.5)}" paint-order="stroke" filter="url(#${id}g)"`, 5) + `</g>`;
+    } else if (st === 'neonalley') {
+      rad = 12; defs += glow(6);
+      deco += pat('b', S(90), S(44), `<path d="M0 ${S(43)}H${S(90)}M${S(45)} 0V${S(22)}M0 ${S(21)}H${S(90)}" fill="none" stroke="#ffffff" stroke-opacity=".035" stroke-width="${S(2)}"/>`) + full('b');
+      lines = both((r) => tube(ringD(r, 8), A2, 2.5)) + both((r) => band(r, 18, `stroke="${A1}" stroke-opacity=".3" stroke-width="${S(1.5)}"`));
+      // little neon signs on the wall under the game: arrow, ring, zigzag, bolt, triangle
+      const shapes = [
+        (x, y, z) => `M${mkR(x - z)} ${mkR(y)}H${mkR(x + z * .7)}M${mkR(x + z * .15)} ${mkR(y - z * .5)}L${mkR(x + z * .75)} ${mkR(y)}L${mkR(x + z * .15)} ${mkR(y + z * .5)}`,
+        (x, y, z) => `M${mkR(x - z * .8)} ${mkR(y)}A${mkR(z * .8)} ${mkR(z * .8)} 0 1 0 ${mkR(x + z * .8)} ${mkR(y)}A${mkR(z * .8)} ${mkR(z * .8)} 0 1 0 ${mkR(x - z * .8)} ${mkR(y)}`,
+        (x, y, z) => `M${mkR(x - z)} ${mkR(y + z * .3)}L${mkR(x - z * .5)} ${mkR(y - z * .3)}L${mkR(x)} ${mkR(y + z * .3)}L${mkR(x + z * .5)} ${mkR(y - z * .3)}L${mkR(x + z)} ${mkR(y + z * .3)}`,
+        (x, y, z) => `M${mkR(x + z * .2)} ${mkR(y - z)}L${mkR(x - z * .45)} ${mkR(y + z * .1)}H${mkR(x + z * .1)}L${mkR(x - z * .2)} ${mkR(y + z)}L${mkR(x + z * .5)} ${mkR(y - z * .15)}H${mkR(x)}Z`,
+        (x, y, z) => `M${mkR(x)} ${mkR(y - z * .75)}L${mkR(x + z * .85)} ${mkR(y + z * .6)}H${mkR(x - z * .85)}Z`];
+      const cols = [A1, '#36f1c4', A2, '#9d7bff', A1];
+      if (stripR && stripR.h > S(60)) {
+        const z = Math.min(stripR.h * .26, S(44)), cy = stripR.y + stripR.h / 2;
+        shapes.forEach((fn, k) => {
+          const cx = stripR.x + stripR.w * (k + .5) / 5, d = fn(cx, cy, z);
+          deco += tube(d, cols[k], 3.2);
+          const box = cut({ x: cx - z * 1.9, y: cy - z * 1.9, w: z * 3.8, h: z * 3.8 }, stripR);
+          if (k === 1) lay(box, 'flick', 8, tube(d, cols[k], 3.2, false), 2);
+          if (k === 3) lay(box, 'flick', 12, tube(d, cols[k], 3.2, false), 6);
+          if (k === 4) lay(box, 'breathe', 6, tubeP(d, cols[k], .25, S(22)));
+        });
+      }
+      lay(edges(G, 22)[1], 'flick', 15, tube(`M${mkR(G.x + G.w * .12)} ${mkR(G.y + G.h + S(8))}H${mkR(G.x + G.w * .3)}`, A2, 2.5, false), 9);
+      const lw = lab(36, 4, 90);
+      badge = rr(hx - lw / 2, hy - S(36), lw, S(72), `rx="${S(8)}" fill="#07080f" fill-opacity=".75"`) + tube(mkRound({ x: hx - lw / 2, y: hy - S(36), w: lw, h: S(72) }, S(8)), A1, 2.6)
+        + `<g class="mk-fl">` + word(36, '#fff8e1', `font-weight="800" stroke="${A2}" stroke-width="${S(2.2)}" paint-order="stroke" filter="url(#${id}g)"`, 4) + `</g>`;
+    } else if (st === 'marquee') {
+      rad = 14;
+      deco += pat('v', S(30), S(30), `<rect width="${S(15)}" height="${S(30)}" fill="#000000" fill-opacity=".16"/>`) + full('v');
+      // bulbs round each hole between two gold rails; half of them glow up while the other half fade, slowly
+      const bulbsOf = (r) => { const q = mkGrow(r, S(12)), st2 = S(32), out = [];
+        const nx = Math.max(2, Math.round((q.w - S(40)) / st2)), ny = Math.max(1, Math.round((q.h - S(40)) / st2));
+        for (let k = 0; k <= nx; k++) { const x = q.x + S(20) + (q.w - S(40)) * k / nx; out.push([x, q.y, 0, k], [x, q.y + q.h, 1, k + 1]); }
+        for (let k = 1; k < ny; k++) { const y = q.y + S(20) + (q.h - S(40)) * k / ny; out.push([q.x, y, 2, k], [q.x + q.w, y, 3, k + 1]); }
+        return out; };
+      const dim = (x, y) => circ(x, y, S(5), `fill="#5a3b1c"`) + circ(x - S(1.5), y - S(1.5), S(1.6), `fill="#ffffff" fill-opacity=".25"`);
+      const lit = (x, y) => circ(x, y, S(9.5), `fill="${A1}" fill-opacity=".22"`) + circ(x, y, S(5), `fill="${A1}"`) + circ(x - S(1.2), y - S(1.2), S(2), `fill="#ffffff"`);
+      lines = both((r) => band(r, 4, `stroke="${A2}" stroke-width="${S(2.5)}"`) + band(r, 21, `stroke="${A2}" stroke-width="${S(2.5)}"`) + bulbsOf(r).map(([x, y]) => dim(x, y)).join(''));
+      [G, C].forEach((r) => { if (!r) return; const bs = bulbsOf(r), E = edges(r, 23);
+        E.forEach((box, side) => [0, 1].forEach((ph) => lay(box, 'breathe', 5, bs.filter(b => b[2] === side && b[3] % 2 === ph).map(([x, y]) => lit(x, y)).join(''), ph * 5))); });
+      const lw = lab(30, 4, 100);
+      badge = rr(hx - lw / 2, hy - S(38), lw, S(76), `rx="${S(6)}" fill="${A2}"`) + rr(hx - lw / 2 + S(7), hy - S(31), lw - S(14), S(62), `rx="${S(4)}" fill="#fff4d6"`);
+      for (let k = 0; k <= 6; k++) { const x = hx - lw / 2 + S(14) + (lw - S(28)) * k / 6; badge += circ(x, hy - S(38), S(5), `fill="${A1}"`) + circ(x, hy + S(38), S(5), `fill="${A1}"`); }
+      badge += word(30, '#5a0f1f', 'font-weight="800"', 4);
+    } else if (st === 'fluoro') {
+      rad = 8;
+      deco += scatter(220, 3100, g.W, g.H, (x, y, k) => circ(x, y, S(.8 + k * 1.6), `fill="${k > .5 ? '#ffffff' : '#000000'}" fill-opacity=".06"`));
+      for (let k = 1; k < 6; k++) { const x = g.W * k / 6; deco += `<path d="M${mkR(x)} 0V${g.H}" stroke="#000000" stroke-opacity=".18" stroke-width="${S(2)}"/>`; }
+      defs += `<linearGradient id="${id}xs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${A1}" stop-opacity=".16"/><stop offset="1" stop-color="${A1}" stop-opacity="0"/></linearGradient>`;
+      const ty = G.y + G.h + S(13), tt = G.y - S(13), x1 = G.x + G.w * .08, x2 = G.x + G.w * .92;
+      if (stripR && stripR.y > G.y) deco += rr(x1, ty, x2 - x1, Math.min(S(160), stripR.h), `fill="url(#${id}xs)"`);
+      const fix = (xa, xb, y) => rr(xa - S(10), y - S(8), S(10), S(16), `fill="${A2}"`) + rr(xb, y - S(8), S(10), S(16), `fill="${A2}"`);
+      const seg = (xa, xb, y) => `M${mkR(xa)} ${mkR(y)}H${mkR(xb)}`;
+      lines = both((r) => band(r, 3, `stroke="${A2}" stroke-width="${S(2)}"`))
+        + tube(seg(x1, x2, tt), A1, 4.5, true) + fix(x1, x2, tt) + tube(seg(x1, x2, ty), A1, 4.5, true) + fix(x1, x2, ty);
+      // the tube under the game has a tired starter: it drops out now and then
+      lay(edges(G, 26)[1], 'flick', 8, tube(seg(x1, x2, ty), A1, 4.5, false) + fix(x1, x2, ty));
+      if (C) { const c1 = C.x + C.w * .1, c2 = C.x + C.w * .9, cy = C.y - S(13); lines += tube(seg(c1, c2, cy), A1, 3.6) + fix(c1, c2, cy); lay(edges(C, 24)[0], 'flick', 14, tube(seg(c1, c2, cy), A1, 3.6, false) + fix(c1, c2, cy), 5); }
+      const lw = lab(30, 6, 84);
+      badge = rr(hx - lw / 2, hy - S(34), lw, S(68), `rx="${S(4)}" fill="#f4f7f6" stroke="${A2}" stroke-width="${S(4)}"`)
+        + corners({ x: hx - lw / 2 + S(9), y: hy - S(25), w: lw - S(18), h: S(50) }, 0, (x, y) => circ(x, y, S(2.5), `fill="${A2}"`)) + word(30, '#1f2529', 'font-weight="800"', 6);
+    } else if (st === 'rgbstrip') {
+      rad = 20;
+      defs += `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${B}"/><stop offset="1" stop-color="#05060a"/></linearGradient>`;
+      fill = `url(#${id}b)`;
+      // the LED strip: colour A → B along it; a second copy with the colours swapped fades in and out, so the colours drift slowly
+      const strip = (r, gid) => `<path d="${ringD(r, 10)}" fill="none" stroke="url(#${gid})" stroke-opacity=".18" stroke-width="${S(14)}"/>`
+        + `<path d="${ringD(r, 10)}" fill="none" stroke="url(#${gid})" stroke-width="${S(4)}"/>`
+        + `<path d="${ringD(r, 10)}" fill="none" stroke="#ffffff" stroke-opacity=".6" stroke-width="${S(2)}" stroke-dasharray="${S(1)} ${S(9)}" stroke-linecap="round"/>`;
+      const gr = (gid, a, b) => `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`;
+      lines = both((r) => strip(r, id + 'a')) + both((r) => band(r, 22, `stroke="#ffffff" stroke-opacity=".05" stroke-width="${S(1)}"`));
+      let n = 0;
+      [G, C].forEach((r) => edges(r, 24).forEach((box, k) => { const gid = `${id}xr${n++}`; lay(box, 'breathe', 8, gr(gid, A2, A1) + strip(r, gid), k * 2); }));
+      const lw = lab(32, 5, 84);
+      badge = pill(hx, hy, lw, S(66), `fill="#07080c" stroke="url(#${id}a)" stroke-width="${S(4)}"`)
+        + `<path d="M${mkR(hx - lw / 2 + S(34))} ${mkR(hy + S(22))}H${mkR(hx + lw / 2 - S(34))}" stroke="url(#${id}a)" stroke-width="${S(2)}" stroke-dasharray="${S(1)} ${S(7)}" stroke-linecap="round"/>`
+        + word(32, '#ffffff', 'font-weight="800"', 5, 0, -S(3));
+    } else if (st === 'cctv') {
+      rad = 4;
+      deco += pat('s', S(8), S(4), `<rect width="${S(8)}" height="${S(1.5)}" fill="#ffffff" fill-opacity=".03"/>`) + full('s');
+      const brk = (r, d, L) => corners(r, d, (x, y, sx, sy) => `<path d="M${mkR(x)} ${mkR(y - sy * L)}V${mkR(y)}H${mkR(x - sx * L)}" fill="none" stroke="${A2}" stroke-width="${S(4)}"/>`);
+      lines = both((r) => band(r, 3, `stroke="${A2}" stroke-opacity=".35" stroke-width="${S(1.5)}"`)) + brk(G, 14, S(46)) + (C ? brk(C, 12, S(30)) : '');
+      if (stripR && stripR.h > S(50)) {
+        const ty = stripR.y + Math.min(stripR.h / 2, S(40));
+        lines += text(stripR.x + S(8), ty, W_('cctvCam', 'CAM 01'), 26, A2, `dominant-baseline="central" ${mono} font-weight="700" letter-spacing="${S(3)}" data-mkw`)
+          + text(stripR.x + stripR.w - S(8), ty, W_('cctvInfo', '1080P 60FPS'), 26, A2, `text-anchor="end" dominant-baseline="central" ${mono} letter-spacing="${S(3)}" data-mkw`);
+      }
+      // a faint bar that rolls down the side panel, like an old camera feed
+      moving(chatR, 'down', 12, (w, h) => [[.12, S(120)], [.22, S(70)], [.35, S(30)]].map(([op, bh]) => rr(0, h * .3 - bh / 2, w, bh, `fill="${A2}" fill-opacity="${op * .12}"`)).join(''));
+      const lw = lab(30, 6, 120);
+      badge = rr(hx - lw / 2, hy - S(32), lw, S(64), `rx="${S(4)}" fill="#000000" fill-opacity=".72" stroke="${A2}" stroke-opacity=".5" stroke-width="${S(2)}"`)
+        + `<g class="mk-blk">` + circ(hx - lw / 2 + S(34), hy, S(11), `fill="${A1}"`) + `</g>` + word(30, A2, `font-weight="700" ${mono}`, 6, S(18));
+    } else if (st === 'ember') {
+      rad = 18; defs += glow(6);
+      deco += scatter(90, 3300, g.W, g.H, (x, y, k) => circ(x, y, S(1 + k * 2.2), `fill="${k > .8 ? A1 : '#3a2418'}" fill-opacity="${k > .8 ? .35 : .5}"`));
+      lines = both((r) => ring(r, 11, 9, `stroke="#2a130a" stroke-width="${S(14)}"`) + ring(r, 5, 3, `stroke="${A1}" stroke-width="${S(3)}"`) + ring(r, 5, 3, `stroke="${A2}" stroke-opacity=".8" stroke-width="${S(1.2)}"`));
+      // the edges smoulder: each side glows up and down at its own slow pace
+      [G, C].forEach((r, j) => { if (!r) return; const art = `<path d="${ringD(r, 5)}" fill="none" stroke="${A1}" stroke-opacity=".16" stroke-width="${S(34)}"/><path d="${ringD(r, 5)}" fill="none" stroke="${A1}" stroke-opacity=".3" stroke-width="${S(14)}"/>`;
+        edges(r, 24).forEach((box, k) => lay(box, 'breathe', 6 + k * 1.3 + j, art, k * 2.1 + j * 3)); });
+      const sparks = (w, h) => scatter(14, 3400, w, h, (x, y, k) => circ(x, y, S(1.5 + k * 2), `fill="${k > .5 ? A2 : A1}" fill-opacity=".7"`));
+      moving(chatR, 'up', 26, sparks); moving(stripR, 'up', 20, sparks);
+      const lw = lab(34, 4, 80);
+      badge = rr(hx - lw / 2, hy - S(34), lw, S(68), `rx="${S(10)}" fill="#0b0503" stroke="${A1}" stroke-width="${S(2)}"`) + word(34, A2, `font-weight="800" filter="url(#${id}g)"`, 4);
+    } else if (st === 'firefly') {
+      shape = 'leaf'; rad = 40;
+      const blades = (y0, n, seed, hgt) => { let d = ''; for (let i = 0; i < n; i++) { const x = rnd(seed + i) * g.W, hh = S(hgt * (.4 + rnd(seed + 300 + i) * .6)), lean = (rnd(seed + 600 + i) - .5) * S(40); d += `M${mkR(x - S(5))} ${mkR(y0)}Q${mkR(x + lean * .4)} ${mkR(y0 - hh * .6)} ${mkR(x + lean)} ${mkR(y0 - hh)}Q${mkR(x + lean * .3 + S(2))} ${mkR(y0 - hh * .5)} ${mkR(x + S(5))} ${mkR(y0)}Z`; } return d; };
+      deco += `<path d="${blades(g.H, 140, 3500, 120)}" fill="#0f2a1c"/><path d="${blades(g.H, 90, 3700, 70)}" fill="${A2}" fill-opacity=".35"/>`
+        + scatter(10, 3900, g.W, g.H * .25, (x, y, k) => `<ellipse cx="${mkR(x)}" cy="${mkR(y - S(20))}" rx="${S(10 + k * 14)}" ry="${S(4 + k * 5)}" transform="rotate(${mkR(k * 60 - 30)} ${mkR(x)} ${mkR(y)})" fill="${A2}" fill-opacity=".25"/>`);
+      lines = both((r) => band(r, 6, `stroke="${A2}" stroke-width="${S(3)}"`) + band(r, 14, `stroke="${A1}" stroke-opacity=".35" stroke-width="${S(1.4)}" stroke-dasharray="${S(2)} ${S(11)}" stroke-linecap="round"`));
+      // fireflies: small lights that glow up and fade, each group at its own slow pace
+      const flies = (seed, n) => (w, h) => scatter(n, seed, w, h, (x, y) => circ(x, y, S(10), `fill="${A1}" fill-opacity=".1"`) + circ(x, y, S(4.5), `fill="${A1}" fill-opacity=".35"`) + circ(x, y, S(2), `fill="#fffbe0"`));
+      moving(chatR, 'breathe', 7, flies(4000, 9)); moving(chatR, 'breathe', 9.5, flies(4100, 7), 4);
+      moving(stripR, 'breathe', 6, flies(4200, 10), 2); moving(stripR, 'breathe', 8.5, flies(4300, 8), 6);
+      const lw = lab(30, 3, 100);
+      badge = pill(hx, hy, lw, S(62), `fill="#0d2418" stroke="${A2}" stroke-width="${S(3)}"`) + circ(hx - lw / 2 + S(30), hy, S(9), `fill="${A1}" fill-opacity=".25"`) + circ(hx - lw / 2 + S(30), hy, S(4), `fill="${A1}"`)
+        + word(30, A1, 'font-weight="700"', 3, S(14));
+    } else if (st === 'server') {
+      rad = 6;
+      deco += pat('m', S(4), S(4), `<rect width="${S(4)}" height="${S(1)}" fill="#ffffff" fill-opacity=".02"/>`) + full('m');
+      const rail = (x) => { let r2 = rr(x, 0, S(24), g.H, `fill="#1f242b"`); for (let y = S(16); y < g.H; y += S(30)) r2 += rr(x + S(8), y, S(8), S(8), `fill="#0b0d10"`); return r2; };
+      deco += rail(S(2)) + rail(g.W - S(26));
+      lines = both((r) => ring(r, 6, 4, `stroke="#2b3038" stroke-width="${S(10)}"`) + ring(r, 1.5, 0, `stroke="#000000" stroke-width="${S(2)}"`) + ring(r, 12, 10, `stroke="#4a525e" stroke-width="${S(1.5)}"`));
+      // rack units under the game, with link lights that blink and drive lights that flash when busy
+      const link = [[], []], busy = [[], []];
+      if (stripR && stripR.h > S(56)) {
+        const uh = S(44), rows = Math.min(3, Math.floor((stripR.h - S(8)) / (uh + S(8)))), y0 = stripR.y + (stripR.h - rows * (uh + S(8)) + S(8)) / 2;
+        for (let i = 0; i < rows; i++) {
+          const y = y0 + i * (uh + S(8)), x0 = stripR.x + S(10), w0 = stripR.w - S(20);
+          lines += rr(x0, y, w0, uh, `rx="${S(3)}" fill="#1c2027" stroke="#2c323b" stroke-width="${S(1.5)}"`);
+          for (let k = 0; k < 4; k++) { const cx = x0 + S(22) + k * S(18); lines += circ(cx, y + uh / 2, S(3.5), `fill="${A1}" fill-opacity=".25"`); link[(i + k) % 2].push([cx, y + uh / 2]); }
+          for (let k = 0; k < 14; k++) lines += rr(x0 + S(110) + k * S(14), y + S(10), S(6), uh - S(20), `rx="${S(2)}" fill="#0d1014"`);
+          const bays = Math.max(2, Math.floor((w0 - S(340)) / S(70)));
+          for (let k = 0; k < bays; k++) { const bx = x0 + S(330) + k * S(70); lines += rr(bx, y + S(7), S(60), uh - S(14), `rx="${S(2)}" fill="#252a33" stroke="#323843" stroke-width="${S(1)}"`) + circ(bx + S(50), y + uh / 2, S(3), `fill="${A2}" fill-opacity=".25"`); busy[(i * 3 + k) % 2].push([bx + S(50), y + uh / 2]); }
+        }
+      }
+      const led = (pts, c) => pts.map(([x, y]) => circ(x, y, S(8), `fill="${c}" fill-opacity=".22"`) + circ(x, y, S(3.5), `fill="${c}"`)).join('');
+      lay(stripR, 'blink', 5, led(link[0], A1)); lay(stripR, 'blink', 7, led(link[1], A1), 2);
+      lay(stripR, 'flick', 6, led(busy[0], A2)); lay(stripR, 'flick', 9, led(busy[1], A2), 3);
+      const lw = lab(28, 4, 84);
+      badge = rr(hx - lw / 2, hy - S(32), lw, S(64), `rx="${S(4)}" fill="#0b1f12" stroke="#2c323b" stroke-width="${S(4)}"`)
+        + pat('n', S(3), S(3), `<rect width="${S(3)}" height="${S(1)}" fill="#000000" fill-opacity=".35"/>`) + rr(hx - lw / 2 + S(6), hy - S(26), lw - S(12), S(52), `fill="url(#${id}xn)"`) + word(28, A1, `font-weight="700" ${mono}`, 4);
+    } else if (st === 'lightrail') {
+      rad = 14;
+      deco += pat('g', S(40), S(40), circ(S(20), S(20), S(1.2), `fill="${A1}" fill-opacity=".12"`)) + full('g');
+      lines = both((r) => band(r, 6, `stroke="${A1}" stroke-opacity=".5" stroke-width="${S(1.6)}"`) + band(r, 14, `stroke="${A2}" stroke-opacity=".3" stroke-width="${S(1)}"`));
+      // small lights run along the frame lines, slowly, one at a time
+      const runH = (r, y, c) => { const x = r.x + r.w / 2; return [[S(220), .12, S(5)], [S(110), .35, S(3)], [S(46), 1, S(2)]].map(([L, op, t]) => `<path d="M${mkR(x - L / 2)} ${mkR(y)}H${mkR(x + L / 2)}" stroke="${c}" stroke-opacity="${op}" stroke-width="${mkR(t)}" stroke-linecap="round"/>`).join('') + circ(x, y, S(1.6), `fill="#ffffff"`); };
+      const runV = (r, x, c) => { const y = r.y + r.h / 2; return [[S(220), .12, S(5)], [S(110), .35, S(3)], [S(46), 1, S(2)]].map(([L, op, t]) => `<path d="M${mkR(x)} ${mkR(y - L / 2)}V${mkR(y + L / 2)}" stroke="${c}" stroke-opacity="${op}" stroke-width="${mkR(t)}" stroke-linecap="round"/>`).join('') + circ(x, y, S(1.6), `fill="#ffffff"`); };
+      const E = edges(G, 12);
+      lay(E[0], 'right', 11, runH(E[0], G.y - S(6), A1), 0, 'x'); lay(E[1], 'left', 13, runH(E[1], G.y + G.h + S(6), A2), 5, 'x');
+      lay(E[2], 'up', 9, runV(E[2], G.x - S(6), A2), 2, 'y'); lay(E[3], 'down', 10, runV(E[3], G.x + G.w + S(6), A1), 7, 'y');
+      if (C) { const F = edges(C, 12); lay(F[0], 'right', 9, runH(F[0], C.y - S(6), A1), 3, 'x'); }
+      const lw = lab(30, 8, 90);
+      badge = rr(hx - lw / 2, hy - S(32), lw, S(64), `rx="${S(4)}" fill="#05070f" fill-opacity=".6" stroke="${A1}" stroke-opacity=".7" stroke-width="${S(1.5)}"`)
+        + corners({ x: hx - lw / 2, y: hy - S(32), w: lw, h: S(64) }, 4, (x, y, sx, sy) => `<path d="M${mkR(x)} ${mkR(y - sy * S(12))}V${mkR(y)}H${mkR(x - sx * S(12))}" fill="none" stroke="${A2}" stroke-width="${S(2.5)}"/>`)
+        + word(30, A1, 'font-weight="500"', 8);
     }
     return { holeD, rad, fill, defs, deco, lines, ink, badge, hx, hy, anims };
   }
@@ -4201,6 +4462,7 @@
     const frame = `M0 0H${W}V${H}H0Z` + p.holeD(g.game, p.rad) + (g.cam ? p.holeD(g.cam, p.rad) : '');
     const bfx = mkTextFx(o.bts, s, id + 'tb'), ifx = mkTextFx(o.its, s, id + 'ti');
     let badge = p.badge;
+    if (W < 400 || w.maskAnim === false) badge = badge.replace(/ class="mk-(fl|blk)"/g, '');   // a style tile / "patterns still": the label's light stays on
     if (bfx.a) {   // the owner's font / colour / stroke / shadow replace the style's own on the label words
       const set = [...bfx.a.matchAll(/\s([a-z-]+)="/g)].map(m => m[1]);
       badge = badge.replace(/<text\b([^>]*)>/g, (m, at) => `<text${set.reduce((x, k) => x.replace(new RegExp('\\s' + k + '="[^"]*"', 'g'), ''), at)}${bfx.a}>`);
@@ -4306,12 +4568,26 @@
       $(p + f)?.addEventListener('change', () => save());
     });
   }
+  // does this style move (patterns, lights, a blinking label)? worked out once from the style itself
+  const MK_MOVES = {};
+  function mkMoves(id) {
+    if (!(id in MK_MOVES)) {
+      const o = mkOpts({ maskStyle: id }), p = mkStyleParts(id, o, mkGeo(o, 1920, 1080), 'mv');
+      MK_MOVES[id] = p.anims.length > 0 || /class="mk-(fl|blk)"/.test(p.badge);
+    }
+    return MK_MOVES[id];
+  }
+  const mkPagerHtml = (n, cur) => Array.from({ length: Math.max(1, Math.ceil(n / MK_PER_PAGE)) }, (_, p) => `<button type="button" class="pi-page-btn${p === cur ? ' active' : ''}" data-mk-goto="${p}">${p + 1}</button>`).join('');
   function mkSettingsHtml(w) {
     const o = mkOpts(w);
     const opt = (list, cur) => list.map(([v, n]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${n}</option>`).join('');
-    const page = Math.floor(MK_STYLES.findIndex(x => x[0] === o.style) / MK_PER_PAGE), pages = Math.ceil(MK_STYLES.length / MK_PER_PAGE);
-    const tiles = MK_STYLES.map(([id, name], i) => `
-              <button type="button" class="pi-style-tile mk-style-tile${o.style === id ? ' active' : ''}" data-mk-style="${id}" data-mk-page="${Math.floor(i / MK_PER_PAGE)}" style="${Math.floor(i / MK_PER_PAGE) === page ? '' : 'display:none;'}" title="${name}">
+    // two tabs: styles that stand still and styles that move; each tab has its own pages of 6
+    if (!MK_UI.stab) MK_UI.stab = mkMoves(o.style) ? 'anim' : 'static';
+    const grpOf = (id) => mkMoves(id) ? 'anim' : 'static', inGrp = (g) => MK_STYLES.filter(([id]) => grpOf(id) === g);
+    const curList = inGrp(MK_UI.stab), curIdx = curList.findIndex(x => x[0] === o.style), page = curIdx < 0 ? 0 : Math.floor(curIdx / MK_PER_PAGE);
+    const idxIn = {}; ['static', 'anim'].forEach(g => inGrp(g).forEach(([id], i) => { idxIn[id] = i; }));
+    const tiles = MK_STYLES.map(([id, name]) => `
+              <button type="button" class="pi-style-tile mk-style-tile${o.style === id ? ' active' : ''}" data-mk-style="${id}" data-mk-grp="${grpOf(id)}" data-mk-page="${Math.floor(idxIn[id] / MK_PER_PAGE)}" style="${grpOf(id) === MK_UI.stab && Math.floor(idxIn[id] / MK_PER_PAGE) === page ? '' : 'display:none;'}" title="${name}">
                 <span class="mk-tile-stage">${mkSvg({ ...w, id: 'tile' + id, maskStyle: id, maskA1: w.maskA1, maskA2: w.maskA2, maskBase: w.maskStyle === id ? w.maskBase : undefined }, 320, 180, false)}</span>
                 <span class="pi-tile-name">${name}</span>
               </button>`).join('');
@@ -4328,8 +4604,9 @@
           <button type="button" class="comp-card-header mk-acc" data-mk-acc="${key}"><span class="comp-card-title">${title}</span><span class="mk-acc-sum">${sum}</span><span class="mk-acc-arrow">▾</span></button>
           <div class="comp-card-body">${body}</div>
         </div>`;
-    return sec('style', '🖼 สไตล์หน้ากาก', piEsc(styleName), `<div class="pi-style-grid mk-style-grid" id="mkStyleGrid">${tiles}</div>
-            <div class="pi-pager" id="mkPager">${Array.from({ length: pages }, (_, p) => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-mk-goto="${p}">${p + 1}</button>`).join('')}</div>
+    return sec('style', '🖼 สไตล์หน้ากาก', piEsc(styleName), `<div class="mk-tabs" id="mkStyleTabs">${[['static', 'แบบนิ่ง'], ['anim', 'แบบเคลื่อนไหว']].map(([k, n]) => `<button type="button" class="mk-tab${MK_UI.stab === k ? ' active' : ''}" data-mk-stab="${k}">${n}</button>`).join('')}</div>
+            <div class="pi-style-grid mk-style-grid" id="mkStyleGrid">${tiles}</div>
+            <div class="pi-pager" id="mkPager">${mkPagerHtml(curList.length, page)}</div>
             ${mkStyleParts(o.style, o, g0, 'x').anims.length && !o.bg.url ? `<div class="comp-field-row"><span class="comp-field-label">ลวดลายขยับช้าๆ</span><label class="cwc-switch" title="ปิดไว้ ลวดลายจะหยุดนิ่ง"><input type="checkbox" id="mkAnim" ${w.maskAnim !== false ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>` : ''}`)
       + sec('layout', '📐 การจัดวาง', `${o.side === 'left' ? 'ซ้าย' : 'ขวา'} · ${o.game} · ${o.camOn ? o.cam : 'ไม่มีกล้อง'}`, `
             <div class="mk-grid2">
@@ -4400,9 +4677,21 @@
       if (w.maskStyle !== b.dataset.mkStyle) { w.maskStyle = b.dataset.mkStyle; delete w.maskBase; }   // the frame colour follows the new style
       commit(true);
     }));
-    document.querySelectorAll('#mkPager [data-mk-goto]').forEach(b => b.addEventListener('click', () => {
-      document.querySelectorAll('#mkStyleGrid [data-mk-style]').forEach(t => { t.style.display = t.dataset.mkPage === b.dataset.mkGoto ? '' : 'none'; });
-      document.querySelectorAll('#mkPager .pi-page-btn').forEach(x => x.classList.toggle('active', x === b));
+    // style tabs and pages: only the tiles of the open tab and page show
+    const showStyles = (pg) => {
+      document.querySelectorAll('#mkStyleGrid [data-mk-style]').forEach(t => { t.style.display = t.dataset.mkGrp === MK_UI.stab && t.dataset.mkPage === String(pg) ? '' : 'none'; });
+      const pager = $('mkPager');
+      if (pager) {
+        pager.innerHTML = mkPagerHtml(document.querySelectorAll(`#mkStyleGrid [data-mk-grp="${MK_UI.stab}"]`).length, pg);
+        pager.querySelectorAll('[data-mk-goto]').forEach(b => b.addEventListener('click', () => showStyles(Number(b.dataset.mkGoto))));
+      }
+    };
+    document.querySelectorAll('#mkPager [data-mk-goto]').forEach(b => b.addEventListener('click', () => showStyles(Number(b.dataset.mkGoto))));
+    document.querySelectorAll('#mkStyleTabs [data-mk-stab]').forEach(b => b.addEventListener('click', () => {
+      MK_UI.stab = b.dataset.mkStab;
+      document.querySelectorAll('#mkStyleTabs .mk-tab').forEach(x => x.classList.toggle('active', x === b));
+      const act = document.querySelector(`#mkStyleGrid .mk-style-tile.active[data-mk-grp="${MK_UI.stab}"]`);   // the chosen style's page if it is in this tab
+      showStyles(act ? Number(act.dataset.mkPage) : 0);
     }));
     const sel = (id, key) => $(id)?.addEventListener('change', (e) => { w[key] = e.target.value; commit(true); });
     sel('mkSide', 'maskSide'); sel('mkGame', 'maskGame'); sel('mkCam', 'maskCam');
@@ -6857,7 +7146,7 @@
       // In the main app window the in-page Composer is usually hidden (it opens as its own window): do not run a
       // full chat overlay page in a hidden iframe until the Composer is actually shown (it kept polling and grew memory).
       const srcAttr = legacyChatShouldWait() ? `data-src="${chatSrc}"` : `src="${chatSrc}"`;
-      return `<iframe data-legacy-chat="true" id="legacyChat_${w.id}" ${srcAttr} style="border:0;width:100%;height:100%;background:transparent;pointer-events:none"></iframe>`;
+      return `<iframe data-legacy-chat="true" id="legacyChat_${w.id}" ${srcAttr} style="border:0;width:100%;height:100%;background:transparent;pointer-events:none;${dmFrameCss(w)}"></iframe>`;
       const mode = w.chatMode || 'default';
       const theme = w.chatTheme || 'default';
 
@@ -8019,6 +8308,76 @@
     saveState();
   }
 
+  // Hover preview in the style pickers: pointing at a style tile draws the widget on the canvas in that style at once;
+  // moving the mouse away draws it as set again. Nothing is saved or sent to OBS: the widget is changed only for one
+  // canvas draw and put back exactly as it was straight after. Each line changes the same fields its tile's click does.
+  const HOVER_PICKERS = [
+    ['piStyle', (w, v) => { w.piStyle = v; }],
+    ['elStyle', (w, v) => { w.elStyle = v; }],
+    ['mkStyle', (w, v) => { if (w.maskStyle !== v) { w.maskStyle = v; delete w.maskBase; } }],
+    ['glStyle', (w, v) => { if (w.goalStyle !== v) { w.goalStyle = v; delete w.goalA1; delete w.goalA2; delete w.goalTrack; delete w.goalColor; } }],
+    ['awStyle', (w, v) => { w.awStyle = v; }],
+    ['idTheme', (w, v) => { if (w.idStyle !== v) { w.idStyle = v; delete w.idVar; ID_COLS.forEach(([, k]) => delete w[k]); const t = ID_THEME[v] || {}; if (t.font) delete w.idFont; if (t.shape) delete w.idShape; } }],
+    ['chatTheme', (w, v) => { w.chatTheme = w.chat_theme = v; w.chatMode = v === 'default' ? 'default' : 'theme'; w.customBoxStyle = false; }]
+  ];
+  const HOVER_SEL = HOVER_PICKERS.map(([k]) => '[data-' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()) + ']').join(',');
+  let hoverTile = null, hoverObsTimer = 0, hoverObsOn = false;
+  // the OBS page shows the same preview: the server keeps it in memory for 3 s, renewed while the mouse stays
+  function hoverObs(widget) {
+    clearInterval(hoverObsTimer); hoverObsTimer = 0;
+    if (!widget && !hoverObsOn) return;
+    hoverObsOn = !!widget;
+    const body = JSON.stringify({ widget: widget || null });
+    const send = () => fetch('/api/composer/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+    send();
+    if (widget) hoverObsTimer = setInterval(send, 1500);
+  }
+  window.addEventListener('pagehide', () => { if (hoverObsOn) navigator.sendBeacon?.('/api/composer/preview', new Blob(['{"widget":null}'], { type: 'application/json' })); });
+  function hoverWidget() {
+    const body = document.getElementById('composerCustomizerBody'), page = getActivePage();
+    return body && page ? page.widgets.find(x => String(x.id) === body.dataset.widgetId) : null;
+  }
+  function hoverDraw(tile) {
+    const w = hoverWidget();
+    if (!w) return;
+    if (!tile) { renderCanvasWidgets(); hoverObs(null); return; }   // back to the widget as it is set
+    const pick = HOVER_PICKERS.find(([k]) => tile.dataset[k] != null);
+    if (!pick) return;
+    const keep = JSON.parse(JSON.stringify(w));
+    try { pick[1](w, tile.dataset[pick[0]]); renderCanvasWidgets(); hoverObs(JSON.parse(JSON.stringify(w))); }
+    finally { Object.keys(w).forEach(k => { delete w[k]; }); Object.assign(w, keep); }   // same keys in the same order as before
+  }
+  document.addEventListener('mouseover', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest(HOVER_SEL) : null;
+    if (!t || t === hoverTile || !t.closest('#composerCustomizerBody')) return;
+    hoverTile = t; hoverDraw(t);
+  });
+  document.addEventListener('mouseout', (e) => {
+    if (!hoverTile || (e.relatedTarget && hoverTile.contains(e.relatedTarget))) return;
+    if (!e.target || !hoverTile.contains(e.target)) return;
+    hoverTile = null;
+    if (!(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(HOVER_SEL))) hoverDraw(null);   // onto another tile: its own mouseover draws it
+  });
+  document.addEventListener('click', (e) => { if (hoverTile && hoverTile.contains(e.target)) { hoverTile = null; clearInterval(hoverObsTimer); hoverObsTimer = 0; hoverObsOn = false; } }, true);   // the OBS preview (same style) lapses by itself once the click is saved, with no flash back   // a click makes the style the real one
+
+  // Copy a widget, with every setting, to another page at the same place and size; the view stays on this page
+  function duplicateWidgetToPage(id, pageId) {
+    const page = getActivePage(), dest = (state.pages || []).find(p => p.id === pageId);
+    if (!page || !dest || dest.id === page.id) return;
+    const orig = page.widgets.find(w => w.id === id);
+    if (!orig) return;
+    const copy = JSON.parse(JSON.stringify(orig));
+    copy.id = `w-${orig.type}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    if (!Array.isArray(dest.widgets)) dest.widgets = [];
+    // a MASK stays the bottom layer there too; anything else goes on top
+    const zs = dest.widgets.map(w => Number(w.z) || 0);
+    if (orig.type === 'mask') { dest.widgets.forEach(w => { w.z = (Number(w.z) || 0) + 1; }); copy.z = 1; }
+    else copy.z = (zs.length ? Math.max(...zs) : 0) + 1;
+    dest.widgets.push(copy);
+    saveState();
+    if (window.showToast) window.showToast(`ทำซ้ำ ${orig.title || ''} ไปหน้า ${dest.name} แล้ว`);
+  }
+
   // Delete a widget by id
   function deleteWidget(id) {
     const page = getActivePage();
@@ -8469,6 +8828,9 @@
         <div class="composer-ctx-list">
       `;
 
+      // "duplicate to page …": one line for each other page, when there is more than one page
+      const otherPages = (state.pages || []).filter(p => p.id !== page.id);
+      const escCtx = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
       widgetsAtPoint.forEach(targetW => {
         menuHtml += `
           <div class="composer-ctx-widget-row" data-widget-id="${targetW.id}">
@@ -8480,6 +8842,7 @@
             <div class="composer-ctx-flyout-menu">
               <div class="composer-ctx-action" data-action="setting">⚙️ ตั้งค่าวิดเจ็ต</div>
               <div class="composer-ctx-action" data-action="duplicate">📋 ทำซ้ำ</div>
+              ${otherPages.map(p => `<div class="composer-ctx-action" data-action="dup-page" data-page-id="${escCtx(p.id)}">📄 ทำซ้ำไปหน้า ${escCtx(p.name)}</div>`).join('')}
               <div class="composer-ctx-action" data-action="toggle-hide">${targetW.hidden ? '👁️‍🗨️ แสดงวิดเจ็ต' : '👁️ ซ่อนวิดเจ็ต'}</div>
               <div class="composer-ctx-action" data-action="toggle-lock">${targetW.locked ? '🔓 ปลดล็อควิดเจ็ต' : '🔒 ล็อควิดเจ็ต'}</div>
               <div class="composer-ctx-divider"></div>
@@ -8509,6 +8872,8 @@
               openWidgetSettings(targetW.id);
             } else if (action === 'duplicate') {
               duplicateWidget(targetW.id);
+            } else if (action === 'dup-page') {
+              duplicateWidgetToPage(targetW.id, actBtn.dataset.pageId);
             } else if (action === 'toggle-hide') {
               targetW.hidden = !targetW.hidden;
               renderCanvasWidgets();
@@ -9232,6 +9597,19 @@
                   <option value="middle" ${(w.slider_zone || 'middle') === 'middle' ? 'selected' : ''}>ตรงกลาง</option>
                   <option value="bottom50" ${['bottom','bottom50'].includes(w.slider_zone) ? 'selected' : ''}>ครึ่งล่าง</option>
                 </select>
+              </div>
+              <div class="cwc-row">
+                <span class="cwc-label">กำหนดพื้นที่แสดงเอง:</span>
+                <label class="cwc-switch" title="วิดเจ็ตยังเต็มจอเหมือนเดิม แต่แชทจะวิ่งเฉพาะในกรอบนี้">
+                  <input type="checkbox" id="cwcDmArea" ${w.dmArea ? 'checked' : ''}>
+                  <span class="cwc-switch-slider"></span>
+                </label>
+              </div>
+              <div id="cwcDmAreaRows" style="display:${w.dmArea ? 'block' : 'none'};">
+                ${(() => { const a = dmArea({ ...w, dmArea: true }); return [['X', 'แนวนอน', a.x, 0, CANVAS_WIDTH], ['Y', 'แนวตั้ง', a.y, 0, CANVAS_HEIGHT], ['W', 'ความกว้าง', a.w, 160, CANVAS_WIDTH], ['H', 'ความสูง', a.h, 80, CANVAS_HEIGHT]]
+                  .map(([k, lab, v, lo, hi]) => `<div class="cwc-row"><span class="cwc-label">${lab}:</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="cwcDm${k}" min="${lo}" max="${hi}" step="1" value="${v}"><span class="cwc-slider-val" id="cwcDm${k}Val">${v}px</span></div></div>`).join(''); })()}
+                <div class="cwc-row"><span class="cwc-label" style="opacity:.75;">ลากกรอบบนแคนวาสเพื่อย้าย ลากมุมเพื่อปรับขนาด</span>
+                  <button type="button" class="mk-small-btn" id="cwcDmReset" title="กลับขนาดและตำแหน่งเดิม">↺</button></div>
               </div>
               <div class="cwc-row">
                 <span class="cwc-label">ขนาดฟอนต์ดันมากุ:</span>
@@ -10197,6 +10575,27 @@
         bindField('cwcSliderStrokeColor', 'strokeColor');
         bindField('cwcSliderStrokeWidth', 'textStrokeWidth', 'number', 'px');
         bindField('cwcDanmakuShadowColor', 'textShadowColor');
+        // own display box: the switch, the four sliders (they keep the box inside the screen) and reset
+        const chkDmArea = document.getElementById('cwcDmArea');
+        const dmRefresh = () => { const el = window.document.getElementById(`widget-${w.id}`); if (el) dmSyncBox(el, w); dmSyncSliders(w); };
+        if (chkDmArea) chkDmArea.addEventListener('change', () => {
+          w.dmArea = chkDmArea.checked;
+          const rows = document.getElementById('cwcDmAreaRows'); if (rows) rows.style.display = w.dmArea ? 'block' : 'none';
+          dmRefresh(); saveState();
+        });
+        ['X', 'Y', 'W', 'H'].forEach((k) => {
+          const s = document.getElementById('cwcDm' + k);
+          if (!s) return;
+          s.addEventListener('input', () => {
+            const a = dmArea({ ...w, dmArea: true }), v = Number(s.value);
+            if (k === 'W') { w.dmW = v; w.dmX = Math.min(a.x, CANVAS_WIDTH - v); } else if (k === 'H') { w.dmH = v; w.dmY = Math.min(a.y, CANVAS_HEIGHT - v); }
+            else if (k === 'X') w.dmX = Math.min(v, CANVAS_WIDTH - a.w); else w.dmY = Math.min(v, CANVAS_HEIGHT - a.h);
+            dmRefresh();
+          });
+          s.addEventListener('change', () => saveState());
+        });
+        const btnDmReset = document.getElementById('cwcDmReset');
+        if (btnDmReset) btnDmReset.addEventListener('click', () => { delete w.dmX; delete w.dmY; delete w.dmW; delete w.dmH; dmRefresh(); saveState(); });
         const chkDanmakuStroke = document.getElementById('cwcSliderTextStroke');
         if (chkDanmakuStroke) {
           chkDanmakuStroke.addEventListener('change', () => {

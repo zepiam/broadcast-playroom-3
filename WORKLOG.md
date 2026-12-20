@@ -7067,3 +7067,86 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - composer_layout.json was excluded and the private guard passed.
 - **Real update test** with `scratchpad/update_check_v3169.py` in C:\p3u72, from v3.168 to v3.169: **75/75 ALL PASS**, including the new v3.169 file check. Port 8801 is free after; the wrapper exited 255, as usual.
 - **Test folder for the owner to delete:** C:\p3u72.
+
+## 2026-12-20: 10 MASK light themes, Duplicate to page, Danmaku display area (not released, source 3.170)
+
+- **Offline Thai TTS check, nothing changed in BP3:**
+  - Piper Thai and Kokoro Thai were tested outside the project in C:\bp3tts_lab, with a listening page against Edge-TTS.
+  - The owner rejected both ("ไม่ดีทั้งคู่"). Nothing went into BP3.
+  - C:\bp3tts_lab is left for the owner to delete; the safety check blocked my delete.
+- **MASK, 10 new themes with light motion** (owner: lines, frames and signs that move gently without pulling eyes off the game; slow flashes, failing neon). All are in `src/composer_studio.js`:
+  - neonsign ป้ายนีออนไฟตก: tube pieces drop out now and then, and the label flickers.
+  - neonalley ซอยนีออน: small neon signs under the game; two flicker, one glows.
+  - marquee ป้ายไฟโรงละคร: bulb rows, half glowing up while half fade, 5 s.
+  - fluoro หลอดไฟฟลูออเรสเซนต์: the tube under the game has a tired starter.
+  - rgbstrip ไฟเส้น RGB: the LED strip colours drift slowly.
+  - cctv กล้องวงจรปิด: REC dot blinks, a faint bar rolls down the panel, and the words CAM 01 / 1080P 60FPS can be edited (cctvCam / cctvInfo).
+  - ember ขอบถ่านไฟ: edges smoulder at uneven paces, sparks rise slowly.
+  - firefly หิ่งห้อยยามค่ำ: fireflies fade in and out.
+  - server ห้องเซิร์ฟเวอร์: rack units with blinking link lights and flashing busy lights.
+  - lightrail เส้นแสงวิ่ง: small lights run slowly along the frame lines.
+- **How the light stays cheap:**
+  - Lights sit in thin layers along a hole's edges, never over the game or camera; new helpers `edges`, `lay`, `tube`, `ringD`.
+  - They change only opacity, or slide by transform.
+  - New CSS kinds in composer_widget_themes.css: `mk-a-flick` (hidden except short drops; standing still = normal look) and `mk-a-blink`. The label uses `mk-fl` / `mk-blk` with step timing.
+  - Style tiles and "ลวดลายขยับช้าๆ" off make everything stand still, the label included.
+  - No prefers-reduced-motion gate, as agreed before.
+- **Composer: right-click a widget, then "📄 ทำซ้ำไปหน้า <page>"**, one line per other page; none when there is one page.
+  - `duplicateWidgetToPage` copies every setting at the same place and size with a new id.
+  - The copy goes on top there; a MASK goes to the bottom layer.
+  - The view stays on the current page.
+- **Danmaku: "กำหนดพื้นที่แสดงเอง"**
+  - The widget stays full screen as before. With the switch on, the chat frame is placed in the owner's box, so the run and the lanes follow the box.
+  - Fields dmArea / dmX / dmY / dmW / dmH; the default box is 1280×480.
+  - Editor: a dashed box. When selected, drag it to move and drag a corner to resize; it stays inside the screen. There are X / Y / width / height sliders and ↺ reset.
+  - The OBS page (overlay.html) and composer.html place the frame on create and on reuse; the reuse path also catches live edits.
+  - Shared helper `window.BP3DanmakuFrameCss`.
+- **English** added for all new text, including the templates "ทำซ้ำไปหน้า {0}" and "ทำซ้ำ {0} ไปหน้า {1} แล้ว".
+- **Version** 3.169 → 3.170; built after each step, GATE PASSED.
+- **Tests one at a time, all pass:**
+  - verify_mask 483/483 (all 118 styles, holes clear, layers never over holes, ≥5 s, opacity/transform only, still switch, reduced motion).
+  - New verify_composer_dup_to_page 14/14 and new verify_danmaku_area 16/16.
+  - verify_composer_delete_settings, verify_app_context_menu and verify_i18n_coverage.
+  - Screenshots of the 10 themes were checked by eye; the marquee bulbs were made smaller and the CCTV bar dimmer.
+- **Not released.** Waiting for the owner to look at the themes and features.
+
+## 2026-12-20 (later): MASK style tabs, hover preview in style pickers (not released, source 3.170)
+
+- **MASK style tabs "แบบนิ่ง" / "แบบเคลื่อนไหว"** (owner: split the moving styles out so users can tell at a glance):
+  - Which tab a style goes in comes from the style itself: `mkMoves(id)` is true when the style has moving layers or a blinking label; the answer is cached.
+  - 114 styles: 68 still, 46 moving (the 10 new light styles plus 36 older moving ones).
+  - Each tab has its own pages of 6 (`mkPagerHtml`; the tiles carry `data-mk-grp` plus their page within the tab).
+  - `MK_UI.stab` starts on the tab of the current style. Picking a style keeps its tab and page open.
+  - English: Static / Animated.
+- **Hover preview in Composer style pickers** (owner: point and see at once, mouse off goes back to the setting, no click):
+  - Covers the tile pickers: Popup Info, Event List, MASK, Goal, Waveform, Input Display and chat theme cards.
+  - `HOVER_PICKERS` makes the same field changes as each tile's click.
+  - The widget object is changed for one `renderCanvasWidgets()` draw only, then restored in place, every key in its old order.
+  - No save. The only message out is the canvas chat frame's settings preview, `/api/chat-config/preview`, which builds and returns settings and saves nothing. The OBS page is untouched.
+  - A click still picks for real.
+  - Dropdown pickers cannot be hovered, because browsers give no events for dropdown options: clock theme and style, webcam theme, now-playing theme.
+- **Tests, one at a time, all pass:**
+  - verify_mask 488/488, updated for the tabs: tab names, the moving tab equals exactly the styles that move on the OBS page, pages per tab, picking keeps the tab and page, nothing moves in tiles.
+  - New verify_style_hover_preview 11/11 (MASK in both tabs, Goal, Popup Info; nothing saved, OBS page unchanged, back after mouse off, click still picks).
+  - verify_composer_dup_to_page, verify_danmaku_area, verify_composer_delete_settings, verify_i18n_coverage.
+- **Not released.**
+
+## 2026-12-20 (later): hover preview also on the OBS page (not released, source 3.170)
+
+- **What the owner asked for:** pointing at a style tile should change both the canvas and the OBS overlay, so users can judge the look in the real scene. Moving the mouse off puts both back.
+- **Server (`launch_dev.py`):**
+  - `_COMPOSER_PREVIEW` holds one widget in memory, behind a lock, and is never saved.
+  - `POST /api/composer/preview` takes `{widget}` to set it, or `{widget:null}` to clear it.
+  - `GET /api/composer/layout?preview=1` returns a copy of the layout with that widget swapped in. Only the OBS pages ask for this: `overlay.html` and `composer.html` poll with `preview=1`.
+  - The editor and other readers never see the preview.
+  - The preview lapses 3 s after its last renewal. If the Composer closes or crashes while pointing, the OBS page goes back by itself.
+- **Composer (`hoverObs`):**
+  - Sends the preview when a tile is pointed at and renews it every 1.5 s while the mouse stays.
+  - Clears it on mouse off, and with a sendBeacon when the window closes.
+  - On a click it stops renewing without clearing, so the saved style takes over with no flash back.
+  - New code was inserted as bytes with CRLF endings; `launch_dev.py` has odd blank-line padding that a text rewrite must not touch.
+- **Tests, one at a time:**
+  - verify_style_hover_preview 16/16 ALL PASS. The new checks: the OBS page shows the pointed style, the editor read is clean while `preview=1` has it, the preview stays alive past 3 s while pointing, the OBS page goes back on mouse off, it keeps the clicked style, and an unrenewed preview disappears by itself.
+  - verify_danmaku_area, verify_composer_dup_to_page and verify_composer_delete_settings: ALL PASS.
+  - verify_obs_links and verify_obs_refresh: exit 0.
+- **Not released.**

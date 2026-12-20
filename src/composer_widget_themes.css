@@ -1602,6 +1602,16 @@
 .mk-a-spinr { animation-name: mk-a-spinr; } @keyframes mk-a-spinr { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 .mk-a-sway { animation-name: mk-a-sway; animation-direction: alternate; animation-timing-function: ease-in-out; } @keyframes mk-a-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 .mk-a-breathe { will-change: opacity; animation-name: mk-a-breathe; animation-direction: alternate; animation-timing-function: ease-in-out; } @keyframes mk-a-breathe { from { opacity: .2; } to { opacity: 1; } }
+/* v3.170 light styles: a tube that drops out now and then (the layer holds it switched off and shows only for the short drops),
+   lights that blink, and the label's own flicker / REC dot. Only opacity changes, in steps. Standing still = the normal look. */
+.mk-a-flick { opacity: 0; will-change: opacity; animation-name: mk-a-flick; animation-timing-function: step-end; }
+@keyframes mk-a-flick { 0% { opacity: 0; } 58% { opacity: 1; } 58.7% { opacity: 0; } 60% { opacity: 1; } 60.5% { opacity: 0; } 61.4% { opacity: .7; } 62% { opacity: 0; } 87% { opacity: 1; } 87.5% { opacity: 0; } 100% { opacity: 0; } }
+.mk-a-blink { will-change: opacity; animation-name: mk-a-blink; animation-timing-function: step-end; }
+@keyframes mk-a-blink { 0% { opacity: 1; } 25% { opacity: .12; } 50% { opacity: 1; } 75% { opacity: .12; } 100% { opacity: 1; } }
+.mk-fl { animation: mk-fl 11s step-end infinite; }
+@keyframes mk-fl { 0% { opacity: 1; } 46% { opacity: .3; } 46.6% { opacity: 1; } 47.5% { opacity: .45; } 48% { opacity: 1; } 100% { opacity: 1; } }
+.mk-blk { animation: mk-blk 2s step-end infinite; }
+@keyframes mk-blk { 0% { opacity: 1; } 50% { opacity: .1; } 100% { opacity: 1; } }
 .mk-a.mk-a-still { animation: none !important; }
 .mk-words { border-top: 1px dashed rgba(148,163,184,.2); margin-top: 8px; padding-top: 4px; }
 .mk-word-lab { min-width: 72px; }
