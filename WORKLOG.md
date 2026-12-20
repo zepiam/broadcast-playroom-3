@@ -7602,3 +7602,34 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 
   - The new verify_game_result checks: switch shown and marked, Role saves `grMode`, W/L switches back, and the OBS page follows.
 - **Not released.** Next version v3.174.
+
+## 2026-12-21: v3.174 released and verified
+
+- **Owner:** "release ได้เลย".
+- **Contents:**
+  - hover preview for Game Result and Viewer styles
+  - Game Result style tiles fit at the 120/140 % text size
+  - Dock W/L | Role switch per Game Result
+  - Game Result settings clicks act once, on the current widget
+- **Release script:** `publish_release_v3174.py`, with PREV_TAG v3.173.
+- **Before publishing** (fresh build, safety and smoke gates passed):
+
+  | Test | Result |
+  |---|---|
+  | verify_game_result | ALL PASS |
+  | verify_style_hover_preview | ALL PASS |
+  | verify_rotate_edges | ALL PASS |
+  | verify_ask_popup_fixes | ALL PASS |
+  | verify_i18n_coverage | ALL PASS |
+  | verify_dock_themes | 60/60 |
+  | verify_obs_scene_dock | PASS |
+  | verify_widget_rotate | ALL PASS |
+
+- **Published:**
+  - Hugging Face patches and version.json; GitHub commit 62bdef7, tag v3.174, Release v3.174. SHA-256 gate passed.
+  - Private-data guard: nothing private staged; composer_layout.json left out.
+- **Update test** in C:\p3u77: an installed v3.108 Lite found v3.174, downloaded and checked the patch, and restarted as v3.174.
+  - 80 PASS, 0 FAIL, including the new v3.174 check.
+  - Owner data folders untouched. The wrapper exits 255 by design.
+- **Still open:** the owner's Composer report (style section dead after switching to Role mode) was not reproduced. The owner should recheck on v3.174.
+- **Test folder for the owner to delete:** C:\p3u77. Next version v3.175, test folder C:\p3u78.
