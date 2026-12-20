@@ -155,6 +155,20 @@ with sync_playwright() as p:
     cp.fill('#glStart', '7'); cp.dispatch_event('#glStart', 'change'); cp.wait_for_timeout(300)
     check('target and starting amount show on the canvas', cp.evaluate(f"document.querySelector('#widget-{gid} .gl-nums').textContent") == '7 / 50 ซับ' and cp.evaluate("document.getElementById('glNow').textContent").endswith('14%'))
     opn('style')
+    # owner: 13 pages ran out of the panel. Now ‹ 1 … around-current … 13 › on one row inside the panel
+    PG = "(()=>{const p=document.getElementById('glPager'),r=p.getBoundingClientRect(),box=p.parentElement.getBoundingClientRect();const vis=[...p.children].filter(x=>getComputedStyle(x).display!=='none');return {txt:vis.map(x=>x.textContent.trim()),inside:[...p.children].every(x=>{const q=x.getBoundingClientRect();return q.width===0||(q.left>=box.left-1&&q.right<=box.right+1)}),rows:new Set(vis.map(x=>{const q=x.getBoundingClientRect();return Math.round((q.top+q.bottom)/2/8)})).size,cur:p.querySelector('.pi-page-btn.active').textContent}})()"
+    a0 = cp.evaluate(PG)
+    cp.click('#glPager .pi-page-nav:last-child'); cp.wait_for_timeout(200)
+    a1 = cp.evaluate(PG); shown1 = cp.evaluate("[...document.querySelectorAll('#glStyleGrid [data-gl-style]')].filter(t=>t.style.display!=='none').map(t=>t.dataset.glPage)")
+    cp.click('#glPager [data-gl-goto="12"]'); cp.wait_for_timeout(200)
+    a2 = cp.evaluate(PG)
+    for _ in range(3): cp.click('#glPager .pi-page-nav:first-child'); cp.wait_for_timeout(150)
+    a3 = cp.evaluate(PG)
+    check('long style pager: ‹ › arrows, first and last page, the pages around the current one, one row inside the panel; arrows and numbers move the page',
+          a0['txt'] == ['‹', '1', '2', '3', '4', '…', '13', '›'] and a0['inside'] and a0['rows'] == 1 and a1['cur'] == '2' and set(shown1) == {'1'}
+          and a2['cur'] == '13' and a2['txt'] == ['‹', '1', '…', '10', '11', '12', '13', '›'] and a3['cur'] == '10' and a3['txt'] == ['‹', '1', '…', '9', '10', '11', '…', '13', '›'] and a3['inside'],
+          f'{a0} {a1["cur"]} {shown1[:2]} {a2} {a3}')
+    cp.evaluate("document.querySelector('#glPager [data-gl-goto=\"0\"]').click()"); cp.wait_for_timeout(200)
     cp.click('#glPager [data-gl-goto="2"]'); cp.wait_for_timeout(200)
     cp.click('[data-gl-style="sakura"]'); cp.wait_for_timeout(400)
     opn('style')

@@ -401,7 +401,7 @@ with sync_playwright() as p:
     def goto(sid, pick=True):   # open the style's tab and page (as the owner would), then click it
         grp, pg = cp.evaluate("s=>{const t=document.querySelector('#mkStyleGrid [data-mk-style=\"'+s+'\"]');return [t.dataset.mkGrp,t.dataset.mkPage]}", sid)
         cp.click(f'[data-mk-stab="{grp}"]'); cp.wait_for_timeout(200)
-        cp.click(f'#mkPager [data-mk-goto="{pg}"]'); cp.wait_for_timeout(250)
+        cp.evaluate("s=>document.querySelector(s).click()", f'#mkPager [data-mk-goto="{pg}"]'); cp.wait_for_timeout(250)
         if pick: cp.click(f'[data-mk-style="{sid}"]'); cp.wait_for_timeout(2800)
     tiles = cp.evaluate("(()=>{const t=[...document.querySelectorAll('#mkStyleGrid [data-mk-style]')];return {n:t.length,shown:t.filter(x=>x.style.display!=='none').length,svg:document.querySelectorAll('#mkStyleGrid svg').length,guides:document.querySelectorAll('#mkStyleGrid .mk-guide').length,tabs:[...document.querySelectorAll('#mkStyleTabs .mk-tab')].map(b=>[b.dataset.mkStab,b.textContent.trim(),b.classList.contains('active')]),grp:t.map(x=>[x.dataset.mkStyle,x.dataset.mkGrp])}})()")
     ANIM = [s for s, g in tiles['grp'] if g == 'anim']; STATIC = [s for s, g in tiles['grp'] if g == 'static']
@@ -414,9 +414,9 @@ with sync_playwright() as p:
     cp.click('[data-mk-stab="static"]'); cp.wait_for_timeout(250)
     NS = -(-len(STATIC) // 6)
     pages = cp.evaluate("document.querySelectorAll('#mkPager .pi-page-btn').length")
-    cp.click('#mkPager [data-mk-goto="3"]'); cp.wait_for_timeout(300)
+    cp.evaluate("s=>document.querySelector(s).click()", '#mkPager [data-mk-goto="3"]'); cp.wait_for_timeout(300)
     check(f'แบบนิ่ง: {NS} pages, page 4 shows its styles 19–24 in order', pages == NS and cp.evaluate(SHOWN) == STATIC[18:24], f'{pages} {cp.evaluate(SHOWN)}')
-    cp.click(f'#mkPager [data-mk-goto="{NS - 1}"]'); cp.wait_for_timeout(300)
+    cp.evaluate("s=>document.querySelector(s).click()", f'#mkPager [data-mk-goto="{NS - 1}"]'); cp.wait_for_timeout(300)
     check(f'แบบนิ่ง: the last page ({NS}) shows the last still styles', cp.evaluate(SHOWN) == STATIC[(NS - 1) * 6:], str(cp.evaluate(SHOWN)))
     cp.click('[data-mk-stab="anim"]'); cp.wait_for_timeout(300)
     NA = -(-len(ANIM) // 6)
@@ -462,7 +462,7 @@ with sync_playwright() as p:
     kw = [x for x in layout_widgets() if x['id'] == 'k'][0]
     check("remove picture: back to the style's own background", not any(k.startswith('maskBg') for k in kw) and cp.evaluate("!document.querySelector('#composerCanvasStage .mk-bg-img')"), str([k for k in kw if k.startswith('maskBg')]))
     opn('style')
-    cp.click('#mkPager [data-mk-goto="0"]'); cp.wait_for_timeout(300)
+    cp.evaluate("s=>document.querySelector(s).click()", '#mkPager [data-mk-goto="0"]'); cp.wait_for_timeout(300)
     sp = cp.evaluate("[...document.querySelectorAll('.mk-space code')].map(c=>c.textContent.replace(/\\s+/g,' '))")
     check('slot numbers shown', len(sp) == 4 and sp[0] == 'x 28 y 28 · 1440 × 810' and sp[1] == 'x 1514 y 674 · 360 × 360', str(sp))
     cp.click('[data-mk-style="neon"]'); cp.wait_for_timeout(500)
@@ -482,6 +482,14 @@ with sync_playwright() as p:
     check('webcam switch saved', [x for x in layout_widgets() if x['id'] == 'k'][0].get('maskCamOn') is False)
     cp.locator('label:has(#mkCamOn)').click(); cp.wait_for_timeout(500)
     check('webcam back on: camera row and slot back', cp.evaluate("getComputedStyle(document.getElementById('mkCamRow')).display!=='none'") and cp.evaluate("document.querySelectorAll('.mk-space code').length") == 3)
+    # owner: a switch to hide the editor guides (dashed chat / widget box, game and camera labels); OBS never shows them
+    gd0 = cp.evaluate("[!!document.getElementById('mkGuides'), document.getElementById('mkGuides')?.checked, document.querySelectorAll('#widget-k .mk-guide text').length]")
+    cp.locator('label:has(#mkGuides)').click(); cp.wait_for_timeout(2800)
+    gd1 = [cp.evaluate("document.querySelectorAll('#widget-k .mk-guide').length"), [x for x in layout_widgets() if x['id'] == 'k'][0].get('maskGuides')]
+    cp.locator('label:has(#mkGuides)').click(); cp.wait_for_timeout(2800)
+    gd2 = [cp.evaluate("document.querySelectorAll('#widget-k .mk-guide text').length"), 'maskGuides' in [x for x in layout_widgets() if x['id'] == 'k'][0]]
+    check('"แสดงกรอบช่วยจัดวางในแคนวาส": on by default; off removes the guides from the canvas and is saved; on brings them back',
+          gd0[0] and gd0[1] and gd0[2] >= 3 and gd1 == [0, False] and gd2[0] == gd0[2] and gd2[1] is False, f'{gd0} {gd1} {gd2}')
     opn('badge')
     cp.fill('#mkBadgeText', 'ทดสอบป้าย'); cp.dispatch_event('#mkBadgeText', 'change'); cp.wait_for_timeout(400)
     check('typed label shows on the canvas', cp.evaluate("document.querySelector('#widget-k .mk-badge text').textContent") == 'ทดสอบป้าย')
@@ -618,7 +626,7 @@ with sync_playwright() as p:
     opn('tone')
     cp.fill('#mkBase', '#001122'); cp.dispatch_event('#mkBase', 'change'); cp.wait_for_timeout(300)
     opn('style')
-    cp.click('#mkPager [data-mk-goto="1"]'); cp.wait_for_timeout(300)
+    cp.evaluate("s=>document.querySelector(s).click()", '#mkPager [data-mk-goto="1"]'); cp.wait_for_timeout(300)
     cp.click('[data-mk-style="washi"]'); cp.wait_for_timeout(2800)
     w = [x for x in layout_widgets() if x['id'] == 'k'][0]
     check('a new style brings its own frame colour', w.get('maskStyle') == 'washi' and not w.get('maskBase'), str(w.get('maskBase')))

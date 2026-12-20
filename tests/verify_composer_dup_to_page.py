@@ -78,6 +78,24 @@ with sync_playwright() as p:
     rows = cp.evaluate("[...document.querySelectorAll('#composerContextMenu .composer-ctx-widget-row')].map(r=>r.dataset.widgetId)")
     m = cp.evaluate(MENU, 'txt')
     check('layer panel right-click: the menu for that layer only, with a "ทำซ้ำไปหน้า" line for each other page', rows == ['txt'] and m and len(m) == 2, f'{rows} {m}')
+    # owner (full-screen Composer): near the right edge the menu and its side menu stay inside the window, the side menu opens to the left
+    box = cp.locator('#composerLayersList .composer-layer-item[data-id="txt"]').bounding_box()
+    cp.mouse.click(box['x'] + box['width'] - 8, box['y'] + 10, button='right'); cp.wait_for_timeout(400)
+    cp.hover('#composerContextMenu .composer-ctx-widget-row[data-widget-id="txt"]'); cp.wait_for_timeout(300)
+    fit = cp.evaluate("(()=>{const m=document.getElementById('composerContextMenu').getBoundingClientRect(),f=document.querySelector('#composerContextMenu .composer-ctx-flyout-menu'),r=f.getBoundingClientRect();return {vw:innerWidth,vh:innerHeight,m:[m.left,m.right],f:[r.left,r.right,r.top,r.bottom],flip:f.classList.contains('flip'),wrap:[...f.querySelectorAll('.composer-ctx-action')].some(b=>b.getBoundingClientRect().height>40)}})()")
+    check('layer panel at the right edge: the menu and its side menu stay inside the window, the side menu opens to the left, no wrapped lines',
+          fit['m'][0] >= 0 and fit['m'][1] <= fit['vw'] and fit['f'][0] >= 0 and fit['f'][1] <= fit['vw'] and fit['f'][3] <= fit['vh'] and fit['flip'] and not fit['wrap'], str(fit))
+    # owner: right-click one layer then others: only one menu stays; a left-click on a layer row closes it
+    for _ in range(3):
+        cp.mouse.click(box['x'] + box['width'] - 8, box['y'] + 10, button='right'); cp.wait_for_timeout(150)
+    n1 = cp.evaluate("document.querySelectorAll('.composer-context-menu').length")
+    cp.mouse.click(box['x'] + box['width'] - 8, box['y'] + 10); cp.wait_for_timeout(200)
+    n2 = cp.evaluate("document.querySelectorAll('.composer-context-menu').length")
+    cp.mouse.click(box['x'] + box['width'] - 8, box['y'] + 10, button='right'); cp.wait_for_timeout(150)
+    cp.keyboard.press('Escape'); cp.wait_for_timeout(150)
+    n3 = cp.evaluate("document.querySelectorAll('.composer-context-menu').length")
+    check('right-clicking layer after layer keeps one menu; clicking a layer row or Esc closes it', n1 == 1 and n2 == 0 and n3 == 0, f'{n1} {n2} {n3}')
+    cp.mouse.click(box['x'] + box['width'] - 8, box['y'] + 10, button='right'); cp.wait_for_timeout(300)
     cp.evaluate(CLICK, ['txt', 'p3']); cp.wait_for_timeout(900)
     p3 = [pg for pg in json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())['pages'] if pg['id'] == 'p3'][0]
     t3 = [w for w in p3['widgets'] if w['type'] == 'text']

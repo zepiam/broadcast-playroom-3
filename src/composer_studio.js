@@ -1395,6 +1395,7 @@
       name: `${curPage.name} (สำเนา)`,
       widgets: clonedWidgets
     };
+    try { const m = JSON.parse(localStorage.getItem('bp3_ask_page_cfgs') || 'null'); if (m && m[curPage.id]) { m[newPage.id] = m[curPage.id]; localStorage.setItem('bp3_ask_page_cfgs', JSON.stringify(m)); } } catch (_) {}   // its own ASK look too
     state.pages.push(newPage);
     switchPage(newPage.id);
     if (window.showToast) {
@@ -1437,6 +1438,39 @@
   }
 
   // Render Canvas Widgets
+  // Widget rotation (owner, Canva-like): w.rotate in degrees, -179..180, turned about the widget's centre on the canvas and the OBS page alike
+  const widgetRotCss = (w) => { const r = Math.round(Number(w && w.rotate) || 0) % 360; return r ? `rotate(${r}deg)` : ''; };
+  window.BP3RotCss = widgetRotCss;
+  const ROT_TIP = 'ลากเพื่อหมุน · กด Shift หมุนทีละ 15° · ดับเบิลคลิกกลับเป็นตรง';
+  const rotNearBottom = (w) => (Number(w.y) || 0) + (Number(w.height) || 0) > CANVAS_HEIGHT - 110;   // handle goes above the widget there, so it stays on the canvas
+  function startRotate(e, widget) {
+    if (widget.locked || isFullscreenWidget(widget)) return;
+    e.stopPropagation(); if (e.cancelable) e.preventDefault();
+    if (state.selectedWidgetId !== widget.id) selectWidget(widget.id);
+    const doc = (e.target && e.target.ownerDocument) || document, win = e.view || doc.defaultView || window;
+    const el = doc.getElementById(`widget-${widget.id}`); if (!el) return;
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;   // the centre does not move while turning
+    const deg = (ev) => Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI;
+    const a0 = deg(e), r0 = Number(widget.rotate) || 0;
+    const tip = doc.createElement('div'); tip.className = 'composer-rot-tip'; doc.body.appendChild(tip);
+    const move = (ev) => {
+      let a = r0 + deg(ev) - a0;
+      a = ((a % 360) + 540) % 360 - 180;
+      if (ev.shiftKey) a = Math.round(a / 15) * 15;
+      else { const s = Math.round(a / 45) * 45; if (Math.abs(a - s) < 4) a = s; }   // a light pull to 0 / 45 / 90 ...
+      a = Math.round(a); if (a <= -180) a += 360;
+      if (a) widget.rotate = a; else delete widget.rotate;
+      const cur = doc.getElementById(`widget-${widget.id}`); if (cur) cur.style.transform = widgetRotCss(widget);
+      tip.textContent = a + '°'; tip.style.left = (ev.clientX + 16) + 'px'; tip.style.top = (ev.clientY + 16) + 'px';
+    };
+    const up = () => {
+      win.removeEventListener('mousemove', move); win.removeEventListener('mouseup', up); tip.remove();
+      state.suppressCanvasDeselectUntil = Date.now() + 200;
+      saveState(true);
+    };
+    win.addEventListener('mousemove', move); win.addEventListener('mouseup', up);
+  }
+
   function renderCanvasWidgets() {
     const canvasElement=document.getElementById('composerCanvasStage');
     if(canvasElement){canvasElement.style.width=CANVAS_WIDTH+'px';canvasElement.style.height=CANVAS_HEIGHT+'px';}
@@ -1465,7 +1499,7 @@
       const old=previous.get(String(w.id));previous.delete(String(w.id));
       const signature=JSON.stringify(w);
       if(old && w.type==='chat'){
-        Object.assign(old.style,{left:w.x+'px',top:w.y+'px',width:w.width+'px',height:w.height+'px',zIndex:w.z || 1,opacity:w.opacity ?? 1});
+        Object.assign(old.style,{left:w.x+'px',top:w.y+'px',width:w.width+'px',height:w.height+'px',zIndex:w.z || 1,opacity:w.opacity ?? 1,transform:widgetRotCss(w)});
         old.classList.toggle('selected',w.id===state.selectedWidgetId);
         if(old._bpSignature!==signature)old.querySelector('iframe')?.contentWindow?.postMessage({type:'bp3-chat-widget',widget:w},location.origin);
         dmSyncBox(old,w);old._bpSignature=signature;return;
@@ -1511,6 +1545,7 @@
       el.style.height = `${w.height}px`;
       el.style.zIndex = w.z || 1;
       el.style.opacity = w.opacity ?? 1;
+      el.style.transform = isFull ? '' : widgetRotCss(w);
 
       // Badge - Move beneath widget frame if at the very top of canvas
       const isAtTop = (!isFull && w.y < 26);
@@ -1551,10 +1586,19 @@
           el.appendChild(handle);
         });
       }
+      if (!isFull && !isDanmaku) {   // rotate handle: below the widget, or above it near the bottom of the canvas
+        const rot = document.createElement('div');
+        rot.className = 'composer-rotate-handle' + (rotNearBottom(w) ? ' rot-top' : '');
+        rot.title = ROT_TIP;
+        rot.innerHTML = '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M17.7 6.3A8 8 0 1 0 20 12h-2.2a5.8 5.8 0 1 1-1.7-4.1L13 11h7V4z" fill="currentColor"/></svg>';
+        rot.addEventListener('dblclick', (e) => { e.stopPropagation(); if (w.locked) return; delete w.rotate; el.style.transform = ''; saveState(true); });
+        el.appendChild(rot);
+      }
 
       // Selection & Drag listeners
       el.addEventListener('mousedown', (e) => {
         if (e.target.closest('.btn-widget-gear')) return;
+        if (e.target.closest('.composer-rotate-handle')) { if (e.detail < 2) startRotate(e, w); else { e.stopPropagation(); e.preventDefault(); } return; }
         if (e.target.classList.contains('composer-resize-handle')) {
           startResize(e, w, e.target.dataset.handle);
         } else {
@@ -1948,7 +1992,11 @@
     ['washi', 'กระดาษสา'], ['retro', 'หน้าต่างย้อนยุค'], ['glass', 'กระจกใส'], ['pixel', 'เกมพิกเซล'], ['terminal', 'เทอร์มินัล'],
     ['sport', 'สปอร์ต'], ['gold', 'หรูหราทอง'], ['candy', 'ลูกกวาด'], ['ocean', 'ทะเล'], ['sunset', 'พระอาทิตย์ตก'],
     ['forest', 'ป่าไม้'], ['comic', 'การ์ตูนช่อง'], ['chalk', 'กระดานดำ'], ['cyber', 'ไซเบอร์'], ['tape', 'เทปกาว'],
-    ['ticket', 'ตั๋ว'], ['bubble', 'ฟองสบู่'], ['kraft', 'กระดาษคราฟท์'], ['ledsign', 'ป้ายไฟ LED'], ['royal', 'รอยัล']
+    ['ticket', 'ตั๋ว'], ['bubble', 'ฟองสบู่'], ['kraft', 'กระดาษคราฟท์'], ['ledsign', 'ป้ายไฟ LED'], ['royal', 'รอยัล'],
+    ['subway', 'ป้ายรถไฟฟ้า'], ['highway', 'ป้ายทางหลวง'], ['bulbs', 'ป้ายหลอดไฟ'], ['notebook', 'สมุดจด'], ['sticky', 'กระดาษโน้ต'],
+    ['denim', 'ผ้ายีนส์'], ['wood', 'ป้ายไม้'], ['marble', 'หินอ่อน'], ['blueprint', 'พิมพ์เขียว'], ['vapor', 'เวเปอร์เวฟ'],
+    ['matcha', 'มัทฉะ'], ['coffee', 'กาแฟ'], ['sakura', 'ซากุระ'], ['ice', 'น้ำแข็ง'], ['lava', 'ลาวา'],
+    ['thaigold', 'ไทยทอง'], ['receipt', 'ใบเสร็จ'], ['scoreboard', 'สกอร์บอร์ด'], ['graffiti', 'กราฟฟิตี้'], ['galaxy', 'กาแล็กซี']
   ];
   const PI_ANIMS = [['slide-up', 'เลื่อนขึ้น'], ['slide-down', 'เลื่อนลง'], ['slide-left', 'เลื่อนไปทางซ้าย'], ['slide-right', 'เลื่อนไปทางขวา'],
     ['fade', 'เฟด'], ['zoom', 'ซูม'], ['pop', 'เด้ง'], ['flip', 'พลิก'], ['wipe', 'ปาด'], ['blur', 'เบลอ']];
@@ -2269,7 +2317,7 @@
   // settings tile previews and the panel
   function piSettingsHtml(w) {
     const o = piOpts(w), now = new Date();
-    const page = Math.max(0, Math.min(2, Math.floor(PI_STYLES.findIndex(s => s[0] === o.style) / 10)));
+    const pages = Math.ceil(PI_STYLES.length / 10), page = Math.max(0, Math.min(pages - 1, Math.floor(PI_STYLES.findIndex(s => s[0] === o.style) / 10)));
     const opt = (list, cur) => list.map(([v, n]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${n}</option>`).join('');
     const msgs = o.messages.map((m, i) => `
             <div class="pi-msg-card${m.on ? '' : ' off'}" data-pi-row="${i}">
@@ -2302,7 +2350,7 @@
           <div class="comp-card-header"><span class="comp-card-title">🎨 สไตล์แถบ</span></div>
           <div class="comp-card-body">
             <div class="pi-style-grid" id="piStyleGrid">${tiles}</div>
-            <div class="pi-pager" id="piPager">${[0, 1, 2].map(p => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-pi-goto="${p}">${p + 1}</button>`).join('')}</div>
+            <div class="pi-pager" id="piPager">${Array.from({ length: pages }, (_, p) => p).map(p => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-pi-goto="${p}">${p + 1}</button>`).join('')}</div>
           </div>
         </div>
         <div class="comp-card-section" style="margin-top:10px;">
@@ -3024,6 +3072,7 @@
     return {
       style, side: w.maskSide === 'left' ? 'left' : 'right', game: w.maskGame === '4:3' ? '4:3' : '16:9',
       cam: ['1:1', '4:3', '16:9'].includes(w.maskCam) ? w.maskCam : '1:1', camOn: w.maskCamOn !== false,
+      guides: w.maskGuides !== false,   // the editor-only slot labels and dashed boxes on the canvas
       badgeOn: w.maskBadgeOn !== false, btext: String(w.maskBadgeText || '').trim().slice(0, 80), marquee: w.maskBadgeMarquee !== false,
       // the owner emptied the label on purpose: an empty plate, no style word (older layouts: empty text = the style's word)
       bblank: w.maskBadgeBlank === true && !String(w.maskBadgeText || '').trim(),
@@ -4537,7 +4586,7 @@
       bgImg = `<image class="mk-bg-img" href="${o.bg.url}" x="${mkR((W - dw) * o.bg.x / 1000)}" y="${mkR((H - dh) * o.bg.y / 1000)}" width="${mkR(dw)}" height="${mkR(dh)}" preserveAspectRatio="${o.bg.iw ? 'none' : 'xMidYMid slice'}"/>`;
     }
     let guide = '';
-    if (editor) {   // labels for the spaces: editor only
+    if (editor && o.guides) {   // labels for the spaces: editor only, and the owner can switch them off
       const lab = (r, t, dashed) => (dashed ? `<rect x="${mkR(r.x)}" y="${mkR(r.y)}" width="${mkR(r.w)}" height="${mkR(r.h)}" rx="${mkR(10 * s)}" fill="none" stroke="${p.ink}" stroke-opacity=".45" stroke-width="${mkR(2 * s)}" stroke-dasharray="${mkR(10 * s)} ${mkR(8 * s)}"/>` : '')
         + `<text x="${mkR(r.x + r.w / 2)}" y="${mkR(r.y + r.h / 2)}" font-size="${mkR(Math.max(10, Math.min(34 * s, r.w / 9)))}" fill="${dashed ? p.ink : '#ffffff'}" fill-opacity="${dashed ? .55 : .8}" text-anchor="middle" dominant-baseline="middle" font-family="Kanit, sans-serif">${t}</text>`;
       guide = `<g class="mk-guide">` + lab(g.game, 'จอเกม ' + o.game) + (g.cam ? lab(g.cam, 'กล้อง ' + o.cam) : '') + (g.chat.h > 40 * s ? lab(g.chat, 'พื้นที่แชท / วิดเจ็ต', true) : '') + (g.strip ? lab(g.strip, 'พื้นที่ข้อความ', true) : '') + `</g>`;
@@ -4687,7 +4736,8 @@
             <div class="mk-row"><span class="mk-lab">จอเกม แนวตั้ง</span><span class="mk-lab">บน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkGameY" min="0" max="1000" value="${o.gy}"></div><span class="mk-lab">ล่าง</span></div>
             <div class="mk-row"><span class="mk-lab">ความสูงช่องแชท</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkChatH" min="15" max="100" value="${o.chatH}"><span class="cwc-slider-val">${o.chatH}%</span></div>
               <button type="button" class="mk-small-btn" id="mkChatReset" title="สูงเต็มพื้นที่"${o.chatH < 100 || o.chatY ? '' : ' disabled'}>↺</button></div>
-            <div class="mk-row" id="mkChatYRow" style="${o.chatH < 100 ? '' : 'display:none;'}"><span class="mk-lab">ตำแหน่งช่องแชท</span><span class="mk-lab">บน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkChatY" min="0" max="1000" value="${o.chatY}"></div><span class="mk-lab">ล่าง</span></div>`)
+            <div class="mk-row" id="mkChatYRow" style="${o.chatH < 100 ? '' : 'display:none;'}"><span class="mk-lab">ตำแหน่งช่องแชท</span><span class="mk-lab">บน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="mkChatY" min="0" max="1000" value="${o.chatY}"></div><span class="mk-lab">ล่าง</span></div>
+            <div class="comp-field-row"><span class="comp-field-label">แสดงกรอบช่วยจัดวางในแคนวาส</span><label class="cwc-switch" title="กรอบเส้นประและป้ายจอเกม กล้อง พื้นที่แชท / วิดเจ็ต เห็นแค่ใน Composer ไม่ขึ้นใน OBS"><input type="checkbox" id="mkGuides" ${o.guides ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>`)
       + sec('badge', '🏷 ป้ายข้อความ', o.badgeOn ? (o.bblank ? 'ป้ายว่าง' : piEsc(o.btext || MK_BADGE_TEXT[o.style] || 'LIVE')) : 'ปิด', `
             <div class="comp-field-row"><span class="comp-field-label">แสดงป้าย</span><label class="cwc-switch"><input type="checkbox" id="mkBadgeOn" ${o.badgeOn ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
             <div id="mkBadgeBox" style="${o.badgeOn ? '' : 'display:none;'}">
@@ -4761,6 +4811,7 @@
     }));
     const sel = (id, key) => $(id)?.addEventListener('change', (e) => { w[key] = e.target.value; commit(true); });
     sel('mkSide', 'maskSide'); sel('mkGame', 'maskGame'); sel('mkCam', 'maskCam');
+    $('mkGuides')?.addEventListener('change', (e) => { if (e.target.checked) delete w.maskGuides; else w.maskGuides = false; commit(false); });
     $('mkCamOn')?.addEventListener('change', (e) => { w.maskCamOn = !!e.target.checked; commit(true); });
     // sliders and typing redraw at most once a frame, and save when let go
     let raf = 0; const live = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
@@ -7190,7 +7241,9 @@
     'Oxanium', 'Michroma', 'Silkscreen', 'VT323', 'Righteous', 'Turret Road'];
   const BP3_WEB_FONTS = ['Kanit', 'Noto Sans Thai Looped', 'Sarabun', 'Prompt', 'Mitr', 'Chonburi', 'Mali', 'Bai Jamjuree', 'Krub', 'Taviraj',
     'Pattaya', 'Itim', 'Pridi', 'Athiti', 'Chakra Petch', 'Kavivanar', 'Charmonman', 'Sriracha', 'KoHo', 'Fahkwang', 'Roboto', 'Inter', 'Outfit',
-    'Fredoka', 'Bebas Neue', 'Montserrat', 'Poppins', 'Open Sans', 'Press Start 2P'].concat(BP3_GAMING_FONTS);
+    'Fredoka', 'Bebas Neue', 'Montserrat', 'Poppins', 'Open Sans', 'Press Start 2P'].concat(BP3_GAMING_FONTS,
+    // more Thai families (ASK font list)
+    ['Noto Sans Thai', 'IBM Plex Sans Thai', 'Anuphan', 'K2D', 'Niramit', 'Thasadith', 'Srisakdi', 'Trirong', 'Noto Serif Thai']);
   function ensureWebFont(family) {
     try {
       if (!family || !BP3_WEB_FONTS.includes(family) || !document.head) return;
@@ -7838,8 +7891,12 @@
     if (!widget) return;
 
     const zoom = (state.zoom > 2 ? state.zoom / 100 : (state.zoom || 0.45));
-    const deltaX = (e.clientX - state.dragStartMouseX) / zoom;
-    const deltaY = (e.clientY - state.dragStartMouseY) / zoom;
+    const rawDX = (e.clientX - state.dragStartMouseX) / zoom;
+    const rawDY = (e.clientY - state.dragStartMouseY) / zoom;
+    // a turned widget is resized along its own sides: the mouse movement is turned back into the widget's frame
+    const rotA = state.isResizing ? (Number(widget.rotate) || 0) * Math.PI / 180 : 0;
+    const deltaX = rotA ? rawDX * Math.cos(rotA) + rawDY * Math.sin(rotA) : rawDX;
+    const deltaY = rotA ? -rawDX * Math.sin(rotA) + rawDY * Math.cos(rotA) : rawDY;
 
     if (state.isDragging) {
       let newX = Math.round(state.dragStartWidgetX + deltaX);
@@ -7950,7 +8007,15 @@
       widget.y = newY;
       widget.width = newW;
       widget.height = newH;
-      if (state.snapGuides) drawSnapGuides(rGuideX, rGuideY, zoom); else clearSnapGuides();
+      if (state.snapGuides && !rotA) drawSnapGuides(rGuideX, rGuideY, zoom); else clearSnapGuides();
+    }
+    if (rotA && state.isResizing) {
+      // keep the corner / side opposite the dragged handle where it is on screen (the box turns about its centre)
+      const h = state.activeResizeHandle, fx = h.includes('w') ? 1 : h.includes('e') ? 0 : .5, fy = h.includes('n') ? 1 : h.includes('s') ? 0 : .5;
+      const cs = Math.cos(rotA), sn = Math.sin(rotA);
+      const scr = (x, y, ww, hh) => { const cx = x + ww / 2, cy = y + hh / 2, dx = x + fx * ww - cx, dy = y + fy * hh - cy; return [cx + dx * cs - dy * sn, cy + dx * sn + dy * cs]; };
+      const s0 = scr(state.dragStartWidgetX, state.dragStartWidgetY, state.dragStartWidgetW, state.dragStartWidgetH), s1 = scr(widget.x, widget.y, widget.width, widget.height);
+      widget.x = Math.round(widget.x + s0[0] - s1[0]); widget.y = Math.round(widget.y + s0[1] - s1[1]);
     }
 
     const el = document.getElementById(`widget-${widget.id}`);
@@ -7959,6 +8024,8 @@
       el.style.top = `${widget.y}px`;
       el.style.width = `${widget.width}px`;
       el.style.height = `${widget.height}px`;
+      el.style.transform = widgetRotCss(widget);
+      el.querySelector('.composer-rotate-handle')?.classList.toggle('rot-top', rotNearBottom(widget));
       applyContentScale(el, widget);
 
       // Update badge position dynamically (flip beneath widget frame if at the very top of canvas)
@@ -8620,7 +8687,7 @@
       const title=item.querySelector('.composer-layer-name');title.textContent=w.title || w.type;title.title=w.title || w.type;
       // Drag & Drop Reordering
       item.addEventListener('contextmenu', (e) => {   // same menu as on the canvas, for this layer
-        e.preventDefault(); e.stopPropagation(); hideContextMenu();
+        e.preventDefault(); e.stopPropagation(); hideAllContextMenus();
         const page = getActivePage(); if (page) showWidgetContextMenu(e, [w], page);
       });
       item.addEventListener('dragstart', (e) => {
@@ -8893,16 +8960,14 @@
     }, { passive: false });
 
     // Right-Click Context Menu on Canvas Stage
-    const hideContextMenu = () => {
-      const existing = document.getElementById('composerContextMenu');
-      if (existing) existing.remove();
-    };
+    const hideContextMenu = hideAllContextMenus;
 
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('#composerContextMenu')) {
-        hideContextMenu();
-      }
-    });
+    // close on any press outside the menu, in the capture phase: layer rows and buttons stop their clicks from bubbling,
+    // so a plain click listener missed them and old menus stayed on screen
+    document.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('.composer-context-menu')) hideAllContextMenus();
+    }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideAllContextMenus(); });
 
     stage.addEventListener('contextmenu', (e) => {
       e.preventDefault();
@@ -8932,10 +8997,47 @@
     });
   }
   // the right-click menu for widgets: from the canvas (every widget under the mouse) or from a layer row (that one)
+  // Style pagers: with many pages the number row ran out of the panel. A long pager shows ‹ first … around-current … last ›
+  // and stays one row; the page buttons themselves are untouched (hidden ones still work), so every pager's own code keeps going.
+  function fitPager(el) {
+    el.querySelectorAll('.pi-page-nav, .pi-page-gap').forEach(x => x.remove());
+    const nums = [...el.querySelectorAll('.pi-page-btn')];
+    el.dataset.pf = '1';
+    if (nums.length <= 7) { nums.forEach(b => { b.style.display = ''; }); return; }
+    const n = nums.length, cur = Math.max(0, nums.findIndex(b => b.classList.contains('active')));
+    const lo = Math.max(1, Math.min(cur - 1, n - 4)), hi = Math.min(n - 2, Math.max(cur + 1, 3));
+    nums.forEach((b, i) => { b.style.display = (i === 0 || i === n - 1 || (i >= lo && i <= hi)) ? '' : 'none'; });
+    const gap = () => { const s = document.createElement('span'); s.className = 'pi-page-gap'; s.textContent = '…'; return s; };
+    if (lo > 1) nums[0].after(gap());
+    if (hi < n - 2) nums[n - 1].before(gap());
+    const nav = (dir, label) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pi-page-nav'; b.textContent = label;
+      b.title = dir < 0 ? 'หน้าก่อน' : 'หน้าถัดไป';
+      const to = nums[cur + dir]; b.disabled = !to;
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (to) to.click(); });
+      return b;
+    };
+    el.prepend(nav(-1, '‹')); el.append(nav(1, '›'));
+  }
+  document.addEventListener('click', (e) => {
+    const pg = e.target.closest?.('.pi-pager');
+    if (pg) setTimeout(() => { if (pg.isConnected) fitPager(pg); }, 0);   // after the pager's own handler has moved "active"
+  });
+  new MutationObserver((muts) => {
+    const todo = new Set(document.querySelectorAll('.pi-pager:not([data-pf])'));
+    for (const m of muts) {
+      if (m.target.classList?.contains('pi-pager') && [...m.addedNodes].some(x => x.classList?.contains('pi-page-btn'))) todo.add(m.target);
+    }
+    todo.forEach(fitPager);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  function hideAllContextMenus() { document.querySelectorAll('.composer-context-menu').forEach(m => m.remove()); }
   function showWidgetContextMenu(e, widgetsAtPoint, page) {
+    hideAllContextMenus();   // only ever one menu on screen
     const menu = document.createElement('div');
     menu.id = 'composerContextMenu';
     menu.className = 'composer-context-menu';
+    menu.setAttribute('data-esc-own', '');   // Esc closes only this menu, not the Composer window behind it
     menu.style.left = `${e.clientX + 4}px`;
     menu.style.top = `${e.clientY + 4}px`;
 
@@ -8974,6 +9076,23 @@
     menuHtml += `</div>`;
     menu.innerHTML = menuHtml;
     document.body.appendChild(menu);
+    // keep the menu inside the window: near the right or bottom edge (layer panel, full screen) it opens the other way
+    const fitMenu = () => {
+      const r = menu.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+      if (r.right > vw - 6) menu.style.left = `${Math.max(6, e.clientX - 4 - r.width)}px`;
+      if (r.bottom > vh - 6) menu.style.top = `${Math.max(6, vh - 6 - r.height)}px`;
+    };
+    fitMenu();
+    // the side menu of a row opens to the left when there is no room on the right, and moves up if it would leave the bottom
+    menu.querySelectorAll('.composer-ctx-widget-row').forEach(row => row.addEventListener('mouseenter', () => {
+      const fly = row.querySelector('.composer-ctx-flyout-menu');
+      if (!fly) return;
+      fly.classList.remove('flip'); fly.style.top = '';
+      const rr = row.getBoundingClientRect(), fr = fly.getBoundingClientRect();
+      if (rr.right + fr.width > window.innerWidth - 6) fly.classList.add('flip');
+      const over = fr.bottom - (window.innerHeight - 6);
+      if (over > 0) fly.style.top = `${-4 - Math.min(over, fr.top - 6)}px`;
+    }));
 
     // Bind flyout actions
     menu.querySelectorAll('.composer-ctx-widget-row').forEach(row => {

@@ -613,7 +613,7 @@ button.plat-edit-link:hover {
 
 
 
-  <title>Broadcast Playroom v3.171</title>
+  <title>Broadcast Playroom v3.172</title>
 
 
 
@@ -645,19 +645,11 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./styles.css?v=3.171">
+  <link rel="stylesheet" href="./styles.css?v=3.172">
 
 
 
-  <link rel="stylesheet" href="./ui_readability.css?v=3.171">
-
-
-
-
-
-
-
-  <link rel="stylesheet" href="./modal.css?v=3.171">
+  <link rel="stylesheet" href="./ui_readability.css?v=3.172">
 
 
 
@@ -665,7 +657,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./widget_customizer.css?v=3.171">
+  <link rel="stylesheet" href="./modal.css?v=3.172">
 
 
 
@@ -673,7 +665,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_studio.css?v=3.171">
+  <link rel="stylesheet" href="./widget_customizer.css?v=3.172">
 
 
 
@@ -681,9 +673,17 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.171">
-  <link rel="stylesheet" href="./viewer_styles.css?v=3.171">
-  <link rel="stylesheet" href="./relay_panel.css?v=3.171">
+  <link rel="stylesheet" href="./composer_studio.css?v=3.172">
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.172">
+  <link rel="stylesheet" href="./viewer_styles.css?v=3.172">
+  <link rel="stylesheet" href="./relay_panel.css?v=3.172">
 
 
 
@@ -1023,7 +1023,7 @@ button.plat-edit-link:hover {
 
 <script id="bp3-version-check">
 (function(){
-  const BUNDLE_VERSION = "3.171";
+  const BUNDLE_VERSION = "3.172";
   async function checkVersion(attempt){
     attempt = attempt || 0;
     try {
@@ -1337,7 +1337,7 @@ SOFTWARE.
     <div class="desktop-titlebar-left">
       <img src="./assets/bp-icon-64.png" class="desktop-titlebar-icon" style="width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex-shrink:0;display:inline-block;" alt="BP3" onerror="this.onerror=null;this.src='./assets/bp-full-icon.png'">
       <span class="desktop-titlebar-title">Broadcast Playroom</span>
-      <span class="desktop-titlebar-tag">v3.171</span>
+      <span class="desktop-titlebar-tag">v3.172</span>
     </div>
     <div class="desktop-titlebar-controls" id="appWindowControls">
       <button type="button" class="app-win-btn win-min" title="ย่อหน้าต่าง" onclick="windowFrameAction('minimize')">
@@ -5304,6 +5304,16 @@ SOFTWARE.
       <div id="paneAskTab2" style="display: none;">
         <div class="ak-wrap">
           <p class="ak-intro">ปรับหน้าตาและตำแหน่งของโพล <b>ASK</b> ที่ขึ้นบนจอ OBS ระบบบันทึกให้อัตโนมัติ และใช้ได้ทันทีเมื่อกดเปิดโหวต ไม่ต้องใส่ widget ใน Composer</p>
+          <section class="ak-step ak-page-row" id="akPageRow" hidden>
+            <div class="ak-field"><label class="ak-label" for="askPageSelect">ตั้งค่าสำหรับหน้า</label>
+              <select class="voice-select-box" id="askPageSelect" style="margin:0;width:100%;" onchange="askT2PickPage(this.value)"><option value="">ทุกหน้า</option></select></div>
+            <p class="ak-help" id="akPageNote" style="margin:8px 0 0;"></p>
+            <div class="ak-row ak-page-acts" id="akPageActs" hidden>
+              <select class="voice-select-box" id="askPageCopySelect" style="margin:0;width:auto;flex:1;min-width:0;" aria-label="คัดลอกค่าจาก"></select>
+              <button type="button" class="btn-topbar-action" onclick="askT2CopyFrom()">คัดลอกค่า</button>
+              <button type="button" class="btn-topbar-action" id="btnAskPageReset" onclick="askT2PageReset()">กลับไปใช้ค่าทุกหน้า</button>
+            </div>
+          </section>
           <div class="ak-layout">
             <div class="ak-steps">
               <section class="ak-step">
@@ -5366,6 +5376,8 @@ SOFTWARE.
 
               <section class="ak-step">
                 <h3><span class="ak-num">ขั้นที่ 3</span>ตัวอักษรและสไตล์</h3>
+                <div class="ak-field"><label class="ak-label" for="askFontSelect">ฟอนต์</label>
+                  <select class="voice-select-box" id="askFontSelect" style="margin:0;width:100%;" onchange="onAskConfigChange()"><option value="">ตามดีไซน์</option><option value="Kanit">Kanit</option><option value="Prompt">Prompt</option><option value="Sarabun">Sarabun</option><option value="Mitr">Mitr</option><option value="Noto Sans Thai">Noto Sans Thai</option><option value="Noto Sans Thai Looped">Noto Sans Thai Looped</option><option value="IBM Plex Sans Thai">IBM Plex Sans Thai</option><option value="Anuphan">Anuphan</option><option value="Bai Jamjuree">Bai Jamjuree</option><option value="Chakra Petch">Chakra Petch</option><option value="K2D">K2D</option><option value="Krub">Krub</option><option value="KoHo">KoHo</option><option value="Niramit">Niramit</option><option value="Athiti">Athiti</option><option value="Thasadith">Thasadith</option><option value="Fahkwang">Fahkwang</option><option value="Chonburi">Chonburi</option><option value="Pattaya">Pattaya</option><option value="Itim">Itim</option><option value="Mali">Mali</option><option value="Sriracha">Sriracha</option><option value="Charmonman">Charmonman</option><option value="Srisakdi">Srisakdi</option><option value="Taviraj">Taviraj</option><option value="Pridi">Pridi</option><option value="Trirong">Trirong</option><option value="Noto Serif Thai">Noto Serif Thai</option></select></div>
                 <div class="ak-slider"><label for="askQfsRange">ขนาดตัวอักษรคำถาม</label><input type="range" id="askQfsRange" min="14" max="48" step="1" value="24" oninput="askT2FromRange('askQfsRange')"><span class="ak-unit"><input type="number" id="askQfsRangeNum" min="14" max="48" step="1" value="24" aria-label="ขนาดตัวอักษรคำถาม" oninput="askT2FromNum('askQfsRange')" onchange="askT2FromNum('askQfsRange',true)">px</span></div>
                 <div class="ak-slider"><label for="askCfsRange">ขนาดตัวอักษรตัวเลือก</label><input type="range" id="askCfsRange" min="12" max="36" step="1" value="18" oninput="askT2FromRange('askCfsRange')"><span class="ak-unit"><input type="number" id="askCfsRangeNum" min="12" max="36" step="1" value="18" aria-label="ขนาดตัวอักษรตัวเลือก" oninput="askT2FromNum('askCfsRange')" onchange="askT2FromNum('askCfsRange',true)">px</span></div>
                 <div class="ak-two">
@@ -5736,6 +5748,9 @@ SOFTWARE.
 #win-ask .ak-wrap{container:akbody/inline-size;width:100%;}
 #win-ask .ak-intro{margin:0 0 14px;font-size:14px;line-height:1.6;color:var(--ak-muted);}
 #win-ask .ak-intro b{color:var(--ak-text);}
+#win-ask .ak-page-row{margin-bottom:14px;}
+#win-ask .ak-page-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;}
+#win-ask .ak-page-acts[hidden],#win-ask .ak-page-row[hidden]{display:none;}
 #win-ask .ak-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px;align-items:start;}
 @container akbody (max-width:720px){#win-ask .ak-layout{grid-template-columns:minmax(0,1fr);}}
 #win-ask .ak-steps{display:flex;flex-direction:column;gap:14px;min-width:0;}
@@ -58500,7 +58515,8 @@ savedOrder.forEach(id => {
 
 
 
-        widget: { ...((typeof getAskTab2Config === 'function') ? getAskTab2Config() : {}), ask_is_live: st.phase !== 'idle' }
+        widget: { ...((typeof askGlobalCfg === 'function') ? askGlobalCfg() : {}), ask_is_live: st.phase !== 'idle' },
+        ask_pages: (typeof askPageCfgs === 'function') ? askPageCfgs() : {}
 
 
 
@@ -65103,9 +65119,80 @@ savedOrder.forEach(id => {
 
     // ---- ASK overlay settings (Tab 2) ----
     const ASK_T2_DEFAULTS = {ask_layout:'vright',ask_theme:'violet',ask_bar_style:'classic',ask_frame_style:'classic',ask_design:'none',ask_countdown_style:'text',ask_anchor:'top',
-      ask_extend_pct:20,ask_min_width:340,ask_strip_w:1920,ask_anim_in:'auto',ask_anim_out:'auto',ask_anim_ms:600,ask_offset_x:0,ask_offset_y:0,ask_scale:1,ask_opacity_pct:100,ask_question_fs:24,ask_choice_fs:18};
+      ask_extend_pct:20,ask_min_width:340,ask_strip_w:1920,ask_anim_in:'auto',ask_anim_out:'auto',ask_anim_ms:600,ask_offset_x:0,ask_offset_y:0,ask_scale:1,ask_opacity_pct:100,ask_question_fs:24,ask_choice_fs:18,ask_font:''};
     const ASK_T2_RANGES = {askExtendRange:'ask_extend_pct',askMinWRange:'ask_min_width',askStripWRange:'ask_strip_w',askAnimMsRange:'ask_anim_ms',askOxRange:'ask_offset_x',askOyRange:'ask_offset_y',askScaleRange:'ask_scale',askOpacityRange:'ask_opacity_pct',askQfsRange:'ask_question_fs',askCfsRange:'ask_choice_fs'};
-    const ASK_T2_SELECTS = {askLayoutSelect:'ask_layout',askColorThemeSelect:'ask_theme',askBarStyleSelect:'ask_bar_style',askFrameStyleSelect:'ask_frame_style',askDesignSelect:'ask_design',askCountdownSelect:'ask_countdown_style',askAnchorSelect:'ask_anchor',askAnimInSelect:'ask_anim_in',askAnimOutSelect:'ask_anim_out'};
+    const ASK_T2_SELECTS = {askLayoutSelect:'ask_layout',askColorThemeSelect:'ask_theme',askBarStyleSelect:'ask_bar_style',askFrameStyleSelect:'ask_frame_style',askDesignSelect:'ask_design',askCountdownSelect:'ask_countdown_style',askAnchorSelect:'ask_anchor',askFontSelect:'ask_font',askAnimInSelect:'ask_anim_in',askAnimOutSelect:'ask_anim_out'};
+    // ASK look per Overlay page (owner): "ทุกหน้า" = bp3_ask_tab2_cfg as before; a page with its own look keeps it in
+    // bp3_ask_page_cfgs {pageId: cfg}. Every ASK update carries both; each OBS page uses its own page's look if it has one.
+    let _akPage = '', _akPages = [];
+    function askPageCfgs() { try { const m = JSON.parse(localStorage.getItem('bp3_ask_page_cfgs') || 'null'); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch (_) { return {}; } }
+    function askSavePageCfgs(m) { try { localStorage.setItem('bp3_ask_page_cfgs', JSON.stringify(m)); } catch (_) {} }
+    function askStoredGlobal() { try { return { ...ASK_T2_DEFAULTS, ...(JSON.parse(localStorage.getItem('bp3_ask_tab2_cfg') || 'null') || {}) }; } catch (_) { return { ...ASK_T2_DEFAULTS }; } }
+    function askGlobalCfg() { return _akPage ? askStoredGlobal() : getAskTab2Config(); }
+    function askT2ApplyCfg(saved) {
+      const doc = getToolDocument('ask'); saved = saved || {};
+      for (const [id, key] of Object.entries(ASK_T2_SELECTS)) { const el = doc.getElementById(id); if (!el) continue; const v = saved[key] !== undefined ? saved[key] : ASK_T2_DEFAULTS[key]; if ([...el.options].some(o => o.value === v)) el.value = v; }
+      for (const [id, key] of Object.entries(ASK_T2_RANGES)) { const v = saved[key] !== undefined ? saved[key] : ASK_T2_DEFAULTS[key]; askT2SetRange(id, key === 'ask_scale' ? v * 100 : v); }
+    }
+    function askT2PageName(id) { const i = _akPages.findIndex(p => String(p.id) === String(id)); return i < 0 ? '' : (_akPages[i].name || ('หน้า ' + (i + 1))); }
+    function askT2PageNote() {
+      const doc = getToolDocument('ask'), note = doc.getElementById('akPageNote'), acts = doc.getElementById('akPageActs'), cp = doc.getElementById('askPageCopySelect');
+      if (!note) return;
+      const m = askPageCfgs();
+      // fixed words sit in their own spans so the English switch can translate them; page names stay as typed
+      const sp = (t) => { const s = doc.createElement('span'); s.textContent = t; return s; }, nm = (t) => { const b = doc.createElement('b'); b.textContent = t; return b; };
+      if (!_akPage) { const own = _akPages.filter(p => m[p.id]).map(p => askT2PageName(p.id));
+        note.replaceChildren(...(own.length ? [sp('ค่านี้ใช้กับทุกหน้า ยกเว้นหน้าที่ตั้งแยกไว้'), doc.createTextNode(': '), nm(own.join(', '))] : [sp('ค่านี้ใช้กับทุกหน้า เลือกหน้าด้านบนเพื่อตั้งค่าแยกให้หน้านั้น')])); }
+      else note.replaceChildren(sp('หน้า'), doc.createTextNode(' '), nm(askT2PageName(_akPage)), doc.createTextNode(' '), sp(m[_akPage] ? 'ใช้ค่าของตัวเอง' : 'ยังใช้ค่าทุกหน้าอยู่ ปรับอะไรแล้วจะเป็นค่าของหน้านี้'));
+      if (acts) acts.hidden = !_akPage;
+      const rb = doc.getElementById('btnAskPageReset'); if (rb) rb.disabled = !m[_akPage];
+      if (cp) {
+        const want = [['', 'คัดลอกค่าจาก: ทุกหน้า']].concat(_akPages.filter(p => String(p.id) !== _akPage && m[p.id]).map(p => [String(p.id), 'คัดลอกค่าจาก: ' + askT2PageName(p.id)]));
+        const keep = cp.value; cp.replaceChildren(...want.map(([v, t]) => { const o = doc.createElement('option'); o.value = v; o.textContent = t; return o; }));
+        if (want.some(w => w[0] === keep)) cp.value = keep;
+      }
+    }
+    function askT2SetPages(pages) {
+      if (!Array.isArray(pages)) return;
+      _akPages = pages.filter(p => p && p.id != null).map(p => ({ id: String(p.id), name: String(p.name || '') }));
+      const doc = getToolDocument('ask'), row = doc.getElementById('akPageRow'), sel = doc.getElementById('askPageSelect');
+      if (_akPages.length) { const m = askPageCfgs(); let gone = false; for (const k of Object.keys(m)) if (!_akPages.some(p => p.id === k)) { delete m[k]; gone = true; } if (gone) askSavePageCfgs(m); }
+      if (sel) {
+        const opts = [['', 'ทุกหน้า']].concat(_akPages.map((p, i) => [p.id, p.name || ('หน้า ' + (i + 1))]));
+        sel.replaceChildren(...opts.map(([v, t]) => { const o = doc.createElement('option'); o.value = v; o.textContent = t; return o; }));
+      }
+      if (row) row.hidden = _akPages.length < 2;
+      if (_akPage && (_akPages.length < 2 || !_akPages.some(p => p.id === _akPage))) askT2PickPage('');
+      else if (sel) sel.value = _akPage;
+      askT2PageNote();
+    }
+    function askT2LoadPages() {
+      return fetch('/api/composer/layout', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { const l = d && (d.layout || d); if (l) askT2SetPages(l.pages); }).catch(() => {});
+    }
+    window.askT2PickPage = function (id) {
+      _akPage = String(id || '');
+      const doc = getToolDocument('ask'), sel = doc.getElementById('askPageSelect'); if (sel && sel.value !== _akPage) sel.value = _akPage;
+      askT2ApplyCfg(_akPage ? (askPageCfgs()[_akPage] || askStoredGlobal()) : askStoredGlobal());
+      try { askT2Refresh(); } catch (_) {}
+      askT2PageNote();
+      try { askT2DemoSync(); } catch (_) {}
+    };
+    window.askT2CopyFrom = function () {
+      if (!_akPage) return;
+      const doc = getToolDocument('ask'), from = doc.getElementById('askPageCopySelect')?.value || '';
+      askT2ApplyCfg(from ? (askPageCfgs()[from] || askStoredGlobal()) : askStoredGlobal());
+      onAskConfigChange();
+    };
+    window.askT2PageReset = function () {
+      if (!_akPage) return;
+      const m = askPageCfgs(); delete m[_akPage]; askSavePageCfgs(m);
+      askT2PickPage(_akPage); askT2PushStored();
+    };
+    function askT2PushStored() {   // send the stored looks to a running poll without saving the controls
+      const _ph = window._askPollState && window._askPollState.phase;
+      if (window._liveAskState && _ph && _ph !== 'idle') { window._liveAskState.widget = { ...(window._liveAskState.widget || {}), ...askGlobalCfg() }; window._liveAskState.ask_pages = askPageCfgs(); emitAskState(); }
+      try { askT2DemoSync(); } catch (_) {}
+    }
     function getAskTab2Config() {
       const doc = getToolDocument('ask');
       const cfg = {};
@@ -65120,12 +65207,15 @@ savedOrder.forEach(id => {
     }
     function onAskConfigChange() {
       const cfg = getAskTab2Config();
-      try { localStorage.setItem('bp3_ask_tab2_cfg', JSON.stringify(cfg)); } catch (_) {}
+      if (_akPage) { const m = askPageCfgs(); m[_akPage] = cfg; askSavePageCfgs(m); }
+      else { try { localStorage.setItem('bp3_ask_tab2_cfg', JSON.stringify(cfg)); } catch (_) {} }
       try { askT2Refresh(); } catch (e) { console.warn('ask ui', e); }
+      try { askT2PageNote(); } catch (_) {}
       // only push a live update while a real poll is running (otherwise emitAskState() sends a fake "active" poll and the overlay flickers)
       const _ph = window._askPollState && window._askPollState.phase;
       if (window._liveAskState && _ph && _ph !== 'idle') {
-        window._liveAskState.widget = { ...(window._liveAskState.widget || {}), ...cfg };
+        window._liveAskState.widget = { ...(window._liveAskState.widget || {}), ...askGlobalCfg() };
+        window._liveAskState.ask_pages = askPageCfgs();
         emitAskState();
       }
       try { askT2DemoSync(); } catch (_) {}
@@ -65254,7 +65344,7 @@ savedOrder.forEach(id => {
         question: 'โหวตเลือกเกมถัดไปสำหรับสตรีมวันนี้?',
         choices: [{label: 'A', text: 'Elden Ring', votes: 14}, {label: 'B', text: 'Valorant', votes: 11}, {label: 'C', text: 'Minecraft', votes: 7}],
         totalVotes: 32, remainingSec: 30, durationSec: 30,
-        widget: { ...getAskTab2Config(), ask_is_live: true }
+        widget: { ...askGlobalCfg(), ask_is_live: true }, ask_pages: askPageCfgs()
       };
     }
     function askT2Emit(state) {
@@ -65300,6 +65390,12 @@ savedOrder.forEach(id => {
         for (const [id, key] of Object.entries(ASK_T2_SELECTS)) { const el = doc.getElementById(id); if (el && saved[key] !== undefined && [...el.options].some(o => o.value === saved[key])) el.value = saved[key]; }
         for (const [id, key] of Object.entries(ASK_T2_RANGES)) { if (saved[key] !== undefined) askT2SetRange(id, key === 'ask_scale' ? saved[key] * 100 : saved[key]); }
         askT2Bind(); askT2Refresh();
+        askT2LoadPages();
+        if (!window._akPagesBc) { window._akPagesBc = true;
+          try { const bc = new BroadcastChannel('bp3_system_channel'); bc.addEventListener('message', (e) => { const m = e.data; if (m && m.event === 'CANVAS_LAYOUT_SAVED' && m.payload) askT2SetPages(m.payload.pages); }); } catch (_) {}
+          window.addEventListener('storage', (e) => { if (e.key === 'bp_composer_studio_v3_full' && e.newValue) { try { askT2SetPages(JSON.parse(e.newValue).pages); } catch (_) {} } });
+          window.addEventListener('focus', () => askT2LoadPages());
+        }
         const win = doc.getElementById('win-ask');
         if (win && window.MutationObserver && !win._akObs) { win._akObs = true; new MutationObserver(() => { if (_akDemoOn && getComputedStyle(win).display === 'none') askT2SetDemo(false, 'ปิดอัตโนมัติเพราะปิดหน้าต่าง ASK แล้ว'); }).observe(win, {attributes: true, attributeFilter: ['class', 'style']}); }
       } catch (e) { console.warn('initAskTab2Controls', e); }
@@ -65312,11 +65408,9 @@ savedOrder.forEach(id => {
 
 
 
-      const cfg = getAskTab2Config();
-
-
-
+      const cfg = askGlobalCfg();
       const mockState = {
+        ask_pages: askPageCfgs(),
 
 
 

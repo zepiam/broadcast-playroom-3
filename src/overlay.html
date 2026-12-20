@@ -113,6 +113,7 @@
     .composer-widget::before,
     .composer-widget::after,
     .composer-resize-handle,
+    .composer-rotate-handle,
     .composer-widget-badge,
     .composer-widget-tools,
     .smart-guide-line {
@@ -228,6 +229,7 @@
       const renderer = window.renderWidgetInnerHtml || (window.ComposerStudio && window.ComposerStudio.renderWidgetInnerHtml);
       const isFullFn = window.isFullscreenWidget || (window.ComposerStudio && window.ComposerStudio.isFullscreenWidget);
 
+      window._overlayPageId = page.id != null ? String(page.id) : '';   // ASK uses this page's own look if it has one
       const previous=new Map([...stage.children].filter(el=>el.dataset.id).map(el=>[el.dataset.id,el]));
       /*window.BP3LegacyVideos?.dispose();
       if(window.BP3LegacyImages)window.BP3LegacyImages.dispose();
@@ -242,7 +244,7 @@
         const old=previous.get(String(w.id));previous.delete(String(w.id));
         const signature=JSON.stringify(w);
         if(old && w.type==='chat'){
-          Object.assign(old.style,{left:(w.x || 0)+'px',top:(w.y || 0)+'px',width:(w.width || w.w || 300)+'px',height:(w.height || w.h || 200)+'px',zIndex:w.z || 1,opacity:w.opacity ?? 1});
+          Object.assign(old.style,{left:(w.x || 0)+'px',top:(w.y || 0)+'px',width:(w.width || w.w || 300)+'px',height:(w.height || w.h || 200)+'px',zIndex:w.z || 1,opacity:w.opacity ?? 1,transform:window.BP3RotCss?window.BP3RotCss(w):''});
           const dmf=old.querySelector('iframe[data-legacy-chat]');if(dmf)dmf.style.cssText='border:0;width:100%;height:100%;background:transparent;'+(window.BP3DanmakuFrameCss?window.BP3DanmakuFrameCss(w):'');   // Danmaku: the owner's own display box
           if(old._bpSignature!==signature)old.querySelector('iframe')?.contentWindow?.postMessage({type:'bp3-chat-widget',widget:w},location.origin);
           old._bpSignature=signature;return;
@@ -280,6 +282,7 @@
         el.style.height = (isFull ? canvasHeight : (w.height || w.h || 200)) + 'px';
         el.style.zIndex = w.z || 1;
         el.style.opacity = w.opacity ?? 1;
+        el.style.transform = (!isFull && window.BP3RotCss) ? window.BP3RotCss(w) : '';   // the owner's widget rotation
 
         if(w.type==='chat'){
           let frame=old?.querySelector('iframe[data-legacy-chat]');

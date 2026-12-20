@@ -304,7 +304,8 @@ function tickAskCountdowns() {
       widgets = [dynamic];
     }
     widgets.forEach(el=>{
-      const w=(!_lastAskData && el._askCfg) ? el._askCfg : { ...(config.widgets?.find(item=>item.id===el.dataset.id) || {}), ...(data?.widget || {}) };
+      const _pc=(data?.ask_pages && window._overlayPageId) ? data.ask_pages[window._overlayPageId] : null;   // this Overlay page's own ASK look
+      const w=(!_lastAskData && el._askCfg) ? el._askCfg : { ...(config.widgets?.find(item=>item.id===el.dataset.id) || {}), ...(data?.widget || {}), ...(_pc && typeof _pc==='object' ? _pc : {}) };
       Array.from(el.classList).filter(c=>/^ask-(theme|bar|frame|mode|anchor|design)-/.test(c)).forEach(c=>el.classList.remove(c));
       el.classList.add(...askWidgetClasses(w));
       let inner=el.querySelector('.widget-inner');
@@ -324,6 +325,8 @@ function tickAskCountdowns() {
       inner.style.display='block';
       const props={'--ask-scale':w.ask_scale ?? 1,'--ask-extend':w.ask_extend_pct ?? 20,'--ask-px':w.ask_pos_x ?? 85,'--ask-py':w.ask_pos_y ?? 12,'--ask-ox':w.ask_offset_x ?? 0,'--ask-oy':w.ask_offset_y ?? 0,'--ask-opacity':(w.ask_opacity_pct ?? 100)/100,'--ask-minw':w.ask_min_width ?? 340,'--ask-qfs':w.ask_question_fs ?? 24,'--ask-cfs':w.ask_choice_fs ?? 18,'--ask-sw':w.ask_strip_w ?? 1920};
       for(const [name,value] of Object.entries(props))inner.style.setProperty(name,value);
+      { const f=String(w.ask_font||'');   // the owner's font from step 3 of the ASK settings; empty = the design's own
+        if(/^[A-Za-z0-9 ]{2,40}$/.test(f)){window.BP3EnsureWebFont?.(f);inner.style.setProperty('--ask-font',"'"+f+"'");}else inner.style.removeProperty('--ask-font'); }
       renderAskInto(inner);askClampMinimal(el);
       if (!wasShown) { inner.dataset.askShown = '1'; askPlay(inner, w, 'in'); }
       const choices=inner.querySelector('.ask-choices');if(choices)choices.id='compAskChoicesList_'+w.id;

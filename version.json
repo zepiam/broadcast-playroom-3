@@ -1,39 +1,39 @@
 {
-  "version": "3.171",
-  "latest_version": "3.171",
+  "version": "3.172",
+  "latest_version": "3.172",
   "release_date": "2026-12-21",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.171\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.171:\n- MASK: ไฟขยับที่กรอบจอเกมและกรอบกล้องทุกสไตล์ที่เคลื่อนไหว ปรับความเร็วได้ด้วย slider มีปุ่มกลับค่าเดิม\n- MASK: ใส่ภาพฉากหลังแล้ว ไฟที่กรอบยังเล่นอยู่ ตู้เกมอาเขตเหลือแค่ไฟรอบกรอบ\n- Donate Goal: เพิ่มดีไซน์ใหม่ 20 แบบ และ % แสดงในวงเล็บ\n- Donate Goal: โหมดหลอดแบน ปรับความหนาเส้นได้ 2-20 px\n- Composer: คลิกขวาที่แถบ Layer ทำซ้ำไปหน้าอื่นได้\n- Clock: เปลี่ยนสไตล์หลายครั้งแล้วไม่หดเล็กลงอีก\n- Input Display: ติ๊กแสดงฉากหลังได้จากหัวข้อปุ่มที่แสดงด้วย\n- แก้หน้า OBS ค้างแสดงสไตล์ที่ชี้เมาส์ไว้ ถ้าหน้าตั้งค่าวาดใหม่ระหว่างชี้\n",
+  "changelog": "# Broadcast Playroom v3.172\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.172:\n- ASK: ตั้งหน้าตาและตำแหน่งแยกให้แต่ละหน้า Overlay ได้ คัดลอกค่าข้ามหน้า และกลับไปใช้ค่าทุกหน้าได้\n- ASK: เลือกฟอนต์ Google ภาษาไทยได้ 28 แบบ ในขั้นที่ 3\n- Composer: หมุนเอียง widget ได้รอบทิศ ด้วยปุ่มหมุนแบบ Canva\n- Popup Info: เพิ่มสไตล์ใหม่ 20 แบบ และทุกสไตล์แสดงครบไม่ถูกตัดขอบ\n- MASK: ซ่อนกรอบช่วยจัดวางในแคนวาสได้\n- เมนูคลิกขวาไม่ล้นจอ เปิดได้ทีละอัน กดที่อื่นหรือ Esc แล้วปิด\n- ปุ่มเลือกหน้าสไตล์แบบย่อ เมื่อมีหลายหน้า\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.171-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.171/patch-v3.171-lite.zip",
-      "sha256": "736e0027e06722aa66f2c84413a30f753af70575721a19db12893815c8090bb1",
-      "size": 46259309,
+      "file": "patch-v3.172-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.172/patch-v3.172-lite.zip",
+      "sha256": "101f21a941b9ba831744a2d816aedae44515059ba10738200a0fa80493e218bf",
+      "size": 46272858,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.171-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.172-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.171-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.171/patch-v3.171-full.zip",
-      "sha256": "736e0027e06722aa66f2c84413a30f753af70575721a19db12893815c8090bb1",
-      "size": 46259309,
+      "file": "patch-v3.172-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.172/patch-v3.172-full.zip",
+      "sha256": "101f21a941b9ba831744a2d816aedae44515059ba10738200a0fa80493e218bf",
+      "size": 46272858,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.171-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.172-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.171-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.171/patch-v3.171-lite.zip",
-    "sha256": "736e0027e06722aa66f2c84413a30f753af70575721a19db12893815c8090bb1",
-    "size": 46259309
+    "file": "patch-v3.172-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.172/patch-v3.172-lite.zip",
+    "sha256": "101f21a941b9ba831744a2d816aedae44515059ba10738200a0fa80493e218bf",
+    "size": 46272858
   },
   "full": {
-    "file": "patch-v3.171-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.171/patch-v3.171-full.zip",
-    "sha256": "736e0027e06722aa66f2c84413a30f753af70575721a19db12893815c8090bb1",
-    "size": 46259309
+    "file": "patch-v3.172-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.172/patch-v3.172-full.zip",
+    "sha256": "101f21a941b9ba831744a2d816aedae44515059ba10738200a0fa80493e218bf",
+    "size": 46272858
   }
 }

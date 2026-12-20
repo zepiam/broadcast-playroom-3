@@ -7229,3 +7229,131 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - It includes a new v3.171 check: frame lights, speed slider, 20 goal designs, flat bar, layer right-click, Clock base, the second Input Display tick, and the preview stopping when its tile is gone.
   - Port 8801 is free afterwards.
 - **Test folder for the owner to delete:** C:\p3u74.
+
+## 2026-12-21: right-click menu stays on screen, compact style pager, MASK guide switch (not released, source 3.171)
+
+- **Right-click menu** (`src/composer_studio.js`, `src/composer_studio.css`), from owner screenshots of a full-screen Composer:
+  - Near the right or bottom edge the menu opens the other way.
+  - The side menu opens to the left when there is no room on the right, and moves up if it would leave the bottom.
+  - Side-menu lines no longer wrap.
+- **Only one menu at a time** (`hideAllContextMenus`):
+  - Right-clicking layer after layer used to leave old menus stacked.
+  - Any press outside the menu closes it. This is a capture-phase pointerdown, because layer rows stopped clicks from bubbling.
+  - Esc closes it too. The menu carries `data-esc-own`, so Esc no longer closes the Composer window behind it; the test caught that.
+- **Compact style pager** (`fitPager`, shared by every `.pi-pager`):
+  - More than 7 pages shows ‹ first … pages around the current one … last ›, on one row inside the panel.
+  - The page buttons themselves are untouched (far ones are hidden), so each pager's own code keeps working.
+  - The Goal pager had 13 pages running out of the panel. MASK pages get the same treatment.
+  - English added: "Previous page" and "Next page".
+- **MASK:** new switch "แสดงกรอบช่วยจัดวางในแคนวาส" in 📐 การจัดวาง, on by default.
+  - Off hides the editor guides on the canvas: the dashed chat / widget box and the game and camera labels.
+  - Saved as `maskGuides: false`. OBS never showed the guides.
+  - English added.
+- **Tests** (one at a time, BP3_TEST_ISOLATE=1, fresh build):
+  - verify_goal: 35, ALL PASS. New: pager reads `‹ 1 2 3 4 … 13 ›`, arrows and numbers move the page, one row inside the panel.
+  - verify_composer_dup_to_page: 17, ALL PASS. New: at the right edge the menu and side menu stay inside the window and the side menu flips left; layer after layer keeps one menu; a click or Esc closes it.
+  - verify_mask: 496, ALL PASS. New: the guide switch. Page clicks now go through the hidden page buttons.
+  - verify_style_hover_preview: 17, ALL PASS.
+  - verify_i18n_coverage: ALL PASS.
+- **Not released.** Next version v3.172.
+
+## 2026-12-21: Popup Info 20 new styles + no style cut at the edges; widget rotation in the Composer (not released, source 3.171)
+
+- **Popup Info: styles cut at the edges** (`src/composer_widget_themes.css`), from an owner screenshot of the sport bar cut on the left (later also the right):
+  - Leaning or shadowed styles now keep room on both ends through `--pi-x`: sport .5em, neon HUD .45em, variety .22em.
+  - The bar's max width shrinks by the same amount.
+  - Tape no longer tilts the whole bar 1°: a long bar stuck out above and below. Only its label tilts now.
+- **Popup Info: 20 new styles** (30 → 50, none repeating): subway, highway, bulbs, notebook, sticky, denim, wood, marble, blueprint, vapor, matcha, coffee, sakura, ice, lava, thaigold, receipt, scoreboard, graffiti, galaxy.
+  - Nothing leans past the box, nothing moves, no `url()`.
+  - The page count now follows the list (5 pages). It was fixed at 3.
+  - English added for the new names.
+- **Widget rotation** (`src/composer_studio.js`, `src/composer_studio.css`, `src/overlay.html`, `src/composer.html`), owner request, Canva-like:
+  - Handle: a round purple button under the selected widget. It sits above the widget when the widget is near the canvas bottom. Its size follows the zoom.
+  - Turning: drag the handle; the angle shows by the mouse. It pulls lightly to 0/45/90°, Shift gives 15° steps, and a double-click straightens it.
+  - Saved as `w.rotate`, -179..180. Locked and full-screen widgets get no handle.
+  - Canvas and OBS pages draw it with `transform: rotate()` about the centre, through `window.BP3RotCss`.
+  - A turned widget resizes along its own sides, and the side opposite the dragged handle stays put on screen. Snap guides are off while it is turned.
+  - The OBS pages hide the handle.
+- **Tests** (one at a time, BP3_TEST_ISOLATE=1, fresh build):
+
+  | Test | Result |
+  |---|---|
+  | **verify_popup_info_fit** (new) | 50 styles × short/long text × left/centre/right all inside the widget, ALL PASS |
+  | verify_popup_info | 71, ALL PASS (now 50 tiles, 5 pages, page 5 = the new styles) |
+  | **verify_widget_rotate** (new) | 9, ALL PASS: handle below/above, locked has none, a 89° drag pulled to 90° and saved, OBS page same turn about the centre, Shift 15° steps, resizing a 90° widget keeps the far side in place, double-click straightens |
+  | verify_mask_game_clock_fit | 27, ALL PASS |
+  | verify_composer_dup_to_page | 17, ALL PASS |
+  | verify_layout_window_sync | 13, ALL PASS |
+  | verify_obs_links | ALL PASS |
+  | verify_editor_guides / verify_widget_parity | exit 0, no JavaScript errors (they need an output-folder argument) |
+  | verify_i18n_coverage | ALL PASS |
+
+  - Known failures from before v3.163: verify_composer_toolbar (one row at 1920) and verify_layer_cards (drag-and-drop order).
+- **Not released.** Next version v3.172.
+
+## 2026-12-21: ASK font picker (not released, source 3.171)
+
+- **ASK settings, tab "หน้าตา & ตำแหน่ง Overlay", ขั้นที่ 3**:
+  - New "ฟอนต์" list above the text-size sliders, from an owner request.
+  - Choices: "ตามดีไซน์" (the default) plus 28 Thai Google Fonts, e.g. Kanit, Prompt, Sarabun, Mitr, Noto Sans Thai, IBM Plex Sans Thai, Anuphan, Chakra Petch, Sriracha, Itim, Mali, Charmonman, Trirong, Noto Serif Thai.
+- **How it flows** (`src/index.html`):
+  - Saved as `ask_font` through the same select path as the other step settings: localStorage plus the live and demo overlay config.
+- **OBS page** (`src/legacy_ask.js`, `src/legacy_ask.css`):
+  - The name is checked against `^[A-Za-z0-9 ]{2,40}$` and loaded with `BP3EnsureWebFont`, then set as `--ask-font`.
+  - The base rule uses `var(--ask-font, "Kanit")`. Designs with their own monospace use `var(--ask-font, Consolas)`, so a chosen font applies to them too.
+  - `BP3_WEB_FONTS` gained 9 Thai families so the loader accepts them.
+- All 28 Google Fonts URLs answered 200, checked by curl with the same weight list.
+- **English added:** "Font", "Design default".
+- **Tests:**
+  - New `tests/verify_ask_font.py`: 7, ALL PASS. Covers the list in step 3, the choice kept after a reload, the OBS question and choices in the font with the Google link, a monospace design overridden, "ตามดีไซน์" back to Kanit, a broken name ignored, no page errors.
+  - verify_ask_designs: 9, ALL PASS.
+  - verify_ask_live_panel: 31, ALL PASS.
+  - verify_i18n_coverage: ALL PASS. A Thai code comment was reworded first.
+- **Not released.** Next version v3.172.
+
+## 2026-12-21: ASK look per Overlay page (not released, source 3.171)
+
+Owner request: with several Overlay pages, each page needs its own ASK design and position. This is option 1 of the three proposed.
+
+- **ASK window, tab "หน้าตา & ตำแหน่ง Overlay"** (`src/index.html`):
+  - New top row "ตั้งค่าสำหรับหน้า": ทุกหน้า plus each Composer page by name.
+  - The row is hidden when there is only one page.
+  - ทุกหน้า is the default and is stored in `bp3_ask_tab2_cfg` as before.
+  - Picking a page loads its own look, or the all-pages look if it has none. A note says which one is in use.
+  - Any change made while a page is picked is stored as that page's own look in localStorage `bp3_ask_page_cfgs` `{pageId: cfg}`.
+  - "คัดลอกค่าจาก" (all pages or another page with its own look) plus "คัดลอกค่า".
+  - "กลับไปใช้ค่าทุกหน้า" drops the page's own look.
+  - The page list loads from `/api/composer/layout`, and reloads on `CANVAS_LAYOUT_SAVED`, on the Composer storage key, and on window focus.
+  - Looks of deleted pages are removed.
+- **Updates sent to OBS:**
+  - Every ASK update (real poll, live change, demo, old demo preview) sends `widget` = the all-pages look plus `ask_pages` = the per-page map.
+  - `askGlobalCfg()` returns the stored all-pages look while a page is being edited.
+- **OBS pages** (`src/overlay.html`, `src/composer.html`, `src/legacy_ask.js`):
+  - `window._overlayPageId` is set from the page being shown.
+  - `legacy_ask` merges `ask_pages[_overlayPageId]` over `widget`.
+  - This works for `?p=N` links and for the link that follows the active page.
+- **Composer** (`src/composer_studio.js`): duplicating a page copies its ASK look to the new page id.
+- **Storage choice:** looks are stored in localStorage, the same as the existing ASK look. The layout file was not used because an open Composer could overwrite fields it doesn't know.
+- **English added** for the new labels and notes. Fixed words are in their own spans, so page names stay as typed.
+- **Bug found by screenshot:** the copy and reset buttons still showed on ทุกหน้า, because `display:flex` overrode `hidden`. Fixed with a `[hidden]` rule. The test now checks what is actually visible.
+- **Tests:**
+  - New `tests/verify_ask_per_page.py`: 20, ALL PASS. Covers:
+    - the row, the note, and which look the controls show;
+    - page-only storage, copy, and reset;
+    - demo poll on `?p=1/2/3` and on the following link: each page draws its own look, including the font;
+    - a live change to one page reaches only that page; an all-pages change skips pages with their own look;
+    - a duplicated page takes the look; a deleted page's look is dropped;
+    - one page hides the row;
+    - no page errors.
+  - Other tests:
+
+    | Test | Result |
+    |---|---|
+    | verify_ask_font | 7, ALL PASS |
+    | verify_ask_designs | 9, ALL PASS |
+    | verify_ask_live_panel | 31, ALL PASS |
+    | verify_composer_dup_to_page | 17, ALL PASS |
+    | verify_i18n_coverage | ALL PASS |
+
+  - Screenshots of the row (a page chosen, and ทุกหน้า) checked by eye.
+- **Not released.** Next version v3.172.

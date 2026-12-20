@@ -355,6 +355,22 @@
 .handle-sw { bottom: -5px; left: -5px; cursor: sw-resize; }
 .handle-w  { top: calc(50% - 4.5px); left: -5px; cursor: w-resize; }
 
+/* Rotate handle (owner, Canva-like): a round button under the selected widget, or above it near the canvas bottom.
+   Its size follows the canvas zoom (--composer-guide-width = 1 px on screen) so it is always easy to click. */
+.composer-rotate-handle {
+  position: absolute; left: 50%; top: calc(100% + var(--composer-guide-width, 2px) * 14);
+  width: calc(var(--composer-guide-width, 2px) * 26); height: calc(var(--composer-guide-width, 2px) * 26);
+  margin-left: calc(var(--composer-guide-width, 2px) * -13); padding: calc(var(--composer-guide-width, 2px) * 5);
+  border-radius: 50%; background: #7c3aed; color: #fff; box-shadow: 0 0 0 calc(var(--composer-guide-width, 2px) * 2) #fff;
+  cursor: grab; display: none; z-index: 1002; box-sizing: border-box;
+}
+.composer-rotate-handle.rot-top { top: auto; bottom: calc(100% + var(--composer-guide-width, 2px) * 14); }
+.composer-widget.selected .composer-rotate-handle { display: block; }
+.composer-widget.locked .composer-rotate-handle, .preview-clean-mode .composer-rotate-handle { display: none !important; }
+.composer-rotate-handle:active { cursor: grabbing; }
+.composer-rot-tip { position: fixed; z-index: 2147483000; pointer-events: none; padding: 2px 7px; border-radius: 6px; background: #111827; color: #fff;
+  font: 600 12px/1.4 Kanit, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+
 /* Widget Content Styling by Type */
 .composer-widget-inner {
   width: 100%;
@@ -1942,6 +1958,9 @@
 .composer-ctx-widget-row:hover .composer-ctx-flyout-menu {
   display: flex;
 }
+.composer-ctx-flyout-menu { width: max-content; max-width: 320px; }
+.composer-ctx-flyout-menu .composer-ctx-action { white-space: nowrap; }
+.composer-ctx-flyout-menu.flip { left: auto; right: 100%; }
 
 .composer-ctx-action {
   display: flex;
