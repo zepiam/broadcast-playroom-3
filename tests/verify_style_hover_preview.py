@@ -2,7 +2,7 @@
 mouse off shows it as set again, with no click. The OBS page shows the same preview and goes back too; nothing is
 saved, the editor's own layout read never sees the preview, and a preview left behind (Composer closed while
 pointing) lapses by itself within a few seconds.
-A click still picks the style (saved). Checked on MASK (both tabs), Goal and Popup Info.
+A click still picks the style (saved). Checked on MASK (both tabs), Goal, Popup Info, Game Result and Viewer.
 usage: python tests/verify_style_hover_preview.py"""
 import json, os, sys, tempfile, threading, urllib.request
 from pathlib import Path
@@ -16,7 +16,9 @@ tmp = Path(tempfile.mkdtemp(prefix='bp3-hover-'))
 launch_dev.LAYOUT_FILE = str(tmp / 'layout.json'); launch_dev._LAYOUT_CACHE = None
 WID = [{'id': 'k', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'isFullScreen': True, 'z': 1, 'maskStyle': 'techwhite', 'maskBase': '#123456'},
        {'id': 'g', 'type': 'goal_bar', 'x': 100, 'y': 900, 'width': 700, 'height': 120, 'z': 2, 'goalStyle': 'neon'},
-       {'id': 'pi', 'type': 'popup_info', 'x': 1000, 'y': 700, 'width': 600, 'height': 200, 'z': 3}]
+       {'id': 'pi', 'type': 'popup_info', 'x': 1000, 'y': 700, 'width': 600, 'height': 200, 'z': 3},
+       {'id': 'gr', 'type': 'game_result', 'x': 1300, 'y': 100, 'width': 520, 'height': 300, 'z': 4, 'grStyle': 'glass'},
+       {'id': 'vw', 'type': 'viewer', 'x': 100, 'y': 100, 'width': 240, 'height': 55, 'z': 5, 'viewerTheme': 'pill', 'viewer_theme': 'pill'}]
 launch_dev.save_layout({'activePageId': 'p', 'pages': [{'id': 'p', 'name': 'p', 'widgets': WID}]})
 srv = ThreadingHTTPServer(('127.0.0.1', 0), launch_dev.QuietHandler); threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = f'http://127.0.0.1:{srv.server_port}'
@@ -40,7 +42,7 @@ with sync_playwright() as p:
     cp = info.value; cp.wait_for_load_state('domcontentloaded'); cp.wait_for_function("window.ComposerStudio && document.getElementById('widget-k')", timeout=20000); cp.wait_for_timeout(1200)
     def tile_on(sel, grid=None):   # bring the tile's tab and page up, then point at it
         cp.evaluate("""s=>{const t=document.querySelector(s);if(t.dataset.mkGrp){const b=document.querySelector('[data-mk-stab="'+t.dataset.mkGrp+'"]');b.click();}
-          const pg=t.dataset.mkPage??t.dataset.glPage??t.dataset.piPage;const pager=t.closest('.comp-card-body,.cwc-section-body,#composerCustomizerBody').querySelector('[data-mk-goto="'+pg+'"],[data-gl-goto="'+pg+'"],[data-pi-goto="'+pg+'"]');if(pager)pager.click();}""", sel)
+          const pg=t.dataset.mkPage??t.dataset.glPage??t.dataset.piPage??t.dataset.grPage;t.scrollIntoView({block:'center'});const pager=t.closest('.comp-card-body,.cwc-section-body,#composerCustomizerBody').querySelector('[data-mk-goto="'+pg+'"],[data-gl-goto="'+pg+'"],[data-pi-goto="'+pg+'"],[data-gr-goto="'+pg+'"]');if(pager)pager.click();}""", sel)
         cp.wait_for_timeout(250); cp.hover(sel); cp.wait_for_timeout(500)
     # MASK
     cp.evaluate("ComposerStudio.openWidgetSettings('k')"); cp.wait_for_timeout(900)
@@ -110,6 +112,35 @@ with sync_playwright() as p:
     p1 = cp.evaluate(HTML, 'pi')
     cp.mouse.move(5, 5); cp.wait_for_timeout(500)
     check(f'Popup Info: pointing at {other} previews it, mouse off puts it back, nothing saved', p1 != p0 and cp.evaluate(HTML, 'pi') == p0 and cp.evaluate(STATE, 'pi') == ps0 and saved('pi').get('piStyle') == json.loads(ps0).get('piStyle'))
+    GRB = "()=>{const b=document.querySelector('#widget-gr .gr-box');return b?b.className+'|'+b.innerHTML:''}"   # what is drawn (the host's cache attributes left out)
+    def dbg_gr(r0, r1, rs0, gr_obs):
+        now = cp.evaluate(GRB); k = next((i for i, (x, y) in enumerate(zip(r0, now)) if x != y), None)
+        return f"{gr_obs} {'gr-s-neoncat' in r1} {now == r0} {cp.evaluate(STATE, 'gr') == rs0} diff@{k}: {r0[k or 0:][:160]} || {now[k or 0:][:160]}"
+    # Game Result
+    cp.evaluate("ComposerStudio.openWidgetSettings('gr')"); cp.wait_for_timeout(900)
+    cp.click('[data-gr-acc="style"]'); cp.wait_for_timeout(400)   # the style card starts folded
+    r0, rs0 = cp.evaluate(GRB), cp.evaluate(STATE, 'gr')
+    tile_on('[data-gr-style="neoncat"]')
+    r1 = cp.evaluate(GRB)
+    try: o.wait_for_function("!!document.querySelector('.composer-widget[data-id=\"gr\"] .gr-s-neoncat')", timeout=3000); gr_obs = True
+    except Exception: gr_obs = False
+    cp.mouse.move(5, 5); cp.wait_for_timeout(500)
+    check('Game Result: pointing at a style tile previews it on the canvas and OBS, mouse off puts it back, nothing saved',
+          'gr-s-neoncat' in r1 and 'gr-s-neoncat' not in r0 and gr_obs and cp.evaluate(GRB) == r0 and cp.evaluate(STATE, 'gr') == rs0 and saved('gr').get('grStyle') == 'glass', dbg_gr(r0, r1, rs0, gr_obs))
+    tile_on('[data-gr-style="pixel"]'); cp.click('[data-gr-style="pixel"]'); cp.wait_for_timeout(2800); cp.mouse.move(5, 5); cp.wait_for_timeout(500)
+    check('Game Result: a click still picks the style', saved('gr').get('grStyle') == 'pixel' and 'gr-s-pixel' in cp.evaluate(HTML, 'gr'))
+    # Viewer
+    cp.evaluate("ComposerStudio.openWidgetSettings('vw')"); cp.wait_for_timeout(900)
+    v0, vs0 = cp.evaluate(HTML, 'vw'), cp.evaluate(STATE, 'vw')
+    tile_on('[data-vw-theme="neon"]')
+    v1 = cp.evaluate(HTML, 'vw')
+    try: o.wait_for_function("!!document.querySelector('.composer-widget[data-id=\"vw\"] .viewer-theme-neon, .composer-widget[data-id=\"vw\"].viewer-theme-neon')", timeout=3000); vw_obs = True
+    except Exception: vw_obs = False
+    cp.mouse.move(5, 5); cp.wait_for_timeout(500)
+    check('Viewer: pointing at a style tile previews it on the canvas and OBS, mouse off puts it back, nothing saved',
+          'viewer-theme-neon' in v1 and 'viewer-theme-neon' not in v0 and vw_obs and cp.evaluate(HTML, 'vw') == v0 and cp.evaluate(STATE, 'vw') == vs0 and saved('vw').get('viewerTheme') == 'pill', f'{vw_obs}')
+    tile_on('[data-vw-theme="gold"]'); cp.click('[data-vw-theme="gold"]'); cp.wait_for_timeout(2800); cp.mouse.move(5, 5); cp.wait_for_timeout(500)
+    check('Viewer: a click still picks the style', saved('vw').get('viewerTheme') == 'gold' and 'viewer-theme-gold' in cp.evaluate(HTML, 'vw'))
     check('no page errors', not errors, '; '.join(errors[:3]))
     br.close()
 srv.shutdown()

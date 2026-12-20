@@ -7553,3 +7553,52 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
   - 80 PASS, 0 FAIL, including the new v3.173 check: Game Result API win 0 to 1, `game_result_store.py` installed, log page served, Dock module, ASK and rotate code present.
   - Owner data folders untouched. The wrapper exits 255 by design.
 - **Test folder for the owner to delete:** C:\p3u76. Next version v3.174, test folder C:\p3u77.
+
+## 2026-12-21: hover preview for Game Result and Viewer styles; Game Result style tiles spilled (not released, source 3.174)
+
+- **Owner:**
+  - "นายลืมทำตัว hover ตอนเลือกสไตล์ game result กับ viewer widget แล้วเปลี่ยนให้ดูเลยใน canvas นะ จดไว้รอทำอัพเดทถัดไปด้วย"
+  - then, with screenshots: the Game Result style tiles spill out of their frames; a click fits them, but soon they spill again.
+- **Hover preview** (`src/composer_studio.js` HOVER_PICKERS):
+  - Game Result tiles (`grStyle`; colours follow the style, like the click) and Viewer tiles (`vwTheme` sets `viewerTheme` and `viewer_theme`) now preview on the canvas and the OBS page. Moving the mouse off puts the widget back; nothing is saved.
+- **Tile spill — cause:** the app's 120/140 % text setting (ui_readability) puts `!important` font sizes on panel elements, which beat the size `grFit` set inline. The tiles were drawn at full size. A click re-fitted them until the next text-setting pass.
+- **Tile spill — fix:** `grFit` now sets its size inline as `calc(Npx) !important`, which the text setting cannot override.
+- **Version** bumped to 3.174 before the tests.
+- **Tests** (after a build):
+
+  | Test | Result |
+  |---|---|
+  | verify_style_hover_preview | ALL PASS |
+  | verify_game_result | ALL PASS |
+  | verify_i18n_coverage | ALL PASS |
+
+  - verify_style_hover_preview gained 4 checks: Game Result and Viewer preview on canvas and OBS, go back, and a click still saves.
+  - verify_game_result gained: at 140 % text every style tile picture stays inside its tile.
+  - The spill was reproduced first at 140 % (box 341×248 in a 108×74 tile) and is gone after the fix.
+- **Not released.** Next version v3.174.
+
+## 2026-12-21: Dock W/L | Role switch for Game Result; Composer style section after a mode switch (not released, source 3.174)
+
+- **Owner:**
+  - "พอเราเปลี่ยนจากปกติ ไปเป็น แยกตาม Role แล้วจู่ๆก็กดเปลี่ยนสไตล์ไม่ได้เลย กดแถบ สไตล์แล้วไม่มีอะไรเกิดขึ้น ต้องปิดหน้า Composer แล้วเปิดขึ้นมาใหม่"
+  - then: "ทำให้ Game Result ใน Dock กด Toggle สลับไปโหมด Role/WL ได้ด้วยนะ"
+- **Composer bug — not reproduced.** Tried in the pop-out Composer, in the main-window Composer, and with the Dock and OBS pages open. Tried role add, win and lose events, many accordion clicks and tile clicks in role mode. Each time the style section opened and the tiles saved.
+- **Composer bug — two likely causes hardened** (`grBindSettings`, `src/composer_studio.js`):
+  - Accordion clicks act once even if the same button gets two handlers. Two handlers on one click open and close the section at once, which looks like "nothing happens".
+  - Every settings handler now works on the widget as it is in the layout now (a lookup by id), not on an object kept from when the panel opened. Another window's save could swap that object, so a click would change a copy nobody draws.
+  - Not confirmed to be the owner's cause: ask the owner to check after the update.
+- **Dock:**
+  - Each Game Result has a "โหมดแสดงผล" row with W/L | Role buttons; the current mode is marked.
+  - A press sends `game_result_mode`; `src/dock_controls.js` reloads the layout from the file, sets `grMode`, and saves. The Composer and OBS follow.
+- **Tests** (after a build):
+
+  | Test | Result |
+  |---|---|
+  | verify_game_result | ALL PASS, 4 new Dock mode checks |
+  | verify_style_hover_preview | ALL PASS |
+  | verify_dock_themes | 60/60 |
+  | verify_i18n_coverage | ALL PASS |
+  | verify_obs_scene_dock | PASS |
+
+  - The new verify_game_result checks: switch shown and marked, Role saves `grMode`, W/L switches back, and the OBS page follows.
+- **Not released.** Next version v3.174.

@@ -123,6 +123,11 @@ with sync_playwright() as p:
     check('settings: font list starts with the style font, then more fonts', fo and fo[0] == '' and fo[1] == 'ตามสไตล์' and fo[2] > 20, str(fo))
     app.evaluate("document.querySelector('[data-gr-acc=\"style\"]')?.click()"); app.wait_for_timeout(200)
     app.evaluate("document.querySelector('#grPager [data-gr-goto=\"2\"]').click()"); app.wait_for_timeout(200)
+    # the owner's app text setting at 140 %: the style pictures stay inside their tiles (that setting once made them spill)
+    app.evaluate("window.BP3UiText && window.BP3UiText.setMode('xlarge')"); app.wait_for_timeout(3000)
+    spill = app.evaluate("""[...document.querySelectorAll('#grStyleGrid .gr-tile-stage')].filter(h=>h.offsetParent).map(h=>{const b=h.querySelector('.gr-box');return [h.closest('[data-gr-style]').dataset.grStyle,b.offsetWidth<=h.clientWidth+1&&b.offsetHeight<=h.clientHeight+1]}).filter(x=>!x[1])""")
+    check('style tiles at the 140 % app text size: every picture stays inside its tile', spill == [], str(spill))
+    app.evaluate("window.BP3UiText && window.BP3UiText.setMode('normal')"); app.wait_for_timeout(300)
     app.evaluate("document.querySelector('[data-gr-style=\"strike\"]').click()"); app.wait_for_timeout(2600)
     saved = [w for w in get('/api/composer/layout').get('pages', [{}])[0].get('widgets', []) if w['id'] == 'g1']
     check('picking a style saves it', saved and saved[0].get('grStyle') == 'strike', str(saved[0].get('grStyle') if saved else None))
@@ -163,6 +168,16 @@ with sync_playwright() as p:
     d.click('#grDockVis [data-gr-vis="g1"]'); d.wait_for_timeout(1500)
     hid = [w for w in json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())['pages'][0]['widgets'] if w['id'] == 'g1'][0].get('hidden')
     check('Dock: the switch hides the widget on the Overlay', hid is True, str(hid))
+    md = lambda: d.evaluate("[...document.querySelectorAll('#grDockVis [data-gr-modew]')].map(b=>b.dataset.grModew+':'+b.dataset.mode+(b.classList.contains('on')?'*':''))")
+    check('Dock: a W/L | Role switch per Game Result, the set mode marked', md() == ['g1:total*', 'g1:roles', 'g2:total', 'g2:roles*'], str(md()))
+    d.click('#grDockVis [data-gr-modew="g1"][data-mode="roles"]'); d.wait_for_timeout(1800)
+    gm = lambda i: [w for w in json.loads(urllib.request.urlopen(B + '/api/composer/layout').read())['pages'][0]['widgets'] if w['id'] == i][0].get('grMode')
+    check('Dock: Role switches the widget to role mode (saved)', gm('g1') == 'roles' and md()[:2] == ['g1:total', 'g1:roles*'], f"{gm('g1')} {md()}")
+    d.click('#grDockVis [data-gr-modew="g2"][data-mode="total"]'); d.wait_for_timeout(1800)
+    check('Dock: W/L switches back to the totals', gm('g2') in (None, 'total') and gm('g1') == 'roles', f"{gm('g2')}")
+    try: o.wait_for_function("!!document.querySelector('.composer-widget[data-id=\"g2\"] .gr-m-total')", timeout=5000); obs_m = True
+    except Exception: obs_m = False
+    check('Dock: the OBS page follows the mode switch (g1 is hidden above, g2 now W/L)', obs_m)
     lay([], [GT])   # the scene's page (p1) has no Game Result
     d.wait_for_timeout(2500)
     check('Dock: module hidden when the OBS page has no Game Result', not vis())

@@ -590,6 +590,10 @@
   .gr-dock-vis { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
   .gr-dock-visrow { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dk-cbd5e1); }
   .gr-dock-visrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gr-dock-mode { display: inline-flex; border: 1px solid var(--dk-2b3952); border-radius: 8px; overflow: hidden; }
+  .gr-dock-mode button { font: inherit; font-size: 12px; padding: 4px 12px; border: 0; background: var(--dk-0e1726); color: var(--dk-cbd5e1); cursor: pointer; }
+  .gr-dock-mode button + button { border-left: 1px solid var(--dk-2b3952); }
+  .gr-dock-mode button.on { background: rgba(251,191,36,.16); color: #fde68a; cursor: default; }
   .gr-dock-log { margin-top: 8px; border-top: 1px solid var(--dk-2b3952); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
   .gr-dock-log[hidden] { display: none; }
   .gr-dock-day { font-size: 11px; color: var(--dk-94a3b8); margin-top: 4px; }
@@ -4811,7 +4815,8 @@ window.addEventListener('keydown', function (e) {
     // show / hide each Game Result widget on the overlay
     const vbox = $('grDockVis');
     const vhtml = ws.map(w => { const on = w.enabled !== false; return `<div class="gr-dock-visrow"><span>${escapeHtml(ws.length > 1 ? (w.name || w.title || 'Game Result') : 'แสดงบน Overlay')}</span>`
-      + `<button type="button" class="btn-widget-toggle ${on ? 'visible' : 'hidden'}" data-gr-vis="${escapeHtml(w.id)}" data-on="${on ? '1' : ''}" title="${on ? 'คลิกเพื่อซ่อน' : 'คลิกเพื่อแสดง'}">${on ? '👁️ แสดงอยู่' : '🚫 ซ่อนอยู่'}</button></div>`; }).join('');
+      + `<button type="button" class="btn-widget-toggle ${on ? 'visible' : 'hidden'}" data-gr-vis="${escapeHtml(w.id)}" data-on="${on ? '1' : ''}" title="${on ? 'คลิกเพื่อซ่อน' : 'คลิกเพื่อแสดง'}">${on ? '👁️ แสดงอยู่' : '🚫 ซ่อนอยู่'}</button></div>`
+      + `<div class="gr-dock-visrow"><span>โหมดแสดงผล</span><div class="gr-dock-mode">${[['total', 'W/L'], ['roles', 'Role']].map(([m, t]) => `<button type="button" class="${(w.grMode === 'roles' ? 'roles' : 'total') === m ? 'on' : ''}" data-gr-modew="${escapeHtml(w.id)}" data-mode="${m}">${t}</button>`).join('')}</div></div>`; }).join('');
     if (vbox.dataset.sig !== vhtml) { vbox.innerHTML = vhtml; vbox.dataset.sig = vhtml; }
     if (!card.dataset.bound) {
       card.dataset.bound = '1';
@@ -4836,6 +4841,12 @@ window.addEventListener('keydown', function (e) {
       $('grDockVis').addEventListener('click', (e) => {
         const b = e.target.closest('[data-gr-vis]'); if (!b) return;
         toggleWidgetVisibility(b.dataset.grVis, !b.dataset.on);
+      });
+      $('grDockVis').addEventListener('click', (e) => {   // W/L or Role on the overlay, per widget
+        const b = e.target.closest('[data-gr-modew]'); if (!b || b.classList.contains('on')) return;
+        sendAction('game_result_mode', { widget_id: b.dataset.grModew, mode: b.dataset.mode });
+        const w = _activeWidgets.find(x => String(x.id) === b.dataset.grModew);
+        if (w) { w.grMode = b.dataset.mode; renderOverlayWidgetList(); }
       });
     }
   }

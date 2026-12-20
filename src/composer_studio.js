@@ -5107,10 +5107,10 @@
   function grFit(host) {
     const box = host && host.querySelector('.gr-box'); if (!box) return;
     const hw = host.clientWidth, hh = host.clientHeight; if (!hw || !hh) return;
-    box.style.fontSize = '10px';
+    box.style.setProperty('font-size', 'calc(10px)', 'important');   // calc() + important: the app's 120/140 % text setting rescales px sizes (with !important), which made the fitted box spill
     const bw = box.offsetWidth, bh = box.offsetHeight; if (!bw || !bh) return;
     const fs = Math.max(2, Math.min(400, 10 * Math.min(hw / bw, hh / bh) * 0.97));
-    box.style.fontSize = fs.toFixed(2) + 'px';
+    box.style.setProperty('font-size', 'calc(' + fs.toFixed(2) + 'px)', 'important');
     host.dataset.grFit = hw + 'x' + hh;
   }
   let grFitQ = 0;
@@ -5220,17 +5220,21 @@
               <button type="button" class="mk-small-btn" id="grResetTone" title="ใช้สีตั้งต้นของสไตล์"${o.ownTone ? '' : ' disabled'}>↺</button>
             </div>`);
   }
-  function grBindSettings(w, redraw, save) {
+  function grBindSettings(w0, redraw, save) {
+    // the widget as it is now in the layout (another window's save can swap the object under an open panel)
+    const cur = () => { for (const pg of state.pages || []) for (const x of pg.widgets || []) if (String(x.id) === String(w0.id)) return x; return w0; };
+    const w = new Proxy({}, { get: (_, k) => cur()[k], set: (_, k, v) => { cur()[k] = v; return true; }, deleteProperty: (_, k) => { delete cur()[k]; return true; }, has: (_, k) => k in cur(), ownKeys: () => Reflect.ownKeys(cur()), getOwnPropertyDescriptor: (_, k) => { const d = Object.getOwnPropertyDescriptor(cur(), k); if (d) d.configurable = true; return d; } });
+    const once = (fn) => (e) => { if (e && e._grDone) return; if (e) e._grDone = true; fn(e); };   // two bindings on one button act once
     const commit = (panel) => { redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
     const $ = (id) => document.getElementById(id);
     let raf = 0; const live = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
     if (!GR.st) grFetch().then(() => { if (GR.st) renderWidgetCustomizerPanel(w.id); });
     document.querySelectorAll('.gr-tile-stage.gr-host').forEach(h => requestAnimationFrame(() => grFit(h)));
-    document.querySelectorAll('[data-gr-acc]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-gr-acc]').forEach(b => b.addEventListener('click', once(() => {
       const k = b.dataset.grAcc; GR_UI.open = GR_UI.open === k ? '' : k;
       document.querySelectorAll('.mk-sec[data-gr-sec]').forEach(x => x.classList.toggle('open', x.dataset.grSec === GR_UI.open));
       if (GR_UI.open === 'style') document.querySelectorAll('.gr-tile-stage.gr-host').forEach(h => requestAnimationFrame(() => grFit(h)));
-    }));
+    })));
     document.querySelectorAll('#grMode [data-gr-mode]').forEach(b => b.addEventListener('click', () => {
       if ((w.grMode === 'roles' ? 'roles' : 'total') === b.dataset.grMode) return;
       w.grMode = b.dataset.grMode; if (w.grMode === 'roles') GR_UI.open = 'roles'; commit(true);
@@ -8817,6 +8821,8 @@
     ['mkStyle', (w, v) => { if (w.maskStyle !== v) { w.maskStyle = v; delete w.maskBase; } }],
     ['glStyle', (w, v) => { if (w.goalStyle !== v) { w.goalStyle = v; delete w.goalA1; delete w.goalA2; delete w.goalTrack; delete w.goalColor; } }],
     ['awStyle', (w, v) => { w.awStyle = v; }],
+    ['grStyle', (w, v) => { if (w.grStyle !== v) { w.grStyle = v; delete w.grWinC; delete w.grLossC; } }],
+    ['vwTheme', (w, v) => { w.viewerTheme = w.viewer_theme = v; }],
     ['idTheme', (w, v) => { if (w.idStyle !== v) { w.idStyle = v; delete w.idVar; ID_COLS.forEach(([, k]) => delete w[k]); const t = ID_THEME[v] || {}; if (t.font) delete w.idFont; if (t.shape) delete w.idShape; } }],
     ['chatTheme', (w, v) => { w.chatTheme = w.chat_theme = v; w.chatMode = v === 'default' ? 'default' : 'theme'; w.customBoxStyle = false; }]
   ];

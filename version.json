@@ -1,39 +1,39 @@
 {
-  "version": "3.173",
-  "latest_version": "3.173",
+  "version": "3.174",
+  "latest_version": "3.174",
   "release_date": "2026-12-21",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.173\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.173:\n- Widget ใหม่ Game Result: นับชนะ แพ้ Winrate ผล 10 ตาล่าสุด แยกตาม Role ได้ มี 22 สไตล์ ปรับฟอนต์และขนาดตัวอักษรได้\n- OBS Dock: ปุ่ม Win / Lose / Reset และเปิดปิดการแสดง Game Result แสดงเมื่อหน้า Overlay ของ Scene นั้นมี Widget นี้\n- หน้าประวัติ Game Result รายวัน\n- ASK: ปุ่มบันทึกค่าของแต่ละหน้า Overlay และแสดงค่าของหน้าที่ OBS เปิดอยู่\n- ASK: ช้อยส์ที่ยาวเกินกล่องจะเลื่อนข้อความให้อ่านครบ ป้าย A B C D เปลี่ยนเป็น 1 2 3 4 ตามวิธีตอบ หลอดนับเวลาถอยหลังทำงานแล้ว\n- Popup Info: ขนาดใน OBS ตรงกับ Composer และเปลี่ยนคำเป็น \"ปรับขนาด\"\n- Composer: ไอคอนปุ่มหมุนอยู่กลางวงกลม widget ที่หมุนแล้วชิดขอบจอได้ และหมุนกลับได้แม้อยู่ริมจอ\n",
+  "changelog": "# Broadcast Playroom v3.174\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.174:\n- Game Result และ Viewer: ชี้เมาส์ที่สไตล์แล้วเห็นใน Canvas และ OBS ทันที\n- Game Result: รูปตัวอย่างสไตล์ไม่ล้นกรอบเมื่อตั้งขนาดตัวอักษรของโปรแกรมเป็น 120% หรือ 140%\n- OBS Dock: ปุ่มสลับโหมด W/L | Role ของ Game Result\n- Composer: แก้ให้ปุ่มในหน้าตั้งค่า Game Result ทำงานแน่นอนหลังเปลี่ยนโหมด\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.173-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.173/patch-v3.173-lite.zip",
-      "sha256": "0e104544258b2695032c945cf0ef64b602d9ed6d814b7c2f1784e64d63dcd483",
-      "size": 46315607,
+      "file": "patch-v3.174-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.174/patch-v3.174-lite.zip",
+      "sha256": "f60135c7b99d2fde69187840391d2458d5a6fea189a077cdf7c7372e80818b50",
+      "size": 46316374,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.173-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.174-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.173-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.173/patch-v3.173-full.zip",
-      "sha256": "0e104544258b2695032c945cf0ef64b602d9ed6d814b7c2f1784e64d63dcd483",
-      "size": 46315607,
+      "file": "patch-v3.174-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.174/patch-v3.174-full.zip",
+      "sha256": "f60135c7b99d2fde69187840391d2458d5a6fea189a077cdf7c7372e80818b50",
+      "size": 46316374,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.173-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.174-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.173-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.173/patch-v3.173-lite.zip",
-    "sha256": "0e104544258b2695032c945cf0ef64b602d9ed6d814b7c2f1784e64d63dcd483",
-    "size": 46315607
+    "file": "patch-v3.174-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.174/patch-v3.174-lite.zip",
+    "sha256": "f60135c7b99d2fde69187840391d2458d5a6fea189a077cdf7c7372e80818b50",
+    "size": 46316374
   },
   "full": {
-    "file": "patch-v3.173-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.173/patch-v3.173-full.zip",
-    "sha256": "0e104544258b2695032c945cf0ef64b602d9ed6d814b7c2f1784e64d63dcd483",
-    "size": 46315607
+    "file": "patch-v3.174-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.174/patch-v3.174-full.zip",
+    "sha256": "f60135c7b99d2fde69187840391d2458d5a6fea189a077cdf7c7372e80818b50",
+    "size": 46316374
   }
 }
