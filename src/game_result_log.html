@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="th" class="notranslate" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<meta http-equiv="Content-Language" content="th">
+<title>Game Result - ประวัติแพ้ชนะ</title>
+<script src="./i18n.js"></script>
+<script>document.addEventListener('contextmenu', (e) => e.preventDefault());   // an app window: no browser right-click menu</script>
+<style>
+:root{--bg:#17181d;--card:#1f2027;--card2:#262833;--line:rgba(255,255,255,.12);--text:#f2f3f5;--muted:#9aa0aa;--win:#4ade80;--loss:#f87171;--acc:#fbbf24}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Kanit','Noto Sans Thai','Segoe UI',sans-serif;font-size:14px;min-height:100%}
+button{font:inherit}
+.app{max-width:720px;margin:0 auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{margin:0;font-size:19px;font-weight:700}
+.top .sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--card2);border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:24px;line-height:1.2}
+.stat span{font-size:12px;color:var(--muted)}
+.w{color:var(--win)}.l{color:var(--loss)}
+.tabs{display:flex;gap:6px}
+.tab{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:99px;padding:5px 14px;cursor:pointer;font-size:13px}
+.tab.on{border-color:var(--acc);color:#fde68a;background:rgba(251,191,36,.12)}
+.day{margin-top:4px}
+.dayhead{display:flex;align-items:baseline;gap:10px;padding:6px 4px;border-bottom:1px solid var(--line);font-weight:600}
+.dayhead .n{margin-left:auto;font-size:13px;font-weight:600}
+.ses{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px dashed var(--line);font-size:13.5px}
+.ses .t{color:var(--muted);min-width:110px}
+.ses .r{margin-left:auto;font-weight:700}
+.ses.cur{background:rgba(251,191,36,.07);border-radius:8px}
+.roles{font-size:12px;color:var(--muted);padding:0 6px 8px 126px;border-bottom:1px dashed var(--line)}
+.del{background:none;border:1px solid transparent;color:var(--muted);border-radius:6px;cursor:pointer;padding:2px 6px}
+.del:hover{border-color:var(--loss);color:var(--loss)}
+.del.armed{border-color:var(--loss);color:var(--loss)}
+.empty{color:var(--muted);text-align:center;padding:30px 0}
+.bar{height:6px;border-radius:9px;background:rgba(248,113,113,.55);overflow:hidden;width:80px}
+.bar i{display:block;height:100%;background:var(--win)}
+.btn{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:6px 12px;cursor:pointer;font-size:13px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><h1>🏆 ประวัติแพ้ชนะ</h1><span class="sp"></span><button type="button" class="btn" id="reload">รีเฟรช</button></div>
+  <div class="card">
+    <div class="tabs" id="range"><button type="button" class="tab on" data-r="7">7 วัน</button><button type="button" class="tab" data-r="30">30 วัน</button><button type="button" class="tab" data-r="all">ทั้งหมด</button></div>
+    <div class="sum" style="margin-top:10px">
+      <div class="stat"><b id="sGames">0</b><span>เกมทั้งหมด</span></div>
+      <div class="stat"><b class="w" id="sW">0</b><span>ชนะ</span></div>
+      <div class="stat"><b class="l" id="sL">0</b><span>แพ้</span></div>
+      <div class="stat"><b id="sR">0%</b><span>Winrate</span></div>
+    </div>
+  </div>
+  <div class="card" id="list"></div>
+</div>
+<script>
+(function () {
+  let data = { log: [], current: null }, range = '7';
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tr = (t) => (window.BP3I18n && BP3I18n.t) ? BP3I18n.t(t) : t;
+  const rate = (w, l) => w + l ? Math.round(w * 100 / (w + l)) : 0;
+  const dayKey = (t) => { const d = new Date(t * 1000); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  const dayName = (t) => new Date(t * 1000).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const hm = (t) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  function load() {
+    return fetch('/api/game-result/log', { cache: 'no-store' }).then(r => r.json()).then(d => { if (d && Array.isArray(d.log)) { data = d; draw(); } }).catch(() => {});
+  }
+  function draw() {
+    const now = Date.now() / 1000, from = range === 'all' ? 0 : now - Number(range) * 86400;
+    const items = [];
+    if (data.current && (data.current.wins || data.current.losses)) items.push(Object.assign({ cur: true }, data.current));
+    data.log.forEach(e => { if (e.end >= from) items.push(e); });
+    let W = 0, L = 0; items.forEach(e => { W += e.wins; L += e.losses; });
+    $('sGames').textContent = W + L; $('sW').textContent = W; $('sL').textContent = L; $('sR').textContent = rate(W, L) + '%';
+    if (!items.length) { $('list').innerHTML = `<div class="empty">${esc(tr('ยังไม่มีประวัติ กดเริ่มวันใหม่ใน Dock แล้วยอดวันนั้นจะมาอยู่ที่นี่'))}</div>`; return; }
+    const days = [];
+    items.forEach(e => { const k = dayKey(e.cur ? now : e.end); let d = days.find(x => x.k === k); if (!d) { d = { k, t: e.cur ? now : e.end, items: [] }; days.push(d); } d.items.push(e); });
+    $('list').innerHTML = days.map(d => {
+      let w = 0, l = 0; d.items.forEach(e => { w += e.wins; l += e.losses; });
+      return `<div class="day"><div class="dayhead"><span>${esc(dayName(d.t))}</span><span class="n"><span class="w">${w}W</span> <span class="l">${l}L</span> · ${rate(w, l)}%</span></div>`
+        + d.items.map(e => `<div class="ses${e.cur ? ' cur' : ''}"><span class="t">${e.cur ? esc(tr('กำลังเล่นอยู่')) : hm(e.start) + ' – ' + hm(e.end)}</span>`
+          + `<span class="w">${e.wins}W</span><span class="l">${e.losses}L</span><span class="bar"><i style="width:${rate(e.wins, e.losses)}%"></i></span><span class="r">${rate(e.wins, e.losses)}%</span>`
+          + (e.cur ? '<span style="width:26px"></span>' : `<button type="button" class="del" data-del="${esc(e.id)}" title="${esc(tr('ลบรายการนี้'))}">✕</button>`) + '</div>'
+          + (e.roles && e.roles.length ? `<div class="roles">${e.roles.map(r => `${esc(r.name)} <span class="w">${r.w}W</span> <span class="l">${r.l}L</span> ${rate(r.w, r.l)}%`).join(' · ')}</div>` : '')).join('') + '</div>';
+    }).join('');
+  }
+  $('range').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (!b) return; range = b.dataset.r; document.querySelectorAll('#range .tab').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+  $('reload').addEventListener('click', load);
+  $('list').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-del]'); if (!b) return;
+    if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = tr('ลบ?'); setTimeout(() => { b.classList.remove('armed'); b.textContent = '✕'; }, 3000); return; }
+    fetch('/api/game-result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'log_del', id: b.dataset.del }) }).then(load);
+  });
+  load();
+  setInterval(load, 20000);
+})();
+</script>
+</body>
+</html>

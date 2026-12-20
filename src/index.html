@@ -613,7 +613,7 @@ button.plat-edit-link:hover {
 
 
 
-  <title>Broadcast Playroom v3.172</title>
+  <title>Broadcast Playroom v3.173</title>
 
 
 
@@ -645,19 +645,11 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./styles.css?v=3.172">
+  <link rel="stylesheet" href="./styles.css?v=3.173">
 
 
 
-  <link rel="stylesheet" href="./ui_readability.css?v=3.172">
-
-
-
-
-
-
-
-  <link rel="stylesheet" href="./modal.css?v=3.172">
+  <link rel="stylesheet" href="./ui_readability.css?v=3.173">
 
 
 
@@ -665,7 +657,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./widget_customizer.css?v=3.172">
+  <link rel="stylesheet" href="./modal.css?v=3.173">
 
 
 
@@ -673,7 +665,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_studio.css?v=3.172">
+  <link rel="stylesheet" href="./widget_customizer.css?v=3.173">
 
 
 
@@ -681,9 +673,17 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.172">
-  <link rel="stylesheet" href="./viewer_styles.css?v=3.172">
-  <link rel="stylesheet" href="./relay_panel.css?v=3.172">
+  <link rel="stylesheet" href="./composer_studio.css?v=3.173">
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.173">
+  <link rel="stylesheet" href="./viewer_styles.css?v=3.173">
+  <link rel="stylesheet" href="./relay_panel.css?v=3.173">
 
 
 
@@ -1023,7 +1023,7 @@ button.plat-edit-link:hover {
 
 <script id="bp3-version-check">
 (function(){
-  const BUNDLE_VERSION = "3.172";
+  const BUNDLE_VERSION = "3.173";
   async function checkVersion(attempt){
     attempt = attempt || 0;
     try {
@@ -1337,7 +1337,7 @@ SOFTWARE.
     <div class="desktop-titlebar-left">
       <img src="./assets/bp-icon-64.png" class="desktop-titlebar-icon" style="width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex-shrink:0;display:inline-block;" alt="BP3" onerror="this.onerror=null;this.src='./assets/bp-full-icon.png'">
       <span class="desktop-titlebar-title">Broadcast Playroom</span>
-      <span class="desktop-titlebar-tag">v3.172</span>
+      <span class="desktop-titlebar-tag">v3.173</span>
     </div>
     <div class="desktop-titlebar-controls" id="appWindowControls">
       <button type="button" class="app-win-btn win-min" title="ย่อหน้าต่าง" onclick="windowFrameAction('minimize')">
@@ -5308,6 +5308,7 @@ SOFTWARE.
             <div class="ak-field"><label class="ak-label" for="askPageSelect">ตั้งค่าสำหรับหน้า</label>
               <select class="voice-select-box" id="askPageSelect" style="margin:0;width:100%;" onchange="askT2PickPage(this.value)"><option value="">ทุกหน้า</option></select></div>
             <p class="ak-help" id="akPageNote" style="margin:8px 0 0;"></p>
+            <div class="ak-row ak-page-save"><button type="button" class="btn-topbar-action ak-page-save-btn" id="btnAskPageSave" onclick="askT2SaveNow()"><span>💾 บันทึกสำหรับ</span> <b id="akPageSaveName">ทุกหน้า</b></button><span class="ak-help" id="akPageSaved" style="margin:0;"></span></div>
             <div class="ak-row ak-page-acts" id="akPageActs" hidden>
               <select class="voice-select-box" id="askPageCopySelect" style="margin:0;width:auto;flex:1;min-width:0;" aria-label="คัดลอกค่าจาก"></select>
               <button type="button" class="btn-topbar-action" onclick="askT2CopyFrom()">คัดลอกค่า</button>
@@ -5751,6 +5752,9 @@ SOFTWARE.
 #win-ask .ak-page-row{margin-bottom:14px;}
 #win-ask .ak-page-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;}
 #win-ask .ak-page-acts[hidden],#win-ask .ak-page-row[hidden]{display:none;}
+#win-ask .ak-page-save{margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap;}
+#win-ask .ak-page-save-btn{background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.5);color:#bbf7d0;}
+#win-ask #akPageSaved.ok{color:#86efac;}
 #win-ask .ak-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px;align-items:start;}
 @container akbody (max-width:720px){#win-ask .ak-layout{grid-template-columns:minmax(0,1fr);}}
 #win-ask .ak-steps{display:flex;flex-direction:column;gap:14px;min-width:0;}
@@ -26448,6 +26452,10 @@ SOFTWARE.
         <span class="comp-widget-icon">⌨️</span>
         <span class="comp-widget-label">Input Display</span>
       </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="game_result" title="เพิ่ม Game Result ยอดแพ้ชนะ">
+        <span class="comp-widget-icon">🏆</span>
+        <span class="comp-widget-label">Game Result</span>
+      </button>
         <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="audio_wave" title="เพิ่มคลื่นเสียงที่ขยับตามเสียงจาก OBS">
         <span class="comp-widget-icon">〰️</span>
         <span class="comp-widget-label">Waveform</span>
@@ -32176,7 +32184,7 @@ try {
       d.getElementById('askQuestion').value = p.question || '';
       list.replaceChildren();
       for (const c of (p.choices || []).slice(0, 10)) { addAskChoice(); const rows = list.querySelectorAll('.ask-choice-row'); const input = rows[rows.length - 1]?.querySelector('input'); if (input) input.value = typeof c === 'object' ? (c.text || '') : String(c); }
-      const mode = d.getElementById('askAnswerMode'); if (mode && p.answer_mode) mode.value = p.answer_mode;
+      const mode = d.getElementById('askAnswerMode'); if (mode && p.answer_mode) mode.value = p.answer_mode; askRelabelChoices();
       const select = d.getElementById('askDurationSelect'), duration = p.no_limit ? 0 : Number(p.duration_sec) || 30;
       if (select) { if (![...select.options].some(o => Number(o.value) === duration)) { const o = d.createElement('option'); o.value = duration; o.textContent = String(duration); select.append(o); } select.value = String(duration); }
       if (typeof onAskConfigChange === 'function') { try { onAskConfigChange(); } catch (_) {} }
@@ -32184,6 +32192,22 @@ try {
     window.askSavePreset = askSavePreset; window.askLoadPreset = askLoadPreset; window.askPresetsRender = askPresetsRender;
     window.addEventListener('storage', e => { if (e.key === 'bp3_ask_presets') askPresetsRender(); });   // saved from the dock or another window
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => askPresetsRender(), { once: true }); else setTimeout(() => askPresetsRender(), 0);
+    // the tag in front of each choice follows the vote mode: A B C D or 1 2 3 4 (also after a choice is added or removed)
+    function askRelabelChoices() {
+      let d; try { d = getToolDocument('ask'); } catch (_) { d = document; }
+      const list = d && d.getElementById('askChoicesList'), mode = d && d.getElementById('askAnswerMode');
+      if (!list) return;
+      if (mode && !mode._bpRelabel) { mode._bpRelabel = true; mode.addEventListener('change', askRelabelChoices); }
+      if (!list._bpRelabel) { list._bpRelabel = new MutationObserver(askRelabelChoices); list._bpRelabel.observe(list, { childList: true }); }
+      const num = mode && mode.value === 'numbers';
+      [...list.querySelectorAll(':scope > .ask-choice-row')].forEach((row, i) => {
+        const t = num ? String(i + 1) : String.fromCharCode(65 + i);
+        const tag = row.querySelector('.choice-tag'); if (tag && tag.textContent !== t) tag.textContent = t;
+        const inp = row.querySelector('input'); if (inp && /^ตัวเลือก /.test(inp.placeholder || '')) inp.placeholder = 'ตัวเลือก ' + t;
+      });
+    }
+    window.askRelabelChoices = askRelabelChoices;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => askRelabelChoices(), { once: true }); else setTimeout(askRelabelChoices, 0);
     function addAskChoice() {
 
 
@@ -32325,6 +32349,7 @@ try {
 
 
       list.appendChild(row);
+      askRelabelChoices();
 
 
 
@@ -32332,7 +32357,7 @@ try {
 
 
 
-      showToast(`➕ เพิ่มตัวเลือก ${char} เรียบร้อย`);
+      showToast(`➕ เพิ่มตัวเลือก ${row.querySelector('.choice-tag').textContent} เรียบร้อย`);
 
 
 
@@ -65124,7 +65149,7 @@ savedOrder.forEach(id => {
     const ASK_T2_SELECTS = {askLayoutSelect:'ask_layout',askColorThemeSelect:'ask_theme',askBarStyleSelect:'ask_bar_style',askFrameStyleSelect:'ask_frame_style',askDesignSelect:'ask_design',askCountdownSelect:'ask_countdown_style',askAnchorSelect:'ask_anchor',askFontSelect:'ask_font',askAnimInSelect:'ask_anim_in',askAnimOutSelect:'ask_anim_out'};
     // ASK look per Overlay page (owner): "ทุกหน้า" = bp3_ask_tab2_cfg as before; a page with its own look keeps it in
     // bp3_ask_page_cfgs {pageId: cfg}. Every ASK update carries both; each OBS page uses its own page's look if it has one.
-    let _akPage = '', _akPages = [];
+    let _akPage = '', _akPages = [], _akObsPage = '';
     function askPageCfgs() { try { const m = JSON.parse(localStorage.getItem('bp3_ask_page_cfgs') || 'null'); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch (_) { return {}; } }
     function askSavePageCfgs(m) { try { localStorage.setItem('bp3_ask_page_cfgs', JSON.stringify(m)); } catch (_) {} }
     function askStoredGlobal() { try { return { ...ASK_T2_DEFAULTS, ...(JSON.parse(localStorage.getItem('bp3_ask_tab2_cfg') || 'null') || {}) }; } catch (_) { return { ...ASK_T2_DEFAULTS }; } }
@@ -65144,6 +65169,8 @@ savedOrder.forEach(id => {
       if (!_akPage) { const own = _akPages.filter(p => m[p.id]).map(p => askT2PageName(p.id));
         note.replaceChildren(...(own.length ? [sp('ค่านี้ใช้กับทุกหน้า ยกเว้นหน้าที่ตั้งแยกไว้'), doc.createTextNode(': '), nm(own.join(', '))] : [sp('ค่านี้ใช้กับทุกหน้า เลือกหน้าด้านบนเพื่อตั้งค่าแยกให้หน้านั้น')])); }
       else note.replaceChildren(sp('หน้า'), doc.createTextNode(' '), nm(askT2PageName(_akPage)), doc.createTextNode(' '), sp(m[_akPage] ? 'ใช้ค่าของตัวเอง' : 'ยังใช้ค่าทุกหน้าอยู่ ปรับอะไรแล้วจะเป็นค่าของหน้านี้'));
+      if (_akObsPage && _akPages.some(p => p.id === _akObsPage)) note.append(doc.createElement('br'), sp('OBS กำลังแสดงหน้า'), doc.createTextNode(' '), nm(askT2PageName(_akObsPage)));
+      const sn = doc.getElementById('akPageSaveName'); if (sn) sn.textContent = _akPage ? askT2PageName(_akPage) : 'ทุกหน้า';
       if (acts) acts.hidden = !_akPage;
       const rb = doc.getElementById('btnAskPageReset'); if (rb) rb.disabled = !m[_akPage];
       if (cp) {
@@ -65167,12 +65194,13 @@ savedOrder.forEach(id => {
       askT2PageNote();
     }
     function askT2LoadPages() {
-      return fetch('/api/composer/layout', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { const l = d && (d.layout || d); if (l) askT2SetPages(l.pages); }).catch(() => {});
+      return fetch('/api/composer/layout', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { const l = d && (d.layout || d); if (l) askT2SetPages(l.pages); askT2FollowObs(); }).catch(() => {});
     }
     window.askT2PickPage = function (id) {
       _akPage = String(id || '');
       const doc = getToolDocument('ask'), sel = doc.getElementById('askPageSelect'); if (sel && sel.value !== _akPage) sel.value = _akPage;
       askT2ApplyCfg(_akPage ? (askPageCfgs()[_akPage] || askStoredGlobal()) : askStoredGlobal());
+      { const sv = doc.getElementById('akPageSaved'); if (sv) { sv.replaceChildren(); sv.classList.remove('ok'); } }
       try { askT2Refresh(); } catch (_) {}
       askT2PageNote();
       try { askT2DemoSync(); } catch (_) {}
@@ -65188,6 +65216,32 @@ savedOrder.forEach(id => {
       const m = askPageCfgs(); delete m[_akPage]; askSavePageCfgs(m);
       askT2PickPage(_akPage); askT2PushStored();
     };
+    // Save button: the settings already save as they change; this saves once more and says clearly for which page
+    function askT2MarkSaved(flash) {
+      const doc = getToolDocument('ask'), el = doc.getElementById('akPageSaved'); if (!el) return;
+      const t = new Date(), hm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+      const sp = (s) => { const n = doc.createElement('span'); n.textContent = s; return n; }, b = doc.createElement('b'); b.textContent = _akPage ? askT2PageName(_akPage) : 'ทุกหน้า';
+      el.replaceChildren(doc.createTextNode('✔ '), sp('บันทึกแล้วสำหรับ'), doc.createTextNode(' '), b, doc.createTextNode(' · ' + hm));
+      el.classList.toggle('ok', !!flash);
+    }
+    window.askT2SaveNow = function () {
+      onAskConfigChange();
+      askT2MarkSaved(true);
+      try { showToast('💾 บันทึกแล้วสำหรับ ' + (_akPage ? askT2PageName(_akPage) : 'ทุกหน้า')); } catch (_) {}
+    };
+    // the settings open on the page OBS is showing now; after that they follow OBS only when its page changes
+    function askT2FollowObs() {
+      const doc = getToolDocument('ask'), win = doc.getElementById('win-ask');
+      if (doc !== document || !win || getComputedStyle(win).display === 'none' || _akPages.length < 2) return;   // an ASK pop-out window follows OBS itself
+      fetch('/api/dock/status', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+        const so = d && d.status && d.status.scene_overlay;
+        const pid = so && Array.isArray(so.sources) && so.sources.length ? String(so.display_page_id || '') : '';
+        if (!pid || !_akPages.some(p => p.id === pid) || pid === _akObsPage) return;
+        _akObsPage = pid;
+        if (_akPage !== pid) askT2PickPage(pid); else askT2PageNote();
+      }).catch(() => {});
+    }
+    window.askT2FollowObs = askT2FollowObs;
     function askT2PushStored() {   // send the stored looks to a running poll without saving the controls
       const _ph = window._askPollState && window._askPollState.phase;
       if (window._liveAskState && _ph && _ph !== 'idle') { window._liveAskState.widget = { ...(window._liveAskState.widget || {}), ...askGlobalCfg() }; window._liveAskState.ask_pages = askPageCfgs(); emitAskState(); }
@@ -65210,7 +65264,7 @@ savedOrder.forEach(id => {
       if (_akPage) { const m = askPageCfgs(); m[_akPage] = cfg; askSavePageCfgs(m); }
       else { try { localStorage.setItem('bp3_ask_tab2_cfg', JSON.stringify(cfg)); } catch (_) {} }
       try { askT2Refresh(); } catch (e) { console.warn('ask ui', e); }
-      try { askT2PageNote(); } catch (_) {}
+      try { askT2PageNote(); askT2MarkSaved(false); } catch (_) {}
       // only push a live update while a real poll is running (otherwise emitAskState() sends a fake "active" poll and the overlay flickers)
       const _ph = window._askPollState && window._askPollState.phase;
       if (window._liveAskState && _ph && _ph !== 'idle') {
@@ -65395,6 +65449,7 @@ savedOrder.forEach(id => {
           try { const bc = new BroadcastChannel('bp3_system_channel'); bc.addEventListener('message', (e) => { const m = e.data; if (m && m.event === 'CANVAS_LAYOUT_SAVED' && m.payload) askT2SetPages(m.payload.pages); }); } catch (_) {}
           window.addEventListener('storage', (e) => { if (e.key === 'bp_composer_studio_v3_full' && e.newValue) { try { askT2SetPages(JSON.parse(e.newValue).pages); } catch (_) {} } });
           window.addEventListener('focus', () => askT2LoadPages());
+          setInterval(askT2FollowObs, 3000);   // light: asks only while the ASK window is open and there are 2+ pages
         }
         const win = doc.getElementById('win-ask');
         if (win && window.MutationObserver && !win._akObs) { win._akObs = true; new MutationObserver(() => { if (_akDemoOn && getComputedStyle(win).display === 'none') askT2SetDemo(false, 'ปิดอัตโนมัติเพราะปิดหน้าต่าง ASK แล้ว'); }).observe(win, {attributes: true, attributeFilter: ['class', 'style']}); }

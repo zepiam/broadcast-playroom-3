@@ -987,3 +987,7 @@
 .widget.ask-design-receipt.ask-mode-hband.ask-anchor-bottom .ask-panel { padding-bottom:calc(12px * var(--ask-scale)) !important; padding-top:calc(22px * var(--ask-scale)) !important;
   -webkit-mask:conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(14px * var(--ask-scale)) 100%;
   mask:conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(14px * var(--ask-scale)) 100%; }
+
+/* a choice too long for its box: one line that slides (legacy_ask.js setupAskChoiceScroll) */
+.widget .ask-choice-label.ask-cl-scroll { display:block !important; white-space:nowrap !important; overflow:hidden !important; text-overflow:clip !important; -webkit-line-clamp:unset !important; min-height:0 !important; }
+.widget .ask-cl-track { display:inline-block; white-space:nowrap; }

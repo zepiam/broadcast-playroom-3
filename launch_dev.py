@@ -588,6 +588,7 @@ import hashlib
 
 
 from overlay_events import overlay_events
+import game_result_store
 
 
 
@@ -4926,7 +4927,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 
-            state={**DOCK_STATE,'pages':[{'id':p.get('id'),'name':p.get('name',p.get('id'))} for p in pages],'active_page_id':page.get('id'),'active_widgets':[dict(w,enabled=not w.get('hidden',False),name=w.get('title',w['type'])) for w in page.get('widgets',[])],'viewers':{'total':sum(counts.values()),'platforms':counts},'recent_messages':recent,'widgets_installed':{'chat':any(w.get('type')=='chat' for w in page.get('widgets',[])),'replie':True,'ask':True,'giveaway':True}}  # ASK/Replie/Giveaway are built into the overlay: no widget needed, Dock controls always usable
+            state={**DOCK_STATE,'pages':[{'id':p.get('id'),'name':p.get('name',p.get('id'))} for p in pages],'active_page_id':page.get('id'),'active_widgets':[dict(w,enabled=not w.get('hidden',False),name=w.get('title',w['type'])) for w in page.get('widgets',[])],'viewers':{'total':sum(counts.values()),'platforms':counts},'recent_messages':recent,'game_result':game_result.state(),'widgets_installed':{'chat':any(w.get('type')=='chat' for w in page.get('widgets',[])),'replie':True,'ask':True,'giveaway':True}}  # ASK/Replie/Giveaway are built into the overlay: no widget needed, Dock controls always usable
 
 
 
@@ -6171,6 +6172,10 @@ class QuietHandler(SimpleHTTPRequestHandler):
             self.send_json(event_alert_store.load(LAYOUT_FILE)); return
         if path == '/api/event-list':
             self.send_json(overlay_events.event_list()); return
+        if path == '/api/game-result':
+            self.send_json(game_result.state()); return
+        if path == '/api/game-result/log':
+            self.send_json(game_result.log()); return
         if path == '/api/goal-counts':
             _gc = overlay_events.goal_counts()
             if men9ch_alerts is not None:
@@ -11423,6 +11428,21 @@ class QuietHandler(SimpleHTTPRequestHandler):
             except (ValueError, OSError, AttributeError) as error:
                 self.send_json({'error': str(error)[:200]}, 400)
             return
+        if path == '/api/game-result':
+            _o = self.headers.get('Origin')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 4096:
+                    raise ValueError('bad size')
+                body = json.loads(self.rfile.read(size).decode('utf-8'))
+                st = game_result.act(body)
+                overlay_events.publish({'event': 'GAME_RESULT_UPDATE', 'payload': {'state': st}})
+                self.send_json(st)
+            except (ValueError, OSError, AttributeError, TypeError) as error:
+                self.send_json({'error': str(error)[:200]}, 400)
+            return
         if path == '/api/event-list':
             _o = self.headers.get('Origin')
             if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
@@ -14831,6 +14851,7 @@ overlay_events.chat_log_path=lambda: Path(LAYOUT_FILE).resolve().parent / "log.t
 overlay_events.chat_log_dir=lambda: Path(LAYOUT_FILE).resolve().parent / "log" / "chat"   # one file per day, kept 7 days
 overlay_events.event_list_path=lambda: Path(LAYOUT_FILE).resolve().parent / "event_list.json"   # Event List widget (private, not in git)
 overlay_events.goal_counts_path=lambda: Path(LAYOUT_FILE).resolve().parent / "goal_counts.json"   # Goal widget running totals (private, not in git)
+game_result=game_result_store.GameResultStore(lambda: Path(LAYOUT_FILE).resolve().parent / "game_result.json")   # Game Result widget: wins/losses + log (private, not in git)
 
 
 

@@ -7392,3 +7392,133 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
   - It includes a new v3.172 check: ASK per-page and font code, OBS page id, rotation, the galaxy style, MASK guide switch, one-menu close, and the compact pager.
   - Port 8801 is free afterwards.
 - **Test folder for the owner to delete:** C:\p3u75.
+
+## 2026-12-21: Popup Info size in OBS, ASK choice tags, ASK time bar, long choices slide, ASK Save per page (not released, source 3.172)
+
+- **Popup Info was smaller in OBS than in the Composer** (owner report, after Alt + drag resizing):
+  - Cause: Alt + drag stores `contentScale`. The Composer drew the bar inside that scale, but the OBS Test/Demo bar was drawn from the widget's real height inside the same scale, so in OBS it was `contentScale` times too small (and its alignment moved).
+  - Fix: Popup Info never uses `contentScale`. It already sizes itself from its height. `NO_CONTENT_SCALE` gains `popup_info` in `src/composer_studio.js`; `src/overlay.html` and `src/composer.html` skip it too. Alt + drag on Popup Info is now a normal resize.
+  - An existing widget with a stored `contentScale` looks the same in the Composer as before; OBS now matches it.
+  - The size slider label "ขนาดทั้งอัน" now reads "ปรับขนาด" (English "Size"). The owner had asked for a size slider for every widget, then saw this one exists; only the rename was asked.
+- **ASK choice tags follow the vote mode** (`src/index.html`, `askRelabelChoices`):
+  - Switching "พิมพ์โหวตด้วย" between letters and numbers turns the tags A B C D into 1 2 3 4 and back.
+  - Tags renumber after a choice is added or removed, and after a preset loads.
+- **ASK time bar on OBS stood still** (`src/legacy_ask.js`):
+  - Cause: the bar was only redrawn when a vote came in.
+  - Fix: it now runs down to the end time by itself, with one finite animation per poll. It turns yellow at half time and red in the last tenth, and stands still while the poll is paused.
+- **A long ASK choice slides** (`src/legacy_ask.js` `setupAskChoiceScroll`, `src/legacy_ask.css`):
+  - In designs that cut a choice to one line, a choice too long for its box slides to show its end, then back.
+  - It runs a set number of rounds, sized to the poll time, never forever. Short choices stay still.
+- **ASK look per Overlay page** (`src/index.html`):
+  - New Save button "💾 บันทึกสำหรับ <page>". It saves and shows "✔ บันทึกแล้วสำหรับ <page> · time". The settings still save as they change; the same line updates then too.
+  - The settings open on the page the current OBS scene shows (from `/api/dock/status` `scene_overlay`). They follow OBS again only when OBS changes page, so a page picked by hand is kept. The note says which page OBS is showing.
+  - Fixed during testing: the main window was also running the follow and reached into the ASK pop-out window, wiping the saved line. Only the window that shows ASK runs it now.
+- **English added:** "ปรับขนาด", "💾 บันทึกสำหรับ", "บันทึกสำหรับ", "บันทึกแล้วสำหรับ", "💾 บันทึกแล้วสำหรับ", "OBS กำลังแสดงหน้า".
+- **Tests** (build before each run):
+
+  | Test | Result |
+  |---|---|
+  | New `tests/verify_ask_popup_fixes.py` | 27, ALL PASS |
+  | verify_ask_per_page | ALL PASS |
+  | verify_ask_font | ALL PASS |
+  | verify_ask_designs | ALL PASS |
+  | verify_ask_live_panel | ALL PASS |
+  | verify_popup_info_fit | ALL PASS |
+  | verify_widget_rotate | ALL PASS |
+  | verify_popup_info | ALL PASS on the second run |
+  | verify_i18n_coverage | FAIL, as expected |
+
+  - verify_ask_popup_fixes covers: the OBS Demo bar font and height, the Composer unscaled with the same font, tags ABCD/1234 with add and remove, the settings opening on the OBS page, a page picked by hand kept, the saved line, the page's own look stored, the time bar running down to empty and red, and the long-choice slide with no forever animations.
+  - verify_popup_info: the first run failed one check, "▶ plays the message in the editor preview", because of the test's timing. It passed when the test waited a moment, and the whole test passed when run again.
+  - verify_i18n_coverage: its remaining gaps are Game Result text only. Game Result is still being built (store, API, widget, Dock module and history page are written; English, tests and the WORKLOG entry are still to do).
+- **Not released.** Next version v3.173.
+
+## 2026-12-21: Game Result widget, OBS Dock module and history page (not released, source 3.172)
+
+- **Owner request:** a "Game Result" Overlay widget showing wins, losses and win rate %, the last 10 results as W/L (switchable), a role mode (roles added and renamed by the user, each with W/L/% and a switchable total row), Win / Lose / Reset in the OBS Dock, a daily history page, and many styles including gaming and modern-FPS-inspired ones.
+  - Follow-ups: a show / hide switch for the Overlay in the Dock; the Dock module shows only when the Overlay page used by the current OBS scene has the widget.
+- **Backend:**
+  - New `game_result_store.py`: `GameResultStore`, kept in `game_result.json` next to the layout, saved atomically.
+    - Holds wins, losses, roles (max 8; defaults TANK / DPS / SUPPORT), the current role, the last 200 results and a log of up to 2000 days.
+    - Actions: win, lose, undo, set, role, role_add, role_edit, role_del, role_move, reset (moves the day into the log only if games were played), log_del.
+  - `launch_dev.py`:
+    - GET `/api/game-result` and `/api/game-result/log`.
+    - POST `/api/game-result`, own-origin only, max 4 KB. It publishes `GAME_RESULT_UPDATE`.
+    - `/api/dock/status` carries `game_result`.
+  - `overlay_events.py` allows `GAME_RESULT_UPDATE`. `.gitignore` adds `game_result.json`.
+- **Widget** (`src/composer_studio.js`, `src/composer_widget_themes.css`):
+  - Type `game_result` with a 🏆 button in the ตกแต่ง group.
+  - 22 styles, each one generic and inspired only, with no game names or logos: glass pill, neon cat ears, cyber mint, neon circle, minimal circle, pastel halves, pixel heart, minimal card, sticky note, tactical HUD, split-flap, cat paws, LED dot matrix, LCD, strike, ops, defuse, hero, legend, holo, esports, arcade.
+  - Everything is sized in em and fitted to the frame. No `url()` and no never-ending animations.
+  - Settings sections: data (mode tabs, numbers, Win / Lose / Undo / New day, open history), roles (rename, icon, order, delete, add, total, current-role dot), style (tiles, 6 per page, Winrate and last-10 switches), text (labels plus fonts, colour, stroke, shadow), colours.
+- **Dock** (`src/dock.html`, module `mod_game_result`):
+  - Shows wins, losses and win rate; big Win / Lose; ↶ undo; New day needs a second press within 3 s.
+  - Role chips appear while a widget on the page is in role mode.
+  - A show / hide switch for each Game Result widget, and a history list with a link to the full page.
+  - It shows only while the scene's page has the widget.
+- **History page:** new `src/game_result_log.html`, added to `copy_dist_assets.py`.
+  - Shows 7 days / 30 days / all with totals, grouped by day with each session and its roles.
+  - Delete takes two clicks.
+- **Added without the owner asking** (offered for removal): ↶ undo for a mis-press, and role up/down ordering.
+- **Style check by screenshot:** all 22 styles in both modes.
+  - Fixed: the rate overlapped the notch border in the cyber mint and neon cat-ear styles; the top role row touched the ears and notch in those two styles; the role icons above the W/L marks crowded the total row.
+- **English:** 68 entries added for the Game Result labels, style names, icons, Dock and history page.
+- **Tests** (build before each run):
+
+  | Test | Result |
+  |---|---|
+  | New `tests/verify_game_result.py` | 41, ALL PASS |
+  | verify_i18n_coverage | ALL PASS |
+  | verify_dock_themes | 60/60 |
+  | verify_obs_scene_dock | PASS |
+  | verify_obs_links | PASS |
+  | verify_input_display_pad_skins | 19/19 |
+  | verify_goal | ALL PASS |
+  | verify_layout_window_sync | ALL PASS |
+  | verify_ask_popup_fixes | ALL PASS |
+
+  - verify_game_result covers: the store and API (origin check, bad action refused, kept on disk), OBS total and roles modes, live update, the switches, all 22 styles in both modes inside their frame, no forever animations, settings tiles and style save, Win in the settings, the Dock module showing only with the widget and following the OBS scene page, Win / Lose / Undo, role chips, the two-press New day, the history list, the show / hide switch, and history-page totals and delete.
+- **Release note:** v3.173 must add `game_result_store.py` to CORE_FILES and ship `game_result_log.html`.
+- **Not released.**
+
+## 2026-12-21: Game Result text size slider, neon cat-ear overflow, font check (not released, source 3.172)
+
+- **Owner:** "พวกนี้ นี่ปรับฟ๊อนภายในได้ไหม เห็นบางอันมันล้นออกไป"; then: the font should be adjustable too, with each style's own font always first.
+- **New "ขนาดตัวอักษร" slider** (50–150 %, key `grTextPct`) in the 🔤 ข้อความ section.
+  - It scales the text inside through `--gts`; the frame keeps its size because the widget is fitted again.
+  - The W/L marks under the neon cat-ear and cyber mint frames stay fixed, because those frames are drawn to a fixed line.
+- **Neon cat-ear in role mode:** the rows ran past the frame on the right. The style now has more side and bottom padding.
+- **Font:** the picker already existed in the same section. Its first choice is "ตามสไตล์" (the style's own font), followed by Thai and English gaming fonts. No change was needed; the test now covers it.
+- **Screenshots:** role mode at 100 % and 70 %. Every style stays inside its frame.
+- **Tests** (after a build):
+
+  | Test | Result |
+  |---|---|
+  | verify_game_result | 44, ALL PASS |
+  | verify_i18n_coverage | ALL PASS |
+
+  - verify_game_result gained: text at 70 % is 0.7 of the frame scale; a picked font shows on OBS and an empty choice uses the style font; the font list starts with "ตามสไตล์".
+- **Not released.**
+
+## 2026-12-21: Rotate button icon, turned widgets reach the canvas edges (not released, source 3.172)
+
+- **Owner:** "อยากให้แก้ไอค่อนให้มันตรงๆกับ วงกลมที่ใช้ drag หน่อย มันเบี้ยวๆ"; a Donate Goal turned upright could not touch the edge, and next to the edge it could not be turned back.
+- **Icon** (`src/composer_studio.js`, `src/composer_studio.css`): a new two-arrow icon, the same on both halves, with the svg shown as a block, so it sits in the exact middle of the purple circle (test: under 0.001 px off).
+- **Edges:** every place that kept a widget on the canvas used the unturned frame. They now use what is seen on screen (`rotReach`, `clampRotX`, `clampRotY`). This covers drag, arrow keys, align buttons, the X / Y boxes, paste / duplicate and add.
+  - A widget turned upright drags flush to every edge, while its frame may go past the edge (x saved as -260 for a 600×80 bar at 90°). OBS shows the same.
+  - Snapping and the red guide lines use what is seen of the dragged widget and of turned neighbours.
+- **Turning near an edge:**
+  - The rotate button now picks the first side that stays on the canvas after the turn: below, above, right or left (`rotSide`).
+  - When the turn ends, the widget slides in just enough to stay on the canvas.
+- **Tests** (after a build):
+
+  | Test | Result |
+  |---|---|
+  | verify_rotate_edges (new, 14 checks) | ALL PASS |
+  | verify_widget_rotate | ALL PASS |
+  | verify_goal | ALL PASS |
+  | verify_composer_dup_to_page | ALL PASS |
+  | verify_composer_layers_lock | ALL PASS |
+
+  - Close-up screenshot of the button checked by eye.
+- **Not released.**

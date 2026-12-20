@@ -1442,7 +1442,32 @@
   const widgetRotCss = (w) => { const r = Math.round(Number(w && w.rotate) || 0) % 360; return r ? `rotate(${r}deg)` : ''; };
   window.BP3RotCss = widgetRotCss;
   const ROT_TIP = 'ลากเพื่อหมุน · กด Shift หมุนทีละ 15° · ดับเบิลคลิกกลับเป็นตรง';
-  const rotNearBottom = (w) => (Number(w.y) || 0) + (Number(w.height) || 0) > CANVAS_HEIGHT - 110;   // handle goes above the widget there, so it stays on the canvas
+  // a turned widget's on-screen box reaches ox / oy past its own frame on each side (negative: it stays inside the frame)
+  function rotReach(w) {
+    const a = (Number(w && w.rotate) || 0) * Math.PI / 180, ww = Number(w && w.width) || 0, hh = Number(w && w.height) || 0;
+    if (!a) return { ox: 0, oy: 0 };
+    const co = Math.abs(Math.cos(a)), si = Math.abs(Math.sin(a));
+    return { ox: (ww * co + hh * si - ww) / 2, oy: (ww * si + hh * co - hh) / 2 };
+  }
+  // keep what is SEEN on the canvas (not the unturned frame): a widget turned upright can sit flush with an edge
+  function clampRotX(w, x) {
+    const o = rotReach(w).ox, lo = o, hi = CANVAS_WIDTH - (Number(w.width) || 0) - o;
+    return Math.round(lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, Number(x) || 0)));
+  }
+  function clampRotY(w, y) {
+    const o = rotReach(w).oy, lo = o, hi = CANVAS_HEIGHT - (Number(w.height) || 0) - o;
+    return Math.round(lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, Number(y) || 0)));
+  }
+  // the rotate button sits below the widget, or above / right / left of it: the first place that lands on the canvas once turned
+  function rotSide(w) {
+    const a = (Number(w.rotate) || 0) * Math.PI / 180, ww = Number(w.width) || 0, hh = Number(w.height) || 0, gap = 70, m = 24;
+    const cx = (Number(w.x) || 0) + ww / 2, cy = (Number(w.y) || 0) + hh / 2;
+    const fits = ([dx, dy]) => { const X = cx + dx * Math.cos(a) - dy * Math.sin(a), Y = cy + dx * Math.sin(a) + dy * Math.cos(a); return X >= m && X <= CANVAS_WIDTH - m && Y >= m && Y <= CANVAS_HEIGHT - m; };
+    const opts = [['', [0, hh / 2 + gap]], ['rot-top', [0, -hh / 2 - gap]], ['rot-right', [ww / 2 + gap, 0]], ['rot-left', [-ww / 2 - gap, 0]]];
+    const hit = opts.find(o => fits(o[1]));
+    return hit ? hit[0] : '';
+  }
+  const ROT_SIDES = ['rot-top', 'rot-right', 'rot-left'];
   function startRotate(e, widget) {
     if (widget.locked || isFullscreenWidget(widget)) return;
     e.stopPropagation(); if (e.cancelable) e.preventDefault();
@@ -1466,6 +1491,9 @@
     const up = () => {
       win.removeEventListener('mousemove', move); win.removeEventListener('mouseup', up); tip.remove();
       state.suppressCanvasDeselectUntil = Date.now() + 200;
+      // once turned, keep what is seen on the canvas: a widget turned back near an edge slides in just enough
+      const nx = clampRotX(widget, widget.x), ny = clampRotY(widget, widget.y);
+      if (nx !== widget.x || ny !== widget.y) { widget.x = nx; widget.y = ny; const cur = doc.getElementById(`widget-${widget.id}`); if (cur) { cur.style.left = nx + 'px'; cur.style.top = ny + 'px'; } }
       saveState(true);
     };
     win.addEventListener('mousemove', move); win.addEventListener('mouseup', up);
@@ -1588,9 +1616,9 @@
       }
       if (!isFull && !isDanmaku) {   // rotate handle: below the widget, or above it near the bottom of the canvas
         const rot = document.createElement('div');
-        rot.className = 'composer-rotate-handle' + (rotNearBottom(w) ? ' rot-top' : '');
+        rot.className = 'composer-rotate-handle' + (rotSide(w) ? ' ' + rotSide(w) : '');
         rot.title = ROT_TIP;
-        rot.innerHTML = '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M17.7 6.3A8 8 0 1 0 20 12h-2.2a5.8 5.8 0 1 1-1.7-4.1L13 11h7V4z" fill="currentColor"/></svg>';
+        rot.innerHTML = '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5A7.7 7.7 0 0 1 17.4 6.6L19.5 8.7"/><path d="M19.5 4.2v4.5H15"/><path d="M19.5 13.5A7.7 7.7 0 0 1 6.6 17.4L4.5 15.3"/><path d="M4.5 19.8v-4.5H9"/></svg>';
         rot.addEventListener('dblclick', (e) => { e.stopPropagation(); if (w.locked) return; delete w.rotate; el.style.transform = ''; saveState(true); });
         el.appendChild(rot);
       }
@@ -1651,6 +1679,7 @@
       event_list: '📋',
       mask: '🎭',
       goal_bar: '🎯',
+      game_result: '🏆',
       input_display: '⌨️',
       audio_wave: '〰️',
       emote_party: '🎉',
@@ -2369,7 +2398,7 @@
             <div class="comp-field-row"><span class="comp-field-label">ท่าออก</span><select class="cwc-select" id="piAnimOut">${opt(PI_ANIMS, o.animOut)}</select></div>
             <div class="comp-field-row"><span class="comp-field-label">แสดงนาน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piDuration" min="3" max="120" value="${o.duration}"><span class="cwc-slider-val" id="piDurationVal">${o.duration} วิ</span></div></div>
             <div class="comp-field-row"><span class="comp-field-label">ความเร็วตัววิ่ง</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piSpeed" min="20" max="400" value="${o.speed}"><span class="cwc-slider-val" id="piSpeedVal">${o.speed}</span></div></div>
-            <div class="comp-field-row"><span class="comp-field-label">ขนาดทั้งอัน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piScale" min="50" max="250" step="5" value="${piScalePct(w)}"><span class="cwc-slider-val" id="piScaleVal">${piScalePct(w)}%</span></div></div>
+            <div class="comp-field-row"><span class="comp-field-label">ปรับขนาด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piScale" min="50" max="250" step="5" value="${piScalePct(w)}"><span class="cwc-slider-val" id="piScaleVal">${piScalePct(w)}%</span></div></div>
             <div class="comp-field-row"><span class="comp-field-label">ตำแหน่งแถบ</span><select class="cwc-select" id="piAlign">${opt([['left', 'ชิดซ้าย'], ['center', 'กึ่งกลาง'], ['right', 'ชิดขวา']], o.align)}</select></div>
             <div class="comp-field-row"><span class="comp-field-label">ฟอนต์</span><select class="cwc-select" id="piFont">${BP3_WEB_FONTS.map(f => `<option value="${f}" ${o.font === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
             <div class="comp-field-row"><span class="comp-field-label">หลอดนับถอยหลังใต้แถบ</span><label class="cwc-switch"><input type="checkbox" id="piProgress" ${o.progress ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
@@ -4960,6 +4989,298 @@
       document.querySelectorAll('#mkIconPos .mk-seg-btn').forEach(x => x.classList.toggle('active', x === b)); commit(false);
     }));
   }
+  // ══ Game Result (type game_result, v3.173) ══
+  // Wins and losses of the game being played: totals + win rate, or one row per role (Tank / DPS / ... the streamer
+  // names them) with a total row; the last 10 results under it. The numbers live on the server (/api/game-result,
+  // game_result.json) and change from the OBS Dock's Win / Lose buttons; every page redraws on GAME_RESULT_UPDATE.
+  // The box grows or shrinks its text to fill the widget (grFit). Nothing here moves on its own.
+  // [id, name, where the win rate sits, look of the last-10 marks, font]
+  const GR_STYLES = [
+    ['glass', 'กระจกพิลล์', 'bottom', 'circle', 'Fredoka'], ['neoncat', 'นีออนหูแมว', 'top', 'square', 'Russo One'],
+    ['mint', 'ไซเบอร์มิ้นท์', 'notch', 'square', 'Russo One'], ['orb', 'วงกลมนีออน', 'top', 'pill', 'Fredoka'],
+    ['orbmin', 'วงกลมมินิมอล', 'top', 'letter', 'Montserrat'], ['pastel', 'พาสเทลครึ่งวง', 'top', 'dot', 'Fredoka'],
+    ['pixel', 'พิกเซลหัวใจ', 'top', 'pixel', 'Silkscreen'], ['minimal', 'มินิมอลการ์ด', 'bottom', 'letter', 'Montserrat'],
+    ['sticky', 'กระดาษโน้ต', 'side', 'oxo', 'Caveat'], ['tactical', 'แท็กติคอล HUD', 'side', 'bar', 'Oxanium'],
+    ['flip', 'ป้ายพลิก', 'side', 'flip', 'Bebas Neue'], ['catpaw', 'หูแมวอุ้งเท้า', 'top', 'paw', 'Fredoka'],
+    ['led', 'ป้ายไฟ LED', 'bottom', 'led', 'VT323'], ['lcd', 'จอ LCD', 'side', 'oxo', 'Share Tech Mono'],
+    ['strike', 'สไตรค์', 'side', 'slant', 'Teko'], ['ops', 'ปฏิบัติการ', 'bottom', 'square', 'Black Ops One'],
+    ['defuse', 'ดีฟิวส์', 'top', 'square', 'Rajdhani'], ['hero', 'ฮีโร่', 'side', 'slant', 'Exo 2'],
+    ['legend', 'ลีเจนด์', 'top', 'chevron', 'Oxanium'], ['holo', 'โฮโลแกรม', 'top', 'bar', 'Orbitron'],
+    ['esports', 'อีสปอร์ต', 'bottom', 'square', 'Audiowide'], ['arcade', 'อาร์เคด', 'top', 'pixel', 'Press Start 2P']
+  ];
+  const GR_PER_PAGE = 6;
+  // each style's own win / loss colours
+  const GR_TONE = {
+    glass: ['#93c5fd', '#fca5a5'], neoncat: ['#d946ef', '#ef4444'], mint: ['#6ee7b7', '#f87171'], orb: ['#6ee7b7', '#f0a3a3'], orbmin: ['#ffffff', '#ffffff'],
+    pastel: ['#4fbf72', '#e0456e'], pixel: ['#56b33c', '#e0456e'], minimal: ['#ffffff', '#ffffff'], sticky: ['#1d4ed8', '#c0262d'], tactical: ['#2dd4bf', '#fb923c'],
+    flip: ['#f5f5f4', '#f5f5f4'], catpaw: ['#2dd4a8', '#f0568c'], led: ['#fbbf24', '#ef4444'], lcd: ['#1f2a12', '#1f2a12'], strike: ['#ece8e1', '#ff4655'],
+    ops: ['#c7d36f', '#e0a34a'], defuse: ['#5fb4ff', '#f2a93b'], hero: ['#ffffff', '#ffffff'], legend: ['#f4f4f5', '#ff5a36'], holo: ['#67e8f9', '#f472b6'],
+    esports: ['#3b82f6', '#ef4444'], arcade: ['#facc15', '#f43f5e']
+  };
+  const GR_ICON_LIST = ['shield', 'sword', 'cross', 'crosshair', 'star', 'heart', 'bolt', 'skull', 'bow', 'wand', 'none'];
+  const GR_ICONS = {
+    shield: '<path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/>',
+    sword: '<path d="M5 3h2v14H5zM10.5 3h2v14h-2zM16 3h2v14h-2zM4 19h4v2H4zM9.5 19h4v2h-4zM15 19h4v2h-4z"/>',
+    cross: '<path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/>',
+    crosshair: '<path d="M11 2h2v5h-2zM11 17h2v5h-2zM2 11h5v2H2zM17 11h5v2h-5z"/><path d="M12 6a6 6 0 110 12 6 6 0 010-12zm0 2a4 4 0 100 8 4 4 0 000-8z"/><circle cx="12" cy="12" r="1.6"/>',
+    star: '<path d="M12 1.8l3.1 6.4 7 1-5.1 4.9 1.2 7L12 17.8 5.8 21.1l1.2-7L1.9 9.2l7-1z"/>',
+    heart: '<path d="M12 21s-8-5.2-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 5.8-8 11-8 11z"/>',
+    bolt: '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',
+    skull: '<path d="M12 2c5 0 8.5 3.4 8.5 8 0 2.6-1.2 4.4-3 5.4V19a1 1 0 01-1 1h-1v-2h-1.5v2h-4v-2H8v2H7a1 1 0 01-1-1v-3.6c-1.8-1-3-2.8-3-5.4C3 5.4 7 2 12 2zm-3.5 8a2 2 0 100 4 2 2 0 000-4zm7 0a2 2 0 100 4 2 2 0 000-4z"/>',
+    bow: '<path d="M5 2c7 2 11 6 13 13l2 1-1 3-3-1-1-2C8 14 4 10 2 5zM3 19l9-9 1.4 1.4-9 9z"/>',
+    wand: '<path d="M3 19.6L15.6 7l1.4 1.4L4.4 21zM18 2l.8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8zM10 3l.5 1.5L12 5l-1.5.5L10 7l-.5-1.5L8 5l1.5-.5z"/>',
+    none: ''
+  };
+  const GR_ICON_NAMES = { shield: 'โล่', sword: 'ดาบ', cross: 'บวก', crosshair: 'เป้าเล็ง', star: 'ดาว', heart: 'หัวใจ', bolt: 'สายฟ้า', skull: 'หัวกะโหลก', bow: 'ธนู', wand: 'ไม้กายสิทธิ์', none: 'ไม่มี' };
+  const grIcon = (id) => GR_ICONS[id] ? `<svg class="gr-ico" viewBox="0 0 24 24" aria-hidden="true">${GR_ICONS[id]}</svg>` : '<span class="gr-ico gr-ico-none"></span>';
+  const GR = { st: null }, GR_REG = new Map(), GR_UI = { open: 'data' };
+  const GR_SAMPLE = { wins: 6, losses: 3, rate: 67, role: 'dps',
+    hist: ['W', 'L', 'W', 'W', 'L', 'L', 'W', 'W', 'W'].map((r, i) => ({ r, role: ['tank', 'dps', 'support'][i % 3] })),
+    roles: [{ id: 'tank', name: 'TANK', icon: 'shield', w: 2, l: 1, rate: 67 }, { id: 'dps', name: 'DPS', icon: 'sword', w: 1, l: 2, rate: 33 }, { id: 'support', name: 'SUPPORT', icon: 'cross', w: 3, l: 0, rate: 100 }] };
+  let grFetching = null;
+  function grFetch() {
+    if (grFetching) return grFetching;
+    grFetching = fetch('/api/game-result', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d && typeof d === 'object' && Array.isArray(d.roles)) GR.st = d; })
+      .catch(() => {}).finally(() => { grFetching = null; });
+    return grFetching;
+  }
+  function grAct(body) {
+    return fetch('/api/game-result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(r => r.json()).then(d => { if (d && Array.isArray(d.roles)) { GR.st = d; grRefresh(); } return d; }).catch(() => null);
+  }
+  window.BP3GameResultAct = grAct;
+  function grOpts(w) {
+    const st = GR_STYLES.find(x => x[0] === w.grStyle) || GR_STYLES[0], t = GR_TONE[st[0]];
+    const lab = (k, d, n) => { const v = w[k]; return String(v == null ? d : v).slice(0, n); };
+    return {
+      style: st[0], ratePos: st[2], chip: st[3], font: st[4], mode: w.grMode === 'roles' ? 'roles' : 'total',
+      showRate: w.grShowRate !== false, showHist: w.grShowHist !== false, showTotal: w.grShowTotal !== false, showCur: w.grShowCur !== false,
+      labW: lab('grLabW', 'WINS', 16), labL: lab('grLabL', 'LOSSES', 16), labRate: lab('grLabRate', 'WIN RATE', 16), labTotal: lab('grLabTotal', 'TOTAL', 16),
+      w1: lab('grW1', 'W', 3), l1: lab('grL1', 'L', 3),
+      cw: dgSafeColor(w.grWinC, t[0]), cl: dgSafeColor(w.grLossC, t[1]), ownTone: !!(w.grWinC || w.grLossC),
+      ts: mkTextStyle(w, 'gr', '', ''),
+      tsz: Math.max(50, Math.min(150, Math.round(Number(w.grTextPct) || 100)))   // text size inside the frame, %
+    };
+  }
+  // the last 10 results, oldest first; empty places first so the newest is always at the right end
+  function grHistHtml(o, st) {
+    const h = (st.hist || []).slice(-10), E = piEsc, roles = st.roles || [];
+    const mark = (x) => {
+      const win = x.r === 'W', txt = win ? o.w1 : o.l1;
+      const inner = o.chip === 'oxo' ? (win ? '○' : '×') : o.chip === 'paw' ? '<svg viewBox="0 0 24 24"><path d="M12 13c3 0 6 2.6 6 5.4 0 1.6-1.3 2.6-3 2.6-1.2 0-2-.6-3-.6s-1.8.6-3 .6c-1.7 0-3-1-3-2.6C6 15.6 9 13 12 13z"/><ellipse cx="6" cy="9.5" rx="2" ry="2.6"/><ellipse cx="10" cy="5.5" rx="2" ry="2.6"/><ellipse cx="14" cy="5.5" rx="2" ry="2.6"/><ellipse cx="18" cy="9.5" rx="2" ry="2.6"/></svg>'
+        : ['dot', 'led', 'bar', 'pill', 'pixel'].includes(o.chip) ? '' : E(txt);
+      const ri = o.mode === 'roles' && x.role ? (roles.find(r => r.id === x.role) || {}).icon : '';
+      return `<span class="gr-h ${win ? 'gr-h-w' : 'gr-h-l'}"${o.chip === 'dot' || o.chip === 'led' || o.chip === 'bar' || o.chip === 'pill' || o.chip === 'pixel' ? ` title="${E(txt)}"` : ''}>${ri && GR_ICONS[ri] ? `<svg class="gr-hico" viewBox="0 0 24 24">${GR_ICONS[ri]}</svg>` : ''}${inner}</span>`;
+    };
+    return `<div class="gr-hist">${'<span class="gr-h gr-h-e"></span>'.repeat(10 - h.length)}${h.map(mark).join('')}</div>`;
+  }
+  function grBoxHtml(o, st, uid) {
+    const E = piEsc, w = st.wins || 0, l = st.losses || 0, rate = w + l ? Math.round(w * 100 / (w + l)) : 0;
+    const rateHtml = o.showRate ? `<div class="gr-rate"><span class="gr-rl">${E(o.labRate)}</span><span class="gr-rv">${rate}%</span></div>` : '';
+    const hist = o.showHist ? grHistHtml(o, st) : '';
+    const ts = o.ts;
+    let css = `--gw:${o.cw};--gl:${o.cl};--gf:'${ts.font || o.font}';`;
+    if (o.tsz !== 100) css += `--gts:${o.tsz / 100};`;
+    if (ts.ownColor) css += `--gtx:${ts.color};`;
+    if (ts.stroke) css += `--gstk:${ts.sw}px ${ts.sc};`;
+    if (ts.shadow) css += `--gsh:0 .06em ${ts.sb}px ${ts.shc};`;
+    let body;
+    if (o.mode === 'roles') {
+      const roles = st.roles || [];
+      const row = (r, cls) => `<div class="gr-row${cls}"><span class="gr-cur">${o.showCur && r.id && r.id === st.role ? '<i></i>' : ''}</span>${grIcon(r.icon || 'none')}<span class="gr-name">${E(r.name)}</span>`
+        + `<span class="gr-cw"><b>${r.w}</b><i>${E(o.w1)}</i></span><span class="gr-cl"><b>${r.l}</b><i>${E(o.l1)}</i></span>`
+        + (o.showRate ? `<span class="gr-cp"><b>${r.w + r.l ? Math.round(r.w * 100 / (r.w + r.l)) : 0}%</b><i>${E(o.labRate)}</i></span>` : '') + '</div>';
+      body = `<div class="gr-tbl${o.showRate ? '' : ' gr-norate'}">${roles.map(r => row(r, '')).join('')}`
+        + (o.showTotal ? `<div class="gr-line"></div>${row({ id: '', name: o.labTotal, icon: 'none', w, l }, ' gr-tot')}` : '') + '</div>';
+    } else {
+      body = `<div class="gr-main"><div class="gr-side gr-w"><span class="gr-lab">${E(o.labW)}</span><span class="gr-num">${w}</span></div><div class="gr-sep"><i></i></div>`
+        + `<div class="gr-side gr-l"><span class="gr-lab">${E(o.labL)}</span><span class="gr-num">${l}</span></div></div>`;
+      if (o.ratePos === 'side' && rateHtml) body = `<div class="gr-mainrow">${body}${rateHtml}</div>`;
+    }
+    const top = o.ratePos !== 'side' && o.mode === 'total' && (o.ratePos === 'top' || o.ratePos === 'notch') ? rateHtml : '';
+    const bottom = o.ratePos === 'bottom' && o.mode === 'total' ? rateHtml : '';
+    const fx = (ts.stroke ? ' gr-fx-stk' : '') + (ts.shadow ? ' gr-fx-sh' : '') + (ts.ownColor ? ' gr-fx-col' : '');
+    return `<div data-i18n-skip class="gr-box gr-s-${o.style} gr-m-${o.mode} gr-r-${o.ratePos} gr-c-${o.chip}${o.showRate ? '' : ' gr-no-rate'}${fx}" style="${css}">`
+      + `<span class="gr-deco" aria-hidden="true"></span>${top}${body}${bottom}${hist}</div>`;
+  }
+  // fill the widget: draw at 10px, measure, then set the font size that makes it fit (all sizes inside are in em)
+  function grFit(host) {
+    const box = host && host.querySelector('.gr-box'); if (!box) return;
+    const hw = host.clientWidth, hh = host.clientHeight; if (!hw || !hh) return;
+    box.style.fontSize = '10px';
+    const bw = box.offsetWidth, bh = box.offsetHeight; if (!bw || !bh) return;
+    const fs = Math.max(2, Math.min(400, 10 * Math.min(hw / bw, hh / bh) * 0.97));
+    box.style.fontSize = fs.toFixed(2) + 'px';
+    host.dataset.grFit = hw + 'x' + hh;
+  }
+  let grFitQ = 0;
+  function grFitSoon() { if (grFitQ) return; grFitQ = requestAnimationFrame(() => { grFitQ = 0; document.querySelectorAll('.gr-host').forEach(grFit); }); }
+  window.BP3GameResultFit = grFitSoon;
+  try { document.fonts && document.fonts.addEventListener('loadingdone', grFitSoon); } catch (_) {}
+  try { new ResizeObserver(() => grFitSoon()).observe(document.documentElement); } catch (_) {}
+  setInterval(() => { document.querySelectorAll('.gr-host').forEach(h => { if (h.dataset.grFit !== h.clientWidth + 'x' + h.clientHeight) grFit(h); }); }, 2000);
+  function grRender(w) {
+    GR_REG.set(String(w.id), w);
+    const o = grOpts(w);
+    ensureWebFont(o.ts.font || o.font);
+    if (!GR.st && !grRender.asked) { grRender.asked = true; grFetch().then(grRefresh); }
+    grFitSoon();
+    return `<div class="composer-widget-inner widget-type-game-result gr-host" data-gr="${piEsc(String(w.id))}">${grBoxHtml(o, GR.st || { wins: 0, losses: 0, hist: [], roles: [] }, w.id)}</div>`;
+  }
+  function grRefresh() {
+    document.querySelectorAll('.gr-host[data-gr]').forEach(h => {
+      const w = GR_REG.get(h.dataset.gr); if (!w || !GR.st) return;
+      const html = grBoxHtml(grOpts(w), GR.st, w.id);
+      if (h.dataset.grSig === html) return;
+      h.innerHTML = html; h.dataset.grSig = html; grFit(h);
+    });
+    grSettingsNow();
+  }
+  window.addEventListener('bp3:remote-event', (e) => {
+    const d = e.detail || {};
+    if (d.event !== 'GAME_RESULT_UPDATE') return;
+    const st = d.payload && d.payload.state;
+    if (st && Array.isArray(st.roles) && (!GR.st || !(st.rev < GR.st.rev))) { GR.st = st; grRefresh(); }
+    else if (document.querySelector('.gr-host')) grFetch().then(grRefresh);
+  });
+  setInterval(() => { if (document.querySelector('.gr-host')) grFetch().then(grRefresh); }, 15000);   // in case an update was missed
+  // the settings panel's live numbers and role list follow the Dock too
+  function grSettingsNow() {
+    const box = document.getElementById('grNowBox'); if (!box || !GR.st) return;
+    const s = GR.st, sig = JSON.stringify([s.wins, s.losses, s.role, s.roles.map(r => [r.id, r.name, r.icon, r.w, r.l])]);
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    const w = GR_REG.get(box.dataset.gr); if (w) renderWidgetCustomizerPanel(w.id);
+  }
+  function grSettingsHtml(w) {
+    const o = grOpts(w), E = piEsc, st = GR.st || { wins: 0, losses: 0, rate: 0, roles: [], role: '' };
+    const page = Math.floor(GR_STYLES.findIndex(x => x[0] === o.style) / GR_PER_PAGE), pages = Math.ceil(GR_STYLES.length / GR_PER_PAGE);
+    const tiles = GR_STYLES.map(([id, name], i) => {
+      const so = grOpts({ ...w, grStyle: id, grWinC: o.style === id ? w.grWinC : undefined, grLossC: o.style === id ? w.grLossC : undefined, grFont: undefined, grColor: undefined, grStroke: false, grShadow: false });
+      return `
+              <button type="button" class="pi-style-tile gr-style-tile${o.style === id ? ' active' : ''}" data-gr-style="${id}" data-gr-page="${Math.floor(i / GR_PER_PAGE)}" style="${Math.floor(i / GR_PER_PAGE) === page ? '' : 'display:none;'}" title="${name}">
+                <span class="gr-tile-stage gr-host">${grBoxHtml(so, GR_SAMPLE, 'tile' + id)}</span>
+                <span class="pi-tile-name">${name}</span>
+              </button>`;
+    }).join('');
+    const chk = (attr, on, label) => `<label class="mk-chk"><input type="checkbox" ${attr} ${on ? 'checked' : ''}><span>${label}</span></label>`;
+    const styleName = (GR_STYLES.find(x => x[0] === o.style) || [, ''])[1];
+    const sec = (key, title, sum, body) => `
+        <div class="comp-card-section mk-sec${GR_UI.open === key ? ' open' : ''}" data-gr-sec="${key}">
+          <button type="button" class="comp-card-header mk-acc" data-gr-acc="${key}"><span class="comp-card-title">${title}</span><span class="mk-acc-sum">${sum}</span><span class="mk-acc-arrow">▾</span></button>
+          <div class="comp-card-body">${body}</div>
+        </div>`;
+    const icoOpts = (cur) => GR_ICON_LIST.map(id => `<option value="${id}"${cur === id ? ' selected' : ''}>${GR_ICON_NAMES[id]}</option>`).join('');
+    const roleRows = st.roles.map((r, i) => `<div class="gr-set-role" data-gr-role="${E(r.id)}">
+              <span class="gr-set-ico">${grIcon(r.icon)}</span>
+              <input type="text" class="cwc-input gr-role-name" data-i18n-own maxlength="24" value="${E(r.name)}" aria-label="ชื่อ Role">
+              <select class="cwc-select gr-role-ico" aria-label="ไอคอน">${icoOpts(r.icon)}</select>
+              <span class="gr-set-wl">${r.w}W ${r.l}L</span>
+              <button type="button" class="mk-small-btn gr-role-up" title="เลื่อนขึ้น"${i ? '' : ' disabled'}>▲</button>
+              <button type="button" class="mk-small-btn gr-role-down" title="เลื่อนลง"${i < st.roles.length - 1 ? '' : ' disabled'}>▼</button>
+              <button type="button" class="mk-small-btn gr-role-del" title="ลบ Role">✕</button>
+            </div>`).join('');
+    const lab = (id, v, ph, n) => `<input type="text" class="cwc-input" id="${id}" data-i18n-own maxlength="${n}" value="${E(v)}" placeholder="${ph}">`;
+    return sec('data', '🏆 ผลแพ้ชนะ', E(`${st.wins}W ${st.losses}L · ${st.rate || 0}%`), `
+            <div class="mk-tabs" id="grMode"><button type="button" class="mk-tab${o.mode === 'total' ? ' active' : ''}" data-gr-mode="total">ยอดรวม</button><button type="button" class="mk-tab${o.mode === 'roles' ? ' active' : ''}" data-gr-mode="roles">แยกตาม Role</button></div>
+            <div class="gr-now" id="grNowBox" data-gr="${E(String(w.id))}">
+              <span class="gr-now-n gr-now-w">${st.wins}</span><span class="gr-now-lab">ชนะ</span>
+              <span class="gr-now-n gr-now-l">${st.losses}</span><span class="gr-now-lab">แพ้</span>
+              <span class="gr-now-n">${st.rate || 0}%</span><span class="gr-now-lab">Winrate</span>
+            </div>
+            <div class="mk-row gr-btns">
+              <button type="button" class="mk-small-btn gr-btn-w" id="grWin">✔ Win</button><button type="button" class="mk-small-btn gr-btn-l" id="grLose">✖ Lose</button>
+              <button type="button" class="mk-small-btn" id="grUndo" title="ยกเลิกผลล่าสุด">↶ ย้อน</button><button type="button" class="mk-small-btn" id="grReset" title="เก็บยอดวันนี้ลงประวัติ แล้วเริ่มนับใหม่">🔄 เริ่มวันใหม่</button>
+            </div>
+            <div class="mk-row"><button type="button" class="mk-small-btn" id="grLog">📜 เปิดหน้าประวัติ</button></div>
+            <div class="pi-hint">กด Win / Lose ได้จาก OBS Dock ระหว่างเล่น ยอดเก็บไว้ในเครื่อง ปิดโปรแกรมแล้วยังอยู่</div>`)
+      + (o.mode === 'roles' ? sec('roles', '🛡 Role', E(st.roles.map(r => r.name).join(', ')), `
+            <div class="gr-set-roles" id="grRoles">${roleRows}</div>
+            <div class="mk-row"><button type="button" class="mk-small-btn" id="grRoleAdd"${st.roles.length >= 8 ? ' disabled' : ''}>＋ เพิ่ม Role</button></div>
+            <div class="mk-row">${chk('id="grShowTotal"', o.showTotal, 'แสดงยอดรวม')}${chk('id="grShowCur"', o.showCur, 'จุดบอก Role ที่เล่นอยู่')}</div>
+            <div class="pi-hint">เลือก Role ที่กำลังเล่นได้ใน OBS Dock กด Win / Lose แล้วนับให้ Role นั้น</div>`) : '')
+      + sec('style', '🖼 สไตล์', E(styleName), `<div class="pi-style-grid mk-style-grid gr-style-grid" id="grStyleGrid">${tiles}</div>
+            <div class="pi-pager" id="grPager">${Array.from({ length: pages }, (_, p) => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-gr-goto="${p}">${p + 1}</button>`).join('')}</div>
+            <div class="mk-row">${chk('id="grShowRate"', o.showRate, 'แสดง Winrate %')}${chk('id="grShowHist"', o.showHist, 'แสดงผล 10 ครั้งล่าสุด')}</div>`)
+      + sec('text', '🔤 ข้อความ', E(`${o.labW} / ${o.labL}`), `
+            <div class="mk-grid2">
+              <label class="mk-mini"><span>คำว่าชนะ</span>${lab('grLabW', o.labW, 'WINS', 16)}</label>
+              <label class="mk-mini"><span>คำว่าแพ้</span>${lab('grLabL', o.labL, 'LOSSES', 16)}</label>
+              <label class="mk-mini"><span>คำว่า Winrate</span>${lab('grLabRate', o.labRate, 'WIN RATE', 16)}</label>
+              <label class="mk-mini"><span>คำว่ายอดรวม</span>${lab('grLabTotal', o.labTotal, 'TOTAL', 16)}</label>
+              <label class="mk-mini"><span>ตัวย่อชนะ</span>${lab('grW1', o.w1, 'W', 3)}</label>
+              <label class="mk-mini"><span>ตัวย่อแพ้</span>${lab('grL1', o.l1, 'L', 3)}</label>
+            </div>
+            <div class="comp-field-row"><span class="comp-field-label">ขนาดตัวอักษร</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="grTextPct" min="50" max="150" step="5" value="${o.tsz}"><span class="cwc-slider-val" id="grTextPctVal">${o.tsz}%</span></div></div>
+            ${mkTextCtl('grT', o.ts, o.ts.color || '#ffffff', 'ตามสไตล์')}`)
+      + sec('tone', '🎨 สี', `<span class="mk-dot" style="background:${o.cw}"></span><span class="mk-dot" style="background:${o.cl}"></span>`, `
+            <div class="mk-row mk-colors">
+              <label class="mk-mini"><span>สีชนะ</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="grWinC" value="${o.cw}"></div></label>
+              <label class="mk-mini"><span>สีแพ้</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="grLossC" value="${o.cl}"></div></label>
+              <button type="button" class="mk-small-btn" id="grResetTone" title="ใช้สีตั้งต้นของสไตล์"${o.ownTone ? '' : ' disabled'}>↺</button>
+            </div>`);
+  }
+  function grBindSettings(w, redraw, save) {
+    const commit = (panel) => { redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
+    const $ = (id) => document.getElementById(id);
+    let raf = 0; const live = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
+    if (!GR.st) grFetch().then(() => { if (GR.st) renderWidgetCustomizerPanel(w.id); });
+    document.querySelectorAll('.gr-tile-stage.gr-host').forEach(h => requestAnimationFrame(() => grFit(h)));
+    document.querySelectorAll('[data-gr-acc]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.grAcc; GR_UI.open = GR_UI.open === k ? '' : k;
+      document.querySelectorAll('.mk-sec[data-gr-sec]').forEach(x => x.classList.toggle('open', x.dataset.grSec === GR_UI.open));
+      if (GR_UI.open === 'style') document.querySelectorAll('.gr-tile-stage.gr-host').forEach(h => requestAnimationFrame(() => grFit(h)));
+    }));
+    document.querySelectorAll('#grMode [data-gr-mode]').forEach(b => b.addEventListener('click', () => {
+      if ((w.grMode === 'roles' ? 'roles' : 'total') === b.dataset.grMode) return;
+      w.grMode = b.dataset.grMode; if (w.grMode === 'roles') GR_UI.open = 'roles'; commit(true);
+    }));
+    $('grWin')?.addEventListener('click', () => grAct({ action: 'win' }));
+    $('grLose')?.addEventListener('click', () => grAct({ action: 'lose' }));
+    $('grUndo')?.addEventListener('click', () => grAct({ action: 'undo' }));
+    $('grReset')?.addEventListener('click', () => {
+      if (!window.confirm(elW('เก็บยอดวันนี้ลงประวัติ แล้วเริ่มนับใหม่จากศูนย์ใช่ไหมครับ', 'Save today in the history and start again from zero?'))) return;
+      grAct({ action: 'reset' });
+    });
+    $('grLog')?.addEventListener('click', () => { const x = window.open('/game_result_log.html', 'bp3_game_result_log', 'width=760,height=820,menubar=no,toolbar=no,status=no,resizable=yes'); try { x && x.focus(); } catch (_) {} });
+    document.querySelectorAll('#grRoles [data-gr-role]').forEach(row => {
+      const id = row.dataset.grRole;
+      row.querySelector('.gr-role-name')?.addEventListener('change', (e) => grAct({ action: 'role_edit', role: id, name: e.target.value }));
+      row.querySelector('.gr-role-ico')?.addEventListener('change', (e) => grAct({ action: 'role_edit', role: id, icon: e.target.value }));
+      row.querySelector('.gr-role-up')?.addEventListener('click', () => grAct({ action: 'role_move', role: id, step: -1 }));
+      row.querySelector('.gr-role-down')?.addEventListener('click', () => grAct({ action: 'role_move', role: id, step: 1 }));
+      row.querySelector('.gr-role-del')?.addEventListener('click', () => {
+        const r = (GR.st && GR.st.roles || []).find(x => x.id === id);
+        if (r && (r.w || r.l) && !window.confirm(elW(`ลบ Role "${r.name}" ใช่ไหมครับ ยอดของ Role นี้จะหายไป`, `Delete the role "${r.name}"? Its numbers will be gone.`))) return;
+        grAct({ action: 'role_del', role: id });
+      });
+    });
+    $('grRoleAdd')?.addEventListener('click', () => grAct({ action: 'role_add', name: 'ROLE', icon: 'star' }));
+    document.querySelectorAll('#grStyleGrid [data-gr-style]').forEach(b => b.addEventListener('click', () => {
+      if (w.grStyle !== b.dataset.grStyle) { w.grStyle = b.dataset.grStyle; delete w.grWinC; delete w.grLossC; }   // colours follow the new style
+      commit(true);
+    }));
+    document.querySelectorAll('#grPager [data-gr-goto]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('#grStyleGrid [data-gr-style]').forEach(t => { t.style.display = t.dataset.grPage === b.dataset.grGoto ? '' : 'none'; });
+      document.querySelectorAll('#grPager .pi-page-btn').forEach(x => x.classList.toggle('active', x === b));
+      document.querySelectorAll('.gr-tile-stage.gr-host').forEach(h => requestAnimationFrame(() => grFit(h)));
+    }));
+    [['grShowRate', 'grShowRate'], ['grShowHist', 'grShowHist'], ['grShowTotal', 'grShowTotal'], ['grShowCur', 'grShowCur']].forEach(([id, key]) => {
+      $(id)?.addEventListener('change', (e) => { if (e.target.checked) delete w[key]; else w[key] = false; commit(false); });
+    });
+    ['grLabW', 'grLabL', 'grLabRate', 'grLabTotal', 'grW1', 'grL1'].forEach(id => {
+      $(id)?.addEventListener('input', (e) => { w[id] = e.target.value; live(); });
+      $(id)?.addEventListener('change', () => save());
+    });
+    $('grTextPct')?.addEventListener('input', (e) => { const v = Number(e.target.value); if (v === 100) delete w.grTextPct; else w.grTextPct = v; const l = $('grTextPctVal'); if (l) l.textContent = v + '%'; live(); });
+    $('grTextPct')?.addEventListener('change', () => save());
+    mkBindText(w, 'grT', 'gr', commit, live, save);
+    [['grWinC', 'grWinC'], ['grLossC', 'grLossC']].forEach(([id, key]) => {
+      $(id)?.addEventListener('input', (e) => { w[key] = e.target.value; const r = $('grResetTone'); if (r) r.disabled = false; live(); });
+      $(id)?.addEventListener('change', () => save());
+    });
+    $('grResetTone')?.addEventListener('click', () => { delete w.grWinC; delete w.grLossC; commit(true); });
+  }
   // ══ Goal (type goal_bar, v3.124) ══
   // A bar towards a goal: donations (EasyDonate / Hiwdo) or subscribers (Twitch / Kick subs, YouTube members).
   // The server keeps running totals for each source (/api/goal-counts, goal_counts.json); each widget keeps the
@@ -7243,7 +7564,9 @@
     'Pattaya', 'Itim', 'Pridi', 'Athiti', 'Chakra Petch', 'Kavivanar', 'Charmonman', 'Sriracha', 'KoHo', 'Fahkwang', 'Roboto', 'Inter', 'Outfit',
     'Fredoka', 'Bebas Neue', 'Montserrat', 'Poppins', 'Open Sans', 'Press Start 2P'].concat(BP3_GAMING_FONTS,
     // more Thai families (ASK font list)
-    ['Noto Sans Thai', 'IBM Plex Sans Thai', 'Anuphan', 'K2D', 'Niramit', 'Thasadith', 'Srisakdi', 'Trirong', 'Noto Serif Thai']);
+    ['Noto Sans Thai', 'IBM Plex Sans Thai', 'Anuphan', 'K2D', 'Niramit', 'Thasadith', 'Srisakdi', 'Trirong', 'Noto Serif Thai'],
+    // Game Result styles (handwriting note, LCD)
+    ['Caveat', 'Share Tech Mono']);
   function ensureWebFont(family) {
     try {
       if (!family || !BP3_WEB_FONTS.includes(family) || !document.head) return;
@@ -7381,6 +7704,7 @@
     if (w.type === 'event_list') return renderEventList(w);
     if (w.type === 'mask') return renderMask(w);
     if (w.type === 'goal_bar') return glRender(w);
+    if (w.type === 'game_result') return grRender(w);
     if (w.type === 'input_display') return idRender(w);
     if (w.type === 'audio_wave') return awRender(w);
 
@@ -7810,7 +8134,7 @@
   }
 
   // ---- Whole-widget scaling (Alt + drag a handle): frame AND content grow/shrink together, aspect ratio kept ----
-  const NO_CONTENT_SCALE = new Set(['chat']);
+  const NO_CONTENT_SCALE = new Set(['chat', 'popup_info']);   // Popup Info sizes itself from its height (its own size slider); a content scale made its OBS bar a different size
   function contentScaleOf(w) {
     const s = Number(w && w.contentScale);
     return (s > 0 && isFinite(s) && !NO_CONTENT_SCALE.has(w.type) && !isFullscreenWidget(w)) ? s : 1;
@@ -7835,8 +8159,9 @@
     const page = getActivePage();
     ((page && page.widgets) || []).forEach(o => {
       if (!o || o.id === widget.id || o.hidden || isFullscreenWidget(o)) return;
-      xs.push({v: o.x, k: 'widget'}, {v: o.x + o.width / 2, k: 'widget'}, {v: o.x + o.width, k: 'widget'});
-      ys.push({v: o.y, k: 'widget'}, {v: o.y + o.height / 2, k: 'widget'}, {v: o.y + o.height, k: 'widget'});
+      const r = rotReach(o);
+      xs.push({v: o.x - r.ox, k: 'widget'}, {v: o.x + o.width / 2, k: 'widget'}, {v: o.x + o.width + r.ox, k: 'widget'});
+      ys.push({v: o.y - r.oy, k: 'widget'}, {v: o.y + o.height / 2, k: 'widget'}, {v: o.y + o.height + r.oy, k: 'widget'});
     });
     return {xs, ys};
   }
@@ -7905,19 +8230,20 @@
       let guideX = [], guideY = [];
       if (state.snapGuides) {
         const tg = snapTargets(widget), thr = SNAP_PX / zoom;
-        const sx = bestSnap([newX, newX + widget.width / 2, newX + widget.width], tg.xs, thr);
-        const sy = bestSnap([newY, newY + widget.height / 2, newY + widget.height], tg.ys, thr);
+        const rr = rotReach(widget);   // a turned widget snaps by what is seen
+        const sx = bestSnap([newX - rr.ox, newX + widget.width / 2, newX + widget.width + rr.ox], tg.xs, thr);
+        const sy = bestSnap([newY - rr.oy, newY + widget.height / 2, newY + widget.height + rr.oy], tg.ys, thr);
         if (sx) newX = Math.round(newX + sx.d);
         if (sy) newY = Math.round(newY + sy.d);
-        newX = Math.max(0, Math.min(CANVAS_WIDTH - widget.width, newX));
-        newY = Math.max(0, Math.min(CANVAS_HEIGHT - widget.height, newY));
-        guideX = hitsFor([newX, newX + widget.width / 2, newX + widget.width], tg.xs);
-        guideY = hitsFor([newY, newY + widget.height / 2, newY + widget.height], tg.ys);
+        newX = clampRotX(widget, newX);
+        newY = clampRotY(widget, newY);
+        guideX = hitsFor([newX - rr.ox, newX + widget.width / 2, newX + widget.width + rr.ox], tg.xs);
+        guideY = hitsFor([newY - rr.oy, newY + widget.height / 2, newY + widget.height + rr.oy], tg.ys);
       }
 
       // Clamp strictly within canvas boundary
-      newX = Math.max(0, Math.min(CANVAS_WIDTH - widget.width, newX));
-      newY = Math.max(0, Math.min(CANVAS_HEIGHT - widget.height, newY));
+      newX = clampRotX(widget, newX);
+      newY = clampRotY(widget, newY);
       if (state.snapGuides) drawSnapGuides(guideX, guideY, zoom); else clearSnapGuides();
 
       widget.x = newX;
@@ -8025,7 +8351,7 @@
       el.style.width = `${widget.width}px`;
       el.style.height = `${widget.height}px`;
       el.style.transform = widgetRotCss(widget);
-      el.querySelector('.composer-rotate-handle')?.classList.toggle('rot-top', rotNearBottom(widget));
+      { const rh = el.querySelector('.composer-rotate-handle'), sd = rotSide(widget); if (rh) ROT_SIDES.forEach(k => rh.classList.toggle(k, k === sd)); }
       applyContentScale(el, widget);
 
       // Update badge position dynamically (flip beneath widget frame if at the very top of canvas)
@@ -8143,8 +8469,8 @@
       if (e.key === 'ArrowRight') widget.x += step;
       if (e.key === 'ArrowUp') widget.y -= step;
       if (e.key === 'ArrowDown') widget.y += step;
-      widget.x = Math.max(0, Math.min(CANVAS_WIDTH - widget.width, widget.x));
-      widget.y = Math.max(0, Math.min(CANVAS_HEIGHT - widget.height, widget.y));
+      widget.x = clampRotX(widget, widget.x);
+      widget.y = clampRotY(widget, widget.y);
       renderCanvasWidgets();
       updateTransformInspector();
       saveState();
@@ -8222,6 +8548,7 @@
         event_list: 'Event List',
         mask: 'MASK',
         goal_bar: 'Goal',
+        game_result: 'Game Result',
         input_display: 'Input Display',
         audio_wave: 'Waveform',
         emote_party: 'ปาร์ตี้อีโมทลอย',
@@ -8325,6 +8652,7 @@
       mask: { title: 'MASK', width: 1920, height: 1080, isFullScreen: true, maskStyle: 'techwhite', maskSide: 'right', maskGame: '16:9', maskCam: '1:1' },
       input_display: { title: 'Input Display', width: 640, height: 240, idLayout: 'fps', idStyle: 'dark' },
       audio_wave: { title: 'Waveform', width: 640, height: 240, awStyle: 'bars', awSrc: '*' },
+      game_result: { title: 'Game Result', width: 520, height: 300, grStyle: 'glass' },
       goal_bar: { title: 'Goal', width: 640, height: 120, goalKind: 'donate', goalStyle: 'neon', goalShadow: true, goalShadowB: 4 },
       event_list: { title: 'Event List', width: 520, height: 320, elMode: 'recent', elCount: 5, elStyle: 'glass', elLayout: 'vertical', elShow: 'always', elTitleOn: true, elTitle: 'ขอบคุณผู้สนับสนุน' },
       popup_info: { title: 'Popup Info', width: 1100, height: 64, piMessages: PI_DEFAULT_MESSAGES(), piStyle: 'pop', piLabelMode: 'text', piClock: 'time', piDuration: 15, piAnimIn: 'slide-up', piAnimOut: 'slide-down', piAlign: 'left', piStartAll: true, piProgress: true },
@@ -8469,8 +8797,8 @@
     if (!newWidget.isDanmaku && newWidget.chatMode !== 'danmaku') {
       newWidget.x += 30;
       newWidget.y += 30;
-      newWidget.x = Math.max(0, Math.min(CANVAS_WIDTH - newWidget.width, newWidget.x));
-      newWidget.y = Math.max(0, Math.min(CANVAS_HEIGHT - newWidget.height, newWidget.y));
+      newWidget.x = clampRotX(newWidget, newWidget.x);
+      newWidget.y = clampRotY(newWidget, newWidget.y);
     }
     newWidget.z = page.widgets.length + 1;
 
@@ -8782,15 +9110,15 @@
     const widget = getSelectedWidget();
     if (!widget || widget.locked || isFullscreenWidget(widget)) return;
 
-    if (direction === 'left') widget.x = 0;
+    if (direction === 'left') widget.x = -1e6;   // the clamp below puts what is seen flush with the edge
     if (direction === 'center') widget.x = Math.round(CANVAS_WIDTH / 2 - widget.width / 2);
-    if (direction === 'right') widget.x = CANVAS_WIDTH - widget.width;
-    if (direction === 'top') widget.y = 0;
+    if (direction === 'right') widget.x = 1e6;
+    if (direction === 'top') widget.y = -1e6;
     if (direction === 'middle') widget.y = Math.round(CANVAS_HEIGHT / 2 - widget.height / 2);
-    if (direction === 'bottom') widget.y = CANVAS_HEIGHT - widget.height;
+    if (direction === 'bottom') widget.y = 1e6;
 
-    widget.x = Math.max(0, Math.min(CANVAS_WIDTH - widget.width, widget.x));
-    widget.y = Math.max(0, Math.min(CANVAS_HEIGHT - widget.height, widget.y));
+    widget.x = clampRotX(widget, widget.x);
+    widget.y = clampRotY(widget, widget.y);
 
     renderCanvasWidgets();
     updateTransformInspector();
@@ -9188,6 +9516,7 @@
         event_list: 'วิดเจ็ต Event List',
         mask: 'วิดเจ็ต MASK หน้ากากจอ',
         goal_bar: 'วิดเจ็ต Goal เป้าหมาย',
+        game_result: 'วิดเจ็ต Game Result',
         input_display: 'วิดเจ็ต Input Display',
         audio_wave: 'วิดเจ็ต Waveform คลื่นเสียง',
         emote_party: 'วิดเจ็ตปาร์ตี้อีโมทลอย',
@@ -10387,6 +10716,8 @@
       specificHtml = mkSettingsHtml(w);
     } else if (w.type === 'goal_bar') {
       specificHtml = glSettingsHtml(w);
+    } else if (w.type === 'game_result') {
+      specificHtml = grSettingsHtml(w);
     } else if (w.type === 'input_display') {
       specificHtml = idSettingsHtml(w);
     } else if (w.type === 'audio_wave') {
@@ -11239,6 +11570,8 @@
       mkBindSettings(w, renderCanvasWidgets, saveState);
     } else if (w.type === 'goal_bar') {
       glBindSettings(w, renderCanvasWidgets, saveState);
+    } else if (w.type === 'game_result') {
+      grBindSettings(w, renderCanvasWidgets, saveState);
     } else if (w.type === 'input_display') {
       idBindSettings(w, renderCanvasWidgets, saveState);
     } else if (w.type === 'audio_wave') {
@@ -11599,9 +11932,9 @@
         const val = parseInt(el.value, 10);
         if (!isNaN(val)) {
           if (key === 'x') {
-            widget.x = Math.max(0, Math.min(CANVAS_WIDTH - widget.width, val));
+            widget.x = clampRotX(widget, val);
           } else if (key === 'y') {
-            widget.y = Math.max(0, Math.min(CANVAS_HEIGHT - widget.height, val));
+            widget.y = clampRotY(widget, val);
           } else if (key === 'width') {
             widget.width = Math.max(50, Math.min(CANVAS_WIDTH - widget.x, val));
           } else if (key === 'height') {

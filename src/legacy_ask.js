@@ -43,6 +43,28 @@ function setupAskTitleScroll(inner) {
   });
 }
 
+// a choice too long for its box slides slowly to show its end and back (a set number of rounds, not forever)
+function setupAskChoiceScroll(inner, d) {
+  requestAnimationFrame(function() {
+    inner.querySelectorAll('.ask-choice-label').forEach(function(lab) {
+      if (lab.querySelector('.ask-cl-track')) return;
+      if (lab.scrollWidth <= lab.clientWidth + 2 && lab.scrollHeight <= lab.clientHeight + 2) return;
+      const track = document.createElement('span');
+      track.className = 'ask-cl-track';
+      while (lab.firstChild) track.appendChild(lab.firstChild);
+      lab.appendChild(track);
+      lab.classList.add('ask-cl-scroll');
+      const dist = track.scrollWidth - lab.clientWidth + 6;
+      if (dist <= 2) return;
+      const hold = 1400, move = Math.max(1200, dist / 40 * 1000), dur = hold + move + hold;
+      const left = d && d.end_ts && d.phase !== 'ended' ? d.end_ts * 1000 - Date.now() : 60000;
+      const rounds = Math.max(2, Math.min(200, Math.ceil(Math.max(left, 30000) / dur)));
+      track.animate([{ transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: hold / dur }, { transform: 'translateX(' + (-dist) + 'px)', offset: (hold + move) / dur }, { transform: 'translateX(' + (-dist) + 'px)', offset: 1 }],
+        { duration: dur, iterations: rounds, direction: 'alternate', easing: 'linear' });
+    });
+  });
+}
+
 // ★ อัปเดตเฉพาะตัวเลข/แถบ/winner โดยไม่ rebuild DOM (marquee หัวข้อเลื่อนต่อเนื่อง)
 
 function updateAskDynamic(inner, d, ctx) {
@@ -171,11 +193,14 @@ function renderAskInto(inner) {
   const _thisKey = [d.question, d.choices.join('|'), d.phase, _mode, cdStyle, _w.ask_anchor || ''].join('§');
   if (_prevKey === _thisKey) {
     updateAskDynamic(inner, d, { ended, showCounts, counts, total, maxI, maxC, tie });
+    const _tb = inner.querySelector('.ask-timebar'); if (_tb && d.end_ts) { _tb.dataset.endts = d.end_ts; _tb.dataset.dur = d.duration_sec || 0; }   // a changed end time moves the bar too
+    tickAskCountdowns();
     return;  // ★ ไม่แตะ innerHTML → marquee ยังเลื่อนต่อเนื่อง
   }
   inner.dataset.askSig = _thisKey;
 
   inner.innerHTML = html;
+  setupAskChoiceScroll(inner, d);
   setupAskTitleScroll(inner);  // ★ หัวข้อยาว → marquee (เหมือน Now Playing — ครั้งแรกเท่านั้น)
   askClampMinimal(_wEl);  // ★ Minimal — clamp กึ่งกลางกล่องกันล้นครึ่งตัวออกนอกขอบ
   tickAskCountdowns();
@@ -244,6 +269,28 @@ function tickAskCountdowns() {
     }
   }
 
+  // the time bar runs down by itself to the end time (before, it only moved when a vote redrew the panel)
+  document.querySelectorAll('.ask-timebar[data-endts]').forEach(bar => {
+    const fill = bar.querySelector('.ask-timebar-fill'); if (!fill) return;
+    const end = parseFloat(bar.dataset.endts), dur = parseFloat(bar.dataset.dur) || 0, left = end - now;
+    const pct = dur > 0 ? Math.max(0, Math.min(100, left / dur * 100)) : 0;
+    const cls = pct <= 10 ? 'tb-red' : (pct <= 50 ? 'tb-yellow' : 'tb-green');
+    if (!fill.classList.contains(cls)) { fill.classList.remove('tb-green', 'tb-yellow', 'tb-red'); fill.classList.add(cls); }
+    if (_lastAskData && _lastAskData.phase === 'paused') { if (fill._bpAnim) { fill._bpAnim.cancel(); fill._bpAnim = null; } (fill._bpT || []).forEach(clearTimeout); fill._bpEnd = null; fill.style.width = pct + '%'; return; }   // paused: the bar stands still
+    if (fill._bpEnd === end && fill._bpAnim) return;
+    if (fill._bpAnim) fill._bpAnim.cancel();
+    (fill._bpT || []).forEach(clearTimeout);
+    fill._bpEnd = end; fill._bpAnim = null; fill._bpT = [];
+    fill.style.width = pct + '%';
+    if (left > 0 && pct > 0) {
+      fill._bpAnim = fill.animate([{ width: pct + '%' }, { width: '0%' }], { duration: left * 1000, easing: 'linear', fill: 'forwards' });   // finite: ends with the vote
+      // the colour turns yellow at half time and red in the last tenth
+      [[50, 'tb-yellow'], [10, 'tb-red']].forEach(([at, k]) => {
+        const ms = (left - dur * at / 100) * 1000;
+        if (ms > 0) fill._bpT.push(setTimeout(() => { if (!fill.isConnected) return; fill.classList.remove('tb-green', 'tb-yellow', 'tb-red'); fill.classList.add(k); }, ms));
+      });
+    }
+  });
   document.querySelectorAll('.ask-countdown[data-endts]').forEach(el => {
     const left = parseFloat(el.dataset.endts) - now;
     if (left <= 0) {

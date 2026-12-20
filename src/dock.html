@@ -564,6 +564,39 @@
     background: var(--dk-131f33);
     border-color: var(--dk-2b3952);
   }
+  /* Game Result section: only while the scene's Overlay page has the widget */
+  .gr-dock-card:not(.has-gr) { display: none !important; }
+  .gr-dock-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .gr-dock-n { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 10px; background: var(--dk-0e1726); border: 1px solid var(--dk-2b3952); }
+  .gr-dock-n b { font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .gr-dock-n span { font-size: 11px; color: var(--dk-94a3b8); }
+  .gr-dock-w b { color: #4ade80; } .gr-dock-l b { color: #f87171; } .gr-dock-r b { color: var(--dk-e0f2fe); }
+  .gr-dock-roles { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .gr-dock-roles:empty { display: none; }
+  .gr-dock-role { font: inherit; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 99px; border: 1px solid var(--dk-2b3952); background: var(--dk-0e1726); color: var(--dk-cbd5e1); cursor: pointer; }
+  .gr-dock-role svg { width: 14px; height: 14px; fill: currentColor; }
+  .gr-dock-role small { color: var(--dk-94a3b8); font-size: 10.5px; }
+  .gr-dock-role.active { border-color: #fbbf24; color: #fde68a; background: rgba(251,191,36,.12); }
+  .gr-dock-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .gr-dock-btn { font: inherit; font-size: 17px; font-weight: 700; padding: 14px 6px; border-radius: 12px; cursor: pointer; border: 1px solid; }
+  .gr-dock-win { background: rgba(34,197,94,.16); border-color: rgba(34,197,94,.55); color: #86efac; }
+  .gr-dock-lose { background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.55); color: #fca5a5; }
+  .gr-dock-win:hover { background: rgba(34,197,94,.28); } .gr-dock-lose:hover { background: rgba(239,68,68,.28); }
+  .gr-dock-btn:active { transform: translateY(1px); }
+  .gr-dock-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .gr-dock-small { font: inherit; font-size: 12px; flex: 1 1 auto; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--dk-2b3952); background: var(--dk-0e1726); color: var(--dk-cbd5e1); cursor: pointer; white-space: nowrap; }
+  .gr-dock-small:hover { border-color: var(--dk-38bdf8); }
+  .gr-dock-small.armed { border-color: #f59e0b; color: #fde68a; background: rgba(245,158,11,.15); }
+  .gr-dock-vis { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+  .gr-dock-visrow { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dk-cbd5e1); }
+  .gr-dock-visrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gr-dock-log { margin-top: 8px; border-top: 1px solid var(--dk-2b3952); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
+  .gr-dock-log[hidden] { display: none; }
+  .gr-dock-day { font-size: 11px; color: var(--dk-94a3b8); margin-top: 4px; }
+  .gr-dock-ses { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; color: var(--dk-cbd5e1); padding: 4px 6px; border-radius: 6px; background: var(--dk-0e1726); }
+  .gr-dock-ses .w { color: #4ade80; font-weight: 700; } .gr-dock-ses .l { color: #f87171; font-weight: 700; } .gr-dock-ses .r { margin-left: auto; font-weight: 700; }
+  .gr-dock-ses.cur { outline: 1px dashed rgba(251,191,36,.5); }
+  .gr-dock-roleline { font-size: 11px; color: var(--dk-94a3b8); padding: 0 6px 2px 14px; }
   /* Input Display section: big buttons, one per saved set, with an icon for its kind */
   .id-sets-card:not(.has-sets) { display: none !important; }
   #mod_giveaway { display: none !important; }   /* Giveaway on hold */
@@ -2833,6 +2866,37 @@ window.addEventListener('keydown', function (e) {
       </div>
     </div>
 
+    <!-- MODULE: GAME RESULT (shows when the scene's Overlay page has a Game Result widget) -->
+    <div class="section-card gr-dock-card" id="mod_game_result" data-module="game_result">
+      <div class="section-head">
+        <span class="section-title" style="color: var(--dk-fbbf24);">
+          <span class="drag-handle" title="ลากเพื่อย้ายตำแหน่ง">⠿</span>
+          <span>🏆 Game Result</span>
+          <span class="collapse-icon" title="คลิกเพื่อพับเก็บ/ขยาย">▾</span>
+        </span>
+        <span class="section-badge" id="grDockBadge" style="color: var(--dk-fbbf24); background: rgba(251,191,36,0.15);"></span>
+      </div>
+      <div class="section-body">
+        <div class="gr-dock-nums">
+          <div class="gr-dock-n gr-dock-w"><b id="grDockW">0</b><span>ชนะ</span></div>
+          <div class="gr-dock-n gr-dock-l"><b id="grDockL">0</b><span>แพ้</span></div>
+          <div class="gr-dock-n gr-dock-r"><b id="grDockR">0%</b><span>Winrate</span></div>
+        </div>
+        <div class="gr-dock-roles" id="grDockRoles"></div>
+        <div class="gr-dock-btns">
+          <button type="button" class="gr-dock-btn gr-dock-win" id="grDockWin">✔ Win</button>
+          <button type="button" class="gr-dock-btn gr-dock-lose" id="grDockLose">✖ Lose</button>
+        </div>
+        <div class="gr-dock-row">
+          <button type="button" class="gr-dock-small" id="grDockUndo" title="ยกเลิกผลล่าสุด">↶ ย้อน</button>
+          <button type="button" class="gr-dock-small" id="grDockReset" title="เก็บยอดวันนี้ลงประวัติ แล้วเริ่มนับใหม่">🔄 เริ่มวันใหม่</button>
+          <button type="button" class="gr-dock-small" id="grDockLogBtn" aria-expanded="false">📜 ประวัติ</button>
+        </div>
+        <div class="gr-dock-vis" id="grDockVis"></div>
+        <div class="gr-dock-log" id="grDockLog" hidden></div>
+      </div>
+    </div>
+
     <div class="section-card" id="mod_ask" data-module="ask">
       <div class="section-head">
         <span class="section-title" style="color: var(--dk-c084fc);">
@@ -3146,6 +3210,7 @@ window.addEventListener('keydown', function (e) {
     tts_chat:        { id: 'mod_tts_chat',        name: '🔊 TTS & Chat Tools' },
     overlay_widgets: { id: 'mod_overlay_widgets', name: '🎨 ควบคุม Overlay & ซีน' },
     input_display:   { id: 'mod_input_display',   name: '🎮 Input Display' },
+    game_result:     { id: 'mod_game_result',     name: '🏆 Game Result' },
     ask:             { id: 'mod_ask',             name: '💬 ASK โพล & คำถาม' },
     replie:          { id: 'mod_replie',          name: '💬 Replie ตอบกลับภาพบนจอ' }
     // Giveaway is not in the Dock while it is on hold (owner 2026-12-19); its card stays in the page, hidden
@@ -3156,6 +3221,7 @@ window.addEventListener('keydown', function (e) {
     { key: 'tts_chat',        enabled: true },
     { key: 'overlay_widgets', enabled: true },
     { key: 'input_display',   enabled: true },
+    { key: 'game_result',     enabled: true },
     { key: 'ask',             enabled: true },
     { key: 'replie',          enabled: true }
   ];
@@ -4354,13 +4420,13 @@ window.addEventListener('keydown', function (e) {
   const DOCK_WIDGET_ICONS = {
     chat: '💬', alert: '🔔', viewer: '👥', clock: '🕐',
     image: '🖼️', playroom: '🎮', webcam: '📷', text: '📝',
-    video: '🎬', now_playing: '🎵', popup_info: '📢', event_list: '📋', mask: '🎭', goal_bar: '🎯', input_display: '⌨️', audio_wave: '〰️', emote_party: '🎉',
+    video: '🎬', now_playing: '🎵', popup_info: '📢', event_list: '📋', mask: '🎭', goal_bar: '🎯', game_result: '🏆', input_display: '⌨️', audio_wave: '〰️', emote_party: '🎉',
     avatar: '😊', donate_goal: '🎯', ask: '🗳️', giveaway: '🎁', replie: '💬'
   };
   const DOCK_WIDGET_LABELS = {
     chat: 'Chat', alert: 'Custom URL', viewer: 'Viewer Count', clock: 'Clock',
     image: 'Image', playroom: 'Playroom', webcam: 'Webcam', text: 'Text',
-    video: 'Video', now_playing: 'Now Playing', popup_info: 'Popup Info', event_list: 'Event List', mask: 'MASK', goal_bar: 'Goal', input_display: 'Input Display', audio_wave: 'Waveform', emote_party: 'Emote Party',
+    video: 'Video', now_playing: 'Now Playing', popup_info: 'Popup Info', event_list: 'Event List', mask: 'MASK', goal_bar: 'Goal', game_result: 'Game Result', input_display: 'Input Display', audio_wave: 'Waveform', emote_party: 'Emote Party',
     avatar: 'Avatar', donate_goal: 'Donate Goal', ask: 'ASK (โพล)', giveaway: 'Giveaway (แจกรางวัล)', replie: 'Replie (ตอบกลับภาพ)'
   };
 
@@ -4712,8 +4778,84 @@ window.addEventListener('keydown', function (e) {
     inp.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); finish(true); } else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); } });
     inp.addEventListener('blur', () => finish(true));
   }
+  // ── GAME RESULT: Win / Lose from the Dock; shown only while the scene's Overlay page has a Game Result widget ──
+  let _grDock = null, _grLogOpen = false, _grBusy = false;
+  const GR_DOCK_ICONS = {
+    shield: '<path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/>', sword: '<path d="M5 3h2v14H5zM10.5 3h2v14h-2zM16 3h2v14h-2zM4 19h4v2H4zM9.5 19h4v2h-4zM15 19h4v2h-4z"/>',
+    cross: '<path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/>', crosshair: '<path d="M11 2h2v5h-2zM11 17h2v5h-2zM2 11h5v2H2zM17 11h5v2h-5z"/><circle cx="12" cy="12" r="2"/>',
+    star: '<path d="M12 1.8l3.1 6.4 7 1-5.1 4.9 1.2 7L12 17.8 5.8 21.1l1.2-7L1.9 9.2l7-1z"/>', heart: '<path d="M12 21s-8-5.2-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 5.8-8 11-8 11z"/>',
+    bolt: '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>', skull: '<path d="M12 2c5 0 8.5 3.4 8.5 8 0 2.6-1.2 4.4-3 5.4V19a1 1 0 01-1 1H7.5a1 1 0 01-1-1v-3.6c-1.8-1-3-2.8-3-5.4C3.5 5.4 7 2 12 2z"/>',
+    bow: '<path d="M5 2c7 2 11 6 13 13l2 1-1 3-3-1-1-2C8 14 4 10 2 5z"/>', wand: '<path d="M3 19.6L15.6 7l1.4 1.4L4.4 21zM18 2l.8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8z"/>'
+  };
+  function grDockPost(body) {
+    if (_grBusy && (body.action === 'win' || body.action === 'lose')) return Promise.resolve(null);
+    _grBusy = true;
+    return fetch('/api/game-result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(r => r.json()).then(d => { if (d && Array.isArray(d.roles)) { _grDock = d; renderGameResultDock(); if (_grLogOpen) grDockLoadLog(); } return d; })
+      .catch(() => { showToast('ติดต่อโปรแกรมไม่ได้'); return null; }).finally(() => { _grBusy = false; });
+  }
+  function grDockWidgets() { return (_activeWidgets || []).filter(w => w && w.type === 'game_result'); }
+  function renderGameResultDock() {
+    const card = document.getElementById('mod_game_result'); if (!card) return;
+    const ws = grDockWidgets();
+    card.classList.toggle('has-gr', ws.length > 0);
+    if (!ws.length || !_grDock) return;
+    const s = _grDock, $ = (id) => document.getElementById(id);
+    $('grDockW').textContent = s.wins; $('grDockL').textContent = s.losses; $('grDockR').textContent = s.rate + '%';
+    const badge = $('grDockBadge'); if (badge) badge.textContent = `${s.wins}W ${s.losses}L`;
+    // roles: only when a Game Result on this page shows them
+    const showRoles = ws.some(w => w.grMode === 'roles');
+    const rbox = $('grDockRoles');
+    const rhtml = showRoles ? s.roles.map(r => `<button type="button" class="gr-dock-role${r.id === s.role ? ' active' : ''}" data-gr-role="${escapeHtml(r.id)}">${GR_DOCK_ICONS[r.icon] ? `<svg viewBox="0 0 24 24">${GR_DOCK_ICONS[r.icon]}</svg>` : ''}${escapeHtml(r.name)} <small>${r.w}-${r.l}</small></button>`).join('') : '';
+    if (rbox.dataset.sig !== rhtml) { rbox.innerHTML = rhtml; rbox.dataset.sig = rhtml; }
+    // show / hide each Game Result widget on the overlay
+    const vbox = $('grDockVis');
+    const vhtml = ws.map(w => { const on = w.enabled !== false; return `<div class="gr-dock-visrow"><span>${escapeHtml(ws.length > 1 ? (w.name || w.title || 'Game Result') : 'แสดงบน Overlay')}</span>`
+      + `<button type="button" class="btn-widget-toggle ${on ? 'visible' : 'hidden'}" data-gr-vis="${escapeHtml(w.id)}" data-on="${on ? '1' : ''}" title="${on ? 'คลิกเพื่อซ่อน' : 'คลิกเพื่อแสดง'}">${on ? '👁️ แสดงอยู่' : '🚫 ซ่อนอยู่'}</button></div>`; }).join('');
+    if (vbox.dataset.sig !== vhtml) { vbox.innerHTML = vhtml; vbox.dataset.sig = vhtml; }
+    if (!card.dataset.bound) {
+      card.dataset.bound = '1';
+      $('grDockWin').addEventListener('click', () => grDockPost({ action: 'win' }));
+      $('grDockLose').addEventListener('click', () => grDockPost({ action: 'lose' }));
+      $('grDockUndo').addEventListener('click', () => grDockPost({ action: 'undo' }));
+      const reset = $('grDockReset');
+      reset.addEventListener('click', () => {   // pressed twice: a new day must never start by a slip of the mouse
+        if (!reset.classList.contains('armed')) {
+          reset.classList.add('armed'); reset.dataset.txt = reset.textContent; reset.textContent = 'กดอีกครั้งเพื่อยืนยัน';
+          clearTimeout(reset._t); reset._t = setTimeout(() => { reset.classList.remove('armed'); reset.textContent = reset.dataset.txt; }, 3000);
+          return;
+        }
+        clearTimeout(reset._t); reset.classList.remove('armed'); reset.textContent = reset.dataset.txt;
+        grDockPost({ action: 'reset' }).then(d => { if (d) showToast('🔄 เก็บยอดลงประวัติแล้ว เริ่มนับใหม่'); });
+      });
+      $('grDockLogBtn').addEventListener('click', () => {
+        _grLogOpen = !_grLogOpen; $('grDockLog').hidden = !_grLogOpen; $('grDockLogBtn').setAttribute('aria-expanded', _grLogOpen ? 'true' : 'false');
+        if (_grLogOpen) grDockLoadLog();
+      });
+      $('grDockRoles').addEventListener('click', (e) => { const b = e.target.closest('[data-gr-role]'); if (b) grDockPost({ action: 'role', role: b.dataset.grRole }); });
+      $('grDockVis').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-gr-vis]'); if (!b) return;
+        toggleWidgetVisibility(b.dataset.grVis, !b.dataset.on);
+      });
+    }
+  }
+  function grDockLoadLog() {
+    fetch('/api/game-result/log', { cache: 'no-store' }).then(r => r.json()).then(d => {
+      const box = document.getElementById('grDockLog'); if (!box || !d) return;
+      const fmtDay = (t) => new Date(t * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+      const fmtTime = (t) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+      const one = (e, cur) => `<div class="gr-dock-ses${cur ? ' cur' : ''}"><span>${cur ? 'ตอนนี้' : fmtTime(e.start) + '–' + fmtTime(e.end)}</span><span class="w">${e.wins}W</span><span class="l">${e.losses}L</span><span class="r">${e.rate}%</span></div>`
+        + (e.roles && e.roles.length ? `<div class="gr-dock-roleline">${e.roles.map(r => `${escapeHtml(r.name)} ${r.w}-${r.l}`).join(' · ')}</div>` : '');
+      let html = d.current && (d.current.wins || d.current.losses) ? one(d.current, true) : '', day = '';
+      (d.log || []).slice(0, 40).forEach(e => { const k = fmtDay(e.end); if (k !== day) { day = k; html += `<div class="gr-dock-day">${escapeHtml(k)}</div>`; } html += one(e, false); });
+      box.innerHTML = html + `<button type="button" class="gr-dock-small" id="grDockLogPage" style="margin-top:6px">เปิดหน้าประวัติทั้งหมด</button>`;
+      if (!html) box.insertAdjacentHTML('afterbegin', '<div class="gr-dock-day">ยังไม่มีประวัติ</div>');
+      document.getElementById('grDockLogPage')?.addEventListener('click', () => window.open('/game_result_log.html', 'bp3_game_result_log', 'width=760,height=820'));
+    }).catch(() => {});
+  }
   function renderOverlayWidgetList() {
     renderInputDisplaySets();
+    renderGameResultDock();
     const list = document.getElementById('overlayWidgetList');
     const countEl = document.getElementById('txtWidgetCount');
     if (!list) return;
@@ -4769,6 +4911,7 @@ window.addEventListener('keydown', function (e) {
 
   function updateAllDockStatus(status) {
     if (!status) return;
+    if (status.game_result && Array.isArray(status.game_result.roles) && !_grBusy && (!_grDock || status.game_result.rev !== _grDock.rev)) { _grDock = status.game_result; renderGameResultDock(); }
     if (typeof status.overlay_hidden !== 'undefined') {
       updateOverlayHideAllUI(status.overlay_hidden);
     }

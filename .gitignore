@@ -60,6 +60,7 @@ __pycache__/
 event_alerts.json
 event_list.json
 goal_counts.json
+game_result.json
 easydonate_alerts.dat
 streamlabs_alerts.dat
 release_v*_upload/
