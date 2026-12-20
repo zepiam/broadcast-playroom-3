@@ -7204,3 +7204,28 @@ The owner sent 3 requests with a screenshot of the compact platform list, where 
   - Run on earlier builds this session: verify_mask_game_clock_fit (36 style changes keep size and centre) and verify_composer_dup_to_page (layer right-click) ALL PASS.
   - Screenshot of the 20 goal designs and two flat bars checked by eye.
 - **Not released.** Next version v3.171 (bump + build before the release tests).
+
+## 2026-12-21: v3.171 released and verified (MASK frame lights and speed, 20 goal designs, flat goal bar, layer duplicate, Clock fix)
+
+- **Version bumped to 3.171** in package.json, updater.py, copy_dist_assets.py and src/index.html, then built.
+- **Tests rerun one at a time on the 3.171 build** (BP3_TEST_ISOLATE=1):
+
+  | Test | Result |
+  |---|---|
+  | verify_goal | 34, ALL PASS |
+  | verify_mask_game_clock_fit | 27, ALL PASS |
+  | verify_composer_dup_to_page | 15, ALL PASS |
+  | verify_style_hover_preview | 17, ALL PASS |
+  | verify_input_display_pad_skins | 19/19 |
+  | verify_i18n_coverage | ALL PASS |
+  | verify_mask | 495, ALL PASS |
+
+- **Published with `publish_release_v3171.py`:**
+  - Release commit 4875121, tag v3.171, and a GitHub Release with the lite and full patches plus version.json.
+  - The Hugging Face mirror has the same files (HF patch URL answers 200). jsDelivr purged.
+  - The safety gate, smoke-test gate, changed-files gate (1 runtime .py) and SHA-256 gate all passed.
+  - composer_layout.json was excluded and the private guard passed.
+- **Real update test** with `scratchpad/update_check_v3171.py` in C:\p3u74, from 3.108 through the real update channel: **77 PASS, 0 FAIL, ALL PASS**.
+  - It includes a new v3.171 check: frame lights, speed slider, 20 goal designs, flat bar, layer right-click, Clock base, the second Input Display tick, and the preview stopping when its tile is gone.
+  - Port 8801 is free afterwards.
+- **Test folder for the owner to delete:** C:\p3u74.
