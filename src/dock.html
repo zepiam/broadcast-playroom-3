@@ -587,6 +587,39 @@
   .gr-dock-small { font: inherit; font-size: 12px; flex: 1 1 auto; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--dk-2b3952); background: var(--dk-0e1726); color: var(--dk-cbd5e1); cursor: pointer; white-space: nowrap; }
   .gr-dock-small:hover { border-color: var(--dk-38bdf8); }
   .gr-dock-small.armed { border-color: #f59e0b; color: #fde68a; background: rgba(245,158,11,.15); }
+.rk-reset { display: flex; flex-direction: column; gap: 7px; padding: 10px; margin: 8px 0; border-radius: 10px; border: 1px solid rgba(251,191,36,.45); background: rgba(251,191,36,.07); font-size: 12.5px; }
+  .rk-reset[hidden], .rk-reset-body[hidden] { display: none !important; }
+  .rk-reset-t { font-weight: 700; font-size: 13.5px; }
+  .rk-reset-sub, .rk-reset-hint { font-size: 11.5px; opacity: .75; }
+  .rk-reset-chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; }
+  .rk-reset-body { display: flex; flex-direction: column; gap: 6px; }
+  .rk-reset-row { display: flex; align-items: center; gap: 6px; }
+  .rk-reset-row > span:not(.rk-reset-emb) { flex: none; min-width: 34px; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rk-reset-row select { flex: 1 1 0; min-width: 0; font: inherit; font-size: 12.5px; padding: 4px 6px; border-radius: 7px; border: 1px solid rgba(148,163,184,.4); background: rgba(15,23,42,.85); color: inherit; }
+  .rk-reset-emb { display: inline-flex; flex: none; } .rk-reset-emb svg { width: 26px; height: 26px; }
+  .gr-dock-rkbox { padding: 10px; margin: 8px 0; border-radius: 10px; border: 1px solid rgba(56,189,248,.45); background: rgba(56,189,248,.06); }
+  .gr-dock-rkbox[hidden] { display: none !important; }
+  #grDockRankBtn[aria-expanded="true"] { border-color: var(--dk-38bdf8); }
+  .rk-reset-btns { display: flex; gap: 6px; justify-content: flex-end; }
+  .rk-reset-btns button { font: inherit; font-size: 12.5px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(148,163,184,.4); background: rgba(15,23,42,.6); color: inherit; cursor: pointer; }
+  .rk-reset-btns .rk-go { border-color: #f59e0b; background: rgba(245,158,11,.22); color: #fde68a; font-weight: 700; }
+  .gr-dock-rank { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .gr-dock-rank:empty { display: none; }
+  .gr-dock-rk { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 10px; background: var(--dk-0e1726); border: 1px solid var(--dk-2b3952); }
+  .gr-dock-rk svg { width: 28px; height: 28px; flex: none; }
+  .gr-dock-role .rk-mini { width: 16px; height: 16px; margin: -2px -2px -2px 0; }
+  .gr-dock-rk .who { font-size: 11px; color: var(--dk-94a3b8); }
+  .gr-dock-rk .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .gr-dock-rk select { font: inherit; font-size: 13px; font-weight: 700; padding: 2px 4px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--dk-e0f2fe); min-width: 0; cursor: pointer; }
+  .gr-dock-rk select:hover { border-color: var(--dk-2b3952); }
+  .gr-dock-rk select option, .gr-dock-rk select optgroup { background: #0f172a; color: #e2e8f0; }
+  .gr-dock-rk button { font: inherit; font-size: 13px; width: 30px; height: 30px; border-radius: 9px; cursor: pointer; border: 1px solid; flex: none; }
+  .gr-dock-rk .dn { background: rgba(239,68,68,.14); border-color: rgba(239,68,68,.5); color: #fca5a5; }
+  .gr-dock-rk .up { background: rgba(34,197,94,.14); border-color: rgba(34,197,94,.5); color: #86efac; }
+  .gr-dock-rk button:disabled { opacity: .35; cursor: default; }
+  .gr-dock-rkgame { font-size: 11px; color: var(--dk-94a3b8); display: flex; justify-content: space-between; }
+  .gr-dock-rklog { font-size: 11.5px; color: var(--dk-cbd5e1); display: flex; flex-direction: column; gap: 2px; padding: 0 4px; }
+  .gr-dock-rklog .u { color: #86efac; } .gr-dock-rklog .d { color: #fca5a5; }
   .gr-dock-vis { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
   .gr-dock-visrow { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dk-cbd5e1); }
   .gr-dock-visrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2887,6 +2920,7 @@ window.addEventListener('keydown', function (e) {
           <div class="gr-dock-n gr-dock-r"><b id="grDockR">0%</b><span>Winrate</span></div>
         </div>
         <div class="gr-dock-roles" id="grDockRoles"></div>
+        <div class="gr-dock-rank" id="grDockRank"></div>
         <div class="gr-dock-btns">
           <button type="button" class="gr-dock-btn gr-dock-win" id="grDockWin">✔ Win</button>
           <button type="button" class="gr-dock-btn gr-dock-lose" id="grDockLose">✖ Lose</button>
@@ -2894,8 +2928,11 @@ window.addEventListener('keydown', function (e) {
         <div class="gr-dock-row">
           <button type="button" class="gr-dock-small" id="grDockUndo" title="ยกเลิกผลล่าสุด">↶ ย้อน</button>
           <button type="button" class="gr-dock-small" id="grDockReset" title="เก็บยอดวันนี้ลงประวัติ แล้วเริ่มนับใหม่">🔄 เริ่มวันใหม่</button>
+          <button type="button" class="gr-dock-small" id="grDockRankBtn" aria-expanded="false" title="เลือกเกมและ Rank ตอนนี้">🏅 Rank</button>
           <button type="button" class="gr-dock-small" id="grDockLogBtn" aria-expanded="false">📜 ประวัติ</button>
         </div>
+        <div id="grDockResetBox" hidden></div>
+        <div class="gr-dock-rkbox" id="grDockRankBox" hidden></div>
         <div class="gr-dock-vis" id="grDockVis"></div>
         <div class="gr-dock-log" id="grDockLog" hidden></div>
       </div>
@@ -3171,6 +3208,7 @@ window.addEventListener('keydown', function (e) {
   </div>
 
 <script src="./chat_content.js"></script>
+<script src="./game_ranks.js"></script>
 <script>
   //  AUTOMATIC CACHE PURGE: ล้างแคช Service Worker เก่าทั้งหมดอัตโนมัติ โดยไม่ต้องไปลบใน AppData
   if ('caches' in window) {
@@ -4799,6 +4837,7 @@ window.addEventListener('keydown', function (e) {
       .catch(() => { showToast('ติดต่อโปรแกรมไม่ได้'); return null; }).finally(() => { _grBusy = false; });
   }
   function grDockWidgets() { return (_activeWidgets || []).filter(w => w && w.type === 'game_result'); }
+  window.addEventListener('bp3:rank-imgs', () => { if (_grDock) renderGameResultDock(); });   // own rank pictures changed
   function renderGameResultDock() {
     const card = document.getElementById('mod_game_result'); if (!card) return;
     const ws = grDockWidgets();
@@ -4810,8 +4849,21 @@ window.addEventListener('keydown', function (e) {
     // roles: only when a Game Result on this page shows them
     const showRoles = ws.some(w => w.grMode === 'roles');
     const rbox = $('grDockRoles');
-    const rhtml = showRoles ? s.roles.map(r => `<button type="button" class="gr-dock-role${r.id === s.role ? ' active' : ''}" data-gr-role="${escapeHtml(r.id)}">${GR_DOCK_ICONS[r.icon] ? `<svg viewBox="0 0 24 24">${GR_DOCK_ICONS[r.icon]}</svg>` : ''}${escapeHtml(r.name)} <small>${r.w}-${r.l}</small></button>`).join('') : '';
+    const rk = s.rank || {}, R = window.BP3Ranks, rkOn = !!(R && rk.on && rk.game && R.game(rk.game));
+    const rkOf = (k) => rk.cur && rk.cur[k] != null ? rk.cur[k] : -1;
+    const rhtml = showRoles ? s.roles.map(r => `<button type="button" class="gr-dock-role${r.id === s.role ? ' active' : ''}" data-gr-role="${escapeHtml(r.id)}">${GR_DOCK_ICONS[r.icon] ? `<svg viewBox="0 0 24 24">${GR_DOCK_ICONS[r.icon]}</svg>` : ''}${escapeHtml(r.name)} <small>${r.w}-${r.l}</small>${rkOn ? R.emblem(rk.game, rkOf(r.id), 'rk-mini') : ''}</button>`).join('') : '';
     if (rbox.dataset.sig !== rhtml) { rbox.innerHTML = rhtml; rbox.dataset.sig = rhtml; }
+    // the rank: one game for the session (chosen at a new day); ▼ ▲ move it one step, the list picks it exactly
+    // one compact row: the rank of the totals, or in Role mode of the role being played (the chips above show the others)
+    const kbox = $('grDockRank');
+    let khtml = '';
+    if (rkOn) {
+      const role = showRoles ? (s.roles.find(r => r.id === s.role) || s.roles[0]) : null;
+      const k = role ? role.id : '', cur = rkOf(k), last = R.steps(rk.game).length - 1;
+      khtml = `<div class="gr-dock-rk" data-k="${escapeHtml(k)}" title="${escapeHtml(R.game(rk.game).name)}">${R.emblem(rk.game, cur)}<div class="nm">${role ? `<span class="who">${escapeHtml(role.name)}</span>` : ''}<select title="เลือก Rank">${R.options(rk.game, cur)}</select></div>`
+        + `<button type="button" class="dn" title="แร๊งลง"${cur < 0 ? ' disabled' : ''}>▼</button><button type="button" class="up" title="แร๊งขึ้น"${cur >= last ? ' disabled' : ''}>▲</button></div>`;
+    }
+    if (kbox.dataset.sig !== khtml) { kbox.innerHTML = khtml; kbox.dataset.sig = khtml; }
     // show / hide each Game Result widget on the overlay
     const vbox = $('grDockVis');
     const vhtml = ws.map(w => { const on = w.enabled !== false; return `<div class="gr-dock-visrow"><span>${escapeHtml(ws.length > 1 ? (w.name || w.title || 'Game Result') : 'แสดงบน Overlay')}</span>`
@@ -4824,15 +4876,32 @@ window.addEventListener('keydown', function (e) {
       $('grDockLose').addEventListener('click', () => grDockPost({ action: 'lose' }));
       $('grDockUndo').addEventListener('click', () => grDockPost({ action: 'undo' }));
       const reset = $('grDockReset');
-      reset.addEventListener('click', () => {   // pressed twice: a new day must never start by a slip of the mouse
-        if (!reset.classList.contains('armed')) {
-          reset.classList.add('armed'); reset.dataset.txt = reset.textContent; reset.textContent = 'กดอีกครั้งเพื่อยืนยัน';
-          clearTimeout(reset._t); reset._t = setTimeout(() => { reset.classList.remove('armed'); reset.textContent = reset.dataset.txt; }, 3000);
-          return;
-        }
-        clearTimeout(reset._t); reset.classList.remove('armed'); reset.textContent = reset.dataset.txt;
-        grDockPost({ action: 'reset' }).then(d => { if (d) showToast('🔄 เก็บยอดลงประวัติแล้ว เริ่มนับใหม่'); });
+      reset.addEventListener('click', () => {   // a panel (rank on / game / start rank); a new day starts only from its own button
+        const box = $('grDockResetBox');
+        if (!box.hidden || !window.BP3Ranks) { box.hidden = true; return; }
+        $('grDockRankBox').hidden = true; $('grDockRankBtn').setAttribute('aria-expanded', 'false');
+        box.hidden = false;
+        BP3Ranks.resetPanel(box, _grDock, [], () => {
+          box.hidden = true;
+          grDockPost({ action: 'reset' }).then(d => { if (d) showToast('🔄 เก็บยอดลงประวัติแล้ว เริ่มนับใหม่'); });
+        }, () => { box.hidden = true; });
       });
+      $('grDockRankBtn').addEventListener('click', () => {   // 🏅 Rank: game, then the rank now; the day's numbers stay
+        const box = $('grDockRankBox'), btn = $('grDockRankBtn');
+        if (!box.hidden || !window.BP3Ranks) { box.hidden = true; btn.setAttribute('aria-expanded', 'false'); return; }
+        $('grDockResetBox').hidden = true;
+        const roles = grDockWidgets().some(w => w.grMode === 'roles');
+        const keys = roles ? _grDock.roles.map(r => ({ k: r.id, name: r.name })) : [{ k: '', name: '' }];
+        box.hidden = false; btn.setAttribute('aria-expanded', 'true');
+        BP3Ranks.setupPanel(box, _grDock, keys, grDockPost);
+      });
+      const rkGo = (row, i) => grDockPost({ action: 'rank_set', role: row.dataset.k, idx: i });
+      $('grDockRank').addEventListener('click', (e) => {
+        const b = e.target.closest('button'), row = e.target.closest('.gr-dock-rk'); if (!b || !row || b.disabled) return;
+        const cur = Number(row.querySelector('select').value);
+        rkGo(row, b.classList.contains('up') ? cur + 1 : Math.max(-1, cur - 1));
+      });
+      $('grDockRank').addEventListener('change', (e) => { const row = e.target.closest('.gr-dock-rk'); if (row && e.target.tagName === 'SELECT') rkGo(row, Number(e.target.value)); });
       $('grDockLogBtn').addEventListener('click', () => {
         _grLogOpen = !_grLogOpen; $('grDockLog').hidden = !_grLogOpen; $('grDockLogBtn').setAttribute('aria-expanded', _grLogOpen ? 'true' : 'false');
         if (_grLogOpen) grDockLoadLog();
@@ -4857,7 +4926,10 @@ window.addEventListener('keydown', function (e) {
       const fmtTime = (t) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
       const one = (e, cur) => `<div class="gr-dock-ses${cur ? ' cur' : ''}"><span>${cur ? 'ตอนนี้' : fmtTime(e.start) + '–' + fmtTime(e.end)}</span><span class="w">${e.wins}W</span><span class="l">${e.losses}L</span><span class="r">${e.rate}%</span></div>`
         + (e.roles && e.roles.length ? `<div class="gr-dock-roleline">${e.roles.map(r => `${escapeHtml(r.name)} ${r.w}-${r.l}`).join(' · ')}</div>` : '');
-      let html = d.current && (d.current.wins || d.current.losses) ? one(d.current, true) : '', day = '';
+      const R = window.BP3Ranks, cur = d.current || {};
+      const steps = R && cur.game && R.game(cur.game) && cur.rklog && cur.rklog.length
+        ? `<div class="gr-dock-rklog">${cur.rklog.slice(-8).map(e => { const up = e.to > e.from; return `<span class="${up ? 'u' : 'd'}">${up ? '▲' : '▼'} ${e.k ? escapeHtml(e.k) + ' · ' : ''}${e.w}W ${e.l}L → ${escapeHtml(R.label(cur.game, e.to))}</span>`; }).join('')}</div>` : '';
+      let html = (d.current && (d.current.wins || d.current.losses) ? one(d.current, true) : '') + steps, day = '';
       (d.log || []).slice(0, 40).forEach(e => { const k = fmtDay(e.end); if (k !== day) { day = k; html += `<div class="gr-dock-day">${escapeHtml(k)}</div>`; } html += one(e, false); });
       box.innerHTML = html + `<button type="button" class="gr-dock-small" id="grDockLogPage" style="margin-top:6px">เปิดหน้าประวัติทั้งหมด</button>`;
       if (!html) box.insertAdjacentHTML('afterbegin', '<div class="gr-dock-day">ยังไม่มีประวัติ</div>');

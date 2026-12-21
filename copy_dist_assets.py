@@ -11,7 +11,7 @@ dist_dir = str(project_dir / 'dist')
 files_to_copy = [
     'game_overlay_chat_controls.js','supporters_ui.js','dns_controls.js','banned_words.js','blacklist.js','secret_codes.js','secret_sounds.js','randomizer_visual.js','obs_links.js','bot_settings.js','chat_content.js','app_presence.js','replie_command_editor.js','dock_controls.js','widget_patch.js','chat_widget_controls.js','viewer_connections.js','live_chat_scroll.js','relay_panel.js',
     'i18n.js', 'i18n_en.js', 'ask_live_panel.js', 'ask_history.js',
-    'composer_studio.js', 'composer_legacy_controls.js',
+    'composer_studio.js', 'composer_legacy_controls.js', 'game_ranks.js',
     'overlay_transport.js',
     'live_overlay.js', 'legacy_emotes.js',
     'tool_controls.js',
@@ -50,6 +50,7 @@ files_to_copy = [
     'input_layout_editor.html',
     'voice_save.html',
     'game_result_log.html',
+    'rank_games.html',
     'emergency_repair.html',
     'favicon.ico',
     'favicon.png',
@@ -83,11 +84,11 @@ print("Dist assets synchronized successfully!")
 
 # Read package version
 pkg_json_path = os.path.join(project_dir, 'package.json')
-pkg_ver = "3.176"
+pkg_ver = "3.177"
 if os.path.exists(pkg_json_path):
     try:
         with open(pkg_json_path, 'r', encoding='utf-8') as f:
-            pkg_ver = json.load(f).get('version', '3.176')
+            pkg_ver = json.load(f).get('version', '3.177')
     except Exception:
         pass
 

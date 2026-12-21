@@ -1,4 +1,4 @@
-"""Input Display skins (after v3.142): 12 drawn skins, each with its own colour sets.
+"""Input Display skins (after v3.142, 16 since v3.177): drawn skins, each with its own colour sets.
 - every skin and colour set draws on the OBS page, with its decoration inside the picture (nothing cut off)
 - pressed keys take the pressed colour on every skin, also the many-coloured ones
 - stars and drips stay in the same place when the widget is drawn again
@@ -42,7 +42,8 @@ def layout_widgets():
 SKINS = {'sk_pixel': ['blue', 'crimson', 'dungeon', 'handheld'], 'sk_stars': ['gold', 'redmoon', 'silver', 'twilight'], 'sk_stained': ['cathedral', 'emerald', 'rose', 'dusk'],
          'sk_jelly': ['strawberry', 'grape', 'muscat', 'soda'], 'sk_liquid': ['clear', 'aqua', 'frost'], 'sk_cat': ['white', 'black', 'calico', 'milktea'],
          'sk_angel': ['sky', 'pure', 'lavender', 'fallen'], 'sk_hud': ['slate', 'blackops', 'whiteout', 'nightvision'], 'sk_choco': ['milk', 'biscuit', 'matcha', 'berry'],
-         'sk_macaron': ['paris', 'cotton', 'pistachio', 'tea'], 'sk_neon': ['night', 'acid', 'yellow', 'red'], 'sk_racing': ['red', 'blue', 'lime', 'stealth']}
+         'sk_macaron': ['paris', 'cotton', 'pistachio', 'tea'], 'sk_neon': ['night', 'acid', 'yellow', 'red'], 'sk_racing': ['red', 'blue', 'lime', 'stealth'],
+         'sk_stylish': ['rose', 'cyber', 'light'], 'sk_ocean': ['lagoon', 'deep', 'coral'], 'sk_sakura': ['spring', 'night', 'matcha'], 'sk_gold': ['noir', 'ivory', 'emerald']}
 W = lambda i, x, y, w, h, **k: {'id': i, 'type': 'input_display', 'x': x, 'y': y, 'width': w, 'height': h, **k}
 CUSTOM = {'keys': [{'k': 'W', 'l': 'W', 'x': 60, 'y': 0, 'w': 60, 'h': 60}, {'k': 'A', 'l': 'A', 'x': 0, 'y': 68, 'w': 60, 'h': 60}, {'k': 'SPACE', 'l': 'SPACE', 'x': 0, 'y': 136, 'w': 190, 'h': 50}], 'mouse': {'x': 210, 'y': 0, 's': 0.8}}
 # the whole picture of a skin must sit inside its view box: decorations that stick out are not cut off
@@ -57,9 +58,9 @@ with sync_playwright() as p:
     # ── OBS page: every skin with every colour set, on a keyboard, both pads, the arcade stick and an own layout ──
     ws = []
     for n, (sk, vs) in enumerate(SKINS.items()):
-        for j, v in enumerate(vs): ws.append(W(f'{sk}.{v}', j * 300, n * 80, 290, 76, idStyle=sk, idVar=v))
-        ws += [W(f'{sk}.xbox', 1220, n * 80, 160, 76, idStyle=sk, idLayout='pad', idPad='xbox'), W(f'{sk}.ps', 1390, n * 80, 160, 76, idStyle=sk, idLayout='pad', idPad='ps'),
-               W(f'{sk}.arc', 1560, n * 80, 160, 76, idStyle=sk, idLayout='pad', idPad='arcade'), W(f'{sk}.own', 1730, n * 80, 160, 76, idStyle=sk, idLayout='custom', idCustom=CUSTOM)]
+        for j, v in enumerate(vs): ws.append(W(f'{sk}.{v}', j * 300, n * 60, 290, 56, idStyle=sk, idVar=v))
+        ws += [W(f'{sk}.xbox', 1220, n * 60, 160, 56, idStyle=sk, idLayout='pad', idPad='xbox'), W(f'{sk}.ps', 1390, n * 60, 160, 56, idStyle=sk, idLayout='pad', idPad='ps'),
+               W(f'{sk}.arc', 1560, n * 60, 160, 56, idStyle=sk, idLayout='pad', idPad='arcade'), W(f'{sk}.own', 1730, n * 60, 160, 56, idStyle=sk, idLayout='custom', idCustom=CUSTOM)]
     ws += [W('old', 0, 990, 290, 76, idStyle='sk_cat'), W('bad', 300, 990, 290, 76, idStyle='sk_cat', idVar='nope'), W('plain', 600, 990, 290, 76, idStyle='neon', idVar='gold'),
            W('own', 900, 990, 290, 76, idStyle='sk_stained', idCap='#123456'),
            W('nl.xbox', 1220, 990, 160, 76, idLayout='pad', idPad='xbox', idPadLab=False), W('nl.ps', 1390, 990, 160, 76, idLayout='pad', idPad='ps', idPadLab=False),
@@ -72,7 +73,7 @@ with sync_playwright() as p:
         onFill: [...h.querySelectorAll('g.id-k.on > .id-cap')].map(c => getComputedStyle(c).fill), defs: !!h.querySelector('svg > defs'), n: h.querySelectorAll('svg *').length })) }""", INSIDE)
     by = {x['id']: x for x in info}
     kb = [x for x in info if '.' in x['id'] and x['id'].split('.')[1] in SKINS.get(x['id'].split('.')[0], [])]
-    check('47 colour sets of 12 skins draw on the OBS page, each with its own class', len(kb) == 47 and all(f"id-sk-{x['id'].split('.')[0][3:]}" in x['cls'] for x in kb), str(len(kb)))
+    check('59 colour sets of 16 skins draw on the OBS page, each with its own class', len(kb) == 59 and all(f"id-sk-{x['id'].split('.')[0][3:]}" in x['cls'] for x in kb), str(len(kb)))
     sets = {}
     for x in kb: sets.setdefault(x['id'].split('.')[0], set()).add((x['bg'], x['acc']))
     check('every colour set of a skin has its own colours', all(len(v) == len(SKINS[k]) for k, v in sets.items()), str({k: len(v) for k, v in sets.items()}))
@@ -82,7 +83,7 @@ with sync_playwright() as p:
     bad = [x['id'] for x in info if x['id'] != 'own' and x['onFill'] and any(f != rgb(x['acc']) for f in x['onFill'])]
     check('pressed keys take the pressed colour on every skin, also the many-coloured ones', not bad and all(x['onFill'] for x in kb), str(bad[:6]))
     pads = [x for x in info if x['id'].startswith('sk_') and x['id'].endswith(('.xbox', '.ps', '.arc', '.own'))]
-    check('skins on the Xbox pad, PlayStation pad, arcade stick and own layouts', len(pads) == 48 and all('id-sk-' in x['cls'] for x in pads) and all(x['onFill'] for x in pads))
+    check('skins on the Xbox pad, PlayStation pad, arcade stick and own layouts', len(pads) == 64 and all('id-sk-' in x['cls'] for x in pads) and all(x['onFill'] for x in pads))
     pal = by['sk_stained.cathedral']
     own_cols = o.evaluate("""() => { const h = document.querySelector('.id-host[data-id-w="sk_macaron.paris"]'); return new Set([...h.querySelectorAll('g.id-k:not(.on) > .id-cap')].map(c => getComputedStyle(c).fill)).size }""")
     check('stained glass and macaron keys come in several colours', pal['g1'] and own_cols >= 4, f"{pal['g1']} {own_cols}")
@@ -121,7 +122,7 @@ with sync_playwright() as p:
         cp.evaluate("k=>{const s=document.querySelector('[data-id-sec=\"'+k+'\"]');if(!s.classList.contains('open'))s.querySelector('[data-id-acc-sec]').click()}", k); cp.wait_for_timeout(250)
     opn('theme')
     grid = cp.evaluate("[...document.querySelectorAll('#idThemes > *')].map(e=>e.dataset.idTheme||('#'+e.textContent.trim()))")
-    check('16 plain themes, then a "สกินลวดลาย" heading and the 12 skins', len(grid) == 29 and grid[16] == '#สกินลวดลาย' and grid[17:] == list(SKINS), str(grid[15:19]))
+    check('16 plain themes, then a "สกินลวดลาย" heading and the 16 skins', len(grid) == 33 and grid[16] == '#สกินลวดลาย' and grid[17:] == list(SKINS), str(grid[15:19]))
     check('no colour-set row on a plain theme', not cp.evaluate("!!document.getElementById('idVars')"))
     tile = cp.evaluate("""(()=>{const t=document.querySelector('#idThemes [data-id-theme="sk_pixel"] .id-host-demo');return [t.className,t.style.getPropertyValue('--id-font')]})()""")
     check('a skin tile shows the skin with its own font', 'id-sk-pixel' in tile[0] and 'Press Start 2P' in tile[1], str(tile))

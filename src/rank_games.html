@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="th" class="notranslate" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<meta http-equiv="Content-Language" content="th">
+<title>Game Result - Custom game</title>
+<script src="./i18n.js"></script>
+<script src="./game_ranks.js"></script>
+<script>document.addEventListener('contextmenu', (e) => e.preventDefault());   // an app window: no browser right-click menu</script>
+<style>
+:root{--bg:#17181d;--card:#1f2027;--card2:#262833;--line:rgba(255,255,255,.12);--text:#f2f3f5;--muted:#9aa0aa;--acc:#38bdf8;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Kanit','Noto Sans Thai','Segoe UI',sans-serif;font-size:14px;min-height:100%}
+button,input,select{font:inherit;color:inherit}
+.app{max-width:860px;margin:0 auto;padding:18px;display:grid;grid-template-columns:220px 1fr;gap:14px}
+.top{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.top h1{margin:0;font-size:19px}
+.top .sub{color:var(--muted);font-size:12.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.side{display:flex;flex-direction:column;gap:6px;align-self:start}
+.gitem{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gitem.on{border-color:var(--acc);background:rgba(56,189,248,.12)}
+.gitem small{display:block;color:var(--muted);font-size:11.5px}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;font-size:13px}
+.btn:hover{border-color:var(--acc)}
+.btn.add{border-style:dashed;text-align:center}
+.btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.4;cursor:default}
+.ed{display:flex;flex-direction:column;gap:12px}
+.lab{font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.txt{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;padding:8px 10px;outline:none}
+.txt:focus{border-color:var(--acc)}
+.ranks{display:flex;flex-direction:column;gap:6px}
+.rrow{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.rnum{width:20px;text-align:center;color:var(--muted);font-size:12px;flex:none}
+.pic{width:52px;height:52px;flex:none;border-radius:9px;border:1px dashed rgba(255,255,255,.28);background:rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer;overflow:hidden;font-size:11px;color:var(--muted);text-align:center;line-height:1.15;padding:2px}
+.pic:hover{border-color:var(--acc)}
+.pic img{width:100%;height:100%;object-fit:contain}
+.pic.has{border-style:solid}
+.rrow .txt{flex:1;min-width:0;padding:6px 8px}
+.rrow select{flex:none;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;padding:6px}
+.ib{flex:none;background:none;border:1px solid var(--line);border-radius:7px;padding:4px 7px;cursor:pointer;font-size:12px}
+.ib:hover{border-color:var(--acc)}.ib.x:hover{border-color:var(--bad);color:var(--bad)}.ib:disabled{opacity:.3;cursor:default}
+.hint{font-size:12px;color:var(--muted)}
+.prev{display:flex;flex-wrap:wrap;gap:6px}
+.pv{display:inline-flex;align-items:center;gap:5px;background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:3px 10px 3px 5px;font-size:12.5px}
+.pv svg{width:24px;height:24px}
+.pv.noimg{padding-left:10px}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+.msg{min-height:18px;font-size:12px;color:var(--warn)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media (max-width:640px){.app{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><h1>🛠 Custom game</h1><span class="sub">ตั้งชื่อเกมเอง สร้าง Rank แล้วใส่รูปเองได้ ไม่ใส่รูปก็แสดงแค่ชื่อ Rank เก็บไว้ในเครื่องนี้</span></div>
+  <div class="card side" id="side"></div>
+  <div class="card ed" id="ed"></div>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+<script>
+(function () {
+  const R = window.BP3Ranks, $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tr = (t) => (window.BP3I18n && BP3I18n.t) ? BP3I18n.t(t) : t;
+  let sel = '', work = null, timer = 0, upFor = -1;
+  const msg = (t) => { const m = $('msg'); if (m) m.textContent = t || ''; };
+  const copy = (g) => g ? { id: g.id, name: g.name, ranks: g.ranks.map(r => ({ id: r.id, name: r.name, div: r.div || 0 })) } : null;
+  const picUrl = (gid, rid) => R.hasImg(gid, 't' + rid) ? R.imgUrl(gid, 't' + rid) : '';
+
+  function drawSide() {
+    const gs = R.customGames();
+    $('side').innerHTML = gs.map(g => `<button type="button" class="gitem${g.id === sel ? ' on' : ''}" data-g="${esc(g.id)}">${esc(g.name)}<small>${g.ranks.length} Rank</small></button>`).join('')
+      + `<button type="button" class="btn add" id="newGame"${gs.length >= 30 ? ' disabled' : ''}>＋ สร้างเกมใหม่</button>`;
+  }
+  function drawEd() {
+    if (!work) { $('ed').innerHTML = `<div class="empty">${esc(tr('กด ＋ สร้างเกมใหม่ เพื่อเริ่ม'))}</div>`; return; }
+    const n = work.ranks.length;
+    const rows = work.ranks.map((r, i) => {
+      const u = picUrl(work.id, r.id);
+      return `<div class="rrow" data-i="${i}"><span class="rnum">${i + 1}</span>`
+        + `<button type="button" class="pic${u ? ' has' : ''}" data-pic="${r.id}" title="${esc(tr('อัปโหลดรูป'))}">${u ? `<img src="${esc(u)}" alt="">` : `<span>${esc(tr('ใส่รูป'))}</span>`}</button>`
+        + `<input type="text" class="txt rname" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(r.name)}" aria-label="${esc(tr('ชื่อ Rank'))}">`
+        + `<select class="rdiv" title="${esc(tr('จำนวนขั้นใน Rank นี้'))}">${[0, 2, 3, 4, 5].map(d => `<option value="${d}"${(r.div || 0) === d ? ' selected' : ''}>${d ? d + ' ' + tr('ขั้น') : tr('ไม่มีขั้น')}</option>`).join('')}</select>`
+        + (u ? `<button type="button" class="ib x" data-picdel="${r.id}" title="${esc(tr('ลบรูป'))}">🖼✕</button>` : '')
+        + `<button type="button" class="ib" data-mv="-1"${i === 0 ? ' disabled' : ''} title="${esc(tr('ต่ำลง'))}">▲</button><button type="button" class="ib" data-mv="1"${i === n - 1 ? ' disabled' : ''} title="${esc(tr('สูงขึ้น'))}">▼</button>`
+        + `<button type="button" class="ib x" data-del title="${esc(tr('ลบ Rank นี้'))}">✕</button></div>`;
+    }).join('');
+    $('ed').innerHTML = `<div><div class="lab">ชื่อเกม</div><input type="text" class="txt" id="gname" maxlength="32" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(work.name)}"></div>
+      <div><div class="lab">Rank เรียงจากต่ำสุด (บน) ไปสูงสุด (ล่าง)</div><div class="ranks" id="ranks">${rows || `<div class="hint">${esc(tr('ยังไม่มี Rank กด ＋ เพิ่ม Rank'))}</div>`}</div></div>
+      <div><button type="button" class="btn add" id="addRank"${n >= 40 ? ' disabled' : ''}>＋ เพิ่ม Rank</button></div>
+      <div class="hint">รูปแปลงเป็น WebP 250×250 อัตโนมัติ ไม่ใส่รูป Rank นั้นจะแสดงแค่ชื่อ</div>
+      <div><div class="lab">ตัวอย่าง</div><div class="prev" id="prev"></div></div>
+      <div class="msg" id="msg"></div>
+      <div class="foot"><span class="hint">บันทึกให้อัตโนมัติ</span><button type="button" class="btn danger" id="delGame">🗑 ลบเกมนี้</button></div>`;
+    drawPrev();
+  }
+  function drawPrev() {
+    const p = $('prev'); if (!p || !work) return;
+    const st = R.steps(work.id);
+    p.innerHTML = st.length ? st.map((s, i) => { const e = R.emblem(work.id, i, 'pv-emb'); return `<span class="pv${e ? '' : ' noimg'}">${e}${esc(s.label)}</span>`; }).join('') : `<span class="hint">-</span>`;
+  }
+  // every change is kept at once (a short wait while typing)
+  function save(now) {
+    clearTimeout(timer);
+    const go = () => R.saveGame(work).then(d => { if (d && d.game && work && d.game.id === work.id) { msg(''); drawSide(); drawPrev(); } }).catch(e => msg(tr('บันทึกไม่ได้') + ': ' + e.message));
+    if (now) return go();
+    timer = setTimeout(go, 500);
+  }
+  function open(id) {
+    sel = id; work = copy(R.customGames().find(g => g.id === id));
+    drawSide(); drawEd();
+  }
+  const nextId = () => work.ranks.reduce((m, r) => Math.max(m, r.id), -1) + 1;
+
+  $('side').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-g]'); if (b) { if (b.dataset.g !== sel) { clearTimeout(timer); if (work) R.saveGame(work).catch(() => {}); open(b.dataset.g); } return; }
+    if (e.target.closest('#newGame')) {
+      const base = ['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond'];
+      R.saveGame({ name: tr('เกมใหม่'), ranks: base.map((name, id) => ({ id, name, div: 0 })) })
+        .then(d => { if (d && d.game) { open(d.game.id); const i = $('gname'); if (i) { i.focus(); i.select(); } } })
+        .catch(err => msg(tr('บันทึกไม่ได้') + ': ' + err.message));
+    }
+  });
+  $('ed').addEventListener('input', (e) => {
+    if (!work) return;
+    if (e.target.id === 'gname') { work.name = e.target.value; save(); return; }
+    const row = e.target.closest('.rrow'); if (!row) return;
+    const r = work.ranks[Number(row.dataset.i)];
+    if (e.target.classList.contains('rname')) { r.name = e.target.value; save(); }
+  });
+  $('ed').addEventListener('change', (e) => {
+    const row = e.target.closest('.rrow'); if (!work || !row || !e.target.classList.contains('rdiv')) return;
+    work.ranks[Number(row.dataset.i)].div = Number(e.target.value); save(true);
+  });
+  $('ed').addEventListener('click', (e) => {
+    if (!work) return;
+    if (e.target.closest('#addRank')) { work.ranks.push({ id: nextId(), name: 'Rank ' + (work.ranks.length + 1), div: 0 }); drawEd(); save(true); const x = document.querySelectorAll('.rname'); if (x.length) { x[x.length - 1].focus(); x[x.length - 1].select(); } return; }
+    if (e.target.closest('#delGame')) {
+      R.askModal({ title: tr('ลบเกม') + ' ' + work.name + '?', text: tr('Rank และรูปของเกมนี้จะหายไปทั้งหมด'), yes: tr('ลบเกม'), no: tr('ยกเลิก') })
+        .then(ok => { if (!ok) return; const id = work.id; clearTimeout(timer); work = null; sel = ''; R.deleteGame(id).then(() => { drawSide(); drawEd(); }); });
+      return;
+    }
+    const pic = e.target.closest('[data-pic]'); if (pic) { upFor = Number(pic.dataset.pic); $('file').value = ''; $('file').click(); return; }
+    const pd = e.target.closest('[data-picdel]'); if (pd) { R.deleteImg(work.id, 't' + pd.dataset.picdel).then(drawEd).catch(err => msg(err.message)); return; }
+    const row = e.target.closest('.rrow'); if (!row) return;
+    const i = Number(row.dataset.i);
+    const mv = e.target.closest('[data-mv]');
+    if (mv) { const j = i + Number(mv.dataset.mv); if (j < 0 || j >= work.ranks.length) return; const t = work.ranks[i]; work.ranks[i] = work.ranks[j]; work.ranks[j] = t; drawEd(); save(true); return; }
+    if (e.target.closest('[data-del]')) {
+      const r = work.ranks[i];
+      work.ranks.splice(i, 1); drawEd(); save(true);
+      if (R.hasImg(work.id, 't' + r.id)) R.deleteImg(work.id, 't' + r.id).catch(() => {});
+    }
+  });
+  $('file').addEventListener('change', () => {
+    const f = $('file').files && $('file').files[0]; if (!f || !work || upFor < 0) return;
+    msg(tr('กำลังใส่รูป...'));
+    save(true).then(() => R.uploadImg(work.id, 't' + upFor, f)).then(() => { msg(''); drawEd(); }).catch(err => msg(tr('ใส่รูปไม่ได้') + ': ' + err.message));
+  });
+  // another window changed the games or pictures: follow, unless this page is being typed in
+  window.addEventListener('bp3:rank-imgs', () => {
+    drawSide();
+    if (work && !R.customGames().some(g => g.id === work.id)) { work = null; sel = ''; drawEd(); return; }
+    if (work && !(document.activeElement && document.activeElement.classList.contains('txt'))) { work = copy(R.customGames().find(g => g.id === work.id)); drawEd(); }
+  });
+  R.loadImgs().then(() => { const gs = R.customGames(); if (gs.length) open(gs[0].id); else { drawSide(); drawEd(); } });
+})();
+</script>
+</body>
+</html>

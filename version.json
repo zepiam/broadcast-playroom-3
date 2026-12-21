@@ -1,39 +1,39 @@
 {
-  "version": "3.176",
-  "latest_version": "3.176",
-  "release_date": "2026-12-21",
+  "version": "3.177",
+  "latest_version": "3.177",
+  "release_date": "2026-12-22",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.176\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.176:\n- ปุ่มอัปเดตแบบใหม่ เป็นแก้วที่น้ำค่อยๆ ขึ้นตามการดาวน์โหลดจริง เต็มแก้วแล้วขึ้นว่าพร้อมติดตั้ง\n- หน้าต่าง TTS Recorder เปิดมาขนาดพอดีกับเนื้อหา\n- Composer: ป้ายพื้นที่ของแชทลอยเปลี่ยนชื่อเป็น พื้นที่แสดงแชทลอย\n",
+  "changelog": "# Broadcast Playroom v3.177\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.177:\n- Game Result: แสดง Rank ได้ 20 เกม มีหัวข้อ 🏅 Rank แยกใน Composer และปุ่ม 🏅 Rank ใน Dock เลือกเกมแล้วเลือก Rank ตอนนี้ได้เลย\n- ช่องค้นหาเกม พิมพ์ชื่อเกม ชื่อย่อ หรือชื่อไทยก็เจอ\n- เปลี่ยนเกมระหว่างวัน มีกล่องถามก่อน เพราะต้องรีเซ็ตคะแนน\n- Custom game: ตั้งชื่อเกมเอง สร้าง Rank และใส่รูปเองได้ ไม่ใส่รูปก็แสดงแค่ชื่อ Rank\n- รูป Rank ของตัวเอง: อัปโหลดรูปแทนรูปของโปรแกรมได้ทีละระดับหรือทีละขั้น แปลงเป็น WebP 250×250 เก็บในเครื่อง กดลบก็กลับเป็นรูปเดิม\n- Game Result แบบแนวตั้ง 20 แบบ มีสไตล์เกมมิ่ง 14 แบบ เลือกวางผล 10 ครั้งได้ ในกล่องเดียวกัน แยกกล่อง หรือใต้ตัวเลข\n- ตัวเลขชนะ/แพ้ เปลี่ยนแบบมีท่าทาง เลือกได้ 8 แบบ มีปุ่มดูเดโม\n- Input Display: สกินใหม่ 4 แบบ, จอย Leverless และใส่รูปปุ่มต่อย/เตะบนปุ่มได้ทุกจอย\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.176-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.176/patch-v3.176-lite.zip",
-      "sha256": "dd47f4f5ec01cf338ecdbb479a382c04284c454602ca6d33615887c64b6d60c8",
-      "size": 46325144,
+      "file": "patch-v3.177-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.177/patch-v3.177-lite.zip",
+      "sha256": "4767282fbce50ec6c216e58da3ccc74e535e140a4cab9f2168e12a1cf8106ffa",
+      "size": 46685979,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.176-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.177-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.176-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.176/patch-v3.176-full.zip",
-      "sha256": "dd47f4f5ec01cf338ecdbb479a382c04284c454602ca6d33615887c64b6d60c8",
-      "size": 46325144,
+      "file": "patch-v3.177-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.177/patch-v3.177-full.zip",
+      "sha256": "4767282fbce50ec6c216e58da3ccc74e535e140a4cab9f2168e12a1cf8106ffa",
+      "size": 46685979,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.176-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.177-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.176-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.176/patch-v3.176-lite.zip",
-    "sha256": "dd47f4f5ec01cf338ecdbb479a382c04284c454602ca6d33615887c64b6d60c8",
-    "size": 46325144
+    "file": "patch-v3.177-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.177/patch-v3.177-lite.zip",
+    "sha256": "4767282fbce50ec6c216e58da3ccc74e535e140a4cab9f2168e12a1cf8106ffa",
+    "size": 46685979
   },
   "full": {
-    "file": "patch-v3.176-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.176/patch-v3.176-full.zip",
-    "sha256": "dd47f4f5ec01cf338ecdbb479a382c04284c454602ca6d33615887c64b6d60c8",
-    "size": 46325144
+    "file": "patch-v3.177-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.177/patch-v3.177-full.zip",
+    "sha256": "4767282fbce50ec6c216e58da3ccc74e535e140a4cab9f2168e12a1cf8106ffa",
+    "size": 46685979
   }
 }

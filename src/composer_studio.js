@@ -5010,9 +5010,43 @@
     ['candy', 'ลูกอมพาสเทล', 'top', 'bubble', 'Baloo 2'], ['ink', 'หมึกพู่กัน', 'side', 'stamp', 'Kaushan Script'],
     ['royal', 'รอยัลทอง', 'bottom', 'gem', 'Cinzel'], ['comic', 'การ์ตูนป๊อป', 'side', 'box', 'Bangers'],
     ['terminal', 'เทอร์มินัล', 'bottom', 'bracket', 'Fira Code'], ['sakura', 'ซากุระ', 'top', 'petal', 'Mali'],
-    ['synth', 'ซินธ์เวฟ', 'top', 'slant', 'Righteous'], ['chalk', 'กระดานชอล์ก', 'side', 'oxo', 'Patrick Hand']
+    ['synth', 'ซินธ์เวฟ', 'top', 'slant', 'Righteous'], ['chalk', 'กระดานชอล์ก', 'side', 'oxo', 'Patrick Hand'],
+    // tall ones for the side of the screen
+    ['vdark', 'แท่งเข้ม', 'vert', 'pill', 'Fredoka'], ['vglass', 'แท่งกระจก', 'vert', 'pill', 'Fredoka'],
+    ['vneon', 'แท่งนีออน', 'vert', 'bar', 'Orbitron'], ['vpastel', 'แท่งพาสเทล', 'vert', 'dot', 'Baloo 2'],
+    ['vhud', 'แท่ง HUD', 'vert', 'square', 'Oxanium'], ['vpixel', 'แท่งพิกเซล', 'vert', 'pixel', 'Silkscreen'],
+    // tall gaming looks
+    ['vcyber', 'แท่งไซเบอร์พังค์', 'vert', 'slant', 'Turret Road'], ['vfire', 'แท่งเปลวไฟ', 'vert', 'chevron', 'Bungee'],
+    ['vice', 'แท่งน้ำแข็ง', 'vert', 'gem', 'Exo 2'], ['vtoxic', 'แท่งท็อกซิก', 'vert', 'led', 'Russo One'],
+    ['vblood', 'แท่งสยองขวัญ', 'vert', 'square', 'Black Ops One'], ['vchamp', 'แท่งแชมเปี้ยน', 'vert', 'gem', 'Cinzel'],
+    ['vsynth', 'แท่งซินธ์เวฟ', 'vert', 'slant', 'Righteous'], ['vcarbon', 'แท่งคาร์บอน', 'vert', 'bar', 'Rajdhani'],
+    ['vmoba', 'แท่ง MOBA', 'vert', 'pill', 'Teko'], ['vbr', 'แท่งแบทเทิลรอยัล', 'vert', 'square', 'Bebas Neue'],
+    ['vretro', 'แท่งเกมตู้', 'vert', 'pixel', 'Press Start 2P'], ['vrgb', 'แท่ง RGB', 'vert', 'bar', 'Audiowide'],
+    ['vglitch', 'แท่งกลิตช์', 'vert', 'bracket', 'Share Tech Mono'], ['vchrome', 'แท่งโครม', 'vert', 'dot', 'Michroma']
   ];
   const GR_PER_PAGE = 6;
+  // the move a number makes when a win / loss changes it (one round, then still)
+  const GR_NFX = [['none', 'ไม่มี'], ['pop', 'เด้ง'], ['slam', 'กระแทก'], ['flip', 'พลิก'], ['slide', 'เลื่อนขึ้น'], ['glow', 'เรืองแสง'], ['shake', 'สั่น'], ['spin', 'หมุน'], ['count', 'นับเลข']];
+  const GR_NUM_SEL = '.gr-num, .gr-rv, .gr-cw > b, .gr-cl > b, .gr-cp > b';
+  function grNumFx(el, fx, from) {
+    if (!el || fx === 'none') return;
+    const all = GR_NFX.map(x => 'gr-nfx-' + x[0]);
+    el.classList.remove('gr-nfx', ...all); void el.offsetWidth;
+    el.classList.add('gr-nfx', 'gr-nfx-' + fx);
+    const done = () => el.classList.remove('gr-nfx', ...all);
+    el.addEventListener('animationend', done, { once: true }); setTimeout(done, 1600);
+    if (fx === 'count') {
+      const to = String(el.textContent), b = parseInt(to, 10), a = parseInt(String(from == null ? '0' : from), 10), pc = to.indexOf('%') >= 0 ? '%' : '';
+      if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) return;
+      const t0 = performance.now(), T = 650;
+      const step = (now) => { const k = Math.min(1, (now - t0) / T); el.textContent = Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))) + pc; if (k < 1) requestAnimationFrame(step); else el.textContent = to; };
+      el.textContent = a + pc; requestAnimationFrame(step);
+    }
+  }
+  // the demo in the settings: every number of this widget makes the move (counting from 0)
+  function grDemoFx(id, fx) {
+    document.querySelectorAll(`.gr-host[data-gr="${CSS.escape(String(id))}"]`).forEach(h => h.querySelectorAll(GR_NUM_SEL).forEach(el => grNumFx(el, fx, '0')));
+  }
   // each style's own win / loss colours
   const GR_TONE = {
     glass: ['#93c5fd', '#fca5a5'], neoncat: ['#d946ef', '#ef4444'], mint: ['#6ee7b7', '#f87171'], orb: ['#6ee7b7', '#f0a3a3'], orbmin: ['#ffffff', '#ffffff'],
@@ -5021,7 +5055,11 @@
     ops: ['#c7d36f', '#e0a34a'], defuse: ['#5fb4ff', '#f2a93b'], hero: ['#ffffff', '#ffffff'], legend: ['#f4f4f5', '#ff5a36'], holo: ['#67e8f9', '#f472b6'],
     esports: ['#3b82f6', '#ef4444'], arcade: ['#facc15', '#f43f5e'],
     candy: ['#38bdf8', '#fb7185'], ink: ['#1f2937', '#b91c1c'], royal: ['#fbbf24', '#fb7185'], comic: ['#3b82f6', '#ef4444'], terminal: ['#4ade80', '#f87171'],
-    sakura: ['#e75480', '#8b5cf6'], synth: ['#22d3ee', '#f472b6'], chalk: ['#fef08a', '#fca5a5']
+    sakura: ['#e75480', '#8b5cf6'], synth: ['#22d3ee', '#f472b6'], chalk: ['#fef08a', '#fca5a5'],
+    vdark: ['#4ade80', '#f87171'], vglass: ['#86efac', '#fca5a5'], vneon: ['#22d3ee', '#f472b6'], vpastel: ['#4fbf72', '#e0456e'], vhud: ['#2dd4bf', '#fb923c'], vpixel: ['#56b33c', '#e0456e'],
+    vcyber: ['#fcee0a', '#ff2a6d'], vfire: ['#fbbf24', '#ef4444'], vice: ['#0ea5e9', '#8b5cf6'], vtoxic: ['#a3e635', '#f43f5e'], vblood: ['#e5e7eb', '#dc2626'],
+    vchamp: ['#fbbf24', '#94a3b8'], vsynth: ['#22d3ee', '#f472b6'], vcarbon: ['#e5e7eb', '#ef4444'], vmoba: ['#60a5fa', '#f87171'], vbr: ['#facc15', '#f97316'],
+    vretro: ['#22d3ee', '#f0abfc'], vrgb: ['#4ade80', '#f87171'], vglitch: ['#00fff0', '#ff003c'], vchrome: ['#15803d', '#b91c1c']
   };
   const GR_ICON_LIST = ['shield', 'sword', 'cross', 'crosshair', 'star', 'heart', 'bolt', 'skull', 'bow', 'wand', 'none'];
   const GR_ICONS = {
@@ -5061,6 +5099,9 @@
     return {
       style: st[0], ratePos: st[2], chip: st[3], font: st[4], mode: w.grMode === 'roles' ? 'roles' : 'total',
       showRate: w.grShowRate !== false, showHist: w.grShowHist !== false, showTotal: w.grShowTotal !== false, showCur: w.grShowCur !== false,
+      showRank: w.grShowRank !== false, showRankFrom: w.grShowRankFrom !== false,
+      nfx: GR_NFX.some(x => x[0] === w.grNumFx) ? w.grNumFx : 'pop',   // how a number moves when it changes
+      vSplit: w.grVBox === 'two', vBelow: w.grVBox === 'below',   // tall styles: the last-10 marks beside the numbers in the same frame (default), in a box of their own, or under the numbers (narrow spots)
       labW: lab('grLabW', 'WINS', 16), labL: lab('grLabL', 'LOSSES', 16), labRate: lab('grLabRate', 'WIN RATE', 16), labTotal: lab('grLabTotal', 'TOTAL', 16),
       w1: lab('grW1', 'W', 3), l1: lab('grL1', 'L', 3),
       cw: dgSafeColor(w.grWinC, t[0]), cl: dgSafeColor(w.grLossC, t[1]), ownTone: !!(w.grWinC || w.grLossC),
@@ -5079,9 +5120,22 @@
       const inner = o.chip === 'oxo' ? (win ? '○' : '×') : o.chip === 'paw' ? '<svg viewBox="0 0 24 24"><path d="M12 13c3 0 6 2.6 6 5.4 0 1.6-1.3 2.6-3 2.6-1.2 0-2-.6-3-.6s-1.8.6-3 .6c-1.7 0-3-1-3-2.6C6 15.6 9 13 12 13z"/><ellipse cx="6" cy="9.5" rx="2" ry="2.6"/><ellipse cx="10" cy="5.5" rx="2" ry="2.6"/><ellipse cx="14" cy="5.5" rx="2" ry="2.6"/><ellipse cx="18" cy="9.5" rx="2" ry="2.6"/></svg>'
         : ['dot', 'led', 'bar', 'pill', 'pixel'].includes(o.chip) ? '' : E(txt);
       const ri = o.mode === 'roles' && x.role ? (roles.find(r => r.id === x.role) || {}).icon : '';
-      return `<span class="gr-h ${win ? 'gr-h-w' : 'gr-h-l'}"${o.chip === 'dot' || o.chip === 'led' || o.chip === 'bar' || o.chip === 'pill' || o.chip === 'pixel' ? ` title="${E(txt)}"` : ''}>${ri && GR_ICONS[ri] ? `<svg class="gr-hico" viewBox="0 0 24 24">${GR_ICONS[ri]}</svg>` : ''}${inner}</span>`;
+      const rk = grRankOn(o, st) && x.rk ? `<i class="gr-hrk ${x.rk > 0 ? 'up' : 'down'}">${x.rk > 0 ? '▲' : '▼'}</i>` : '';
+      return `<span class="gr-h ${win ? 'gr-h-w' : 'gr-h-l'}"${o.chip === 'dot' || o.chip === 'led' || o.chip === 'bar' || o.chip === 'pill' || o.chip === 'pixel' ? ` title="${E(txt)}"` : ''}>${ri && GR_ICONS[ri] ? `<svg class="gr-hico" viewBox="0 0 24 24">${GR_ICONS[ri]}</svg>` : ''}${inner}${rk}</span>`;
     };
     return `<div class="gr-hist">${'<span class="gr-h gr-h-e"></span>'.repeat(10 - h.length)}${h.map(mark).join('')}</div>`;
+  }
+  // the rank (one game for the whole session, set when a new day starts); key '' = the totals, else a role id
+  const grRankOn = (o, st) => !!(o.showRank && st.rank && st.rank.on && st.rank.game && window.BP3Ranks && BP3Ranks.game(st.rank.game));
+  function grRankHtml(o, st, key, cls) {
+    if (!grRankOn(o, st)) return '';
+    const R = BP3Ranks, g = st.rank.game, cur = st.rank.cur && st.rank.cur[key] != null ? st.rank.cur[key] : -1;
+    const from = st.rank.start && st.rank.start[key] != null ? st.rank.start[key] : -1;
+    const s = R.step(g, cur), moved = o.showRankFrom && from >= 0 && from !== cur;
+    const nm = s ? `<span class="gr-rk-n">${piEsc(s.name)}</span>${s.div ? `<span class="gr-rk-d">${piEsc(s.div)}</span>` : ''}` : '<span class="gr-rk-n">Unranked</span>';
+    return `<div class="gr-rank ${cls || ''}${moved ? (cur > from ? ' gr-rk-up' : ' gr-rk-down') : ''}">`
+      + (moved ? `<span class="gr-rk-from">${R.emblem(g, from, 'gr-rk-emb gr-rk-emb-s')}<span class="gr-rk-arw">➜</span></span>` : '')
+      + `${R.emblem(g, cur, 'gr-rk-emb')}<span class="gr-rk-t">${nm}</span></div>`;
   }
   function grBoxHtml(o, st, uid) {
     const E = piEsc, w = st.wins || 0, l = st.losses || 0, rate = w + l ? Math.round(w * 100 / (w + l)) : 0;
@@ -5097,12 +5151,34 @@
     if (ts.stroke) css += `--gstk:${ts.sw}px ${ts.sc};`;
     if (ts.shadow) css += `--gsh:0 .06em ${ts.sb}px ${ts.shc};`;
     let body;
+    const rkOn = grRankOn(o, st);
+    const hrk = rkOn && o.showHist && (st.hist || []).slice(-10).some(x => x.rk) ? ' gr-has-hrk' : '';
+    if (o.ratePos === 'vert') {
+      // tall styles: one column, the last-10 marks beside it (newest at the bottom)
+      const blk = (cls, lab, n) => `<div class="gr-vb ${cls}"><span class="gr-lab">${E(lab)}</span><span class="gr-num">${n}</span></div>`;
+      let col;
+      if (o.mode === 'roles') {
+        col = (st.roles || []).map(r => `<div class="gr-vrole${o.showCur && r.id === st.role ? ' gr-vcur' : ''}"><div class="gr-vrh">${grIcon(r.icon || 'none')}<span class="gr-name">${E(r.name)}</span></div>`
+          + `<div class="gr-vwl"><span class="gr-cw"><b>${r.w}</b><i>${E(o.w1)}</i></span><span class="gr-cl"><b>${r.l}</b><i>${E(o.l1)}</i></span>${o.showRate ? `<span class="gr-cp"><b>${r.w + r.l ? Math.round(r.w * 100 / (r.w + r.l)) : 0}%</b></span>` : ''}</div>`
+          + grRankHtml(o, st, r.id, 'gr-rank-v') + '</div>').join('<div class="gr-vline"></div>')
+          + (o.showTotal ? `<div class="gr-vline"></div><div class="gr-vrole gr-tot"><div class="gr-vrh"><span class="gr-name">${E(o.labTotal)}</span></div><div class="gr-vwl"><span class="gr-cw"><b>${w}</b><i>${E(o.w1)}</i></span><span class="gr-cl"><b>${l}</b><i>${E(o.l1)}</i></span>${o.showRate ? `<span class="gr-cp"><b>${rate}%</b></span>` : ''}</div></div>` : '');
+      } else {
+        col = blk('gr-w', o.labW, w) + '<div class="gr-vline"></div>' + blk('gr-l', o.labL, l)
+          + (o.showRate ? `<div class="gr-vline"></div><div class="gr-vb gr-vrate"><span class="gr-rl">${E(o.labRate)}</span><span class="gr-rv">${rate}%</span></div>` : '')
+          + (rkOn ? '<div class="gr-vline"></div>' + grRankHtml(o, st, '', 'gr-rank-v') : '');
+      }
+      const fxv = (ts.stroke ? ' gr-fx-stk' : '') + (ts.shadow ? ' gr-fx-sh' : '') + (ts.ownColor ? ' gr-fx-col' : '')
+        + (o.hwb ? ' gr-hwb' : '') + (o.hlb ? ' gr-hlb' : '') + (o.hwt ? ' gr-hwt' : '') + (o.hlt ? ' gr-hlt' : '');
+      return `<div data-i18n-skip class="gr-box gr-v gr-s-${o.style} gr-m-${o.mode} gr-r-vert gr-c-${o.chip}${o.showRate ? '' : ' gr-no-rate'}${fxv}${hrk}" style="${css}">`
+        + `<span class="gr-deco" aria-hidden="true"></span>` + (o.vSplit || !hist ? `<div class="gr-vcol">${col}</div>${hist}` : `<div class="gr-vcol ${o.vBelow ? 'gr-vbl' : 'gr-vj'}"><div class="gr-vin">${col}</div>${hist}</div>`) + '</div>';
+    }
     if (o.mode === 'roles') {
       const roles = st.roles || [];
       const row = (r, cls) => `<div class="gr-row${cls}"><span class="gr-cur">${o.showCur && r.id && r.id === st.role ? '<i></i>' : ''}</span>${grIcon(r.icon || 'none')}<span class="gr-name">${E(r.name)}</span>`
         + `<span class="gr-cw"><b>${r.w}</b><i>${E(o.w1)}</i></span><span class="gr-cl"><b>${r.l}</b><i>${E(o.l1)}</i></span>`
-        + (o.showRate ? `<span class="gr-cp"><b>${r.w + r.l ? Math.round(r.w * 100 / (r.w + r.l)) : 0}%</b><i>${E(o.labRate)}</i></span>` : '') + '</div>';
-      body = `<div class="gr-tbl${o.showRate ? '' : ' gr-norate'}">${roles.map(r => row(r, '')).join('')}`
+        + (o.showRate ? `<span class="gr-cp"><b>${r.w + r.l ? Math.round(r.w * 100 / (r.w + r.l)) : 0}%</b><i>${E(o.labRate)}</i></span>` : '')
+        + (rkOn ? `<span class="gr-ck">${r.id ? grRankHtml(o, st, r.id, 'gr-rank-cell') : ''}</span>` : '') + '</div>';
+      body = `<div class="gr-tbl${o.showRate ? '' : ' gr-norate'}${rkOn ? ' gr-has-rk' : ''}">${roles.map(r => row(r, '')).join('')}`
         + (o.showTotal ? `<div class="gr-line"></div>${row({ id: '', name: o.labTotal, icon: 'none', w, l }, ' gr-tot')}` : '') + '</div>';
     } else {
       body = `<div class="gr-main"><div class="gr-side gr-w"><span class="gr-lab">${E(o.labW)}</span><span class="gr-num">${w}</span></div><div class="gr-sep"><i></i></div>`
@@ -5113,8 +5189,9 @@
     const bottom = o.ratePos === 'bottom' && o.mode === 'total' ? rateHtml : '';
     const fx = (ts.stroke ? ' gr-fx-stk' : '') + (ts.shadow ? ' gr-fx-sh' : '') + (ts.ownColor ? ' gr-fx-col' : '')
       + (o.hwb ? ' gr-hwb' : '') + (o.hlb ? ' gr-hlb' : '') + (o.hwt ? ' gr-hwt' : '') + (o.hlt ? ' gr-hlt' : '');
-    return `<div data-i18n-skip class="gr-box gr-s-${o.style} gr-m-${o.mode} gr-r-${o.ratePos} gr-c-${o.chip}${o.showRate ? '' : ' gr-no-rate'}${fx}" style="${css}">`
-      + `<span class="gr-deco" aria-hidden="true"></span>${top}${body}${bottom}${hist}</div>`;
+    const rank = o.mode === 'total' && rkOn ? grRankHtml(o, st, '', 'gr-rank-main') : '';
+    return `<div data-i18n-skip class="gr-box gr-s-${o.style} gr-m-${o.mode} gr-r-${o.ratePos} gr-c-${o.chip}${o.showRate ? '' : ' gr-no-rate'}${fx}${hrk}" style="${css}">`
+      + `<span class="gr-deco" aria-hidden="true"></span>${top}${body}${bottom}${rank}${hist}</div>`;
   }
   // fill the widget: draw at 10px, measure, then set the font size that makes it fit (all sizes inside are in em)
   function grFit(host) {
@@ -5145,10 +5222,20 @@
       const w = GR_REG.get(h.dataset.gr); if (!w || !GR.st) return;
       const html = grBoxHtml(grOpts(w), GR.st, w.id);
       if (h.dataset.grSig === html) return;
+      const before = h.dataset.grSig ? [...h.querySelectorAll(GR_NUM_SEL)].map(e => e.textContent) : null;
       h.innerHTML = html; h.dataset.grSig = html; grFit(h);
+      // a number that changed makes its move (the same layout only: a style or mode change just redraws)
+      const fx = grOpts(w).nfx, now = [...h.querySelectorAll(GR_NUM_SEL)];
+      if (before && fx !== 'none' && before.length === now.length) now.forEach((el, i) => { if (before[i] !== el.textContent) grNumFx(el, fx, before[i]); });
     });
     grSettingsNow();
   }
+  window.addEventListener('bp3:rank-imgs', () => {
+    document.querySelectorAll('.gr-host[data-gr]').forEach(h => { delete h.dataset.grSig; });
+    grRefresh();
+    const box = document.getElementById('grNowBox'), w = box && GR_REG.get(box.dataset.gr);
+    if (w && !document.querySelector('#grRankImg .gr-ri-busy')) renderWidgetCustomizerPanel(w.id);
+  });
   window.addEventListener('bp3:remote-event', (e) => {
     const d = e.detail || {};
     if (d.event !== 'GAME_RESULT_UPDATE') return;
@@ -5160,19 +5247,40 @@
   // the settings panel's live numbers and role list follow the Dock too
   function grSettingsNow() {
     const box = document.getElementById('grNowBox'); if (!box || !GR.st) return;
-    const s = GR.st, sig = JSON.stringify([s.wins, s.losses, s.role, s.roles.map(r => [r.id, r.name, r.icon, r.w, r.l])]);
+    const s = GR.st, sig = JSON.stringify([s.wins, s.losses, s.role, s.roles.map(r => [r.id, r.name, r.icon, r.w, r.l]), s.rank && [s.rank.on, s.rank.game, s.rank.cur]]);
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
     const w = GR_REG.get(box.dataset.gr); if (w) renderWidgetCustomizerPanel(w.id);
+  }
+  function grRankKeys(o, st) { return o.mode === 'roles' ? (st.roles || []).map(r => ({ k: r.id, name: r.name })) : [{ k: '', name: '' }]; }
+  // "รูป Rank ของตัวเอง": per tier (every division) or per step, one machine each; ลบ = back to our drawing
+  function grRankImgHtml(st) {
+    const R = window.BP3Ranks; if (!R) return '';
+    const rk = st.rank || {}, gid = R.game(GR_UI.rkg) ? GR_UI.rkg : (rk.game && R.game(rk.game) ? rk.game : R.GAMES[0].id);
+    const steps = R.steps(gid), tiers = [];
+    steps.forEach((s, i) => { let t = tiers[tiers.length - 1]; if (!t || t.tier !== s.tier) tiers.push(t = { tier: s.tier, name: s.name, first: i, list: [] }); t.list.push(i); });
+    const btns = (key) => `<button type="button" class="mk-small-btn gr-ri-up" data-ri-k="${key}">⬆ อัปโหลด</button>`
+      + (R.hasImg(gid, key) ? `<button type="button" class="mk-small-btn gr-ri-del" data-ri-k="${key}" title="กลับไปใช้รูปของโปรแกรม">🗑</button>` : '');
+    const row = (emb, name, key, extra, cls) => `<div class="gr-ri-row${cls || ''}" data-ri-row="${key}">${emb}<span class="gr-ri-name">${piEsc(name)}</span>${extra || ''}${btns(key)}</div>`;
+    const rows = tiers.slice().reverse().map(t => {
+      const open = GR_UI.rkOpen === gid + ':' + t.tier, many = t.list.length > 1;
+      return row(R.emblem(gid, t.list[t.list.length - 1], 'gr-ri-emb'), t.name, 't' + t.tier, many ? `<button type="button" class="mk-small-btn gr-ri-more" data-ri-tier="${t.tier}" title="แยกรูปแต่ละขั้น">${open ? '▾' : '▸'} ${t.list.length}</button>` : '')
+        + (open && many ? t.list.slice().reverse().map(i => row(R.emblem(gid, i, 'gr-ri-emb'), R.label(gid, i), 's' + i, '', ' gr-ri-sub')).join('') : '');
+    }).join('') + row(R.emblem(gid, -1, 'gr-ri-emb'), 'Unranked', 'u0');
+    return `<div class="gr-ri" id="grRankImg"><div class="mk-row"><span class="mk-lab">เกม</span><div id="grRiGame" style="flex:1;min-width:0">${R.pickerHtml()}</div></div>
+      <div class="pi-hint">ใส่รูปทีละระดับ ใช้กับทุกขั้นของระดับนั้น กด ▸ เพื่อใส่รูปแยกแต่ละขั้น รูปจะถูกย่อเป็น 250×250 เก็บไว้ในเครื่องนี้ กด 🗑 กลับไปใช้รูปของโปรแกรม</div>
+      <div class="gr-ri-list" data-ri-game="${gid}">${rows}</div><input type="file" id="grRiFile" accept="image/*" hidden>
+      ${R.imgCount(gid) ? '<div class="mk-row"><button type="button" class="mk-small-btn" id="grRiClear">↺ ลบรูปทั้งหมดของเกมนี้</button></div>' : ''}<div class="pi-hint gr-ri-msg" id="grRiMsg"></div></div>`;
   }
   function grSettingsHtml(w) {
     const o = grOpts(w), E = piEsc, st = GR.st || { wins: 0, losses: 0, rate: 0, roles: [], role: '' };
     const page = Math.floor(GR_STYLES.findIndex(x => x[0] === o.style) / GR_PER_PAGE), pages = Math.ceil(GR_STYLES.length / GR_PER_PAGE);
     const tiles = GR_STYLES.map(([id, name], i) => {
       const so = grOpts({ ...w, grStyle: id, grWinC: o.style === id ? w.grWinC : undefined, grLossC: o.style === id ? w.grLossC : undefined, grFont: undefined, grColor: undefined, grStroke: false, grShadow: false });
+      const sst = st.rank && st.rank.on && st.rank.game ? { ...GR_SAMPLE, rank: { on: true, game: st.rank.game, cur: { '': Math.floor(((window.BP3Ranks && BP3Ranks.steps(st.rank.game).length) || 2) * .55) }, start: {} } } : GR_SAMPLE;
       return `
               <button type="button" class="pi-style-tile gr-style-tile${o.style === id ? ' active' : ''}" data-gr-style="${id}" data-gr-page="${Math.floor(i / GR_PER_PAGE)}" style="${Math.floor(i / GR_PER_PAGE) === page ? '' : 'display:none;'}" title="${name}">
-                <span class="gr-tile-stage gr-host">${grBoxHtml(so, GR_SAMPLE, 'tile' + id)}</span>
+                <span class="gr-tile-stage gr-host">${grBoxHtml(so, sst, 'tile' + id)}</span>
                 <span class="pi-tile-name">${name}</span>
               </button>`;
     }).join('');
@@ -5205,8 +5313,11 @@
               <button type="button" class="mk-small-btn gr-btn-w" id="grWin">✔ Win</button><button type="button" class="mk-small-btn gr-btn-l" id="grLose">✖ Lose</button>
               <button type="button" class="mk-small-btn" id="grUndo" title="ยกเลิกผลล่าสุด">↶ ย้อน</button><button type="button" class="mk-small-btn" id="grReset" title="เก็บยอดวันนี้ลงประวัติ แล้วเริ่มนับใหม่">🔄 เริ่มวันใหม่</button>
             </div>
+            <div class="gr-reset-box" id="grResetBox" hidden></div>
             <div class="mk-row"><button type="button" class="mk-small-btn" id="grLog">📜 เปิดหน้าประวัติ</button></div>
             <div class="pi-hint">กด Win / Lose ได้จาก OBS Dock ระหว่างเล่น ยอดเก็บไว้ในเครื่อง ปิดโปรแกรมแล้วยังอยู่</div>`)
+      + sec('rank', '🏅 Rank', (() => { const R = window.BP3Ranks, rk = st.rank || {}; return R && rk.on && R.game(rk.game) ? E(R.game(rk.game).name) : 'ปิดอยู่'; })(), '<div id="grRankCfg"></div>')
+      + sec('rkimg', '🖼 รูป Rank ของตัวเอง', (() => { const R = window.BP3Ranks, g = (st.rank || {}).game; return R && g && R.imgCount(g) ? R.imgCount(g) + ' รูป' : ''; })(), grRankImgHtml(st))
       + (o.mode === 'roles' ? sec('roles', '🛡 Role', E(st.roles.map(r => r.name).join(', ')), `
             <div class="gr-set-roles" id="grRoles">${roleRows}</div>
             <div class="mk-row"><button type="button" class="mk-small-btn" id="grRoleAdd"${st.roles.length >= 8 ? ' disabled' : ''}>＋ เพิ่ม Role</button></div>
@@ -5214,7 +5325,9 @@
             <div class="pi-hint">เลือก Role ที่กำลังเล่นได้ใน OBS Dock กด Win / Lose แล้วนับให้ Role นั้น</div>`) : '')
       + sec('style', '🖼 สไตล์', E(styleName), `<div class="pi-style-grid mk-style-grid gr-style-grid" id="grStyleGrid">${tiles}</div>
             <div class="pi-pager" id="grPager">${Array.from({ length: pages }, (_, p) => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-gr-goto="${p}">${p + 1}</button>`).join('')}</div>
-            <div class="mk-row">${chk('id="grShowRate"', o.showRate, 'แสดง Winrate %')}${chk('id="grShowHist"', o.showHist, 'แสดงผล 10 ครั้งล่าสุด')}</div>`)
+            <div class="mk-row">${chk('id="grShowRate"', o.showRate, 'แสดง Winrate %')}${chk('id="grShowHist"', o.showHist, 'แสดงผล 10 ครั้งล่าสุด')}</div>
+            ${o.ratePos === 'vert' ? `<div class="mk-row"><span class="mk-lab">ผล 10 ครั้ง</span><div class="mk-seg" id="grVBox">${[['one', 'ในกล่องเดียวกัน'], ['two', 'แยกกล่อง'], ['below', 'ใต้ตัวเลข']].map(([v, n]) => `<button type="button" class="mk-seg-btn${(o.vSplit ? 'two' : o.vBelow ? 'below' : 'one') === v ? ' active' : ''}" data-gr-vbox="${v}">${n}</button>`).join('')}</div></div>` : ''}
+            <div class="mk-row">${chk('id="grShowRank"', o.showRank, 'แสดง Rank')}${chk('id="grShowRankFrom"', o.showRankFrom, 'แสดง Rank ตอนเริ่มวัน')}</div>`)
       + sec('text', '🔤 ข้อความ', E(`${o.labW} / ${o.labL}`), `
             <div class="mk-grid2">
               <label class="mk-mini"><span>คำว่าชนะ</span>${lab('grLabW', o.labW, 'WINS', 16)}</label>
@@ -5226,6 +5339,10 @@
             </div>
             <div class="comp-field-row"><span class="comp-field-label">ขนาดตัวอักษร</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="grTextPct" min="50" max="150" step="5" value="${o.tsz}"><span class="cwc-slider-val" id="grTextPctVal">${o.tsz}%</span></div></div>
             ${mkTextCtl('grT', o.ts, o.ts.color || '#ffffff', 'ตามสไตล์')}`)
+      + sec('nfx', '✨ ตอนตัวเลขเปลี่ยน', E((GR_NFX.find(x => x[0] === o.nfx) || [, ''])[1]), `
+            <div class="mk-seg gr-nfx-list" id="grNfx">${GR_NFX.map(([v, n]) => `<button type="button" class="mk-seg-btn${o.nfx === v ? ' active' : ''}" data-gr-nfx="${v}">${n}</button>`).join('')}</div>
+            <div class="mk-row"><button type="button" class="mk-small-btn" id="grNfxDemo">▶ ดูเดโม</button></div>
+            <div class="pi-hint">เล่นครั้งเดียวตอนกด Win / Lose จาก Dock หรือหน้าตั้งค่า</div>`)
       + sec('tone', '🎨 สี', `<span class="mk-dot" style="background:${o.cw}"></span><span class="mk-dot" style="background:${o.cl}"></span>`, `
             <div class="mk-row mk-colors">
               <label class="mk-mini"><span>สีชนะ</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="grWinC" value="${o.cw}"></div></label>
@@ -5263,10 +5380,35 @@
     $('grWin')?.addEventListener('click', () => grAct({ action: 'win' }));
     $('grLose')?.addEventListener('click', () => grAct({ action: 'lose' }));
     $('grUndo')?.addEventListener('click', () => grAct({ action: 'undo' }));
-    $('grReset')?.addEventListener('click', () => {
-      if (!window.confirm(elW('เก็บยอดวันนี้ลงประวัติ แล้วเริ่มนับใหม่จากศูนย์ใช่ไหมครับ', 'Save today in the history and start again from zero?'))) return;
-      grAct({ action: 'reset' });
+    $('grReset')?.addEventListener('click', () => {   // a panel with the rank choice; nothing happens until its own button
+      const box = $('grResetBox'); if (!box || !window.BP3Ranks) return;
+      if (!box.hidden) { box.hidden = true; return; }
+      box.hidden = false;
+      BP3Ranks.resetPanel(box, GR.st, grRankKeys(grOpts(w), GR.st || {}), () => { box.hidden = true; grAct({ action: 'reset' }); }, () => { box.hidden = true; });
     });
+    // own rank pictures
+    const riGame = () => document.querySelector('#grRankImg .gr-ri-list')?.dataset.riGame;
+    const riMsg = (t) => { const m = $('grRiMsg'); if (m) m.textContent = t; };
+    if ($('grRiGame')) window.BP3Ranks.bindPicker($('grRiGame').querySelector('.rk-gp'), riGame(), (g) => { GR_UI.rkg = g; GR_UI.rkOpen = ''; renderWidgetCustomizerPanel(w.id); });
+    document.querySelectorAll('#grRankImg .gr-ri-more').forEach(b => b.addEventListener('click', () => {
+      const k = riGame() + ':' + b.dataset.riTier; GR_UI.rkOpen = GR_UI.rkOpen === k ? '' : k; renderWidgetCustomizerPanel(w.id);
+    }));
+    let riKey = '';
+    document.querySelectorAll('#grRankImg .gr-ri-up').forEach(b => b.addEventListener('click', () => { riKey = b.dataset.riK; const f = $('grRiFile'); if (f) { f.value = ''; f.click(); } }));
+    $('grRiFile')?.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0], g = riGame(); if (!f || !g || !riKey) return;
+      GR_UI.rkg = g; riMsg('กำลังแปลงรูป...');
+      window.BP3Ranks.uploadImg(g, riKey, f).then(() => renderWidgetCustomizerPanel(w.id)).catch(err => riMsg('ใส่รูปไม่ได้: ' + (err && err.message || err)));
+    });
+    document.querySelectorAll('#grRankImg .gr-ri-del').forEach(b => b.addEventListener('click', () => {
+      const g = riGame(); GR_UI.rkg = g; window.BP3Ranks.deleteImg(g, b.dataset.riK).then(() => renderWidgetCustomizerPanel(w.id)).catch(err => riMsg(String(err && err.message || err)));
+    }));
+    $('grRiClear')?.addEventListener('click', () => {
+      const g = riGame(), R = window.BP3Ranks; if (!g) return;
+      const keys = ['u0'].concat(R.steps(g).map((s, i) => 's' + i), [...new Set(R.steps(g).map(s => 't' + s.tier))]).filter(k => R.hasImg(g, k));
+      GR_UI.rkg = g; keys.reduce((p, k) => p.then(() => R.deleteImg(g, k)), Promise.resolve()).then(() => renderWidgetCustomizerPanel(w.id));
+    });
+    if ($('grRankCfg') && window.BP3Ranks) window.BP3Ranks.setupPanel($('grRankCfg'), GR.st || {}, grRankKeys(grOpts(w), GR.st || {}), grAct);
     $('grLog')?.addEventListener('click', () => { const x = window.open('/game_result_log.html', 'bp3_game_result_log', 'width=760,height=820,menubar=no,toolbar=no,status=no,resizable=yes'); try { x && x.focus(); } catch (_) {} });
     document.querySelectorAll('#grRoles [data-gr-role]').forEach(row => {
       const id = row.dataset.grRole;
@@ -5282,15 +5424,29 @@
     });
     $('grRoleAdd')?.addEventListener('click', () => grAct({ action: 'role_add', name: 'ROLE', icon: 'star' }));
     document.querySelectorAll('#grStyleGrid [data-gr-style]').forEach(b => b.addEventListener('click', () => {
-      if (w.grStyle !== b.dataset.grStyle) { w.grStyle = b.dataset.grStyle; delete w.grWinC; delete w.grLossC; }   // colours follow the new style
+      if (w.grStyle !== b.dataset.grStyle) {
+        const vert = (x) => ((GR_STYLES.find(y => y[0] === x) || [])[2]) === 'vert', was = vert(w.grStyle || GR_STYLES[0][0]);
+        w.grStyle = b.dataset.grStyle; delete w.grWinC; delete w.grLossC;   // colours follow the new style
+        // tall <-> wide: turn the widget's frame so the new layout is not drawn tiny
+        const now = vert(w.grStyle), W = Number(w.width) || 0, H = Number(w.height) || 0;
+        if (now !== was && W && H && (now ? W > H : H > W)) { w.width = w.w = H; w.height = w.h = W; }
+      }
       commit(true);
+    }));
+    document.querySelectorAll('#grNfx [data-gr-nfx]').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.grNfx === 'pop') delete w.grNumFx; else w.grNumFx = b.dataset.grNfx;
+      commit(true); setTimeout(() => grDemoFx(w.id, b.dataset.grNfx), 120);
+    }));
+    $('grNfxDemo')?.addEventListener('click', () => grDemoFx(w.id, grOpts(w).nfx));
+    document.querySelectorAll('#grVBox [data-gr-vbox]').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.grVbox === 'one') delete w.grVBox; else w.grVBox = b.dataset.grVbox; commit(true);
     }));
     document.querySelectorAll('#grPager [data-gr-goto]').forEach(b => b.addEventListener('click', () => {
       document.querySelectorAll('#grStyleGrid [data-gr-style]').forEach(t => { t.style.display = t.dataset.grPage === b.dataset.grGoto ? '' : 'none'; });
       document.querySelectorAll('#grPager .pi-page-btn').forEach(x => x.classList.toggle('active', x === b));
       document.querySelectorAll('.gr-tile-stage.gr-host').forEach(h => requestAnimationFrame(() => grFit(h)));
     }));
-    [['grShowRate', 'grShowRate'], ['grShowHist', 'grShowHist'], ['grShowTotal', 'grShowTotal'], ['grShowCur', 'grShowCur']].forEach(([id, key]) => {
+    [['grShowRate', 'grShowRate'], ['grShowHist', 'grShowHist'], ['grShowTotal', 'grShowTotal'], ['grShowCur', 'grShowCur'], ['grShowRank', 'grShowRank'], ['grShowRankFrom', 'grShowRankFrom']].forEach(([id, key]) => {
       $(id)?.addEventListener('change', (e) => { if (e.target.checked) delete w[key]; else w[key] = false; commit(false); });
     });
     ['grLabW', 'grLabL', 'grLabRate', 'grLabTotal', 'grW1', 'grL1'].forEach(id => {
@@ -6079,8 +6235,8 @@
   // and nothing redraws while no key is touched.
   const ID_U = 60, ID_G = 8;
   const ID_LAYOUTS = [['fps', 'FPS'], ['fps_plus', 'FPS เต็ม'], ['wasd', 'WASD'], ['arrows', 'ลูกศร'], ['mouse', 'เมาส์อย่างเดียว'], ['custom', 'จัดเอง'],
-    ['pad:xbox', 'จอย Xbox'], ['pad:ps', 'จอย PlayStation'], ['pad:arcade', 'จอยอาร์เคด'], ['pad:auto', 'จอยตามที่ต่อ']];
-  const ID_PADS = [['auto', 'ตามจอยที่ต่อ'], ['xbox', 'Xbox'], ['ps', 'PlayStation'], ['arcade', 'อาร์เคด']];
+    ['pad:xbox', 'จอย Xbox'], ['pad:ps', 'จอย PlayStation'], ['pad:arcade', 'จอยอาร์เคด'], ['pad:leverless', 'จอย Leverless'], ['pad:auto', 'จอยตามที่ต่อ']];
+  const ID_PADS = [['auto', 'ตามจอยที่ต่อ'], ['xbox', 'Xbox'], ['ps', 'PlayStation'], ['arcade', 'อาร์เคด'], ['leverless', 'Leverless']];
   const ID_SHAPES = [['square', 'เหลี่ยม'], ['rounded', 'มน'], ['round', 'กลม']];
   const ID_PRESS = [['theme', 'ตามธีม'], ['fill', 'เติมสี'], ['glow', 'เรืองแสง'], ['outline', 'ขอบสี'], ['sink', 'ยุบลง']];
   const ID_FONTS = ['Kanit', 'Orbitron', 'Russo One', 'Bungee', 'Audiowide', 'Black Ops One', 'Rajdhani', 'Teko', 'Oxanium', 'Chakra Petch', 'Press Start 2P', 'Silkscreen', 'Bebas Neue', 'Fredoka'];
@@ -6167,7 +6323,24 @@
       ['red', 'แดงสนาม', { ...ID_RACE, acc: '#ff2a2a', acct: '#ffffff' }],
       ['blue', 'น้ำเงิน GT', { ...ID_RACE, acc: '#2a8cff', acct: '#ffffff' }],
       ['lime', 'เขียวมะนาว', { ...ID_RACE, acc: '#7dff2a', acct: '#0b1405' }],
-      ['stealth', 'ดำล่องหน', { ...ID_RACE, acc: '#f2f2f2', acct: '#111111' }]]]
+      ['stealth', 'ดำล่องหน', { ...ID_RACE, acc: '#f2f2f2', acct: '#111111' }]]],
+    // v3.177: four more
+    ['sk_stylish', 'สไตลิช', { sk: 'stylish', font: 'Rajdhani', bga: 0.94 }, [
+      ['rose', 'กุหลาบนีออน', { bg: '#1e1a24', cap: '#2a2532', edge: '#4a3f55', txt: '#f1e8f5', body: '#26212d', ring: 'rgba(255,255,255,.3)', acc: '#ff8fa3', acct: '#1e1a24', d1: '#ff8fa3', d2: '#7dd3fc' }],
+      ['cyber', 'ไซเบอร์', { bg: '#14101f', cap: '#1f1830', edge: '#3d2f5c', txt: '#e9e3ff', body: '#1a1428', ring: 'rgba(233,227,255,.3)', acc: '#ff4fd8', acct: '#14101f', d1: '#ff4fd8', d2: '#22d3ee' }],
+      ['light', 'ไลท์', { bg: '#f4f5f8', cap: '#ffffff', edge: '#d3d7e0', txt: '#2b3040', body: '#fbfbfd', ring: '#b8bdc9', acc: '#e0475a', acct: '#ffffff', d1: '#e0475a', d2: '#3aa36b' }]]],
+    ['sk_ocean', 'ใต้ทะเล', { sk: 'ocean', font: 'Fredoka', bga: 0.92 }, [
+      ['lagoon', 'ลากูน', { bg: '#0c4a6e', cap: '#0e5f8a', edge: '#38bdf8', txt: '#e0f7ff', body: '#0b557d', ring: 'rgba(125,211,252,.6)', acc: '#fde047', acct: '#0c4a6e', d1: '#bae6fd', d2: '#0ea5e9' }],
+      ['deep', 'ทะเลลึก', { bg: '#071a2e', cap: '#0b2742', edge: '#1e4f7a', txt: '#bfe3ff', body: '#09223a', ring: 'rgba(56,189,248,.45)', acc: '#2dd4bf', acct: '#071a2e', d1: '#7dd3fc', d2: '#0e3a5f' }],
+      ['coral', 'ปะการัง', { bg: '#fff1ec', cap: '#ffffff', edge: '#f7a99a', txt: '#b2453a', body: '#fff7f4', ring: '#f7a99a', acc: '#ff6b5a', acct: '#ffffff', d1: '#ffc2b5', d2: '#ffd8cc' }]]],
+    ['sk_sakura', 'ซากุระ', { sk: 'sakura', font: 'Fredoka', bga: 0.94 }, [
+      ['spring', 'ใบไม้ผลิ', { bg: '#fff0f5', cap: '#ffffff', edge: '#f4b6cb', txt: '#a3466a', body: '#fff6f9', ring: '#f4b6cb', acc: '#ff7aa8', acct: '#ffffff', d1: '#ffb3cc', d2: '#ff7aa8' }],
+      ['night', 'ซากุระยามค่ำ', { bg: '#1c1430', cap: '#2a1f45', edge: '#5d4a8f', txt: '#ffe1ef', body: '#231a3b', ring: 'rgba(255,179,209,.45)', acc: '#ff8fbf', acct: '#1c1430', d1: '#ffb3d1', d2: '#ff8fbf' }],
+      ['matcha', 'มัทฉะซากุระ', { bg: '#eef6e6', cap: '#fbfdf7', edge: '#a9c98e', txt: '#4a6a32', body: '#f5faef', ring: '#a9c98e', acc: '#ff8fab', acct: '#ffffff', d1: '#ffb3c6', d2: '#ff8fab' }]]],
+    ['sk_gold', 'หรูหราทอง', { sk: 'gold', font: 'Bebas Neue', bga: 0.95 }, [
+      ['noir', 'ดำทอง', { bg: '#0d0c0a', cap: '#1a1814', edge: '#6b5a2e', txt: '#f3dfa0', body: '#151310', ring: 'rgba(212,175,55,.55)', acc: '#e6c158', acct: '#1a1408', d1: '#d4af37', d2: '#8a7330' }],
+      ['ivory', 'งาช้าง', { bg: '#faf6ec', cap: '#ffffff', edge: '#d8c48e', txt: '#6b5420', body: '#fdfaf2', ring: '#c9a94a', acc: '#c9a227', acct: '#ffffff', d1: '#c9a227', d2: '#e3d3a0' }],
+      ['emerald', 'มรกตทอง', { bg: '#0b2a20', cap: '#11392b', edge: '#3d6b52', txt: '#f4e3a8', body: '#0e3226', ring: 'rgba(230,193,88,.5)', acc: '#e6c158', acct: '#0b2a20', d1: '#d4af37', d2: '#6b8a52' }]]]
   ];
   ID_SKINS.forEach(([id, name, base, vars]) => ID_THEMES.push([id, name, { ...vars[0][2], ...base }]));
   // ── controller skins: a pattern on the controller's own body (camo, denim, circuit board...), for Xbox, PlayStation and arcade ──
@@ -6381,6 +6554,47 @@
         d.m = [14, 3, 14, 3];
         break;
       }
+      case 'stylish': {   // a slanted accent tab, a thin inset frame and two corner cuts
+        d.mid = `<rect x="${X + 5}" y="${Y + 5}" width="${W - 10}" height="${H - 10}" rx="13" fill="none" style="stroke:var(--id-d1)" stroke-width="1.2" opacity=".45"/>`;
+        d.post = `<path d="M${X + 18} ${Y - 9}h${f1(W * 0.16)}l-6 9h-${f1(W * 0.16)}Z" ${S('--id-d1')}/><path d="M${X + 26 + W * 0.16} ${Y - 9}h10l-6 9h-10Z" ${S('--id-d2')}/>`
+          + `<path d="M${X + W - 30} ${Y + H + 4}h22M${X + W - 22} ${Y + H + 9}h14" style="stroke:var(--id-d1)" stroke-width="2.4" stroke-linecap="round"/>`;
+        d.m = [11, 3, 11, 3];
+        break;
+      }
+      case 'ocean': {   // bubbles and a wave along the bottom
+        d.defs += `<clipPath id="${uid}c"><rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="18"/></clipPath>`;
+        let wv = `M${X} ${f1(Y + H - 14)}`;
+        for (let x = X; x + 40 <= X + W; x += 40) wv += `q10 -8 20 0t20 0`;
+        d.mid = `<path d="${wv}L${X + W} ${f1(Y + H - 14)}V${Y + H}H${X}Z" clip-path="url(#${uid}c)" ${S('--id-d2')} opacity=".45"/>`;
+        for (let i = 0; i < 9; i++) {
+          const cx = X + 10 + rnd() * (W - 20), cy = Y + 8 + rnd() * (H - 16), r = 1.8 + rnd() * 4;
+          d.mid += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="none" style="stroke:var(--id-d1)" stroke-width="1.1" opacity=".55"/>`;
+        }
+        d.post = [[0, 0, 5], [9, -9, 3.2], [16, -2, 2.2]].map(([dx, dy, r]) => `<circle cx="${X + W - 26 + dx}" cy="${Y - 2 + dy}" r="${r}" fill="none" style="stroke:var(--id-d1)" stroke-width="1.6"/>`).join('');
+        d.m = [17, 3, 3, 3];
+        break;
+      }
+      case 'sakura': {   // petals drifting over the panel, a little branch of blossoms on the top edge
+        const petal = (cx, cy, s, a) => `<path transform="translate(${f1(cx)} ${f1(cy)}) rotate(${Math.round(a)}) scale(${f1(s)})" d="M0 -6C3.5 -6 5 -2.5 4 1 3 4 1 5.5 0 6.5-1 5.5-3 4-4 1-5-2.5-3.5-6 0-6Z"/>`;
+        let pm = '';
+        for (let i = 0; i < 8; i++) pm += petal(X + 10 + rnd() * (W - 20), Y + 8 + rnd() * (H - 16), 0.7 + rnd() * 0.6, rnd() * 360);
+        d.mid = `<g ${S('--id-d1')} opacity=".5">${pm}</g>`;
+        const flower = (cx, cy, r) => [0, 72, 144, 216, 288].map(a => petal(cx + Math.cos((a - 90) * Math.PI / 180) * r, cy + Math.sin((a - 90) * Math.PI / 180) * r, r / 6, a)).join('') + `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r * 0.35)}" fill="#fff6b0"/>`;
+        d.post = `<path d="M${X + 14} ${Y + 2}q${f1(W * 0.1)} -14 ${f1(W * 0.22)} -6" fill="none" stroke="#8a5a44" stroke-width="2.2" stroke-linecap="round"/>`
+          + `<g ${S('--id-d2')}>${flower(X + 22, Y - 4, 7)}${flower(X + 14 + W * 0.13, Y - 9, 6)}${flower(X + 14 + W * 0.22, Y - 5, 5)}</g>`;
+        d.m = [24, 3, 3, 3];
+        break;
+      }
+      case 'gold': {   // a double gold frame with corner diamonds and a small crest on top
+        d.mid = `<rect x="${X + 5}" y="${Y + 5}" width="${W - 10}" height="${H - 10}" rx="13" fill="none" style="stroke:var(--id-d1)" stroke-width="2"/>`
+          + `<rect x="${X + 10}" y="${Y + 10}" width="${W - 20}" height="${H - 20}" rx="9" fill="none" style="stroke:var(--id-d2)" stroke-width=".9"/>`;
+        const dia = (cx, cy, r) => `<path d="M${f1(cx)} ${f1(cy - r)}L${f1(cx + r)} ${f1(cy)}L${f1(cx)} ${f1(cy + r)}L${f1(cx - r)} ${f1(cy)}Z"/>`;
+        const cx = X + W / 2;
+        d.post = `<g ${S('--id-d1')}>${dia(X + 5, Y + 5, 5)}${dia(X + W - 5, Y + 5, 5)}${dia(X + 5, Y + H - 5, 5)}${dia(X + W - 5, Y + H - 5, 5)}`
+          + `<path d="M${cx - 22} ${Y + 1}Q${cx - 12} ${Y - 3} ${cx - 6} ${Y - 9}L${cx} ${Y - 14}L${cx + 6} ${Y - 9}Q${cx + 12} ${Y - 3} ${cx + 22} ${Y + 1}Z"/>${dia(cx, Y - 4, 3.5).replace('<path', '<path style="fill:var(--id-bg-c,#fff)" opacity=".8"')}</g>`;
+        d.m = [16, 6, 6, 6];
+        break;
+      }
       case 'racing': {
         d.defs += `<pattern id="${uid}w" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="4" height="4" style="fill:var(--id-d2)"/><rect x="4" y="4" width="4" height="4" style="fill:var(--id-d2)"/></pattern>`;
         d.mid = `<rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="18" fill="url(#${uid}w)"/>`;
@@ -6437,6 +6651,32 @@
     if (m && typeof m === 'object') ID_PAD_KEYS.forEach(k => { if (ID_BTN_FX.some(f => f[0] && f[0] === m[k])) out[k] = m[k]; });
     return out;
   }
+  // controller buttons can show a picture instead of the letter (w.idBtnIco = { X: 'lp' }): the owner's fighting-game button pictures, or a symbol in its own colour (w.idBtnIcoC)
+  // fighting-game button pictures made by the owner (src/assets/fight_buttons): the whole button becomes the picture
+  const ID_FIGHT_IMGS = { lp: 'low_punch', mp: 'middle_punch', hp: 'high_punch', sp: 'special_punch', lk: 'low_kick', mk: 'middle_kick', hk: 'high_kick', sk: 'special_kick' };
+  const ID_ARC_ICONS = {
+    special: '<path d="M12 1.5l2.3 6.1 6.5-.9-4.2 5 3.6 5.5-6.2-1.8L12 22l-2-6.6-6.2 1.8 3.6-5.5-4.2-5 6.5.9z"/>',
+    drive: '<path d="M13.5 1.5L4.5 13.5h6l-1.5 9 10-13h-6.2z"/>',
+    parry: '<path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/>',
+    assist: '<path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/>',
+    heart: '<path d="M12 21s-8-5.2-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 5.8-8 11-8 11z"/>',
+    skull: '<path d="M12 2c5 0 8.5 3.4 8.5 8 0 2.6-1.2 4.4-3 5.4V19a1 1 0 01-1 1h-1v-2h-1.5v2h-4v-2H8v2H7a1 1 0 01-1-1v-3.6c-1.8-1-3-2.8-3-5.4C3 5.4 7 2 12 2zm-3.5 8a2 2 0 100 4 2 2 0 000-4zm7 0a2 2 0 100 4 2 2 0 000-4z"/>'
+  };
+  const ID_ARC_ICON_NAMES = [['', 'ตัวอักษร'], ['lp', 'หมัดเบา'], ['mp', 'หมัดกลาง'], ['hp', 'หมัดหนัก'], ['sp', 'หมัดพิเศษ'], ['lk', 'เตะเบา'], ['mk', 'เตะกลาง'], ['hk', 'เตะหนัก'], ['sk', 'เตะพิเศษ'],
+    ['special', 'ท่าพิเศษ'], ['drive', 'สายฟ้า'], ['parry', 'ป้องกัน'], ['assist', 'ผู้ช่วย'], ['heart', 'หัวใจ'], ['skull', 'หัวกะโหลก']];
+  // the mark for a button with a picture: a button picture fills the button (a ring of the button shows when pressed),
+  // a symbol sits in the middle in its own colour. s = the size of the square it fills.
+  function idIcoMark(o, k, cx, cy, s) {
+    const v = o.btnIco && o.btnIco[k]; if (!v) return '';
+    if (ID_FIGHT_IMGS[v]) { const z = s * 0.94; return `<image class="id-img" href="./assets/fight_buttons/${ID_FIGHT_IMGS[v]}.webp" x="${f1(cx - z / 2)}" y="${f1(cy - z / 2)}" width="${f1(z)}" height="${f1(z)}"/>`; }
+    const z = s * 0.575;
+    return `<g class="id-ico" transform="translate(${f1(cx - z)} ${f1(cy - z)}) scale(${(z * 2 / 24).toFixed(3)})" style="fill:${(o.btnIcoC && o.btnIcoC[k]) || 'var(--id-txt)'}">${ID_ARC_ICONS[v]}</g>`;
+  }
+  function idBtnIcos(m) {
+    const out = {};
+    if (m && typeof m === 'object') ID_PAD_KEYS.forEach(k => { if (ID_ARC_ICONS[m[k]] || ID_FIGHT_IMGS[m[k]]) out[k] = m[k]; });
+    return out;
+  }
   // dark or light letters, whichever reads better on the button's own colour
   const idInk = (hex) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#111827' : '#ffffff'; };
   function idPadOwn(svg, o) {
@@ -6462,7 +6702,7 @@
       font: ID_FONTS.includes(w.idFont) ? w.idFont : (t.font || 'Kanit'),
       sk: t.sk || '', pk: t.pk || '', fc: !!t.fc, vari: vr ? vr[0] : '', gloss: t.gloss || '', d1: t.d1 || t.edge, d2: t.d2 || t.acc,
       pal: t.pal && !w.idCap ? [t.g1, t.g2, t.g3, t.g4] : null,
-      bgOp: op, bgOn: w.idBgOn !== false, bare: w.idPadBare === true, btnCol: idBtnCols(w.idBtnCol), btnAcc: idBtnCols(w.idBtnAcc), btnFx: idBtnFxs(w.idBtnFx),
+      bgOp: op, bgOn: w.idBgOn !== false, bare: w.idPadBare === true, btnCol: idBtnCols(w.idBtnCol), btnAcc: idBtnCols(w.idBtnAcc), btnFx: idBtnFxs(w.idBtnFx), btnIco: idBtnIcos(w.idBtnIco), btnIcoC: idBtnCols(w.idBtnIcoC),
       bg: idCol(w.idBg, t.bg), bga: (w.idBg && !t.bga ? 0.85 : t.bga) * op / 100,
       cap: idCol(w.idCap, t.cap), edge: idCol(w.idEdge, t.edge), txt: idCol(w.idTxt, t.txt), body: idCol(w.idBody, t.body),
       ring: t.ring, acc: idCol(w.idAcc, t.acc), acct: idCol(w.idAccTxt, t.acct), dep: t.dep || 'rgba(0,0,0,.45)', ts: !!t.ts
@@ -6532,21 +6772,25 @@
   // what a pad widget draws: body kind, and the button names (Xbox letters or PlayStation symbols)
   function idPadDraw(o, pad) {
     const dev = pad && pad.kind ? (pad.kind === 'xbox' ? 'xbox' : 'ps') : 'xbox';
-    return o.pad === 'auto' ? [dev, dev] : o.pad === 'arcade' ? ['arcade', dev] : [o.pad, o.pad];
+    return o.pad === 'auto' ? [dev, dev] : o.pad === 'arcade' || o.pad === 'leverless' ? [o.pad, dev] : [o.pad, o.pad];
   }
   // arcade stick (fighting games): a lever on the left, 8 buttons in the usual two curved rows
-  function idArcade(c, lab) {
-    const p = c.pad, b = new Set((p && p.b) || []), ps = lab === 'ps';
+  function idArcade(c, lab, leverless) {
+    const p = c.pad, b = new Set((p && p.b) || []), ps = lab === 'ps', ico = c.o.btnIco || {};
     const on = (k) => (b.has(k) ? ' on' : '');
     const tv = (k) => (p ? Math.max(0, Math.min(1, Number(p[k]) || 0)) : 0);
-    const btn = (k, cx, cy, r, t, attr) => `<g class="id-k${attr ? (tv(attr) > 0.5 ? ' on' : '') : on(k)}" ${attr ? `data-pb="${attr}"` : `data-pk="${k}"`}><circle class="id-cap" cx="${cx}" cy="${cy}" r="${r}"/>${t ? `<text class="id-lab id-flab" x="${cx}" y="${cy}" font-size="${t.length > 1 ? r * 0.78 : r * 0.95}">${t}</text>` : ''}</g>`;
+    const btn0 = (k, cx, cy, r, t, attr) => `<g class="id-k${attr ? (tv(attr) > 0.5 ? ' on' : '') : on(k)}" ${attr ? `data-pb="${attr}"` : `data-pk="${k}"`}><circle class="id-cap" cx="${cx}" cy="${cy}" r="${r}"/>${t ? `<text class="id-lab id-flab" x="${cx}" y="${cy}" font-size="${t.length > 1 ? r * 0.78 : r * 0.95}">${t}</text>` : ''}</g>`;
+    const btn = (k, cx, cy, r, t, attr) => ico[k] ? btn0(k, cx, cy, r, '', attr).replace(/<\/g>$/, idIcoMark(c.o, k, cx, cy, r * 2) + '</g>') : btn0(k, cx, cy, r, t, attr);
     const [lx, ly] = idLeverXY(p), T = 36, cx = 140, cy = 192, bx = cx + lx * T, by = cy + ly * T, moved = !!(lx || ly);
     const L = ps ? ['□', '△', 'R1', 'L1', '✕', '○', 'R2', 'L2'] : ['X', 'Y', 'RB', 'LB', 'A', 'B', 'RT', 'LT'];
     return `<g class="id-pad id-arcade id-pad-${ps ? 'ps' : 'xbox'}">${c.o.bare ? '' : `<rect class="id-body" x="8" y="46" width="504" height="250" rx="30"/>${idPadSkin(c.o, ID_ARC_BODY, [8, 46, 512, 296])}`}`
       + btn('BACK', 52, 82, 10, '') + btn('HOME', 84, 82, 10, '') + btn('START', 116, 82, 10, '')
+      + (leverless ? btn('LEFT', 70, 178, 25, '←') + btn('DOWN', 128, 162, 25, '↓') + btn('RIGHT', 186, 178, 25, '→') + btn('UP', 208, 266, 25, '↑')
+        : ``
       + `<g class="id-lever" data-lever="1" data-cx="${cx}" data-cy="${cy}" data-t="${T}"><circle class="id-cap id-stick-base" cx="${cx}" cy="${cy}" r="60"/>`
       + `<circle class="id-shaft-hole" cx="${cx}" cy="${cy}" r="11"/><line class="id-shaft" x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}"/>`
       + `<g class="id-k${moved ? ' on' : ''}" data-lv="1"><circle class="id-cap id-stick-top id-ball" cx="${cx}" cy="${cy}" r="25" transform="translate(${(lx * T).toFixed(1)} ${(ly * T).toFixed(1)})"/></g></g>`
+        )
       + btn('X', 282, 170, 25, L[0]) + btn('Y', 342, 152, 25, L[1]) + btn('RB', 404, 152, 25, L[2]) + btn('LB', 464, 160, 25, L[3])
       + btn('A', 272, 234, 25, L[4]) + btn('B', 332, 216, 25, L[5]) + btn('RT', 394, 216, 25, L[6], 'rt') + btn('LT', 454, 224, 25, L[7], 'lt')
       + `</g>`;
@@ -6729,10 +6973,11 @@
   function idPad(c, kind) {
     const ps = kind === 'ps', p = c.pad, b = new Set((p && p.b) || []);
     const on = (k) => (b.has(k) ? ' on' : '');
-    const btn = (k, cx, cy, r, lab) => `<g class="id-k${on(k)}" data-pk="${k}"><circle class="id-cap" cx="${cx}" cy="${cy}" r="${r}"/>${lab ? `<text class="id-lab id-flab" x="${cx}" y="${cy}" font-size="${r * 0.95}">${lab}</text>` : ''}</g>`;
-    const rect = (k, x, y, w, h, rx, lab, fs) => `<g class="id-k${on(k)}" data-pk="${k}"><rect class="id-cap" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>${lab ? `<text class="id-lab" x="${x + w / 2}" y="${y + h / 2}" font-size="${fs || 12}">${lab}</text>` : ''}</g>`;
+    const ico = c.o.btnIco || {};
+    const btn = (k, cx, cy, r, lab) => `<g class="id-k${on(k)}" data-pk="${k}"><circle class="id-cap" cx="${cx}" cy="${cy}" r="${r}"/>${ico[k] ? idIcoMark(c.o, k, cx, cy, r * 2) : lab ? `<text class="id-lab id-flab" x="${cx}" y="${cy}" font-size="${r * 0.95}">${lab}</text>` : ''}</g>`;
+    const rect = (k, x, y, w, h, rx, lab, fs) => `<g class="id-k${on(k)}" data-pk="${k}"><rect class="id-cap" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>${ico[k] ? idIcoMark(c.o, k, x + w / 2, y + h / 2, Math.min(w, h) * 1.15) : lab ? `<text class="id-lab" x="${x + w / 2}" y="${y + h / 2}" font-size="${fs || 12}">${lab}</text>` : ''}</g>`;
     const tv = (k) => (p ? Math.max(0, Math.min(1, Number(p[k]) || 0)) : 0);
-    const trig = (k, x, lab) => `<g class="id-trig${tv(k) > 0.05 ? ' on' : ''}" data-pt="${k}"><rect class="id-cap" x="${x}" y="8" width="70" height="34" rx="9"/><rect class="id-fill" x="${x}" y="8" width="${Math.round(70 * tv(k))}" height="34" rx="9"/><text class="id-lab" x="${x + 35}" y="25" font-size="14">${lab}</text></g>`;
+    const trig = (k, x, lab) => `<g class="id-trig${tv(k) > 0.05 ? ' on' : ''}" data-pt="${k}"><rect class="id-cap" x="${x}" y="8" width="70" height="34" rx="9"/><rect class="id-fill" x="${x}" y="8" width="${Math.round(70 * tv(k))}" height="34" rx="9"/>${ico[k.toUpperCase()] ? idIcoMark(c.o, k.toUpperCase(), x + 35, 25, 34) : `<text class="id-lab" x="${x + 35}" y="25" font-size="14">${lab}</text>`}</g>`;
     const stick = (k, cx, cy, r) => {
       const t = r * 0.42, sx = p ? (Number(p[k + 'x']) || 0) * t : 0, sy = p ? (Number(p[k + 'y']) || 0) * t : 0, pk = k === 'l' ? 'LS' : 'RS';
       return `<g class="id-stick" data-ps="${k}" data-t="${t}"><circle class="id-cap id-stick-base" cx="${cx}" cy="${cy}" r="${r}"/><g class="id-k${on(pk)}" data-pk="${pk}"><circle class="id-cap id-stick-top" cx="${cx}" cy="${cy}" r="${r * 0.56}" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})"/></g></g>`;
@@ -6800,9 +7045,9 @@
     }
     if (layout === 'pad') {
       const [kind, lab] = idPadDraw(o, c.pad);
-      inner = idPadOwn(kind === 'arcade' ? idArcade(c, lab) : idPad(c, kind), o); W = 520; H = 340;
+      inner = idPadOwn(kind === 'arcade' || kind === 'leverless' ? idArcade(c, lab, kind === 'leverless') : idPad(c, kind), o); W = 520; H = 340;
       if (o.bare) {   // buttons only: the frame hugs the buttons instead of the controller's body
-        const [x0, y0, bw, bh] = kind === 'arcade' ? [30, 60, 470, 212] : [74, 0, 378, 268];
+        const [x0, y0, bw, bh] = kind === 'arcade' || kind === 'leverless' ? [30, 60, 470, 240] : [74, 0, 378, 268];
         inner = `<g transform="translate(${-x0} ${-y0})">${inner}</g>`; W = bw; H = bh;
       }
     } else {
@@ -7022,10 +7267,26 @@
     const sh = ps ? [['LB', 'L1'], ['RB', 'R1'], ['LT', 'L2'], ['RT', 'R2']] : [['LB', 'LB'], ['RB', 'RB'], ['LT', 'LT'], ['RT', 'RT']];
     const menu = ps ? [['BACK', 'Create'], ['START', 'Options'], ['HOME', 'PS']] : [['BACK', 'View'], ['START', 'Menu'], ['HOME', 'Xbox']];
     if (kind === 'arcade') return [...face, ...sh, ...menu, ['LS', 'คันโยก']];
+    if (kind === 'leverless') return [...face, ...sh, ['LEFT', '←'], ['DOWN', '↓'], ['RIGHT', '→'], ['UP', '↑'], ...menu];
     return [...face, ...sh, ['UP', '↑'], ['DOWN', '↓'], ['LEFT', '←'], ['RIGHT', '→'], ['LS', 'L3'], ['RS', 'R3'], ...menu, ...(ps ? [['PAD', 'ทัชแพด']] : [])];
+  }
+  // "ไอคอนบนปุ่ม" section (every controller): a row of the controller's buttons, each showing its picture; pick one, then pick its picture
+  function idIcoHtml(w, o) {
+    const hex = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#ffffff');
+    const list = idBtnList(w, o).filter(([k]) => k !== 'LS' && k !== 'RS'), sel = list.some(x => x[0] === ID_UI.ico) ? ID_UI.ico : list[0][0];
+    const thumb = (v) => (!v ? '' : ID_FIGHT_IMGS[v] ? `<img src="./assets/fight_buttons/${ID_FIGHT_IMGS[v]}.webp" alt="">` : `<svg viewBox="0 0 24 24">${ID_ARC_ICONS[v]}</svg>`);
+    const keys = list.map(([k, n]) => `<button type="button" class="id-ico-key${k === sel ? ' active' : ''}" data-ico-k="${k}" title="${piEsc(n)}"><span class="id-ico-pic">${o.btnIco[k] ? thumb(o.btnIco[k]) : ''}</span><b>${piEsc(n)}</b></button>`).join('');
+    const cur = o.btnIco[sel] || '';
+    return `<div class="mk-lab id-bc-lab">1. เลือกปุ่ม</div><div class="id-ico-keys" id="idIcoKeys">${keys}</div>
+            <div class="mk-lab id-bc-lab">2. เลือกไอคอนให้ปุ่ม ${piEsc((list.find(x => x[0] === sel) || [, ''])[1])}</div>
+            <div class="id-ico-grid" id="idBpIco">${ID_ARC_ICON_NAMES.map(([v, n]) => `<button type="button" class="id-ico-opt${cur === v ? ' active' : ''}" data-ico="${v}" title="${n}">${v ? thumb(v) : '<b>Aa</b>'}</button>`).join('')}</div>
+            ${cur && !ID_FIGHT_IMGS[cur] ? `<div class="mk-row mk-colors"><label class="mk-mini"><span>สีไอคอน</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="idBpIcoC" value="${hex(o.btnIcoC[sel] || o.txt)}"></div></label>
+              ${o.btnIcoC[sel] ? '<button type="button" class="mk-small-btn" id="idBpIcoCX">ใช้สีตัวอักษร</button>' : ''}</div>` : ''}
+            <div class="mk-row"><button type="button" class="mk-small-btn" id="idIcoFight">🥊 ชก/เตะ แบบเกมต่อสู้</button>${Object.keys(o.btnIco).length ? '<button type="button" class="mk-small-btn" id="idIcoClear">↺ ล้างไอคอนทุกปุ่ม</button>' : ''}</div>`;
   }
   const ID_BTN_CLASSIC = { xbox: { A: '#22c55e', B: '#ef4444', X: '#3b82f6', Y: '#eab308' }, ps: { A: '#60a5fa', B: '#f87171', X: '#f472b6', Y: '#34d399' },
     arcade: { X: '#ef4444', Y: '#f97316', RB: '#eab308', LB: '#22c55e', A: '#3b82f6', B: '#8b5cf6', RT: '#ec4899', LT: '#14b8a6' } };
+  ID_BTN_CLASSIC.leverless = ID_BTN_CLASSIC.arcade;
   function idBtnColHtml(w, o) {
     const hex = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#262c3c');
     const list = idBtnList(w, o), sel = list.some(x => x[0] === ID_UI.bp) ? ID_UI.bp : list[0][0];
@@ -7159,6 +7420,7 @@
             <div class="pi-hint">ปุ่มติดสีตอนกดค้าง กดรัวก็กระพริบตาม ส่งเฉพาะปุ่มที่อยู่บน widget และไม่บันทึกสิ่งที่พิมพ์ เกมที่มีระบบกันโกงบางเกมอาจไม่ให้โปรแกรมเห็นปุ่มขณะเล่น</div>
             ${o.layout !== 'pad' ? `<div class="mk-row">${chk('idAdmin', ID_UI.admin ? ID_UI.admin.on : true, 'อ่านปุ่มในเกมที่เปิดแบบ Administrator')}</div><div class="pi-hint id-admin-st" id="idAdminSt">${idAdminText(ID_UI.admin)}</div>` : ''}`)
       + sec('theme', '🖼 ธีม', E(themeName), `<div class="pi-style-grid id-theme-grid" id="idThemes">${tiles}</div>${varRow}`)
+      + (o.layout === 'pad' ? sec('ico', '🥊 ไอคอนบนปุ่ม', Object.keys(o.btnIco).length ? Object.keys(o.btnIco).length + ' ปุ่ม' : '', idIcoHtml(w, o)) : '')
       + sec('look', '🎨 สีและรูปทรง', `<span class="mk-dot" style="background:${o.acc}"></span><span class="mk-dot" style="background:${o.cap}"></span>`, `
             <div class="mk-row"><span class="mk-lab">ทรงปุ่ม</span>${seg('idShape', ID_SHAPES, o.shape)}</div>
             <div class="mk-row"><span class="mk-lab">ตอนกด</span>${seg('idPress', ID_PRESS, ID_PRESS.some(x => x[0] === w.idPress) ? w.idPress : 'theme')}</div>
@@ -7237,13 +7499,22 @@
       e.preventDefault(); const m = { ...(w.idBtnCol || {}) }; delete m[b.dataset.idBcX]; setBtnCols(m); commit(true);
     }));
     document.getElementById('idBtnClassic')?.addEventListener('click', () => {
-      const o = idOpts(w), kind = idPadDraw(o, idPadOf(w))[0] === 'arcade' ? 'arcade' : idPadDraw(o, idPadOf(w))[1];
+      const o = idOpts(w), k0 = idPadDraw(o, idPadOf(w))[0], kind = k0 === 'arcade' || k0 === 'leverless' ? k0 : idPadDraw(o, idPadOf(w))[1];
       setBtnCols({ ...(w.idBtnCol || {}), ...ID_BTN_CLASSIC[kind] }); commit(true);
     });
     document.getElementById('idBtnClear')?.addEventListener('click', () => { delete w.idBtnCol; commit(true); });
     const bpKey = () => document.getElementById('idBpKey')?.value;
     const setMap = (name, clean, k, v) => { const m = { ...(w[name] || {}) }; if (v) m[k] = v; else delete m[k]; const c = clean(m); if (Object.keys(c).length) w[name] = c; else delete w[name]; };
     document.getElementById('idBpKey')?.addEventListener('change', (e) => { ID_UI.bp = e.target.value; renderWidgetCustomizerPanel(w.id); });
+    const icoKey = () => document.querySelector('#idIcoKeys .id-ico-key.active')?.dataset.icoK;
+    document.querySelectorAll('#idIcoKeys [data-ico-k]').forEach(b => b.addEventListener('click', () => { ID_UI.ico = b.dataset.icoK; renderWidgetCustomizerPanel(w.id); }));
+    document.querySelectorAll('#idBpIco [data-ico]').forEach(b => b.addEventListener('click', () => { ID_UI.ico = icoKey(); setMap('idBtnIco', idBtnIcos, icoKey(), b.dataset.ico); commit(true); }));
+    document.getElementById('idBpIcoC')?.addEventListener('input', (e) => { setMap('idBtnIcoC', idBtnCols, icoKey(), e.target.value); live(); });
+    document.getElementById('idBpIcoC')?.addEventListener('change', (e) => { ID_UI.ico = icoKey(); setMap('idBtnIcoC', idBtnCols, icoKey(), e.target.value); commit(true); });
+    document.getElementById('idBpIcoCX')?.addEventListener('click', () => { ID_UI.ico = icoKey(); setMap('idBtnIcoC', idBtnCols, icoKey(), ''); commit(true); });
+    // light / medium / heavy punch on X Y RB, the same kicks on A B RT, the specials on LB / LT (the usual fighting-game pad layout)
+    document.getElementById('idIcoFight')?.addEventListener('click', () => { w.idBtnIco = { ...(w.idBtnIco || {}), X: 'lp', Y: 'mp', RB: 'hp', LB: 'sp', A: 'lk', B: 'mk', RT: 'hk', LT: 'sk' }; commit(true); });
+    document.getElementById('idIcoClear')?.addEventListener('click', () => { delete w.idBtnIco; delete w.idBtnIcoC; commit(true); });
     document.getElementById('idBpFx')?.addEventListener('change', (e) => { ID_UI.bp = bpKey(); setMap('idBtnFx', idBtnFxs, bpKey(), e.target.value); commit(true); });
     document.getElementById('idBpAcc')?.addEventListener('input', (e) => { setMap('idBtnAcc', idBtnCols, bpKey(), e.target.value); live(); });
     document.getElementById('idBpAcc')?.addEventListener('change', (e) => { ID_UI.bp = bpKey(); setMap('idBtnAcc', idBtnCols, bpKey(), e.target.value); commit(true); });

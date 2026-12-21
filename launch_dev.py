@@ -6176,6 +6176,17 @@ class QuietHandler(SimpleHTTPRequestHandler):
             self.send_json(game_result.state()); return
         if path == '/api/game-result/log':
             self.send_json(game_result.log()); return
+        if path == '/api/rank-img':
+            self.send_json({'imgs': rank_images.listing(), 'games': custom_games.list()}); return
+        if path == '/api/rank-img/file':
+            try:
+                _q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                _f = rank_images.path((_q.get('g') or [''])[0], (_q.get('k') or [''])[0])
+            except ValueError:
+                self.send_json({'error': 'bad picture'}, 400); return
+            if not _f.is_file():
+                self.send_json({'error': 'no picture'}, 404); return
+            self.serve_custom_file(str(_f), 'image/webp'); return
         if path == '/api/goal-counts':
             _gc = overlay_events.goal_counts()
             if men9ch_alerts is not None:
@@ -11443,6 +11454,54 @@ class QuietHandler(SimpleHTTPRequestHandler):
             except (ValueError, OSError, AttributeError, TypeError) as error:
                 self.send_json({'error': str(error)[:200]}, 400)
             return
+        if path == '/api/rank-img':
+            _o = self.headers.get('Origin')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 700 * 1024:
+                    raise ValueError('bad size')
+                body = json.loads(self.rfile.read(size).decode('utf-8'))
+                if body.get('action') == 'set':
+                    import base64
+                    _d = str(body.get('data') or '')
+                    _d = _d.split(',', 1)[1] if _d.startswith('data:') else _d
+                    imgs = rank_images.save(body.get('g'), body.get('k'), base64.b64decode(_d, validate=True))
+                elif body.get('action') == 'del':
+                    imgs = rank_images.delete(body.get('g'), body.get('k'))
+                else:
+                    raise ValueError('unknown action')
+                try: overlay_events.publish({'event': 'RANK_IMG_UPDATE', 'payload': {'imgs': imgs, 'games': custom_games.list()}})   # pages also look again on their own
+                except Exception: pass
+                self.send_json({'imgs': imgs})
+            except (ValueError, OSError, AttributeError, TypeError) as error:
+                self.send_json({'error': str(error)[:200]}, 400)
+            return
+        if path == '/api/rank-games':
+            # the owner's own games (name + ranks); pictures go through /api/rank-img with key t<rank id>
+            _o = self.headers.get('Origin')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 64 * 1024:
+                    raise ValueError('bad size')
+                body = json.loads(self.rfile.read(size).decode('utf-8'))
+                one = None
+                if body.get('action') == 'save':
+                    games, one = custom_games.save(body.get('game'))
+                elif body.get('action') == 'del':
+                    games = custom_games.delete(body.get('id'))
+                else:
+                    raise ValueError('unknown action')
+                imgs = rank_images.listing()
+                try: overlay_events.publish({'event': 'RANK_IMG_UPDATE', 'payload': {'imgs': imgs, 'games': games}})
+                except Exception: pass
+                self.send_json({'games': games, 'game': one, 'imgs': imgs})
+            except (ValueError, OSError, AttributeError, TypeError) as error:
+                self.send_json({'error': str(error)[:200]}, 400)
+            return
         if path == '/api/event-list':
             _o = self.headers.get('Origin')
             if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
@@ -14851,7 +14910,8 @@ overlay_events.chat_log_path=lambda: Path(LAYOUT_FILE).resolve().parent / "log.t
 overlay_events.chat_log_dir=lambda: Path(LAYOUT_FILE).resolve().parent / "log" / "chat"   # one file per day, kept 7 days
 overlay_events.event_list_path=lambda: Path(LAYOUT_FILE).resolve().parent / "event_list.json"   # Event List widget (private, not in git)
 overlay_events.goal_counts_path=lambda: Path(LAYOUT_FILE).resolve().parent / "goal_counts.json"   # Goal widget running totals (private, not in git)
-game_result=game_result_store.GameResultStore(lambda: Path(LAYOUT_FILE).resolve().parent / "game_result.json")   # Game Result widget: wins/losses + log (private, not in git)
+game_result=game_result_store.GameResultStore(lambda: Path(LAYOUT_FILE).resolve().parent / "game_result.json")
+rank_images=game_result_store.RankImages(lambda: Path(LAYOUT_FILE).resolve().parent / "rank_images"); custom_games=game_result_store.CustomGames(lambda: Path(LAYOUT_FILE).resolve().parent / "rank_images")   # the owner's own rank pictures (private, not in git)   # Game Result widget: wins/losses + log (private, not in git)
 
 
 

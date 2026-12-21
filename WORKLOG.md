@@ -7774,3 +7774,239 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
   - The owner's data was untouched, and port 8801 was free afterwards.
 - **Not yet seen:** the new button during a real download. The installed app downloading v3.176 still ran the old page. Look at it on the v3.177 update test.
 - **The owner can delete** C:\p3u79.
+
+## 2026-12-21: Game Result ranks and tall styles, compact Dock, Input Display skins and button pictures (v3.177, not released)
+
+- **Owner asked for:**
+  - Game Result in a tall layout for the side of the screen.
+  - Ranks of competitive games, always one game per session, picked with a tick box when starting a new day, and set from the Dock.
+  - A short, tidy Dock.
+  - More Input Display skins, and pictures on controller buttons (punch, kick) that can be set per button.
+- **Game Result ranks:**
+  - New `src/game_ranks.js` (window.BP3Ranks) holds the ladders of 20 games (CS2, CS2 Premier, Valorant, Apex, Overwatch, SF6, Tekken 8, RoV, MLBB, LoL, Wild Rift, Marvel Rivals, R6, Rocket League, Dota 2, PUBG, PUBG Mobile, Free Fire, Fortnite, Deadlock).
+  - The emblems are original SVG drawings coloured by tier, not the games' own artwork.
+  - The ladder data is from late 2026. Less certain: R6 Champion divisions, RoV divisions, Free Fire, Tekken colours. Apex adds tiers in season 32.
+  - `game_result_store.py`: `rank` {on, game, cur, start, log}. `reset` takes the tick box, game and start ranks, and a new game clears the old ranks. New action `rank_set`; the latest result of that role is marked ▲/▼ (`rk`).
+  - The session history keeps the game, start → end per role, and each step.
+  - The OBS page shows start ➜ now, and ▲/▼ on the results that moved the rank.
+  - The new-day panel (tick box "แสดง Rank", game, start ranks) replaces the browser confirm, in the Composer and the Dock.
+- **Six tall Game Result styles** (page 6): แท่งเข้ม, แท่งกระจก, แท่งนีออน, แท่งพาสเทล, แท่ง HUD, แท่งพิกเซล.
+  - Switching between tall and wide styles swaps the widget's width and height.
+- **Compact Dock:**
+  - One rank row: the totals, or the current role in Role mode.
+  - The other roles show a small emblem on their chip.
+  - The rank steps moved into 📜 ประวัติ.
+- **Input Display:**
+  - Four new skins of 3 colour sets each: สไตลิช, ใต้ทะเล, ซากุระ, หรูหราทอง. The sea wave and sakura petals were fitted inside the picture.
+  - New "Leverless" controller: four direction buttons instead of the lever.
+  - **Button pictures on every controller** (Xbox, PlayStation, arcade, Leverless):
+    - The owner's 8 pictures (`assets/controller asset/fighting game buttons` copied to `src/assets/fight_buttons/`): light, medium, heavy and special punch and kick. The picture fills the button; a pressed button shows a ring and a brighter picture.
+    - Six symbols with their own colour: ท่าพิเศษ, สายฟ้า, ป้องกัน, ผู้ช่วย, หัวใจ, หัวกะโหลก.
+    - The owner found the first drawn punch/kick icons ugly; those were removed.
+    - Settings section "🥊 ไอคอนบนปุ่ม": a row of the controller's buttons with their current picture, then the picture grid.
+    - "🥊 ชก/เตะ แบบเกมต่อสู้" puts LP/MP/HP on X/Y/RB, LK/MK/HK on A/B/RT, specials on LB/LT. "↺ ล้างไอคอนทุกปุ่ม" removes them.
+- **English** for all new text in `src/i18n_en.js`.
+- **Tests** (one at a time, BP3_TEST_ISOLATE=1, on the 3.177 build):
+
+  | Test | Result |
+  |---|---|
+  | verify_game_result (36 styles, rank API, OBS ranks, tall styles, Dock rank row, reset panel, history) | ALL PASS |
+  | verify_style_hover_preview | ALL PASS |
+  | verify_dock_themes | 60/60 |
+  | verify_input_display_skins (16 skins, 59 colour sets) | 27/27 |
+  | verify_input_display_arcade_icons (new) | ALL PASS |
+  | verify_input_display (Leverless added to the layout list) | 63/63 |
+  | verify_input_display_pad_skins | 19/19 |
+  | verify_input_display_bare | ALL PASS |
+  | verify_i18n_coverage | ALL PASS |
+
+- **Screenshots** checked: all emblems, tall and wide styles with ranks, the Dock, the 4 new skins, pictures on Xbox / PlayStation / arcade / Leverless with pressed buttons, the new settings section.
+- **Not released.** Next: v3.177 when the owner says so; update-test folder C:\p3u80; check the water-glass update button during a real download.
+
+## 2026-12-22: tall Game Result styles: last 10 in the same box, or their own box (v3.177, not released)
+
+- **Owner:** wanted the W/L strip of the tall styles inside the same frame, with a choice between "in the box" and "own box".
+- **Change:**
+  - New setting `grVBox` ("ผล 10 ครั้ง": ในกล่องเดียวกัน / แยกกล่อง), shown only on the 6 tall styles. The default is the same box; `'two'` keeps the old separate box.
+  - In the same box, the column and the marks sit side by side with a thin line between them, styled per look: gradient on neon, dashes on HUD and pixel, pink on pastel.
+  - Files: `src/composer_studio.js`, `src/composer_widget_themes.css`, `src/i18n_en.js` (3 strings), `tests/verify_game_result.py` (5 new checks).
+- **Tests** on the 3.177 build: verify_game_result ALL PASS, verify_i18n_coverage ALL PASS. A screenshot of all 6 styles in both modes was checked: nothing spills, no errors.
+- **Not released.**
+
+## 2026-12-22: tall Game Result: taller neon bars, role icons beside the marks (v3.177, not released)
+
+- **Owner:** the W/L strip of แท่งนีออน looked flat and ugly; wanted tall bars spaced apart.
+- **Change** (`src/composer_widget_themes.css`):
+  - Bar marks in tall styles are now 1.35em × 2.1em with rounded corners and a .45em gap (were 1.9em × .6em lines).
+  - Neon win/loss bars glow softly. The glow is static.
+  - In Role mode on all 6 tall styles, the small role icon sits left of each mark. On top it covered the mark above.
+- **Tests:** verify_game_result ALL PASS on the 3.177 build. A screenshot of the 6 tall styles in both modes was checked: nothing spills, no errors.
+- **Not released.**
+
+## 2026-12-22: tall Game Result for 150 px wide spots: last 10 under the numbers (v3.177, not released)
+
+- **Owner:** wanted a version for a spot only 150 px wide; the W/L marks may go under the numbers.
+- **Change:**
+  - The "ผล 10 ครั้ง" choice has a third option, "ใต้ตัวเลข" (`grVBox: 'below'`). The 10 marks sit under the numbers, two rows of five, below a thin line styled per look.
+  - Role icons sit on top of each mark there, with the rank arrows under it.
+  - Files: `src/composer_studio.js`, `src/composer_widget_themes.css`, `src/i18n_en.js`, and `tests/verify_game_result.py` (a 150 px check: 10 marks, 2 rows, under the numbers, filling the width).
+- **Tests** on the 3.177 build: verify_game_result ALL PASS, verify_i18n_coverage ALL PASS. A screenshot of all 6 tall styles at 150 px in both modes was checked: nothing spills, no errors.
+- **Not released.**
+
+## 2026-12-22: 14 gaming tall Game Result styles, number-change moves with a demo (v3.177, not released)
+
+- **Owner:**
+  - Confirmed the tall layout has 3 sizes: beside in the same box, own box, under the numbers.
+  - Asked for 14 more gaming designs.
+  - Asked for numbers that change nicely when Win / Lose is pressed from the Dock, with a choice and a demo button in the Composer.
+- **14 tall styles** (GR_STYLES now 50, 9 pages of 6): แท่งไซเบอร์พังค์, แท่งเปลวไฟ, แท่งน้ำแข็ง, แท่งท็อกซิก, แท่งสยองขวัญ, แท่งแชมเปี้ยน, แท่งซินธ์เวฟ, แท่งคาร์บอน, แท่ง MOBA, แท่งแบทเทิลรอยัล, แท่งเกมตู้, แท่ง RGB, แท่งกลิตช์, แท่งโครม.
+  - Each has its own tones, font and last-10 chip. It is pure CSS, with no `url()`, no `:has()`, no `color-mix()` and no animation.
+- **Number moves** (`grNumFx`): ไม่มี, เด้ง (default), กระแทก, พลิก, เลื่อนขึ้น, เรืองแสง, สั่น, หมุน, นับเลข.
+  - When the state changes, `grRefresh` compares the numbers before and after. Each changed number (wins, losses, rate, role numbers) plays its move once.
+  - "นับเลข" counts from the old number to the new one.
+  - A style or mode change only redraws, with no move.
+  - New settings section "✨ ตอนตัวเลขเปลี่ยน": picking a move plays it on the widget in the Composer, and "▶ ดูเดโม" plays it again on every number.
+- **Files:** `src/composer_studio.js`, `src/composer_widget_themes.css`, `src/i18n_en.js`, and `tests/verify_game_result.py` (50 styles, 9 pages, 40 tall draws, 6 new move checks).
+- **Tests** on the 3.177 build:
+
+  | Test | Result |
+  |---|---|
+  | verify_game_result (includes "nothing on the OBS page animates forever") | ALL PASS |
+  | verify_i18n_coverage | ALL PASS |
+  | verify_style_hover_preview | ALL PASS |
+
+- **Screenshots** of all 14 new styles in both modes were checked: nothing spills, no errors.
+- **Not released.**
+
+## 2026-12-22: own rank pictures (upload, 250x250 WebP, per machine, delete = built-in) (v3.177, not released)
+
+- **Owner:** keep our drawn emblems for now, but let each user upload real rank pictures. They are converted to 250×250 WebP and kept on that machine; deleting one goes back to the built-in picture.
+- **How it works:**
+  - The browser converts the picture to WebP (canvas, fitted inside 250×250, clear background), so the installed app needs no Python image library.
+  - `game_result_store.RankImages` checks the WebP header (max 400 KB) and stores `<folder of composer_layout.json>/rank_images/<game>/<key>.webp`.
+    - Keys: `t<tier>` covers every division of a tier, `s<step>` is one step and wins over its tier, `u0` is Unranked.
+  - `launch_dev.py` endpoints: GET `/api/rank-img` lists `{game: {key: version}}`; GET `/api/rank-img/file?g=&k=` serves a picture; POST `/api/rank-img` with `{action: set|del}` (localhost origin only, body ≤ 700 KB). Changes publish `RANK_IMG_UPDATE`, which was added to the allowed list in `overlay_events.py`.
+  - `src/game_ranks.js`:
+    - `emblem()` draws the own picture inside the same `<svg>` box, so every size and place stays the same; otherwise our drawing.
+    - Pictures are loaded on start, on the live event, when the page is shown again, and every 60 s while visible (for the Dock).
+    - New functions: `uploadImg`, `deleteImg`, `hasImg`, `imgCount`.
+  - Composer › Game Result has a new section "🖼 รูป Rank ของตัวเอง":
+    - game select (defaults to the day's game);
+    - one row per tier, highest first, with ⬆ อัปโหลด / 🗑;
+    - ▸ opens the divisions for a picture each;
+    - an Unranked row;
+    - "↺ ลบรูปทั้งหมดของเกมนี้".
+  - The OBS page, Composer, Dock and history page all redraw when pictures change.
+- **Privacy:** `rank_images/` was added to `.gitignore`. Its contents are the user's own files. `private_guard.py` was left unchanged; only the owner may change its rules.
+- **Updater:** checked that it does not remove `rank_images/`.
+- **Release note:** the next release must ship `game_result_store.py`, `launch_dev.py` and `overlay_events.py`.
+- **Tests** on the 3.177 build: verify_game_result ALL PASS (93 checks), verify_i18n_coverage ALL PASS. 9 new checks:
+  - the API refuses PNG data, bad keys, another site and path tricks;
+  - a WebP is stored and served;
+  - OBS shows the tier picture, a step picture wins and the page follows at once, and the drawing is back after delete;
+  - Composer lists rows by tier and Unranked;
+  - an uploaded PNG becomes a 250×250 WebP;
+  - ▸ shows the divisions;
+  - 🗑 removes the picture.
+- **Screenshot** of the Composer panel with an own Gold picture was checked.
+- **Not released.**
+
+## 2026-12-22: game search box instead of the game dropdown (v3.177, not released)
+
+- **Owner:** too many games to scroll a dropdown; wanted a search bar that finds a game fast by typing its name.
+- **Change** (`src/game_ranks.js`):
+  - New `findGames`, `pickerHtml`, `bindPicker`. A text box shows every game on focus and filters while typing. Each entry has the game's top-rank emblem.
+  - Ranking: name starts with the text, then a short name starts with it, then contains.
+  - Short and Thai names per game, e.g. valo / วาโล, cs, ow, sf, ml / โมบาย, rov / ร็อฟ, ff / ฟีฟาย, พับจี.
+  - Keys: ↑ ↓ move, Enter picks, Esc closes.
+  - `autocomplete="off"`, so the browser shows no suggestion popup.
+  - The CSS is added by the script itself, so Dock and Composer look the same.
+- **Used in:** the new-day panel (Dock and Composer; the hidden `.rk-game` still holds the id) and the "รูป Rank ของตัวเอง" section.
+- **English:** 4 strings. The 20 short-name lists are search words, never shown, so they were added to `tests/i18n_ignore.json`. The first i18n run failed on them (21 texts) and passed after that.
+- **Tests** on the 3.177 build: verify_game_result ALL PASS, verify_i18n_coverage ALL PASS.
+  - New Dock checks: 20 games on focus; valo → VALORANT, ฟีฟาย → Free Fire, cs → both CS2 ladders, ml → Mobile Legends, nonsense → none; Enter picks.
+  - New Composer check: the picture list search works by click.
+  - The old dropdown steps in the tests were changed to typing.
+- **Screenshot:** the Dock with the list open was checked; nothing is cut off.
+- **Not released.**
+
+## 2026-12-22: Rank gets its own section (game, then rank now), new day no longer sets the rank (v3.177, not released)
+
+- **Owner:** choosing the rank inside "เริ่มวันใหม่" was hard to understand. Wanted a section of its own in Composer › Game Result widget settings: first pick the game, then pick "your rank now".
+- **Backend** (`game_result_store.py`): new action `rank_cfg` changes the rank setting without touching today's numbers.
+  - `game`: a different game clears that game's rank, start, moves and the result arrows. A bad game gives 400.
+  - `on`: show or hide; the game and rank are kept.
+  - `cur`: if games were already played for that key, this is a move kept with the W / L (the same as `rank_set`). Otherwise it becomes today's start, with no move logged.
+  - The move code is now shared in `_rank_move`. A plain `reset` keeps the rank, and the rank's start becomes the rank at that moment. `reset` with `rank` still works for older pages.
+- **Frontend** (`src/game_ranks.js`): new `setupPanel`:
+  - "แสดง Rank";
+  - ① "เกมที่เล่น" (search box);
+  - ② "Rank ตอนนี้" (one row per role in Role mode, with list ▼ ▲).
+  - The panel redraws from the reply.
+  - `resetPanel` is now only the title, the note, an "Rank X ไปต่อจากตอนนี้" line, and Cancel / Start.
+- **Composer:** new section "🏅 Rank", placed just before "🖼 รูป Rank ของตัวเอง". Its summary shows the game or "ปิดอยู่". The old rank block in the first section (`grRankSetHtml`) was removed.
+- **Dock:** new "🏅 Rank" button next to ย้อน / เริ่มวันใหม่ / ประวัติ. It opens the same panel; opening one panel closes the other. The rank row used during play (▼ ▲) is unchanged.
+- **English:** new strings added. A first i18n run broke because of unescaped quotes inside one string; this was fixed and the build was redone.
+- **Tests** on the 3.177 build: verify_game_result ALL PASS (run again on the fixed build), verify_i18n_coverage ALL PASS.
+  - New backend checks: a plain new day keeps the rank; a new game keeps today's numbers; a move after games played; a start before any game; turning the rank off keeps it; a bad game is refused.
+  - New Dock checks: the new-day panel has no rank choices; the 🏅 Rank panel; search; Enter picks the game at once; rank now; the new day carries the rank on.
+  - New Composer checks: section order; panel contents; game then rank now saves both and keeps the numbers; the new-day panel has no rank choices.
+- **Screenshots** of the Composer section, with the search list open and closed, were checked.
+- **Not released.**
+
+## 2026-12-22: confirm box before changing the game mid-day (v3.177, not released)
+
+- **Owner:** when the rank game is changed suddenly, show a box first: changing the game resets all scores, change it or not? Yes resets, No closes the box and goes back.
+- **Change** (`src/game_ranks.js`):
+  - New `askModal({title, text, sub, yes, no})`, an in-page box, never a browser popup. Esc or a click outside means No; focus starts on No.
+  - It sits at z-index 2147483600. At 100000 the first try sat behind the Composer window and could not be clicked; a direct debug run found this.
+  - In `setupPanel`, picking another game reads the scores right now from `/api/game-result`. The panel may have been drawn before the last Win / Lose; this bug was found when the Composer test kept old scores.
+  - If games were played today, the box asks "เปลี่ยนเกมเป็น X?" / "หากเปลี่ยนเกม จะต้องรีเซ็ตคะแนนทั้งหมด" / "ยอดวันนี้ 6W 3L จะเก็บลงประวัติ แล้วเริ่มนับใหม่จากศูนย์".
+  - Yes sends `reset` with the new game: the day goes to the history, the scores go to zero, and the rank starts fresh. No redraws the panel with the old game.
+  - With nothing played, the game switches at once with no box.
+- **Tests:**
+  - New Dock checks: the box shows with the right text and nothing has changed yet; No goes back; Esc goes back; Yes resets and switches.
+  - New Composer check: the same box shows, Yes resets, then the rank now becomes today's start.
+  - The test re-types the pick if the panel redraws between typing and Enter (prints "modal tries").
+
+## 2026-12-22: Custom game page: own game name, own ranks, own pictures (v3.177, not released)
+
+- **Owner:** a page where users name a new game, create its ranks and upload pictures themselves. Without a picture, only the rank name shows, no icon.
+- **Backend** (`game_result_store.CustomGames`):
+  - Stored in `rank_images/custom_games.json`, next to the layout and on that machine only; `rank_images/` is already in `.gitignore`.
+  - Games use ids `cg` + 10 hex, at most 30 games.
+  - Each rank has a stable `id`, a `name` (24 chars) and `div` (0, or 2 to 5 divisions written 1..n). At most 40 ranks, and the total steps fit MAX_RANK.
+  - Bad input is cleaned; repeated rank ids are dropped.
+  - Deleting a game also deletes its pictures folder.
+- **API** (`launch_dev.py`):
+  - POST `/api/rank-games`: `save` (no id makes a new game) or `del`. Localhost origin only, body ≤ 64 KB. It publishes `RANK_IMG_UPDATE` with `{imgs, games}`.
+  - GET `/api/rank-img` now also returns `games`.
+- **`src/game_ranks.js`:**
+  - Custom games join the list, first in the search. In the search list they show 🛠 when they have no picture.
+  - A custom game's steps are built from its ranks. The picture key is `t<rank id>`, so moving a rank keeps its picture.
+  - `emblem()` returns '' for a custom rank without a picture, so only the name shows.
+  - New exports: `saveGame`, `deleteGame`, `customGames`, `makeWebp`.
+  - The Rank panel has a "🛠 สร้างเกมของตัวเอง" button that opens the page.
+- **New page `src/rank_games.html`:** added to `copy_dist_assets.py`.
+  - Left: the list of own games and "＋ สร้างเกมใหม่", which starts with 6 ranks (Iron to Diamond).
+  - Right:
+    - the game name;
+    - ranks from lowest (top) to highest (bottom), each with a picture slot (click to upload; a 250×250 WebP via the same code), name, divisions, picture delete, ▲ ▼ and ✕;
+    - "＋ เพิ่ม Rank";
+    - a preview of every step;
+    - "🗑 ลบเกมนี้", which asks first.
+  - Everything saves on its own.
+- **English:** 28 new strings. `tests/verify_i18n_coverage.py` now also checks `src/rank_games.html`.
+- **Tests on the 3.177 build:**
+  - New `tests/verify_rank_games.py` ALL PASS (22 checks): API save / clean / refuse / change / picture / delete; page new game, name and rank names saved, divisions, move, delete and add rank, picture as a 250×250 WebP and taken off again; OBS name only without a picture, picture with one; Composer search finds own games first; the 🛠 button opens the page; delete game asks first.
+  - The first run had 3 checks written too strictly: the OBS text reads "Wood2", "arena" also finds RoV (Arena of Valor), and the popup URL was read before it loaded. Only the checks were fixed.
+  - verify_i18n_coverage ALL PASS.
+- **Screenshot** of the page with 4 ranks and 2 pictures was checked.
+- **Not released.**
+- **Next release** must ship `game_result_store.py`, `launch_dev.py`, `overlay_events.py` and the new page.
+- **Final run on the last build:**
+  - verify_game_result ALL PASS, with the question box showing on the first try.
+  - verify_rank_games ALL PASS.
+  - verify_i18n_coverage ALL PASS.
+  - The test's last Composer step now opens the first section and presses 🔄 again if the settings redrew.
+  - The screenshot of the question box over the Composer was checked: it sits on top, and both buttons can be clicked.

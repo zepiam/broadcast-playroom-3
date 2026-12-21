@@ -7,6 +7,7 @@
 <meta http-equiv="Content-Language" content="th">
 <title>Game Result - ประวัติแพ้ชนะ</title>
 <script src="./i18n.js"></script>
+<script src="./game_ranks.js"></script>
 <script>document.addEventListener('contextmenu', (e) => e.preventDefault());   // an app window: no browser right-click menu</script>
 <style>
 :root{--bg:#17181d;--card:#1f2027;--card2:#262833;--line:rgba(255,255,255,.12);--text:#f2f3f5;--muted:#9aa0aa;--win:#4ade80;--loss:#f87171;--acc:#fbbf24}
@@ -33,6 +34,7 @@ button{font:inherit}
 .ses .t{color:var(--muted);min-width:110px}
 .ses .r{margin-left:auto;font-weight:700}
 .ses.cur{background:rgba(251,191,36,.07);border-radius:8px}
+.rk{font-size:12px;color:var(--muted);padding:0 6px 8px 126px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.rk svg{width:20px;height:20px;vertical-align:middle}.rk .u{color:#4ade80}.rk .d{color:#f87171}
 .roles{font-size:12px;color:var(--muted);padding:0 6px 8px 126px;border-bottom:1px dashed var(--line)}
 .del{background:none;border:1px solid transparent;color:var(--muted);border-radius:6px;cursor:pointer;padding:2px 6px}
 .del:hover{border-color:var(--loss);color:var(--loss)}
@@ -70,6 +72,14 @@ button{font:inherit}
   function load() {
     return fetch('/api/game-result/log', { cache: 'no-store' }).then(r => r.json()).then(d => { if (d && Array.isArray(d.log)) { data = d; draw(); } }).catch(() => {});
   }
+  // rank of one session: the game, start → end (per role too), and each step up / down with the wins / losses then
+  function rankHtml(e) {
+    const R = window.BP3Ranks; if (!R || !e.game || !R.game(e.game)) return '';
+    const g = e.game, span = (x, who) => x ? `<span>${who ? esc(who) + ' ' : ''}${R.emblem(g, x.from)} ${esc(R.label(g, x.from))}${x.to !== x.from ? ` ➜ ${R.emblem(g, x.to)} ${esc(R.label(g, x.to))}` : ''}</span>` : '';
+    const parts = [span(e.rank, '')].concat((e.roles || []).map(r => span(r.rank, r.name))).filter(Boolean);
+    const steps = (e.rklog || []).map(x => `<span class="${x.to > x.from ? 'u' : 'd'}">${x.to > x.from ? '▲' : '▼'} ${x.k ? esc(x.k) + ' · ' : ''}${x.w}W ${x.l}L → ${esc(R.label(g, x.to))}</span>`);
+    return parts.length || steps.length ? `<div class="rk"><span>🎮 ${esc(R.game(g).name)}</span>${parts.join('')}${steps.join('')}</div>` : '';
+  }
   function draw() {
     const now = Date.now() / 1000, from = range === 'all' ? 0 : now - Number(range) * 86400;
     const items = [];
@@ -86,7 +96,7 @@ button{font:inherit}
         + d.items.map(e => `<div class="ses${e.cur ? ' cur' : ''}"><span class="t">${e.cur ? esc(tr('กำลังเล่นอยู่')) : hm(e.start) + ' – ' + hm(e.end)}</span>`
           + `<span class="w">${e.wins}W</span><span class="l">${e.losses}L</span><span class="bar"><i style="width:${rate(e.wins, e.losses)}%"></i></span><span class="r">${rate(e.wins, e.losses)}%</span>`
           + (e.cur ? '<span style="width:26px"></span>' : `<button type="button" class="del" data-del="${esc(e.id)}" title="${esc(tr('ลบรายการนี้'))}">✕</button>`) + '</div>'
-          + (e.roles && e.roles.length ? `<div class="roles">${e.roles.map(r => `${esc(r.name)} <span class="w">${r.w}W</span> <span class="l">${r.l}L</span> ${rate(r.w, r.l)}%`).join(' · ')}</div>` : '')).join('') + '</div>';
+          + (e.roles && e.roles.length ? `<div class="roles">${e.roles.map(r => `${esc(r.name)} <span class="w">${r.w}W</span> <span class="l">${r.l}L</span> ${rate(r.w, r.l)}%`).join(' · ')}</div>` : '') + rankHtml(e)).join('') + '</div>';
     }).join('');
   }
   $('range').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (!b) return; range = b.dataset.r; document.querySelectorAll('#range .tab').forEach(x => x.classList.toggle('on', x === b)); draw(); });
@@ -98,6 +108,7 @@ button{font:inherit}
   });
   load();
   setInterval(load, 20000);
+  window.addEventListener('bp3:rank-imgs', load);   // own rank pictures changed
 })();
 </script>
 </body>
