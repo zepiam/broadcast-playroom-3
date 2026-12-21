@@ -5006,7 +5006,11 @@
     ['strike', 'สไตรค์', 'side', 'slant', 'Teko'], ['ops', 'ปฏิบัติการ', 'bottom', 'square', 'Black Ops One'],
     ['defuse', 'ดีฟิวส์', 'top', 'square', 'Rajdhani'], ['hero', 'ฮีโร่', 'side', 'slant', 'Exo 2'],
     ['legend', 'ลีเจนด์', 'top', 'chevron', 'Oxanium'], ['holo', 'โฮโลแกรม', 'top', 'bar', 'Orbitron'],
-    ['esports', 'อีสปอร์ต', 'bottom', 'square', 'Audiowide'], ['arcade', 'อาร์เคด', 'top', 'pixel', 'Press Start 2P']
+    ['esports', 'อีสปอร์ต', 'bottom', 'square', 'Audiowide'], ['arcade', 'อาร์เคด', 'top', 'pixel', 'Press Start 2P'],
+    ['candy', 'ลูกอมพาสเทล', 'top', 'bubble', 'Baloo 2'], ['ink', 'หมึกพู่กัน', 'side', 'stamp', 'Kaushan Script'],
+    ['royal', 'รอยัลทอง', 'bottom', 'gem', 'Cinzel'], ['comic', 'การ์ตูนป๊อป', 'side', 'box', 'Bangers'],
+    ['terminal', 'เทอร์มินัล', 'bottom', 'bracket', 'Fira Code'], ['sakura', 'ซากุระ', 'top', 'petal', 'Mali'],
+    ['synth', 'ซินธ์เวฟ', 'top', 'slant', 'Righteous'], ['chalk', 'กระดานชอล์ก', 'side', 'oxo', 'Patrick Hand']
   ];
   const GR_PER_PAGE = 6;
   // each style's own win / loss colours
@@ -5015,7 +5019,9 @@
     pastel: ['#4fbf72', '#e0456e'], pixel: ['#56b33c', '#e0456e'], minimal: ['#ffffff', '#ffffff'], sticky: ['#1d4ed8', '#c0262d'], tactical: ['#2dd4bf', '#fb923c'],
     flip: ['#f5f5f4', '#f5f5f4'], catpaw: ['#2dd4a8', '#f0568c'], led: ['#fbbf24', '#ef4444'], lcd: ['#1f2a12', '#1f2a12'], strike: ['#ece8e1', '#ff4655'],
     ops: ['#c7d36f', '#e0a34a'], defuse: ['#5fb4ff', '#f2a93b'], hero: ['#ffffff', '#ffffff'], legend: ['#f4f4f5', '#ff5a36'], holo: ['#67e8f9', '#f472b6'],
-    esports: ['#3b82f6', '#ef4444'], arcade: ['#facc15', '#f43f5e']
+    esports: ['#3b82f6', '#ef4444'], arcade: ['#facc15', '#f43f5e'],
+    candy: ['#38bdf8', '#fb7185'], ink: ['#1f2937', '#b91c1c'], royal: ['#fbbf24', '#fb7185'], comic: ['#3b82f6', '#ef4444'], terminal: ['#4ade80', '#f87171'],
+    sakura: ['#e75480', '#8b5cf6'], synth: ['#22d3ee', '#f472b6'], chalk: ['#fef08a', '#fca5a5']
   };
   const GR_ICON_LIST = ['shield', 'sword', 'cross', 'crosshair', 'star', 'heart', 'bolt', 'skull', 'bow', 'wand', 'none'];
   const GR_ICONS = {
@@ -5059,7 +5065,10 @@
       w1: lab('grW1', 'W', 3), l1: lab('grL1', 'L', 3),
       cw: dgSafeColor(w.grWinC, t[0]), cl: dgSafeColor(w.grLossC, t[1]), ownTone: !!(w.grWinC || w.grLossC),
       ts: mkTextStyle(w, 'gr', '', ''),
-      tsz: Math.max(50, Math.min(150, Math.round(Number(w.grTextPct) || 100)))   // text size inside the frame, %
+      tsz: Math.max(50, Math.min(150, Math.round(Number(w.grTextPct) || 100))),   // text size inside the frame, %
+      hsz: Math.max(60, Math.min(250, Math.round(Number(w.grHistPct) || 100))),   // size of the last-10 marks, %
+      hwb: w.grHWB ? dgSafeColor(w.grHWB, '') : '', hlb: w.grHLB ? dgSafeColor(w.grHLB, '') : '',   // own mark backgrounds (win / loss)
+      hwt: w.grHWT ? dgSafeColor(w.grHWT, '') : '', hlt: w.grHLT ? dgSafeColor(w.grHLT, '') : ''    // own mark letter colours
     };
   }
   // the last 10 results, oldest first; empty places first so the newest is always at the right end
@@ -5081,6 +5090,9 @@
     const ts = o.ts;
     let css = `--gw:${o.cw};--gl:${o.cl};--gf:'${ts.font || o.font}';`;
     if (o.tsz !== 100) css += `--gts:${o.tsz / 100};`;
+    if (o.hsz !== 100) css += `--ghs:${o.hsz / 100};`;
+    if (o.hwb) css += `--ghwb:${o.hwb};`; if (o.hlb) css += `--ghlb:${o.hlb};`;
+    if (o.hwt) css += `--ghwt:${o.hwt};`; if (o.hlt) css += `--ghlt:${o.hlt};`;
     if (ts.ownColor) css += `--gtx:${ts.color};`;
     if (ts.stroke) css += `--gstk:${ts.sw}px ${ts.sc};`;
     if (ts.shadow) css += `--gsh:0 .06em ${ts.sb}px ${ts.shc};`;
@@ -5099,7 +5111,8 @@
     }
     const top = o.ratePos !== 'side' && o.mode === 'total' && (o.ratePos === 'top' || o.ratePos === 'notch') ? rateHtml : '';
     const bottom = o.ratePos === 'bottom' && o.mode === 'total' ? rateHtml : '';
-    const fx = (ts.stroke ? ' gr-fx-stk' : '') + (ts.shadow ? ' gr-fx-sh' : '') + (ts.ownColor ? ' gr-fx-col' : '');
+    const fx = (ts.stroke ? ' gr-fx-stk' : '') + (ts.shadow ? ' gr-fx-sh' : '') + (ts.ownColor ? ' gr-fx-col' : '')
+      + (o.hwb ? ' gr-hwb' : '') + (o.hlb ? ' gr-hlb' : '') + (o.hwt ? ' gr-hwt' : '') + (o.hlt ? ' gr-hlt' : '');
     return `<div data-i18n-skip class="gr-box gr-s-${o.style} gr-m-${o.mode} gr-r-${o.ratePos} gr-c-${o.chip}${o.showRate ? '' : ' gr-no-rate'}${fx}" style="${css}">`
       + `<span class="gr-deco" aria-hidden="true"></span>${top}${body}${bottom}${hist}</div>`;
   }
@@ -5218,7 +5231,15 @@
               <label class="mk-mini"><span>สีชนะ</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="grWinC" value="${o.cw}"></div></label>
               <label class="mk-mini"><span>สีแพ้</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="grLossC" value="${o.cl}"></div></label>
               <button type="button" class="mk-small-btn" id="grResetTone" title="ใช้สีตั้งต้นของสไตล์"${o.ownTone ? '' : ' disabled'}>↺</button>
-            </div>`);
+            </div>`)
+      + sec('hist', '🏁 ผล 10 ครั้งล่าสุด', `${o.hsz}%`, `
+            <div class="comp-field-row"><span class="comp-field-label">ขนาด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="grHistPct" min="60" max="250" step="5" value="${o.hsz}"><span class="cwc-slider-val" id="grHistPctVal">${o.hsz}%</span></div></div>
+            ${[['grHWB', 'grHLB', 'สีพื้นหลัง', o.hwb || o.cw, o.hlb || o.cl, o.hwb || o.hlb, 'grHBgReset'], ['grHWT', 'grHLT', 'สีตัวอักษร', o.hwt || o.cw, o.hlt || o.cl, o.hwt || o.hlt, 'grHTxReset']].map(([a, b, t, va, vb, own, rid]) => `
+            <div class="mk-row mk-colors"><span class="mk-lab">${t}</span>
+              <label class="mk-mini"><span>ชนะ</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="${a}" value="${va}"></div></label>
+              <label class="mk-mini"><span>แพ้</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="${b}" value="${vb}"></div></label>
+              <button type="button" class="mk-small-btn" id="${rid}" title="ใช้สีตามสไตล์"${own ? '' : ' disabled'}>↺</button>
+            </div>`).join('')}`);
   }
   function grBindSettings(w0, redraw, save) {
     // the widget as it is now in the layout (another window's save can swap the object under an open panel)
@@ -5284,6 +5305,14 @@
       $(id)?.addEventListener('change', () => save());
     });
     $('grResetTone')?.addEventListener('click', () => { delete w.grWinC; delete w.grLossC; commit(true); });
+    $('grHistPct')?.addEventListener('input', (e) => { const v = Number(e.target.value); if (v === 100) delete w.grHistPct; else w.grHistPct = v; const l = $('grHistPctVal'); if (l) l.textContent = v + '%'; live(); });
+    $('grHistPct')?.addEventListener('change', () => save());
+    [['grHWB', 'grHBgReset'], ['grHLB', 'grHBgReset'], ['grHWT', 'grHTxReset'], ['grHLT', 'grHTxReset']].forEach(([id, rid]) => {
+      $(id)?.addEventListener('input', (e) => { w[id] = e.target.value; const r = $(rid); if (r) r.disabled = false; live(); });
+      $(id)?.addEventListener('change', () => save());
+    });
+    $('grHBgReset')?.addEventListener('click', () => { delete w.grHWB; delete w.grHLB; commit(true); });
+    $('grHTxReset')?.addEventListener('click', () => { delete w.grHWT; delete w.grHLT; commit(true); });
   }
   // ══ Goal (type goal_bar, v3.124) ══
   // A bar towards a goal: donations (EasyDonate / Hiwdo) or subscribers (Twitch / Kick subs, YouTube members).
@@ -7570,7 +7599,7 @@
     // more Thai families (ASK font list)
     ['Noto Sans Thai', 'IBM Plex Sans Thai', 'Anuphan', 'K2D', 'Niramit', 'Thasadith', 'Srisakdi', 'Trirong', 'Noto Serif Thai'],
     // Game Result styles (handwriting note, LCD)
-    ['Caveat', 'Share Tech Mono']);
+    ['Caveat', 'Share Tech Mono', 'Baloo 2', 'Kaushan Script', 'Cinzel', 'Bangers', 'Fira Code', 'Patrick Hand']);
   function ensureWebFont(family) {
     try {
       if (!family || !BP3_WEB_FONTS.includes(family) || !document.head) return;

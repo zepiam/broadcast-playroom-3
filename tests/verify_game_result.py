@@ -2,9 +2,9 @@
 - store + API: win / lose / undo / role / role_add / role_edit / role_del / reset into the log / log_del, kept on disk,
   POST only from the app's own origin, bad actions refused.
 - OBS page (overlay.html): total mode numbers and rate, last-10 marks with empty slots, history and rate switched off,
-  roles mode rows + total row + switch, a Win pressed elsewhere shows at once (live event), all 22 styles draw
+  roles mode rows + total row + switch, a Win pressed elsewhere shows at once (live event), all 30 styles draw
   inside their frame, nothing animates forever.
-- Composer settings: 22 style tiles on pages, picking a style saves it, Win in the settings counts.
+- Composer settings: 30 style tiles on pages, picking a style saves it, Win in the settings counts.
 - Dock: the module shows only while the OBS scene's page has a Game Result widget; Win / Lose / Undo update the numbers;
   New day needs two presses; role chips in roles mode; the show / hide switch hides the widget; history list.
 - history page: days, sessions, totals, delete; no page errors anywhere.
@@ -20,7 +20,7 @@ from playwright.sync_api import sync_playwright
 tmp = Path(tempfile.mkdtemp(prefix='bp3-gameresult-'))
 launch_dev.LAYOUT_FILE = str(tmp / 'layout.json'); launch_dev._LAYOUT_CACHE = None
 launch_dev.game_result.path_fn = lambda: tmp / 'game_result.json'; launch_dev.game_result._d = None
-STY = ['glass', 'neoncat', 'mint', 'orb', 'orbmin', 'pastel', 'pixel', 'minimal', 'sticky', 'tactical', 'flip', 'catpaw', 'led', 'lcd', 'strike', 'ops', 'defuse', 'hero', 'legend', 'holo', 'esports', 'arcade']
+STY = ['glass', 'neoncat', 'mint', 'orb', 'orbmin', 'pastel', 'pixel', 'minimal', 'sticky', 'tactical', 'flip', 'catpaw', 'led', 'lcd', 'strike', 'ops', 'defuse', 'hero', 'legend', 'holo', 'esports', 'arcade', 'candy', 'ink', 'royal', 'comic', 'terminal', 'sakura', 'synth', 'chalk']
 def lay(widgets, pages2=None):
     pages = [{'id': 'p1', 'name': 'หน้า 1', 'widgets': widgets}, {'id': 'p2', 'name': 'หน้า 2', 'widgets': pages2 or []}]
     launch_dev.save_layout({'activePageId': 'p1', 'pages': pages})
@@ -88,13 +88,17 @@ with sync_playwright() as p:
     check('a Win from the Dock shows on OBS at once', True)
     post({'action': 'undo'}); o.wait_for_timeout(600)
     # history / rate / total switched off
-    lay([dict(GT, grShowHist=False, grShowRate=False, grFont='Mitr'), dict(GR, grShowTotal=False, grTextPct=70)])
+    lay([dict(GT, grShowHist=False, grShowRate=False, grFont='Mitr'), dict(GR, grShowTotal=False, grTextPct=70, grHistPct=170, grHWB='#1d4ed8', grHLB='#facc15', grHWT='#ffffff', grHLT='#111111')])
     o.reload(); o.wait_for_function("document.querySelectorAll('.gr-box').length===2", timeout=15000); o.wait_for_timeout(600)
     off = o.evaluate("""()=>({hist:!!document.querySelector('.gr-host[data-gr="g1"] .gr-hist'),rate:!!document.querySelector('.gr-host[data-gr="g1"] .gr-rate'),
       tot:!!document.querySelector('.gr-host[data-gr="g2"] .gr-tot'),pct:!!document.querySelector('.gr-host[data-gr="g2"] .gr-cp')})""")
     check('switches: last 10, Winrate and total can be hidden', not off['hist'] and not off['rate'] and not off['tot'] and off['pct'], str(off))
     ratio = o.evaluate("(()=>{const b=document.querySelector('.gr-host[data-gr=\"g2\"] .gr-box');return parseFloat(getComputedStyle(b.querySelector('.gr-tbl')).fontSize)/parseFloat(getComputedStyle(b).fontSize)})()")
     check('text size 70%: the text inside is 0.7 of the frame scale', abs(ratio - 0.7) < 0.02, str(ratio))
+    hs = o.evaluate("""(()=>{const b=document.querySelector('.gr-host[data-gr="g2"] .gr-box'),h=b.querySelector('.gr-hist'),w=h.querySelector('.gr-h-w'),l=h.querySelector('.gr-h-l');
+      return [parseFloat(getComputedStyle(h).fontSize)/parseFloat(getComputedStyle(b).fontSize),getComputedStyle(w).backgroundColor,getComputedStyle(w).color,getComputedStyle(l).backgroundColor,getComputedStyle(l).color]})()""")
+    check('last-10 marks: own size (170 % x 70 % text) and own background / letter colours for win and loss on OBS',
+          abs(hs[0] - 1.19) < 0.03 and hs[1:] == ['rgb(29, 78, 216)', 'rgb(255, 255, 255)', 'rgb(250, 204, 21)', 'rgb(17, 17, 17)'], str(hs))
     ff = o.evaluate("[...document.querySelectorAll('.gr-box')].map(b=>getComputedStyle(b).getPropertyValue('--gf').trim()+'|'+getComputedStyle(b.querySelector('.gr-lab,.gr-name')).fontFamily)")
     check('font: a picked font shows on OBS; empty = the style font', ff[0].startswith("'Mitr'") and 'Mitr' in ff[0].split('|')[1] and 'Mitr' not in ff[1], str(ff))
     # every style, both modes, inside the frame
@@ -105,7 +109,7 @@ with sync_playwright() as p:
     lay(ws); o.reload(); o.wait_for_function(f"document.querySelectorAll('.gr-box').length==={len(ws)}", timeout=20000); o.wait_for_timeout(1500)
     fit = o.evaluate("""()=>[...document.querySelectorAll('.gr-host')].map(h=>{const b=h.querySelector('.gr-box').getBoundingClientRect(),r=h.getBoundingClientRect();
       return [h.dataset.gr,b.width>r.width*0.5||b.height>r.height*0.5,b.left>=r.left-3&&b.right<=r.right+3&&b.top>=r.top-3&&b.bottom<=r.bottom+3]}).filter(x=>!(x[1]&&x[2]))""")
-    check('all 22 styles in both modes fill their frame and stay inside it', fit == [], str(fit)[:200])
+    check('all 30 styles in both modes fill their frame and stay inside it', fit == [], str(fit)[:200])
     inf = o.evaluate("document.getAnimations().filter(a=>a.effect&&a.effect.getTiming().iterations===Infinity).length + [...document.querySelectorAll('.gr-host *')].filter(n=>getComputedStyle(n).animationIterationCount==='infinite'&&getComputedStyle(n).animationName!=='none').length")
     check('nothing on the OBS page animates forever', inf == 0, str(inf))
     no_url = 'url(' not in (ROOT / 'src' / 'composer_widget_themes.css').read_text(encoding='utf-8').split('Game Result (type game_result)')[1]
@@ -118,9 +122,18 @@ with sync_playwright() as p:
     tiles = app.evaluate("document.querySelectorAll('#grStyleGrid .gr-style-tile').length")
     shown = app.evaluate("[...document.querySelectorAll('#grStyleGrid .gr-style-tile')].filter(x=>x.style.display!=='none').length")
     pages = app.evaluate("document.querySelectorAll('#grPager .pi-page-btn').length")
-    check('settings: 22 style tiles, 6 per page, 4 pages', (tiles, shown, pages) == (22, 6, 4), f'{tiles} {shown} {pages}')
+    check('settings: 30 style tiles, 6 per page, 5 pages', (tiles, shown, pages) == (30, 6, 5), f'{tiles} {shown} {pages}')
     fo = app.evaluate("(()=>{const s=document.getElementById('grTFont');return s?[s.options[0].value,s.options[0].textContent,s.options.length]:null})()")
     check('settings: font list starts with the style font, then more fonts', fo and fo[0] == '' and fo[1] == 'ตามสไตล์' and fo[2] > 20, str(fo))
+    hx = app.evaluate("['grHistPct','grHWB','grHLB','grHWT','grHLT','grHBgReset','grHTxReset'].map(id=>!!document.getElementById(id)).concat([!!document.querySelector('[data-gr-acc=\"hist\"]')])")
+    check('settings: a last-10 section with size, background and letter colours for win / loss, each with a reset', all(hx), str(hx))
+    app.evaluate("document.querySelector('[data-gr-acc=\"hist\"]').click()"); app.wait_for_timeout(200)
+    app.evaluate("(()=>{const s=document.getElementById('grHistPct');s.value='200';s.dispatchEvent(new Event('input'));s.dispatchEvent(new Event('change'));const c=document.getElementById('grHLB');c.value='#00ff00';c.dispatchEvent(new Event('input'));c.dispatchEvent(new Event('change'))})()"); app.wait_for_timeout(2600)
+    sv = [w for w in get('/api/composer/layout').get('pages', [{}])[0].get('widgets', []) if w['id'] == 'g1'][0]
+    check('settings: the mark size and a mark colour are saved', sv.get('grHistPct') == 200 and sv.get('grHLB') == '#00ff00', f"{sv.get('grHistPct')} {sv.get('grHLB')}")
+    app.evaluate("document.getElementById('grHBgReset').click()"); app.wait_for_timeout(2600)
+    sv = [w for w in get('/api/composer/layout').get('pages', [{}])[0].get('widgets', []) if w['id'] == 'g1'][0]
+    check('settings: ↺ puts the mark background back to the style', 'grHLB' not in sv and 'grHWB' not in sv, str(sv.get('grHLB')))
     app.evaluate("document.querySelector('[data-gr-acc=\"style\"]')?.click()"); app.wait_for_timeout(200)
     app.evaluate("document.querySelector('#grPager [data-gr-goto=\"2\"]').click()"); app.wait_for_timeout(200)
     # the owner's app text setting at 140 %: the style pictures stay inside their tiles (that setting once made them spill)

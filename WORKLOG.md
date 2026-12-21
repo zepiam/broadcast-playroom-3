@@ -7633,3 +7633,49 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
   - Owner data folders untouched. The wrapper exits 255 by design.
 - **Still open:** the owner's Composer report (style section dead after switching to Role mode) was not reproduced. The owner should recheck on v3.174.
 - **Test folder for the owner to delete:** C:\p3u77. Next version v3.175, test folder C:\p3u78.
+
+## 2026-12-21: Game Result last-10 marks: size, background and letter colours (not released, source 3.174)
+
+- **Owner:** "Widget GameResult มันควรจะขยายส่วนของ W L หรือ O X ที่เอาไว้สื่อว่าแพ้หรือชนะได้หน่อย หรือเปลี่ยนสีฉากหลัง และตัวหนังสือ W L ได้ตามใจชอบด้วย"
+- **New settings section "🏁 ผล 10 ครั้งล่าสุด"** (`src/composer_studio.js`):
+  - "ขนาด" slider 60–250 % (`grHistPct`, CSS `--ghs`). It scales only the marks; the widget then fits its frame again.
+  - "สีพื้นหลัง" for win and loss (`grHWB`, `grHLB`) and "สีตัวอักษร" for win and loss (`grHWT`, `grHLT`), each pair with a ↺ back to the style. They stay when the style changes.
+- **CSS** (`src/composer_widget_themes.css`, end of the Game Result part): `.gr-hwb/.gr-hlb/.gr-hwt/.gr-hlt` with `!important`, so the owner's colours win over every style's mark rules.
+- **English:** "🏁 Last 10 results", "Use the style's colours".
+- **Screenshot:** all 22 styles with marks at 170 %, blue / yellow backgrounds and white / black letters. All draw the new look and stay inside their widget. In neon cat-ear and cyber mint the marks still sit on the frame line, as designed.
+- **Tests** (after a build):
+
+  | Test | Result |
+  |---|---|
+  | verify_game_result | ALL PASS |
+  | verify_i18n_coverage | ALL PASS |
+
+  - 4 new verify_game_result checks: OBS mark size and four colours; settings controls exist; size and colour saved; ↺ clears.
+- **Not released.** Next version v3.175: bump before the release tests.
+
+## 2026-12-21: 8 new Game Result styles (30 in all); release v3.175
+
+- **Owner:** "ถ้ามีไอเดียออกแบบสไตล์ของ game result อีกล่ะก็ ทำได้เลย", then "โอเคแล้วก็ release ได้".
+- **New styles** (`GR_STYLES` / `GR_TONE` in `src/composer_studio.js`, CSS in `src/composer_widget_themes.css`). The settings grid now has 5 pages of 6.
+
+  | Style | Look | Last-10 marks | Font |
+  |---|---|---|---|
+  | candy ลูกอมพาสเทล | pastel card, thick white rim | bubble | Baloo 2 |
+  | ink หมึกพู่กัน | paper card, win rate as a red seal | stamp | Kaushan Script |
+  | royal รอยัลทอง | navy with gold frame | gem | Cinzel |
+  | comic การ์ตูนป๊อป | halftone page, yellow burst | box | Bangers |
+  | terminal เทอร์มินัล | console window | bracket | Fira Code |
+  | sakura ซากุระ | white card with petals | petal | Mali |
+  | synth ซินธ์เวฟ | night sky with a faint striped sun | slant | Righteous |
+  | chalk กระดานชอล์ก | blackboard in a wooden frame | oxo | Patrick Hand |
+
+  - The six new web fonts were added to `BP3_WEB_FONTS`.
+  - English was added for "ลูกอมพาสเทล" and "ซินธ์เวฟ"; the other six names already had it.
+  - Nothing animates; no `url()`.
+  - The comic box marks keep their black outline when the owner sets a mark background.
+- **Screenshot check:** all 8 styles in both modes on the OBS page. Nothing spills out of a widget, and there were no page errors.
+  - Fixed after the first look: the separators in candy, royal and sakura were squeezed; the comic roles table was too heavy; the synth sun was too strong behind the numbers.
+- **Tests:** verify_game_result now covers all 30 styles (5 pages).
+  - Before the version bump: verify_game_result, verify_style_hover_preview and verify_i18n_coverage were ALL PASS.
+- **Version 3.175:** bumped in `copy_dist_assets.py`, `updater.py`, `package.json` and `src/index.html`. The build gates pass.
+- **Release:** `publish_release_v3175.py` (PREV_TAG v3.174). Update test script `update_check_v3175.py` in the scratchpad, folder C:\p3u78. Results are recorded below.
