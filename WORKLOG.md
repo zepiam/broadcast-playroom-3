@@ -7679,3 +7679,21 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
   - Before the version bump: verify_game_result, verify_style_hover_preview and verify_i18n_coverage were ALL PASS.
 - **Version 3.175:** bumped in `copy_dist_assets.py`, `updater.py`, `package.json` and `src/index.html`. The build gates pass.
 - **Release:** `publish_release_v3175.py` (PREV_TAG v3.174). Update test script `update_check_v3175.py` in the scratchpad, folder C:\p3u78. Results are recorded below.
+- **Release tests on the 3.175 build** (one at a time, BP3_TEST_ISOLATE=1):
+
+  | Test | Result |
+  |---|---|
+  | verify_game_result | ALL PASS |
+  | verify_style_hover_preview | ALL PASS |
+  | verify_i18n_coverage | ALL PASS |
+  | verify_dock_themes | 60/60 |
+  | verify_obs_scene_dock | 0 FAIL |
+
+- **Published v3.175:** commit 1a7d3ec and tag v3.175.
+  - Patches went to Hugging Face and GitHub; the SHA gate passed.
+  - The private-data guard passed, and composer_layout.json was left out of the commit.
+  - The jsDelivr cache was purged.
+- **Update test** in C:\p3u78: v3.108 to v3.175, 82 PASS, 0 FAIL, including the new v3.175 check.
+  - The owner's data folders were untouched, and port 8801 was free afterwards.
+  - The wrapper exits 255 by design.
+- **The owner can delete** C:\p3u78.
