@@ -7746,3 +7746,31 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
   - verify_i18n_coverage: ALL PASS. verify_rail_menus_relay_key: ALL PASS.
   - Not checked: a real download in an installed app (the next release's update test will show it).
 - **Not released.**
+
+## 2026-12-21: release v3.176
+
+- **Owner:** "releaseเลย".
+- **Contents:**
+  - The water-glass update button.
+  - The TTS Recorder window fits its content.
+  - The "พื้นที่แสดงแชทลอย" label.
+- **Version 3.176:** bumped in `copy_dist_assets.py`, `updater.py`, `package.json` and `src/index.html`. The build gates pass.
+- **Release tests** on the 3.176 build:
+
+  | Test | Result |
+  |---|---|
+  | verify_tts_save | 52/52 |
+  | verify_i18n_coverage | ALL PASS |
+  | verify_rail_menus_relay_key | ALL PASS |
+  | verify_game_result | ALL PASS |
+  | verify_f5_guard | ALL PASS |
+  | verify_voice_profiles | 36/36 |
+
+- **Published:** `publish_release_v3176.py`, commit 5b68fd6, tag v3.176.
+  - Hugging Face and GitHub; the SHA gate passed.
+  - The private-data guard passed, and composer_layout.json was left out.
+  - The jsDelivr cache was purged.
+- **Update test** in C:\p3u79 (v3.108 → v3.176): 83 PASS, 0 FAIL, including the new v3.176 check.
+  - The owner's data was untouched, and port 8801 was free afterwards.
+- **Not yet seen:** the new button during a real download. The installed app downloading v3.176 still ran the old page. Look at it on the v3.177 update test.
+- **The owner can delete** C:\p3u79.
