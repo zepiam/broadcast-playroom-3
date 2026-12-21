@@ -8010,3 +8010,39 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
   - verify_i18n_coverage ALL PASS.
   - The test's last Composer step now opens the first section and presses 🔄 again if the settings redrew.
   - The screenshot of the question box over the Composer was checked: it sits on top, and both buttons can be clicked.
+
+## 2026-12-22: release v3.177
+
+- **Owner:** "release ได้เลย".
+- **Contents:**
+  - Game Result ranks for 20 games, with the own-pictures panel, Custom game page, 🏅 Rank section, game search and the question box when the game changes mid-day.
+  - 20 tall styles and the number-change moves.
+  - Input Display: 4 new skins, the Leverless pad and button pictures.
+- **Release tests** on the 3.177 build (build gates pass):
+
+  | Test | Result |
+  |---|---|
+  | verify_input_display | 63/63 |
+  | verify_input_display_skins | 27/27 |
+  | verify_input_display_arcade_icons | ALL PASS |
+  | verify_style_hover_preview | ALL PASS |
+  | verify_dock_themes | 60/60 |
+  | verify_connection_budget | ALL PASS |
+  | verify_rank_games | ALL PASS |
+  | verify_i18n_coverage | ALL PASS |
+  | verify_game_result | ALL PASS |
+
+- **Published:** `publish_release_v3177.py`, tag v3.177.
+  - The changed-files gate covered 4 runtime .py files. The SHA gate passed.
+  - Uploaded to Hugging Face and GitHub; the jsDelivr cache was purged.
+  - The private-data guard passed, and composer_layout.json was left out.
+- **Update test, step 1:** C:\p3u80 was installed at v3.108 and updated to v3.176 with update_check_v3176.py: 83 PASS, no FAIL.
+- **Update test, step 2 (water glass):** the same install, now v3.176, downloaded v3.177 for real.
+  - The rail button showed the glass at 95% and then full with "ติดตั้ง". Screenshots were checked.
+  - The download was very fast, so only one picture was caught mid-way.
+  - The app then installed v3.177, and the Custom game page and API answered.
+- **Update test, step 3:** full v3.108 → v3.177 check.
+  - First run, in C:\p3u81: 2 FAIL (v3.159 relay, v3.140 voice save). The cause was my new v3.177 check reusing the variable names `_sv` / `_rc`, which those older checks read later; the app was not at fault.
+  - After renaming the variables, a new run in C:\p3u82: ALL PASS (84). The owner's data folders were untouched, and port 8801 was free afterwards.
+- **The owner can delete** C:\p3u80, C:\p3u81 and C:\p3u82.
+- **Next version:** v3.178, update test folder C:\p3u83.
