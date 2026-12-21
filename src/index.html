@@ -613,7 +613,7 @@ button.plat-edit-link:hover {
 
 
 
-  <title>Broadcast Playroom v3.175</title>
+  <title>Broadcast Playroom v3.176</title>
 
 
 
@@ -645,19 +645,11 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./styles.css?v=3.175">
+  <link rel="stylesheet" href="./styles.css?v=3.176">
 
 
 
-  <link rel="stylesheet" href="./ui_readability.css?v=3.175">
-
-
-
-
-
-
-
-  <link rel="stylesheet" href="./modal.css?v=3.175">
+  <link rel="stylesheet" href="./ui_readability.css?v=3.176">
 
 
 
@@ -665,7 +657,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./widget_customizer.css?v=3.175">
+  <link rel="stylesheet" href="./modal.css?v=3.176">
 
 
 
@@ -673,7 +665,7 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_studio.css?v=3.175">
+  <link rel="stylesheet" href="./widget_customizer.css?v=3.176">
 
 
 
@@ -681,9 +673,17 @@ button.plat-edit-link:hover {
 
 
 
-  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.175">
-  <link rel="stylesheet" href="./viewer_styles.css?v=3.175">
-  <link rel="stylesheet" href="./relay_panel.css?v=3.175">
+  <link rel="stylesheet" href="./composer_studio.css?v=3.176">
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="./composer_widget_themes.css?v=3.176">
+  <link rel="stylesheet" href="./viewer_styles.css?v=3.176">
+  <link rel="stylesheet" href="./relay_panel.css?v=3.176">
 
 
 
@@ -1023,7 +1023,7 @@ button.plat-edit-link:hover {
 
 <script id="bp3-version-check">
 (function(){
-  const BUNDLE_VERSION = "3.175";
+  const BUNDLE_VERSION = "3.176";
   async function checkVersion(attempt){
     attempt = attempt || 0;
     try {
@@ -1337,7 +1337,7 @@ SOFTWARE.
     <div class="desktop-titlebar-left">
       <img src="./assets/bp-icon-64.png" class="desktop-titlebar-icon" style="width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex-shrink:0;display:inline-block;" alt="BP3" onerror="this.onerror=null;this.src='./assets/bp-full-icon.png'">
       <span class="desktop-titlebar-title">Broadcast Playroom</span>
-      <span class="desktop-titlebar-tag">v3.175</span>
+      <span class="desktop-titlebar-tag">v3.176</span>
     </div>
     <div class="desktop-titlebar-controls" id="appWindowControls">
       <button type="button" class="app-win-btn win-min" title="ย่อหน้าต่าง" onclick="windowFrameAction('minimize')">
@@ -2181,23 +2181,11 @@ SOFTWARE.
 
 
 
-      <button class="rail-icon-btn update-glow" id="btnRailUpdate" title="⚡ มีอัปเดตใหม่พร้อมติดตั้ง (คลิกเพื่อดูรายละเอียดและอัปเดต)" onclick="handleRailUpdateClick()" style="display: none;">
-
-        <svg class="rail-update-progress-svg" viewBox="0 0 48 48" style="position: absolute; inset: 0; width: 48px; height: 48px; pointer-events: none; overflow: visible;">
-          <rect class="rail-update-progress-track" x="2" y="2" width="44" height="44" rx="13" ry="13" fill="none" stroke="rgba(35, 165, 90, 0.2)" stroke-width="2.5" style="display: none;"/>
-          <rect id="railUpdateProgressRect" class="rail-update-progress-bar" x="2" y="2" width="44" height="44" rx="13" ry="13" fill="none" stroke="#23a55a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="154" stroke-dashoffset="154" style="display: none; transition: stroke-dashoffset 0.3s ease, stroke 0.3s ease;"/>
-        </svg>
-
-        <svg class="rail-update-arrow-svg" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="position: relative; z-index: 2;">
-
-          <path d="M12 3v13"/>
-
-          <path d="m6 11 6 6 6-6"/>
-
-          <path d="M19 21H5"/>
-
-        </svg>
-
+      <button class="rail-icon-btn update-glow upd-empty" id="btnRailUpdate" title="⚡ มีอัปเดตใหม่พร้อมติดตั้ง (คลิกเพื่อดูรายละเอียดและอัปเดต)" onclick="handleRailUpdateClick()" style="display: none;">
+        <span class="rail-upd-glass" aria-hidden="true"><span class="rail-upd-water" id="railUpdWater"><svg class="rail-upd-wave" viewBox="0 0 40 6" preserveAspectRatio="none"><path d="M0 6V3C5 0 10 0 15 3S25 6 30 3 37 .6 40 2V6Z"/></svg></span></span>
+        <svg class="rail-upd-ico rail-upd-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
+        <span class="rail-upd-pct" id="railUpdPct" data-i18n-skip>0%</span>
+        <span class="rail-upd-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>ติดตั้ง</b></span>
       </button>
 
 
@@ -48678,7 +48666,7 @@ savedOrder.forEach(id => {
     })();
     // rail button: type a message, test listen and save it as MP3 / WAV with the program's own voice
     window.openVoiceSaveTool = function () {
-      const w = window.open('/voice_save.html', 'bp3_voice_save', 'width=840,height=900,menubar=no,toolbar=no,status=no,resizable=yes');
+      const w = window.open('/voice_save.html', 'bp3_voice_save', 'width=800,height=680,menubar=no,toolbar=no,status=no,resizable=yes');
       try { w && w.focus(); } catch (_) {}
     };
     // rail button: the Input Display key editor. It reads and saves the layout itself, so the Composer stays closed
@@ -66462,15 +66450,41 @@ savedOrder.forEach(id => {
 
 
 
+    // the rail update button is a glass that fills with water as the patch downloads; full = ready to install.
+    // While it downloads the status is read every 0.6 s, so the water really reaches the top before "ready" shows.
+    let _railUpdState = '', _railUpdReadyTm = 0;
+    function railUpdShow(btn, state, pct) {
+      const water = document.getElementById('railUpdWater'), num = document.getElementById('railUpdPct');
+      const p = Math.max(0, Math.min(100, Number(pct) || 0));
+      if (water) water.style.height = (state === 'error' ? 0 : p) + '%';
+      if (num) num.textContent = Math.floor(p) + '%';
+      btn.classList.toggle('upd-empty', p < 1 && state !== 'ready');
+      if (state === 'ready') {
+        btn.classList.remove('is-downloading', 'upd-error');
+        if (_railUpdState !== 'ready' && !_railUpdReadyTm) {
+          // let the water rise to the top first, then show the check
+          _railUpdReadyTm = setTimeout(() => { _railUpdReadyTm = 0; btn.classList.add('is-ready'); }, _railUpdState === 'downloading' ? 700 : 0);
+        }
+      } else {
+        clearTimeout(_railUpdReadyTm); _railUpdReadyTm = 0;
+        btn.classList.remove('is-ready');
+        btn.classList.toggle('is-downloading', state === 'downloading');
+        btn.classList.toggle('upd-error', state === 'error');
+      }
+      _railUpdState = state;
+    }
+    window.railUpdShow = railUpdShow;
     let _globalUpdateStatusTimer = null;
     function startGlobalUpdateStatusMonitor() {
       if (_globalUpdateStatusTimer) return;
-      _globalUpdateStatusTimer = setInterval(async () => {
+      const tick = async () => {
         const railBtn = document.getElementById('btnRailUpdate');
         if (railBtn && railBtn.style.display !== 'none') {
           await checkUpdateRuntimeStatus();
         }
-      }, 2000);
+        _globalUpdateStatusTimer = setTimeout(tick, _railUpdState === 'downloading' ? 600 : 2000);
+      };
+      _globalUpdateStatusTimer = setTimeout(tick, 2000);
     }
     window.startGlobalUpdateStatusMonitor = startGlobalUpdateStatusMonitor;
 
@@ -66515,19 +66529,12 @@ savedOrder.forEach(id => {
         const barEl = document.getElementById('fastUpdateDownloadStateProgressBar');
 
         const railBtn = document.getElementById('btnRailUpdate');
-        const railTrack = railBtn ? railBtn.querySelector('.rail-update-progress-track') : null;
-        const railBar = document.getElementById('railUpdateProgressRect');
 
         if (data.status === 'ready_to_install' || data.status === 'completed' || (data.status === 'downloading' && (parseFloat(data.percent) || 0) >= 100)) {
 
           if (railBtn) {
             railBtn.style.display = 'flex';
-            railBtn.classList.remove('is-downloading');
-            if (railTrack) railTrack.style.display = 'none';
-            if (railBar) {
-              railBar.style.display = 'none';
-              railBar.style.strokeDashoffset = '154';
-            }
+            railUpdShow(railBtn, 'ready', 100);
             railBtn.title = "⚡ ดาวน์โหลดไฟล์อัปเดต (v" + (data.version || "") + ") พร้อมติดตั้งแล้ว (คลิกเพื่อรีสตาร์ท)";
           }
 
@@ -66561,27 +66568,8 @@ savedOrder.forEach(id => {
 
           if (railBtn) {
             railBtn.style.display = 'flex';
-            if (pct < 100) {
-              railBtn.classList.add('is-downloading');
-              if (railTrack) railTrack.style.display = 'block';
-              if (railBar) {
-                railBar.style.display = 'block';
-                const totalLen = (typeof railBar.getTotalLength === 'function') ? railBar.getTotalLength() : 154;
-                railBar.style.strokeDasharray = totalLen + "";
-                const offset = totalLen * (1 - pct / 100);
-                railBar.style.strokeDashoffset = offset + "";
-                railBar.style.stroke = '#34d399';
-              }
-              railBtn.title = "⚡ กำลังดาวน์โหลดอัปเดตในเบื้องหลัง... " + pct.toFixed(0) + "% (คลิกเพื่อดูรายละเอียด)";
-            } else {
-              railBtn.classList.remove('is-downloading');
-              if (railTrack) railTrack.style.display = 'none';
-              if (railBar) {
-                railBar.style.display = 'none';
-                railBar.style.strokeDashoffset = '154';
-              }
-              railBtn.title = "⚡ ดาวน์โหลดไฟล์อัปเดตเรียบร้อยแล้ว (คลิกเพื่อติดตั้ง)";
-            }
+            railUpdShow(railBtn, 'downloading', pct);
+            railBtn.title = "⚡ กำลังดาวน์โหลดอัปเดตในเบื้องหลัง... " + pct.toFixed(0) + "% (คลิกเพื่อดูรายละเอียด)";
           }
 
           if (stateText) stateText.textContent = "กำลังดาวน์โหลดไฟล์อัปเดตในเบื้องหลัง...";
@@ -66608,7 +66596,7 @@ savedOrder.forEach(id => {
 
         } else if (data.status === 'error') {
           if (railBtn) {
-            railBtn.classList.remove('is-downloading');
+            railUpdShow(railBtn, 'error', 0);
             railBtn.title = "⚠️ การดาวน์โหลดขัดข้อง (คลิกเพื่อลองใหม่)";
           }
           if (stateText) stateText.textContent = data.error || 'การดาวน์โหลดหยุดชะงัก กรุณาลองใหม่อีกครั้ง';

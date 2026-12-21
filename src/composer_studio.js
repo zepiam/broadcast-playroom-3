@@ -615,7 +615,7 @@
     if (!a) { if (box) box.remove(); return; }
     if (!box) {
       box = document.createElement('div'); box.className = 'dm-area-box';
-      box.innerHTML = '<span class="dm-area-lab">พื้นที่ดันมากุ</span>' + ['nw', 'ne', 'sw', 'se'].map(h => `<i class="dm-area-h" data-h="${h}"></i>`).join('');
+      box.innerHTML = '<span class="dm-area-lab">พื้นที่แสดงแชทลอย</span>' + ['nw', 'ne', 'sw', 'se'].map(h => `<i class="dm-area-h" data-h="${h}"></i>`).join('');
       box.addEventListener('mousedown', (e) => dmDragStart(e, el));
       el.append(box);
     }

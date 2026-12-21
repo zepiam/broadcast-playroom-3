@@ -1,39 +1,39 @@
 {
-  "version": "3.175",
-  "latest_version": "3.175",
+  "version": "3.176",
+  "latest_version": "3.176",
   "release_date": "2026-12-21",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.175\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.175:\n- Game Result: สไตล์ใหม่ 8 แบบ ลูกอมพาสเทล หมึกพู่กัน รอยัลทอง การ์ตูนป๊อป เทอร์มินัล ซากุระ ซินธ์เวฟ กระดานชอล์ก รวมเป็น 30 สไตล์\n- Game Result: หัวข้อ ผล 10 ครั้งล่าสุด ปรับขนาดเครื่องหมาย W L หรือ O X ได้ 60 ถึง 250%\n- Game Result: ตั้งสีพื้นหลังและสีตัวอักษรของเครื่องหมายชนะและแพ้แยกกันได้\n",
+  "changelog": "# Broadcast Playroom v3.176\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.176:\n- ปุ่มอัปเดตแบบใหม่ เป็นแก้วที่น้ำค่อยๆ ขึ้นตามการดาวน์โหลดจริง เต็มแก้วแล้วขึ้นว่าพร้อมติดตั้ง\n- หน้าต่าง TTS Recorder เปิดมาขนาดพอดีกับเนื้อหา\n- Composer: ป้ายพื้นที่ของแชทลอยเปลี่ยนชื่อเป็น พื้นที่แสดงแชทลอย\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.175-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.175/patch-v3.175-lite.zip",
-      "sha256": "6cb83b6c85d0172365821ea602cc0f706e28727e98477d703d8bbb0b047c4e69",
-      "size": 46324344,
+      "file": "patch-v3.176-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.176/patch-v3.176-lite.zip",
+      "sha256": "dd47f4f5ec01cf338ecdbb479a382c04284c454602ca6d33615887c64b6d60c8",
+      "size": 46325144,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.175-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.176-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.175-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.175/patch-v3.175-full.zip",
-      "sha256": "6cb83b6c85d0172365821ea602cc0f706e28727e98477d703d8bbb0b047c4e69",
-      "size": 46324344,
+      "file": "patch-v3.176-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.176/patch-v3.176-full.zip",
+      "sha256": "dd47f4f5ec01cf338ecdbb479a382c04284c454602ca6d33615887c64b6d60c8",
+      "size": 46325144,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.175-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.176-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.175-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.175/patch-v3.175-lite.zip",
-    "sha256": "6cb83b6c85d0172365821ea602cc0f706e28727e98477d703d8bbb0b047c4e69",
-    "size": 46324344
+    "file": "patch-v3.176-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.176/patch-v3.176-lite.zip",
+    "sha256": "dd47f4f5ec01cf338ecdbb479a382c04284c454602ca6d33615887c64b6d60c8",
+    "size": 46325144
   },
   "full": {
-    "file": "patch-v3.175-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.175/patch-v3.175-full.zip",
-    "sha256": "6cb83b6c85d0172365821ea602cc0f706e28727e98477d703d8bbb0b047c4e69",
-    "size": 46324344
+    "file": "patch-v3.176-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.176/patch-v3.176-full.zip",
+    "sha256": "dd47f4f5ec01cf338ecdbb479a382c04284c454602ca6d33615887c64b6d60c8",
+    "size": 46325144
   }
 }

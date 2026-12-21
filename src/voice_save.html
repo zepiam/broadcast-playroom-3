@@ -344,5 +344,33 @@ window.addEventListener('keydown', function (e) {
   window._voiceSave = { prefs, showVoice, loadProfiles, active: () => active() };
 })();
 </script>
+<script>
+// the window fits what the page shows: 760 px wide and as tall as the content, centred on the main window the first
+// time. Later it only grows when something opens and would need a scrollbar; a size the user sets is kept.
+(function () {
+  const app = document.querySelector('.app'); if (!app || !window.ResizeObserver) return;
+  const t0 = Date.now(); let placed = false;
+  const fit = () => {
+    try {
+      const fw = window.outerWidth - window.innerWidth, fh = window.outerHeight - window.innerHeight;
+      const need = Math.ceil(app.getBoundingClientRect().height);
+      const sw = screen.availWidth || 1920, sh = screen.availHeight || 1080;
+      const settling = Date.now() - t0 < 3000;
+      if (!settling && need <= window.innerHeight) return;
+      const w = settling ? Math.min(sw, 760 + fw) : window.outerWidth, h = Math.min(sh, need + fh);
+      if (Math.abs(w - window.outerWidth) < 2 && Math.abs(h - window.outerHeight) < 2) return;
+      window.resizeTo(w, h);
+      if (!placed) {
+        placed = true;
+        let op = null; try { op = window.opener && !window.opener.closed ? window.opener : null; } catch (_) {}
+        if (op) window.moveTo(Math.max(0, Math.round(op.screenX + (op.outerWidth - w) / 2)), Math.max(0, Math.round(op.screenY + (op.outerHeight - h) / 2)));
+      }
+    } catch (_) {}
+  };
+  new ResizeObserver(fit).observe(app);
+  [0, 300, 1200, 2600].forEach(ms => setTimeout(fit, ms));
+  try { document.fonts && document.fonts.ready.then(fit); } catch (_) {}
+})();
+</script>
 </body>
 </html>

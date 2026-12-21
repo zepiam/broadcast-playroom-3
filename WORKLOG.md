@@ -7697,3 +7697,52 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
   - The owner's data folders were untouched, and port 8801 was free afterwards.
   - The wrapper exits 255 by design.
 - **The owner can delete** C:\p3u78.
+
+## 2026-12-21: TTS Recorder window fits its content; Danmaku area label renamed (not released, source 3.175)
+
+- **Owner (TTS Recorder):** "เวลากดแล้วมันขึ้นมาหน้าต่างใหญ่เกินความจำเป็น ให้มันแสดงพอดีๆกับที่มันมีหน่อย" (screenshot: the window was about 1578×934).
+  - `src/voice_save.html`: a new script sizes the window to the page.
+    - For the first 3 s it sets the width to the 760 px content and the height to the content.
+    - It centres the window on the main window once.
+    - After that it only grows the height when something opens that would need a scrollbar, such as the create-profile panel. A size the user sets is kept.
+  - `src/index.html`: the starting `window.open` size changed from 840×900 to 800×680.
+- **Owner (Composer, Danmaku):** rename the area label "พื้นที่ดันมากุ" to "พื้นที่แสดงแชทลอย".
+  - Changed in `src/composer_studio.js` (`.dm-area-lab`).
+  - The English entry in `src/i18n_en.js` is now "Floating chat area".
+- **Checks** (after a build):
+  - Headed Edge, scratchpad `tts_win.py`:
+
+    | Step | Window (outer) | Inner | Scrollbar |
+    |---|---|---|---|
+    | Open | 776×717 | 760×645 (content 645) | none |
+    | Create-profile panel open | 776×1002 (content 930) | — | none |
+    | User resize to 1400×950 | kept | — | — |
+
+  - verify_tts_save: ALL PASS (52/52). verify_i18n_coverage: ALL PASS.
+- **Not released.** Next version v3.176.
+
+## 2026-12-21: Update button on the rail is a glass that fills with water (not released, source 3.175)
+
+- **Owner:** "ปุ่มขึ้นด้านขวา ... มันเชยๆไปหน่อย แล้วก็มันไม่ได้แสดง progress bar ตามจริง ... ไปครึ่งทางแล้วก็เสร็จเลย ... ในปุ่มนั้น ค่อยๆมีหลอดสีขึ้นมา เหมือนเติมน้ำเข้าไปในแก้ว แล้วไปสุด ก็มีอะไรสื่อว่า พร้อม install แล้ว"
+- **Why the bar stopped halfway:**
+  - The backend percent was real (`updater.py` `_on_prog`).
+  - The page read `/api/update-status` only every 2 s.
+  - At `ready_to_install` the page hid the ring at once instead of drawing it to the end. A fast download therefore showed its last sample, often about 50 %, and then jumped to "done".
+- **New button** (`src/index.html` `#btnRailUpdate`, CSS in `src/styles.css`):
+  - Dark glass with a green rim. Water (`#railUpdWater`, a static wave on top) rises from the bottom, with a 0.6 s height transition.
+  - While downloading, the percent shows in the middle in place of the arrow.
+  - When the download finishes, the water first rises to the top. After 0.7 s a check mark and "ติดตั้ง" appear, and the glass flashes twice (a finite animation).
+  - On an error the rim and the arrow turn red and the water drains.
+- **JS changes:**
+  - `railUpdShow(btn, state, pct)` replaces the old SVG ring code.
+  - The status monitor now uses a `setTimeout` loop: every 0.6 s while downloading, otherwise every 2 s.
+- **English:** "ติดตั้ง" → "Install".
+- **Checks** (after a build):
+  - Scratchpad `upd_btn.py` mocks `/api/update-status` with a 0→100 % download in 3 s, then ready.
+    - Percents were sampled while it downloaded.
+    - When ready, the water is 46 px, the full inner height of the 48 px button.
+    - No endless animations; no page errors.
+    - The state sheet `upd_btn_states.png` shows the available, 63 %, 84 %, ready and error states.
+  - verify_i18n_coverage: ALL PASS. verify_rail_menus_relay_key: ALL PASS.
+  - Not checked: a real download in an installed app (the next release's update test will show it).
+- **Not released.**
