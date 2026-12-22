@@ -8171,3 +8171,13 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Not tested:** real OBS, and the first-time setup on a brand new install with real channels.
 - **The owner can delete** C:\p3u83 and C:\p3u84.
 - **Next version:** v3.179, update test folder C:\p3u85.
+
+## 2026-12-22: ASK poll from the Dock no longer picks up sample choices (v3.179, not released)
+
+- **Owner reported:** a poll with 2 choices started from the Dock showed 6 on screen and in the Dock (Valorant, ROV / Garena, Just Chatting, Minecraft added).
+- **Cause:** `document.querySelectorAll` in the main window also returns matches from every open tool window. Each of those is a full page with its own hidden ASK form holding 4 sample choices. With one tool window open (Composer, Settings...) 4 extra choices were added, with two open 8. It did not happen with no window open, or with the ASK window open. The lookup itself is old; v3.178 did not introduce it.
+- **Fix:** `src/index.html` `getAskChoiceRows()` reads the rows of the one form in use, for starting a poll and for saving a preset. The same change in `src/tool_controls.js`. The other shared lookups were read through: they only update what is shown, so they are fine.
+- **Tests:** new `tests/verify_ask_dock_choices.py` (25 checks: no window, Composer, Settings, both, ASK, ASK and Composer; poll, OBS, Dock and preset). The other ASK test results are in the next lines.
+- Version bumped to 3.179. Not released, not committed.
+- **Other tests** on the 3.179 build: verify_ask_live_panel, verify_ask_designs, verify_ask_font, verify_ask_per_page, verify_ask_popup_fixes, verify_bot_ask_post, verify_ask_vote_load, verify_app_dialog, verify_first_setup all pass.
+- **Open question to the owner:** the install files in dist_releases are v3.108, which asks the language itself, so new users probably never get the "ตั้งค่าครั้งแรก" button (read from the code, not tried). Rebuilding them needs the owner's word.

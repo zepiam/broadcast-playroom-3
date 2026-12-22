@@ -6751,7 +6751,7 @@ try {
     function askCurrentPoll() {
       const d = getToolDocument('ask');
       return { question: (d.getElementById('askQuestion')?.value || '').trim(),
-        choices: [...d.querySelectorAll('#askChoicesList .ask-choice-row input')].map(i => i.value.trim()).filter(Boolean),
+        choices: getAskChoiceRows().map(r => (r.querySelector('input')?.value || '').trim()).filter(Boolean),
         answer_mode: d.getElementById('askAnswerMode')?.value || 'letters', duration_sec: Number(d.getElementById('askDurationSelect')?.value) || 0 };
     }
     async function askSavePreset(asNew) {
@@ -12928,7 +12928,9 @@ savedOrder.forEach(id => {
 
     function getAskDoc(){return getToolDocument('ask');}
     function getAskEl(id){return getAskDoc().getElementById(id);}
-    function queryAskAll(selector){return getAskDoc().querySelectorAll(selector);}
+    // document.querySelectorAll also returns matches from every open tool window, and each of them carries its own hidden ASK form:
+    // read the choices from the one form in use only
+    function getAskChoiceRows(){const list=getAskEl('askChoicesList');return list?[...list.querySelectorAll('.ask-choice-row')]:[];}
 
     // ==========================================================================
     // LIVE CHAT TOOLS: บล็อก | ลบ & สรุปผลโพล ASK กราฟแนวนอน
@@ -13301,8 +13303,8 @@ savedOrder.forEach(id => {
       const qInput = getAskEl('askQuestion');
       const q = (qInput?.value || '').trim() || 'สตรีมวันนี้ เล่นเกมอะไรต่อดีครับ?';
 
-      const rows = queryAskAll('#askChoicesList .ask-choice-row');
-      if (!rows || rows.length < 2) {
+      const rows = getAskChoiceRows();
+      if (rows.length < 2) {
         BP3Dialog.alert('กรุณามีตัวเลือกอย่างน้อย 2 ตัวเลือกครับ');
         return;
       }

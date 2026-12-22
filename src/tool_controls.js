@@ -121,7 +121,7 @@
   function setupPresets(tool,pane){
     const select=pane.querySelector('.modal-form-group select');if(!select)return;
     select.id=tool+'PresetSelect';const key='bp3_'+tool+'_presets';let presets=read(key,{});
-    function capture(){const doc=getToolDocument(tool);return tool==='ask'?{question:doc.getElementById('askQuestion').value,choices:Array.from(doc.querySelectorAll('#askChoicesList input')).map(x=>x.value),mode:doc.getElementById('askAnswerMode').value,duration:doc.getElementById('askDurationSelect').value}:{items:doc.getElementById('randItemsText').value,title:doc.getElementById('randTitleInput')?.value || ''};}
+    function capture(){const doc=getToolDocument(tool);return tool==='ask'?{question:doc.getElementById('askQuestion').value,choices:Array.from(doc.getElementById('askChoicesList').querySelectorAll('input')).map(x=>x.value),mode:doc.getElementById('askAnswerMode').value,duration:doc.getElementById('askDurationSelect').value}:{items:doc.getElementById('randItemsText').value,title:doc.getElementById('randTitleInput')?.value || ''};}
     function refresh(){select.replaceChildren(new Option('-- เลือก Preset --',''));Object.keys(presets).forEach(name=>select.add(new Option(name,name)));}
     refresh();
     select.onchange=()=>{
@@ -129,7 +129,7 @@
       if(tool==='ask'){
         doc.getElementById('askQuestion').value=value.question;
         const list=doc.getElementById('askChoicesList');while(list.children.length<value.choices.length)addAskChoice();
-        doc.querySelectorAll('#askChoicesList .ask-choice-row').forEach((row,i)=>{if(i>=value.choices.length)row.remove();else row.querySelector('input').value=value.choices[i];});
+        list.querySelectorAll('.ask-choice-row').forEach((row,i)=>{if(i>=value.choices.length)row.remove();else row.querySelector('input').value=value.choices[i];});
         doc.getElementById('askAnswerMode').value=value.mode;doc.getElementById('askDurationSelect').value=value.duration;
       }else{doc.getElementById('randItemsText').value=value.items;const title=doc.getElementById('randTitleInput');if(title)title.value=value.title;}
     };
