@@ -8166,3 +8166,8 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Final tests** on the 3.178 build: verify_first_setup, verify_app_dialog, verify_i18n_coverage, verify_composer_toolbar, verify_language_switch, verify_connection_budget all pass.
 - **Real channels:** Twitch, YouTube and Kick connected, and their chat reached the main window and the overlay. `tests/verify_twitch_live.py` looked for an old element name and is updated.
 - **Publish script:** `package_clean_releases.py` and `package_entry.py` are in DEV_ONLY (installer tool and the frozen exe entry; the entry only lost dead splash code). The update-check scripts stay out of git, as the owner asked.
+- **Published:** tag v3.178 on GitHub and Hugging Face. The changed-files, SHA and private-data gates passed; composer_layout.json was left out. All 4 downloaded patch files (lite and full, both hosts) match the manifest's SHA-256.
+- **Update test:** a real v3.108 Lite in C:\p3u84 updated itself to v3.178 through the live channel: ALL PASS (85). The owner's data folders were untouched and port 8801 was free afterwards.
+- **Not tested:** real OBS, and the first-time setup on a brand new install with real channels.
+- **The owner can delete** C:\p3u83 and C:\p3u84.
+- **Next version:** v3.179, update test folder C:\p3u85.
