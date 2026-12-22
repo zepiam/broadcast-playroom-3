@@ -26,24 +26,24 @@
       const clip=_activePlayroomClips[index];if(!clip)return;
       row.cells[1].textContent=clip.name;row.cells[2].textContent=clip.url;
       for(const [column,field] of [[3,'weight'],[4,'vol']]){const control=doc.createElement('input');control.type='number';control.min=field==='weight'?'1':'0';control.max='100';control.value=clip[field] ?? (field==='weight'?50:100);control.dataset['clip'+(field==='weight'?'Weight':'Volume')]=String(index);control.className='modal-input';control.style.width='66px';control.oninput=()=>{clip[field]=Math.max(field==='weight'?1:0,Math.min(100,Number(control.value)||0));saveClips();};row.cells[column].replaceChildren(control);}
-      const edit=doc.createElement('button');edit.className='btn-topbar-action';edit.textContent='แก้ไข';edit.onclick=()=>{const name=doc.defaultView.prompt('ชื่อคลิป',clip.name);if(!name)return;const value=doc.defaultView.prompt('URL รูปภาพ วิดีโอ หรือเสียง',clip.url);if(!value)return;let url;try{url=new URL(value,location.href);if(!['http:','https:'].includes(url.protocol))return;}catch{return;}clip.name=name;clip.url=url.href;clip.type=/\.(png|jpe?g|gif|webp|svg)$/i.test(url.pathname)?'image':/\.(mp4|webm|mov)$/i.test(url.pathname)?'video':'audio';saveClips();renderPlayroomClipsTable();};row.cells[5].append(edit);
+      const edit=doc.createElement('button');edit.className='btn-topbar-action';edit.textContent='แก้ไข';edit.onclick=async()=>{const name=await BP3Dialog.prompt('ชื่อคลิป',clip.name,{win:doc.defaultView});if(!name)return;const value=await BP3Dialog.prompt('URL รูปภาพ วิดีโอ หรือเสียง',clip.url,{win:doc.defaultView});if(!value)return;let url;try{url=new URL(value,location.href);if(!['http:','https:'].includes(url.protocol))return;}catch{return;}clip.name=name;clip.url=url.href;clip.type=/\.(png|jpe?g|gif|webp|svg)$/i.test(url.pathname)?'image':/\.(mp4|webm|mov)$/i.test(url.pathname)?'video':'audio';saveClips();renderPlayroomClipsTable();};row.cells[5].append(edit);
     });
   };
   const originalPlayroomSelection=window.onPlayroomTriggerSelect;
   window.onPlayroomTriggerSelect=function(command){originalPlayroomSelection(command);const limit=getToolDocument('playroom').getElementById('playroomDailyLimit');if(limit)limit.value=window._playroomTriggerMeta[command]?.daily_limit || 0;};
-  window.addPlayroomTrigger=function(){
+  window.addPlayroomTrigger=async function(){
     const doc=getToolDocument('playroom');
-    const command=doc.defaultView.prompt('คำสั่งใหม่ (ขึ้นต้นด้วย ! เช่น !jump)','!')?.trim();
+    const command=(await BP3Dialog.prompt('คำสั่งใหม่ (ขึ้นต้นด้วย ! เช่น !jump)','!',{win:doc.defaultView}))?.trim();
     if(!command || !/^!\S+$/.test(command))return;
     if(Object.keys(PLAYROOM_PRESETS).some(key=>key.toLowerCase()===command.toLowerCase()))return;
     PLAYROOM_PRESETS[command]=[];savedClips[command]=[];write('bp3_playroom_clips',savedClips);
     const select=doc.getElementById('selPlayroomTrigger');if(select){select.add(new Option(command,command));select.value=command;}
     onPlayroomTriggerSelect(command);
   };
-  window.addPlayroomClipRow=function(){
+  window.addPlayroomClipRow=async function(){
     const view=getToolDocument('playroom').defaultView;
-    const name=view.prompt('ชื่อคลิป');if(!name)return;
-    const url=view.prompt('URL รูปภาพ วิดีโอ หรือเสียง (http:// หรือ https://)');if(!url)return;
+    const name=await BP3Dialog.prompt('ชื่อคลิป','',{win:view});if(!name)return;
+    const url=await BP3Dialog.prompt('URL รูปภาพ วิดีโอ หรือเสียง (http:// หรือ https://)','',{win:view});if(!url)return;
     let parsed;try {parsed=new URL(url,location.href);}catch(_){return;}
     if(!['http:','https:'].includes(parsed.protocol))return;
     const ext=parsed.pathname.toLowerCase();
@@ -108,12 +108,12 @@
       row.append(cell);tbody.append(row);
     }
   };
-  window.editReplieCommand=function(previous){
+  window.editReplieCommand=async function(previous){
     const view=getToolDocument('replie').defaultView;const old=window._replieCommands[previous] || {};
-    const raw=view.prompt('คำสั่งแชท เช่น !hello',previous || '!hello');if(!raw)return;
-    const cmd=raw.trim().toLowerCase();const text=view.prompt('ข้อความที่จะแสดง',old.text || '');if(text===null)return;
-    const imageUrl=view.prompt('URL รูปภาพ (เว้นว่างได้)',old.imageUrl || '');if(imageUrl===null)return;
-    const cooldown=view.prompt('คูลดาวน์ (วินาที)',String(old.cooldown || 0));if(cooldown===null)return;
+    const raw=await BP3Dialog.prompt('คำสั่งแชท เช่น !hello',previous || '!hello',{win:view});if(!raw)return;
+    const cmd=raw.trim().toLowerCase();const text=await BP3Dialog.prompt('ข้อความที่จะแสดง',old.text || '',{win:view});if(text===null)return;
+    const imageUrl=await BP3Dialog.prompt('URL รูปภาพ (เว้นว่างได้)',old.imageUrl || '',{win:view});if(imageUrl===null)return;
+    const cooldown=await BP3Dialog.prompt('คูลดาวน์ (วินาที)',String(old.cooldown || 0),{win:view});if(cooldown===null)return;
     if(previous && previous!==cmd)delete window._replieCommands[previous];
     window._replieCommands[cmd]={...old,legacyPayload:undefined,text,imageUrl,cooldown:Math.max(0,Number(cooldown)||0)};saveReplie();renderReplieCommands();
   };
@@ -134,7 +134,7 @@
       }else{doc.getElementById('randItemsText').value=value.items;const title=doc.getElementById('randTitleInput');if(title)title.value=value.title;}
     };
     const buttons=select.parentElement.querySelectorAll('button');
-    if(buttons[0])buttons[0].onclick=()=>{const name=getToolDocument(tool).defaultView.prompt('ชื่อ Preset',select.value);if(!name)return;presets[name]=capture();write(key,presets);refresh();select.value=name;};
+    if(buttons[0])buttons[0].onclick=async()=>{const name=await BP3Dialog.prompt('ชื่อ Preset',select.value,{win:getToolDocument(tool).defaultView});if(!name)return;presets[name]=capture();write(key,presets);refresh();select.value=name;};
     if(buttons[1])buttons[1].onclick=()=>{select.value='';const doc=getToolDocument(tool);if(tool==='ask')doc.getElementById('askQuestion').value='';else doc.getElementById('randItemsText').value='';};
   }
   window.applyLegacyToolData=function(layout){

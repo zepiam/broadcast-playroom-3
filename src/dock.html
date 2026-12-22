@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<script src="./i18n.js"></script>
+<script src="./i18n.js"></script><script src="./app_dialog.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
 <title>Broadcast Playroom - OBS Quick Control Dock</title>
@@ -4166,17 +4166,17 @@ window.addEventListener('keydown', function (e) {
     loadPresetToDrawer(parseInt(val, 10));
   }
 
-  function deleteAskPreset(idx, e) {
+  async function deleteAskPreset(idx, e) {
     if (e) e.stopPropagation();
     const pr = _askPresets[idx];
     if (!pr) return;
     const name = pr.name || pr.question;
-    if (!confirm(`ต้องการลบพรีเซ็ต '${name}' หรือไม่?`)) return;
+    if (!await BP3Dialog.confirm(`ต้องการลบพรีเซ็ต '${name}' หรือไม่?`, { ok: 'ลบ', danger: true })) return;
     sendAction('ask_delete_preset', { name: name });
     showToast(`🗑️ ลบพรีเซ็ต '${name}' เรียบร้อยแล้ว`);
   }
 
-  function saveAskPresetFromDock() {
+  async function saveAskPresetFromDock() {
     const q = document.getElementById('inpAskQuestion').value.trim();
     const inputs = document.querySelectorAll('.ask-choice-input');
     const finalChoices = [];
@@ -4191,7 +4191,7 @@ window.addEventListener('keydown', function (e) {
     }
 
     const defaultName = q.length > 25 ? (q.substring(0, 25) + '...') : q;
-    const name = prompt('💾 ตั้งชื่อ Preset สำหรับเรียกใช้ One-Click:', defaultName);
+    const name = await BP3Dialog.prompt('💾 ตั้งชื่อ Preset สำหรับเรียกใช้ One-Click:', defaultName);
     if (!name || !name.trim()) return;
 
     const durVal = parseInt(document.getElementById('selAskDuration').value, 10) || 0;
@@ -5172,9 +5172,9 @@ window.addEventListener('keydown', function (e) {
     showToast('กำลังเปิด User Manager ของ ' + rawAuthor);
   }
 
-  function onChatToolBlock(rawAuthor) {
+  async function onChatToolBlock(rawAuthor) {
     if (!rawAuthor) return;
-    if (confirm('ต้องการบล็อก ' + rawAuthor + ' หรือไม่?')) {
+    if (await BP3Dialog.confirm('ต้องการบล็อก ' + rawAuthor + ' หรือไม่?', { danger: true })) {
       sendAction('block_user', { author: rawAuthor, raw_author: rawAuthor });
       showToast('บล็อก ' + rawAuthor + ' แล้ว');
     }

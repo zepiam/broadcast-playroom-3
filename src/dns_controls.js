@@ -11,7 +11,7 @@
   const d=doc(),enabled=d.getElementById('chkEnableDns'),provider=d.getElementById('selDnsProvider'),custom=d.getElementById('txtCustomDns');
   const data={enabled:enabled.checked,service:provider.value,custom:custom.value.trim()};
   if(data.service==='custom' && !data.custom){d.getElementById('groupCustomDnsInput').style.display='block';enabled.checked=state.enabled;d.getElementById('dnsTestResult').textContent='กรุณาระบุที่อยู่ DNS ก่อนบันทึก';return;}
-  saveQueue=saveQueue.catch(()=>{}).then(async()=>{try{const response=await fetch('/api/dns/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw Error(result.error);state=result;render();}catch(error){d.defaultView.alert(error.message || 'บันทึก DNS ไม่สำเร็จ');render();}});
+  saveQueue=saveQueue.catch(()=>{}).then(async()=>{try{const response=await fetch('/api/dns/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw Error(result.error);state=result;render();}catch(error){BP3Dialog.alert(error.message || 'บันทึก DNS ไม่สำเร็จ',{win:d.defaultView});render();}});
   return saveQueue;
  }
  window.testCustomDns=async()=>{

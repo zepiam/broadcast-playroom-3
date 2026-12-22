@@ -49,20 +49,6 @@ def audit_directory(dir_path: Path):
 
     return violations, total_files
 
-def prepare_release_dir(dir_path: Path):
-    """Ensure essential non-personal runtime assets like splash screen are present."""
-    splash_src = ROOT / "assets" / "splash" / "splash_500.png"
-    if splash_src.exists():
-        # Copy to <dir_path>/assets/splash/splash_500.png
-        target_splash_dir = dir_path / "assets" / "splash"
-        target_splash_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(splash_src, target_splash_dir / "splash_500.png")
-        
-        # Also copy to _internal/assets/splash/splash_500.png
-        internal_splash_dir = dir_path / "_internal" / "assets" / "splash"
-        internal_splash_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(splash_src, internal_splash_dir / "splash_500.png")
-
 def create_clean_zip(source_dir: Path, target_zip: Path):
     """Create a zip archive using 7-Zip if available, fallback to zipfile."""
     source_dir = source_dir.resolve()
@@ -71,7 +57,6 @@ def create_clean_zip(source_dir: Path, target_zip: Path):
     print(f" Packaging: {source_dir.name} -> {target_zip.name}")
     print(f"=======================================================")
     
-    prepare_release_dir(source_dir)
 
     print(f">> Auditing {source_dir.name} for privacy safety...")
     violations, total_files = audit_directory(source_dir)

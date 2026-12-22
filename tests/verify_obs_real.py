@@ -9,6 +9,7 @@ OUT.mkdir(parents=True,exist_ok=True)
 WORK=Path(sys.argv[2]) if len(sys.argv)>2 else Path(__file__).resolve().parents[1]/'work'/'obs-audit'
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
+from dialog_helper import auto_answer
 from PIL import Image
 import obsws_python as obs
 import launch_dev
@@ -57,7 +58,7 @@ try:
    browser=play.chromium.launch(headless=True)
    context=browser.new_context(viewport=dict(width=1920,height=1080));context.route('https://**/*',lambda route:route.abort());context.add_init_script("if(location.protocol==='http:')localStorage.setItem('bp3_master_tts','false')")
    context.on('page',lambda page:page.on('pageerror',lambda error:errors.append(str(error))))
-   answers=[];context.on('dialog',lambda dialog:dialog.accept(answers.pop(0)) if answers else dialog.dismiss())
+   answers=[];auto_answer(context,lambda m,k:answers.pop(0) if answers else None)
    app=context.new_page();app.goto(base+'/index.html');app.wait_for_timeout(3500)
    record('Actual OBS Browser Source standby is transparent',pixels(screenshot('obs-01-idle.png'))==0)
    def opened(selector):

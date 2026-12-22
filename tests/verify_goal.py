@@ -16,6 +16,7 @@ os.environ['BP3_TEST_ISOLATE'] = '1'
 import launch_dev
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
+from dialog_helper import auto_answer
 root_counts = ROOT / 'goal_counts.json'
 root_before = root_counts.read_bytes() if root_counts.exists() else None
 tmp = Path(tempfile.mkdtemp(prefix='bp3-goal-'))
@@ -131,7 +132,7 @@ with sync_playwright() as p:
     save([])
     with app.expect_popup() as info: app.evaluate("openToolWindow('composer')")
     cp = info.value; cp.wait_for_load_state('domcontentloaded'); cp.set_viewport_size({'width': 1500, 'height': 1000}); cp.wait_for_timeout(2500)
-    cp.on('dialog', lambda d: d.accept())
+    auto_answer(cp, lambda m, k: True)
     grp = cp.evaluate("(()=>{const b=document.querySelector('.btn-add-widget[data-widget-type=\"goal_bar\"]');return b&&b.closest('.comp-wgroup').querySelector('.comp-wgroup-lab').textContent})()")
     check('Goal button in the events group', grp == 'อีเวนต์', str(grp))
     cp.click('.btn-add-widget[data-widget-type="goal_bar"]'); cp.wait_for_timeout(2800)

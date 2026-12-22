@@ -482,7 +482,7 @@ window.blockViewerFromSettings=function(){
 
  const doc=getToolDocument('settings'),field=doc.getElementById('blockedViewerName'),name=String(field?.value || '').trim().toLowerCase();
 
- if(!name){doc.defaultView.alert('กรุณาพิมพ์ชื่อคนดูที่ต้องการบล็อก');return;}
+ if(!name){BP3Dialog.alert('กรุณาพิมพ์ชื่อคนดูที่ต้องการบล็อก',{win:doc.defaultView});return;}
 
  window._blockedUsers[name]=true;localStorage.setItem('bp3_blocked_users',JSON.stringify(window._blockedUsers));window.BP3SyncBotBlocklist?.();window.BP3PruneBlockedSpeech?.();field.value='';renderBlockedSettings();render();
 
@@ -1077,7 +1077,7 @@ const open=window.openToolWindow;window.openToolWindow=function(name, section){c
 
 const vip=window.toggleUserVip;window.toggleUserVip=function(){vip();for(const person of people.values())if(_activeUserRecord?.username && String(person.username||'').toLowerCase()===String(_activeUserRecord.username).toLowerCase() && String(person.platform||'Twitch').trim().toLowerCase()===String(_activeUserRecord.platform||'Twitch').trim().toLowerCase())person.isVip=_activeUserRecord.isVip;/* VIP is per platform: the same name elsewhere can be someone else */save();render();};
 
-const nickname=window.editUserNickname;window.editUserNickname=function(name){nickname(name);render();};
+const nickname=window.editUserNickname;window.editUserNickname=async function(name){await nickname(name);render();};
 
 function init(){render();renderBlockedSettings();const root=tool();const button=root && [...root.querySelectorAll('button')].find(button=>button.textContent.includes('Export CSV'));if(button){button.id='btnUserRosterExport';button.onclick=exportUserRosterCsv;}}
 

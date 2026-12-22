@@ -1050,7 +1050,7 @@
       if (window.showToast) window.showToast(`คัดลอกลิงก์ OBS สำเร็จ: ${url}`);
     }).catch(err => {
       console.error('Copy failed:', err);
-      prompt('คัดลอกลิงก์ OBS ของคุณ:', url);
+      BP3Dialog.prompt('คัดลอกลิงก์ OBS ของคุณ:', url);
     });
   }
 

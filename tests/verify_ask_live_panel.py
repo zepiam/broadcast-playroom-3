@@ -11,6 +11,7 @@ import launch_dev
 from chat_twitch import ChatMessage
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
+from dialog_helper import auto_answer
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 EN = len(sys.argv) > 2 and sys.argv[2] == 'en'   # run the same checks with the app in English
 SFX = '_en' if EN else ''
@@ -85,7 +86,7 @@ with sync_playwright() as p:
     check('voters.txt lists the names under each choice', 'A. Valorant (4)' in txt and '  voter0 (twitch)' in txt and '  voter4 (twitch)' in txt, txt[:200].replace(chr(10), ' / '))
     if OUT and txt: (OUT / f'voters{SFX}.txt').write_text(txt, encoding='utf-8')
     # ASK window, saved results tab: list, thumbnail, open, delete
-    ask.on('dialog', lambda d: d.accept())
+    auto_answer(ask, lambda m, k: True)
     ask.evaluate("switchAskTab(3)")
     ask.wait_for_function("document.querySelectorAll('#askHistoryList .akh-row').length===1", timeout=6000)
     ask.wait_for_function("(()=>{const i=document.querySelector('#askHistoryList .akh-thumb');return i&&i.complete&&i.naturalWidth>0})()", timeout=6000)

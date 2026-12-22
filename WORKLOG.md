@@ -8046,3 +8046,123 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
   - After renaming the variables, a new run in C:\p3u82: ALL PASS (84). The owner's data folders were untouched, and port 8801 was free afterwards.
 - **The owner can delete** C:\p3u80, C:\p3u81 and C:\p3u82.
 - **Next version:** v3.178, update test folder C:\p3u83.
+
+## 2026-12-22: first-time setup for new users, splash removed, top bar wording (v3.178, not released)
+
+- **Owner asked for:**
+  - Remove whatever is left of the splash screen.
+  - After the language question on a new install: an orange button with a moving light in the middle of the live chat, "ตั้งค่าครั้งแรก", a note under it, and a small grey "ไม่ต้องการ". The button opens a short setup with a progress bar on every page, and a "ยินดีด้วย" page with a Discord link.
+  - Top bar: "Server Status" is now "TTS Status", the passed state is "OK", and the voice button says "เสียงผู้หญิง" / "เสียงผู้ชาย".
+- **Splash:** it had been switched off since v3.7. Removed `splash.py`, `disable_splash.py`, all splash pictures (`assets/splash`, `src/assets`, `src/assets/new_splash`, `public/assets`), and the splash code in `launch_dev.py`, `updater.py`, `package_entry.py`, `package_clean_releases.py`.
+- **First-time setup** (new `src/first_setup.js`):
+  - `src/i18n.js` sets localStorage `bp3_first_setup` = `ask` when the language question is answered. Existing users never get it. It is removed on "ไม่ต้องการ" or when the setup is finished.
+  - Questions: 1 read aloud, 2 voice with a sample button, 3 platforms and channel names, 4 translation. Not using reading goes from 1 to 4, as the owner specified, so that path asks for no channel.
+  - Nothing is applied until question 4 is answered. ✕ or Esc leaves everything as it was and the button stays.
+  - Applied through the functions already in the app: toggleMasterTts, selectVoiceGender, setTranslateMode, setPlatformChannel, togglePlatformConnect (one platform at a time, because of the 6-connection limit). A KICK or TikTok link is cut down to the name.
+  - "ไม่ต้องการ" translation sets the existing mode "อ่านทุกภาษาในแชท" (`multilang`).
+  - A failed connect shows on the platform card at the left, as before; the done page does not mention it.
+- **English:** 30 new strings.
+- **Version** bumped to 3.178 before testing. `version.json` "version" was raised by the app itself; the publish script rewrites it.
+- **Tests** on the 3.178 build:
+
+  | Test | Result |
+  |---|---|
+  | verify_first_setup (new; platform connects and the voice are faked) | ALL PASS (38) |
+  | verify_i18n_coverage | ALL PASS |
+  | verify_language_switch | ALL PASS |
+  | verify_connection_budget | ALL PASS |
+  | verify_platform_autoconnect, verify_connection_ui, verify_app_lifecycle | exit 0 |
+  | verify_system_status (now expects "OK") | PASS with an empty app-data folder |
+
+  - verify_system_status fails on the owner's PC with the normal app-data folder: it expects no Defender exclusion, and this PC has one recorded for another folder.
+  - The sample sentence was made with both real Edge voices (files of 17 and 19 KB); nobody has listened to it.
+- **Screenshots** of every page were checked.
+- **Not tested:** a real new install, and a real channel connected from the setup.
+- **Not released, not committed.** For the v3.178 publish script: the changed-files gate will list `splash.py`, `disable_splash.py`, `package_clean_releases.py` and `package_entry.py`; put the first three in DEV_ONLY and look at how `package_entry.py` was handled before. `src/first_setup.js` is already in `copy_dist_assets.py`.
+
+## 2026-12-22: first-time setup asks for platforms even without reading (v3.178, not released)
+
+- **Owner:** people who do not use reading should still get question 3. This replaces the "1 to 4" jump in the entry above.
+- **Change** (`src/first_setup.js`): "ไม่ต้องการใช้" now skips only the voice question (1 to 3). Back from 3 returns to 1. The channels are connected at the end on both paths.
+- **Tests:** build gates pass, verify_first_setup ALL PASS (38) with the new order. No new texts.
+- **Not released, not committed.**
+
+## 2026-12-22: first-time setup button hides by itself, square corners (v3.178, not released)
+
+- **Owner:** if the user ignores the button and fills in a platform alone, hide it, because they have set it up already. Also make the button square-cornered.
+- **Change** (`src/first_setup.js`):
+  - The button is removed for good once any platform has a channel name saved, or is connected or connecting. This covers Settings (own window), the platform cards, and names restored from saved settings.
+  - It looks once a second, only while the button is showing. Opening Settings without typing does not hide it.
+  - The start button has `border-radius: 0`. The setup pages keep their rounded corners.
+- **Tests** on the rebuilt 3.178: verify_first_setup ALL PASS (43, 5 new checks), verify_language_switch ALL PASS, verify_i18n_coverage ALL PASS.
+  - The first run stopped because the test users shared one saved-settings file, so the next "new" user already had a channel. Each test user now has their own; the app was right.
+- **Not released, not committed.**
+
+## 2026-12-22: first-time setup in dark green (v3.178, not released)
+
+- **Owner:** orange was hard to read; wanted dark green.
+- **Change** (`src/first_setup.js`): the start button is dark green (#17703c to #0f5a2e) with white text, a thin lighter edge and a softer light sweep. The progress bar, Next, selected and playing states inside the setup changed from orange to the same green.
+- **Tests** on the rebuilt 3.178: build gates pass, verify_first_setup ALL PASS (43). Screenshots checked.
+- **Not released, not committed.**
+
+## 2026-12-22: first-time setup, last page link says "Discord" (v3.178, not released)
+
+- **Owner:** "Discord Server" becomes "Discord" on the "ยินดีด้วย" page (`src/first_setup.js`). Same link and colour; the English page changes with it ("Questions? Ask us on our Discord").
+- **Tests:** rebuilt 3.178, verify_first_setup run again; the link text is now checked.
+- **Not released, not committed.**
+
+## 2026-12-22: first-time setup keeps only the chosen platforms and connects them automatically (v3.178, not released)
+
+- **Owner:** platforms that were not filled in should be hidden from the home page, and the filled-in ones set to connect automatically.
+- **Change:**
+  - `src/first_setup.js` `keepOnly`: at the end of the setup, the other platforms go into `hidden_platforms` and each chosen one gets `auto_connect_<platform>` = true. Both use the existing settings, so Settings › ช่องทางสตรีม shows them, and hidden platforms can be brought back there.
+  - `launch_dev.py`: `_save_platform_settings` now runs one save at a time (`_PLATFORM_SETTINGS_LOCK`). The setup sends several saves close together, and two at once could drop each other's change.
+- **Tests** on the rebuilt 3.178: verify_first_setup ALL PASS (48, 5 new checks, including the next start connecting by itself); verify_platform_autoconnect, verify_connection_ui, verify_popout_and_platform_hide exit 0. 40 saves at the same moment were all kept.
+- **No new texts.** Not released, not committed.
+
+## 2026-12-22: secret-code sound button only when used, TH/EN button letters only (v3.178, not released)
+
+- **Owner:** the secret-code sound on/off button above the chat should not show for people who never set up secret codes. The language button should be letters only, with no frame or background.
+- **Change:**
+  - `src/secret_sounds.js`, `src/index.html`: `#btnChatCodeMute` starts hidden and shows when at least one secret-code sound exists. It appears as soon as the first one is added in Settings and goes away when the last one is deleted. The list of codes that are not read aloud does not count, because this button does nothing for it.
+  - `src/styles.css`: `#btnRailLang` has no circle, hover background or white marker. The click area is still 48 px, and keyboard focus still shows a ring.
+- **Tests** on the rebuilt 3.178: verify_secret_sounds PASS (3 new checks), verify_legacy_secret_sounds, verify_secret_codes, verify_secret_fallback PASS, verify_language_switch ALL PASS (1 new check), verify_first_setup ALL PASS (48). Screenshot checked.
+- **No new texts.** Not released, not committed.
+
+## 2026-12-22: own question boxes, project cleanup, DeepL removed (v3.178, not released)
+
+- **Owner:** question boxes should be the app's own; clean up the project; remove DeepL and use Google for now; nothing else in the app may change.
+- **Question boxes:** new `src/app_dialog.js` (`BP3Dialog.alert / confirm / prompt`, used with `await`). It replaces every browser `alert`, `confirm` and `prompt` in `src/` (main window, tool windows, Composer, OBS dock, key layout editor). Enter = OK, Esc = cancel, page shortcuts are blocked while a box is open, boxes show one at a time. New code must use it: `tests/verify_app_dialog.py` fails on any browser dialog.
+- **DeepL:** the menu option did nothing (never connected). Removed from Settings, `translator.py`, and the unused `/api/translate/provider`. Google translation tested for real: English and Japanese to Thai, Thai to English.
+- **Cleanup:**
+  - 399 old root scripts and 5 other files that nothing used are deleted with `git rm` (old publish, patch, scratch and check scripts, `original_composer_studio.js`, `app_strings.json`, `apply_events_and_topbar_hide.cjs`, 2 test mp3). All are still in git under tag v3.177. Kept: `publish_release_v3175` to `v3177` as the pattern for the next release.
+  - Blank padding lines removed: `src/index.html` 68,375 to 16,879 lines, `launch_dev.py` 14,726 to 4,298. Proof: the parsed code of all 15 page scripts and of `launch_dev.py` was identical before and after.
+  - `publish_release_v3177.py`: its changed-files gate now skips files that no longer exist. Copy the next script from this one.
+  - Not touched: `patches/`, `_to_delete/`, `scratch/`, `build/`, `work/`.
+- **Tests:** `tests/dialog_helper.py` answers the new boxes in tests; 12 test files moved to it. The full suite was run except 11 scripts (live Twitch, YouTube, Kick and SOOP channels, real OBS, packaged builds, port 8801, administrator prompt, real app windows). Everything passes except the 8 below.
+- **Fail the same way on v3.177, not caused by this change:** verify_blacklist_backend, verify_chat_watchdog (needs live channels), verify_giveaway_direct, verify_layer_cards, verify_composer_toolbar, verify_ask_vote_load (slow total under load, passes sometimes), verify_system_status (this PC's Defender record), and 1 of 138 checks in verify_compatibility (voice engine loads at startup because of this PC's RVC settings; the same start on v3.177 also loads it).
+- verify_event_alerts takes over 15 minutes in one go; its 14 parts were run separately, all pass.
+- Not released, not committed.
+
+## 2026-12-22: what the 8 failing test scripts mean (looked into, no app code changed)
+
+- **Visible in the app (1):** verify_composer_toolbar. The Composer add-widget bar needs 2 rows at 1920 and 3 at 1024; all 20 buttons stay visible and usable. The test still expects 1 row.
+- **Slower than the target (1):** verify_ask_vote_load. 1,500 votes at once are all counted correctly, but the total showed after 5.6 s (panel) and 6.8 s (OBS) with other tests running. The target is 3 s.
+- **Test out of date or broken (3):** verify_blacklist_backend builds a half-made ChatBridge without the newer comment counter; verify_giveaway_direct stops on its own debug line (without it, the checks pass); verify_layer_cards drags to a row outside the visible list (8 of 8 mouse drags to a visible row put the layer in the right place).
+- **Depends on this PC or live channels (3):** verify_system_status (Defender record for another folder), verify_compatibility 1 of 138 (RVC settings load the voice engine), verify_chat_watchdog (found no suitable live and offline channels).
+
+## 2026-12-22: Composer add-widget bar on one row at 1920 (v3.178, not released)
+
+- **Owner:** chose the one-row bar from a before/after picture.
+- **Change:** `src/composer_studio.css`: less space inside and between the add-widget buttons. Text size, button height, order and group names are unchanged. English uses 6 px sides instead of 7 because its words are longer. The bar is 39 px high instead of 70, so the canvas gets more room.
+- **Limits:** one row needs a Composer window about 1920 wide with normal text size. Narrower windows and larger text use 2 rows; 1024 went from 3 rows to 2. One more button would push 1920 to 2 rows.
+- **Tests** on the rebuilt 3.178: verify_composer_toolbar ALL PASS (18, 3 new checks: English at 1920, text sizes large and xlarge), so it is no longer on the list of failing scripts. verify_app_dialog, verify_goal, verify_editor_guides pass. verify_layer_cards still fails on its own drag step, as before.
+- Not released, not committed.
+
+## 2026-12-22: release v3.178
+
+- **Owner:** "ถ้าโอเคหมดแล้วก็ release".
+- **Before publishing:** the patch was built locally (`publish_release_v3178.py --build-only`, new option) and laid over a real v3.108 Lite install in C:\p3u83. The installed program started as 3.178 and all 82 checks passed.
+- **Final tests** on the 3.178 build: verify_first_setup, verify_app_dialog, verify_i18n_coverage, verify_composer_toolbar, verify_language_switch, verify_connection_budget all pass.
+- **Real channels:** Twitch, YouTube and Kick connected, and their chat reached the main window and the overlay. `tests/verify_twitch_live.py` looked for an old element name and is updated.
+- **Publish script:** `package_clean_releases.py` and `package_entry.py` are in DEV_ONLY (installer tool and the frozen exe entry; the entry only lost dead splash code). The update-check scripts stay out of git, as the owner asked.

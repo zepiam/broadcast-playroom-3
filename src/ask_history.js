@@ -161,9 +161,9 @@
     }).catch(() => null);
   };
 
-  window.askHistoryDelete = function (id) {
-    if (!id) return Promise.resolve(null);
-    if (!window.confirm(T('ลบผลโหวตนี้ออกจากเครื่องเลยไหม? ลบแล้วกู้คืนไม่ได้'))) return Promise.resolve(null);
+  window.askHistoryDelete = async function (id) {
+    if (!id) return null;
+    if (!await BP3Dialog.confirm(T('ลบผลโหวตนี้ออกจากเครื่องเลยไหม? ลบแล้วกู้คืนไม่ได้'), { ok: 'ลบ', danger: true })) return null;
     return post('/api/ask/history/delete', {id}).then((res) => {
       if (!res || !res.success) { try { window.showToast && window.showToast('⚠️ ' + T('ลบไม่สำเร็จ')); } catch (_) {} }
       return window.askHistoryRender().then(() => res);

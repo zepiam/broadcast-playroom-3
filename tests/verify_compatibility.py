@@ -4,6 +4,7 @@ import json, threading, functools, time, traceback, urllib.parse, hashlib, os, s
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+from dialog_helper import auto_answer
 ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'work'/'compat-audit'
 OUT.mkdir(parents=True,exist_ok=True)
@@ -77,7 +78,7 @@ try:
   ctx.add_init_script("window.auditAudioVolumes=[];const originalPlay=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(this.src.includes('/api/tts'))window.auditAudioVolumes.push({volume:this.volume,url:this.src});return originalPlay.call(this);};")
   ctx.add_init_script("window.auditSpeech=[];if(window.speechSynthesis)window.speechSynthesis.speak=(u)=>window.auditSpeech.push(u.text);window.auditEvents=[];window.addEventListener('DOMContentLoaded',()=>{let b=new BroadcastChannel('bp3_system_channel');b.onmessage=e=>window.auditEvents.push(e.data)});")
   answers=[]
-  ctx.on('dialog',lambda dialog: dialog.accept(answers.pop(0)) if answers else dialog.dismiss())
+  auto_answer(ctx,lambda m,k: answers.pop(0) if answers else None)
   app=ctx.new_page();app.on('pageerror',lambda e:errors.append(str(e)));app.goto(base+'/index.html');app.wait_for_timeout(1200)
   overlay=ctx.new_page();overlay.on('pageerror',lambda e:errors.append(str(e)));overlay.goto(base+'/composer.html?p=1');overlay.wait_for_selector('.widget',state='attached')
   remote=browser.new_context(viewport={'width':1920,'height':1080});remote.route('https://**/*',lambda r:r.abort())
@@ -194,7 +195,7 @@ try:
   record('Replie delete updates stored commands',app.evaluate("!window._replieCommands['!audit']"))
   close_tool(replie2)
   play2=opened('#btnRailPlayroom');answers.extend(['AUDIT IMAGE',base+'/audit/image.svg'])
-  play2.locator('button[onclick="addPlayroomClipRow()"]').click()
+  play2.locator('button[onclick="addPlayroomClipRow()"]').click();play2.wait_for_timeout(600)
   record('Playroom add stores provided media URL',play2.evaluate("_activePlayroomClips.some(c=>c.name==='AUDIT IMAGE' && c.type==='image')"))
   play2.locator('#btnPlayroomTab2').click();play2.locator('#rngPlayroomImgDur').fill('2');play2.locator('#btnPlayroomTab1').click()
   cliprow=play2.locator('#tbodyPlayroomClips tr').filter(has_text='AUDIT IMAGE');cliprow.locator('button[onclick^="playroomTestClip"]').click()
@@ -224,7 +225,7 @@ try:
   local_row.locator('button[onclick^="deletePlayroomClip"]').click()
   close_tool(play2)
   poll2=opened('#btnRailAsk');poll2.locator('#askQuestion').fill('AUDIT PRESET')
-  answers.append('AUDIT SAVED POLL');poll2.locator('#askPresetSelect').locator('..').locator('button').first.click()
+  answers.append('AUDIT SAVED POLL');poll2.locator('#askPresetSelect').locator('..').locator('button').first.click();poll2.wait_for_timeout(600)
   poll2.locator('#askQuestion').fill('CHANGED');poll2.locator('#askPresetSelect').select_option('AUDIT SAVED POLL')
   record('Ask preset restores question',poll2.locator('#askQuestion').input_value()=='AUDIT PRESET')
   poll2.locator('#askAnswerMode').select_option('numbers');poll2.locator('#askDurationSelect').select_option('0');poll2.locator('#askResultsDuration').fill('1')
@@ -239,7 +240,7 @@ try:
   record('Ask result timeout hides overlay',not overlay.locator(ask).is_visible())
   close_tool(poll2)
   rand2=opened('#btnRailRandomizer');rand2.locator('#randItemsText').fill('SAVED ONE\nSAVED TWO')
-  answers.append('AUDIT SAVED RANDOM');rand2.locator('#randomizerPresetSelect').locator('..').locator('button').first.click()
+  answers.append('AUDIT SAVED RANDOM');rand2.locator('#randomizerPresetSelect').locator('..').locator('button').first.click();rand2.wait_for_timeout(600)
   rand2.locator('#randItemsText').fill('CHANGED');rand2.locator('#randomizerPresetSelect').select_option('AUDIT SAVED RANDOM')
   record('Randomizer preset restores items',rand2.locator('#randItemsText').input_value()=='SAVED ONE\nSAVED TWO')
   close_tool(rand2)
@@ -504,7 +505,7 @@ try:
   roster=opened('#btnRailUserManager');incoming('Roster Auditor','ROSTER FIRST MESSAGE');roster.wait_for_timeout(900)
   roster_row=roster.locator('#userRosterBody tr').filter(has_text='Roster Auditor')
   record('Actual messages update the detached viewer roster',roster_row.count()==1 and roster_row.locator('td').nth(3).inner_text()=='1')
-  answers.append('Roster Alias');roster_row.locator('td').nth(1).click();roster.wait_for_timeout(200)
+  answers.append('Roster Alias');roster_row.locator('td').nth(1).click();roster.wait_for_timeout(600)
   record('Viewer nickname edits persist in the real roster',app.evaluate("JSON.parse(localStorage.getItem('bp3_custom_nicknames'))['Roster Auditor']==='Roster Alias'") and 'Roster Alias' in roster.locator('#userRosterBody').inner_text())
   with ctx.expect_page() as profile_info:roster.locator('#userRosterBody tr').filter(has_text='Roster Auditor').get_by_role('button',name='โปรไฟล์',exact=True).click()
   profile=profile_info.value;profile.wait_for_load_state('domcontentloaded');profile.wait_for_timeout(900)   # the profile fills its fields just after opening

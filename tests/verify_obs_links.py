@@ -3,6 +3,7 @@ from pathlib import Path
 os.environ['BP3_EDITION']='lite';sys.path.insert(0,str(Path(__file__).resolve().parents[1]));sys.dont_write_bytecode=True
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
+from dialog_helper import auto_answer
 import launch_dev
 class FakeClient:
  def __init__(self,host,port,password,timeout):
@@ -31,7 +32,7 @@ with tempfile.TemporaryDirectory(prefix='bp3-obs-links-') as folder:
    with ctx.expect_page() as opened:settings.locator('button[onclick="openObsPage(\'dock\')"]').click()
    dock=opened.value;dock.wait_for_load_state();assert dock.url==base+'dock.html'
    settings.evaluate("switchSettingsSection('obs')")
-   settings.locator('#obsWsPassword').fill('good');dialogs=[];settings.on('dialog',lambda dialog:(dialogs.append(dialog.message),dialog.accept()))
+   settings.locator('#obsWsPassword').fill('good');dialogs=[];auto_answer(settings,lambda m,k:dialogs.append(m) or True)
    settings.locator('button[onclick="testObsConnection()"]').click();settings.wait_for_timeout(500)
    assert 'OBS test' in dialogs[-1]
    settings.locator('#obsWsEnabled').check();settings.locator('button[onclick="saveObsConnection()"]').click();settings.wait_for_timeout(500)

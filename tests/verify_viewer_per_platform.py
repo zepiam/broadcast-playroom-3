@@ -9,6 +9,7 @@ import launch_dev   # started from tests/: viewer list and settings go to a temp
 from chat_twitch import ChatMessage
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
+from dialog_helper import auto_answer
 tmp = Path(tempfile.mkdtemp(prefix='bp3-perplat-'))
 launch_dev.LAYOUT_FILE = str(tmp / 'layout.json'); launch_dev._LAYOUT_CACHE = None; launch_dev.save_layout({'activePageId': 'p', 'pages': [{'id': 'p', 'widgets': []}]})
 cb = launch_dev.chat_bridge
@@ -24,7 +25,8 @@ def check(name, ok, detail=''):
 with sync_playwright() as p:
     br = p.chromium.launch(); ctx = br.new_context(viewport={'width': 1280, 'height': 850}); ctx.route('https://**/*', lambda r: r.abort())
     ctx.add_init_script("try{if(!localStorage.getItem('__seeded')){localStorage.setItem('__seeded','1');localStorage.setItem('bp3_custom_nicknames', JSON.stringify({SameName:'OldNick'}));localStorage.setItem('bp3_tts_read_author','true');localStorage.removeItem('bp3_user_roster')}}catch(_){}")   # try: popups start as about:blank, which has no localStorage
-    ctx.on('page', lambda pg: (pg.on('pageerror', lambda e: errors.append(str(e)[:200])), pg.on('dialog', lambda d: d.accept('TwitchNick') if d.type == 'prompt' else d.accept())))
+    ctx.on('page', lambda pg: (pg.on('pageerror', lambda e: errors.append(str(e)[:200]))))
+    auto_answer(ctx, lambda m, k: 'TwitchNick' if k == 'prompt' else True)
     page = ctx.new_page(); page.goto(B + '/index.html'); page.wait_for_function("typeof injectIncomingChat==='function'"); page.wait_for_timeout(2000)
     check('old name-only nickname applies on every platform', page.evaluate("['twitch','kick','mylive'].map(p=>getEffectiveAuthorName('SameName',p))") == ['OldNick'] * 3)
     with page.expect_popup() as vi: page.locator('#btnRailUserManager').click()

@@ -1068,9 +1068,10 @@
     box.append(ren);
     if (curPage) {
       const del = el(doc, 'button', 'ast-btn danger', '🗑 ลบหน้านี้'); del.type = 'button'; del.id = 'astPageDelete';
-      del.addEventListener('click', () => {
+      del.addEventListener('click', async () => {
+        const page = curPage;
         const name = (list.find(x => x.id === curPage) || {}).name || '';
-        if (!(doc.defaultView || window).confirm(`ลบแจ้งเตือน "${name}" ใช่ไหมครับ วิดเจ็ตที่ใช้หน้านี้จะกลับไปใช้หน้าแรก`)) return;
+        if (!await BP3Dialog.confirm(`ลบแจ้งเตือน "${name}" ใช่ไหมครับ วิดเจ็ตที่ใช้หน้านี้จะกลับไปใช้หน้าแรก`, { win: doc.defaultView, ok: 'ลบ', danger: true }) || curPage !== page) return;
         cfg.extraPages = cfg.extraPages.filter(x => x.id !== curPage);
         curPage = ''; renderAll(); scheduleSave(); checkWidget();
       });

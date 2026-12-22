@@ -57,6 +57,13 @@ with sync_playwright() as p:
     c.evaluate("BP3I18N.setLang('en')"); c.wait_for_timeout(1000)
     en = c.evaluate("[...document.querySelectorAll('#compAddWidgetsGroup .comp-wgroup-lab')].map(x=>x.textContent)")
     c.evaluate("BP3I18N.setLang('th')"); c.wait_for_timeout(500)
+    c.evaluate("BP3I18N.setLang('en')"); c.set_viewport_size({'width': 1920, 'height': 900}); c.wait_for_timeout(900); r = c.evaluate(BAR)
+    check('English mode: one row at 1920 too', r['rows'] == 1 and r['off'] == 0, str(r))
+    c.evaluate("BP3I18N.setLang('th')")
+    for size in ('large', 'xlarge'):
+        c.evaluate('s=>BP3UiText.setMode(s)', size); c.wait_for_timeout(800); r = c.evaluate(BAR)
+        check(f'text size {size}: every button still on screen', r['off'] == 0 and r['n'] >= 16, str(r))
+    c.evaluate("BP3UiText.setMode('normal')"); c.set_viewport_size({'width': 1280, 'height': 900}); c.wait_for_timeout(600)
     check('group names in English mode', en == ['Chat', 'Events', 'Media', 'Decor'], str(en))
     # copy-OBS-link and save buttons: a notice, a short bounce, the result on the button; nothing keeps moving
     ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin=B)

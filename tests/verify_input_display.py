@@ -16,6 +16,7 @@ import launch_dev
 import input_monitor as IM
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
+from dialog_helper import auto_answer
 tmp = Path(tempfile.mkdtemp(prefix='bp3-input-'))
 launch_dev.LAYOUT_FILE = str(tmp / 'layout.json'); launch_dev._LAYOUT_CACHE = None
 res, errors = [], []
@@ -263,7 +264,7 @@ with sync_playwright() as p:
     cp.click('#idLayout [data-id-v="fps"]'); cp.wait_for_timeout(500)
     with cp.expect_popup() as info: cp.click('#idOpenEditor')
     ed = info.value; ed.wait_for_load_state('domcontentloaded'); ed.set_viewport_size({'width': 1360, 'height': 860}); ed.wait_for_timeout(1500)
-    ed.on('dialog', lambda d: d.accept())
+    auto_answer(ed, lambda m, k: True)
     CU = lambda: [x for x in layout_widgets() if x['id'] == wid][0]
     w2 = CU()
     check('the editor opens from the settings and starts from what the widget showed', w2.get('idLayout') == 'custom' and [k['k'] for k in w2['idCustom']['keys']] == ['TAB', 'Q', 'W', 'E', 'R', 'SHIFT', 'A', 'S', 'D', 'F', 'CTRL', 'SPACE', 'V'] and w2['idCustom']['mouse'] is None

@@ -14,7 +14,7 @@ files_to_copy = [
     'composer_studio.js', 'composer_legacy_controls.js', 'game_ranks.js',
     'overlay_transport.js',
     'live_overlay.js', 'legacy_emotes.js',
-    'tool_controls.js',
+    'tool_controls.js', 'first_setup.js', 'app_dialog.js',
     'giveaway_controls.js',
     'user_controls.js', 'desktop_overlay_controls.js',
     'rvc_controls.js',
@@ -84,11 +84,11 @@ print("Dist assets synchronized successfully!")
 
 # Read package version
 pkg_json_path = os.path.join(project_dir, 'package.json')
-pkg_ver = "3.177"
+pkg_ver = "3.178"
 if os.path.exists(pkg_json_path):
     try:
         with open(pkg_json_path, 'r', encoding='utf-8') as f:
-            pkg_ver = json.load(f).get('version', '3.177')
+            pkg_ver = json.load(f).get('version', '3.178')
     except Exception:
         pass
 

@@ -9,6 +9,7 @@ from chat_bridge import chat_bridge
 from chat_twitch import ChatMessage
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); from dialog_helper import auto_answer
 ThreadingHTTPServer.request_queue_size = 128
 chat_bridge.translate_mode = 'off'
 tmp = tempfile.mkdtemp()
@@ -132,7 +133,7 @@ with sync_playwright() as p:
     st.locator('#astPageRename').click(); st.wait_for_timeout(300)
     st.locator('.ast-page-name').fill('จบไลฟ์'); st.keyboard.press('Enter'); st.wait_for_timeout(1500)
     rec('rename the page', api('/api/event-alerts/config')['extraPages'][1]['name'] == 'จบไลฟ์')
-    st.on('dialog', lambda d: d.accept())
+    auto_answer(st, lambda m, k: True)
     st.locator('#astPageDelete').click(); st.wait_for_timeout(1500)
     got = api('/api/event-alerts/config')
     rec('delete the page, back to page 1', len(got['extraPages']) == 1 and st.locator('[data-alert-page=main].on').count() == 1)

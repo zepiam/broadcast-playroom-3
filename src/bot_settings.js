@@ -51,7 +51,7 @@
   }catch(error){
    if(connect){connect.disabled=false;connect.textContent='เชื่อมต่อ Chatbot';}
    if(badge){badge.textContent=label+': '+error.message;}
-   if(typeof alert==='function'){alert('ไม่สามารถเชื่อมต่อ '+label+' Chatbot ได้: '+error.message);}
+   BP3Dialog.alert('ไม่สามารถเชื่อมต่อ '+label+' Chatbot ได้: '+error.message,{win:d?.defaultView});
   }
  }
  window.refreshBotAuthStatus=updateAuth;

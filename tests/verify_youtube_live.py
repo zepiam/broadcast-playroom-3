@@ -6,6 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
+from dialog_helper import auto_answer
 import launch_dev
 _ps=Path(tempfile.mkdtemp(prefix='bp3-yt-live-ps-'))/'platform_settings.json';launch_dev._get_platform_settings_paths=lambda:[_ps]  # channel/hidden-platform settings in a temp file
 OUT=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parents[1]/'work'/'compat-audit'
@@ -26,7 +27,7 @@ try:
    context=browser.new_context(viewport={'width':1920,'height':1080});context.add_init_script("if(location.protocol==='http:')localStorage.setItem('bp3_master_tts','false')")
    context.route('https://**/*',lambda route:route.abort())
    page=context.new_page();errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
-   page.on('dialog',lambda dialog:dialog.accept('https://www.youtube.com/@LofiGirl/live'))
+   auto_answer(page,lambda m,k:'https://www.youtube.com/@LofiGirl/live')
    page.goto(base+'/index.html');page.wait_for_timeout(1200)
    obs_context=browser.new_context(viewport={'width':1920,'height':1080});obs_context.route('https://**/*',lambda route:route.abort())
    obs=obs_context.new_page();obs.on('pageerror',lambda error:errors.append(str(error)));obs.goto(base+'/?p=1');obs.wait_for_selector('#legacyChat_actual-live-chat',state='attached');overlay_rows=obs.frame_locator('#legacyChat_actual-live-chat').locator('#chat .msg')  # chat widget is now its own legacy-chat page in an iframe

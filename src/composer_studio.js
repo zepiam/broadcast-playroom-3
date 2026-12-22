@@ -537,13 +537,13 @@
 
     // Temporary preview events do not change live poll or participant state.
     triggerAskVote(w) {
-      if (window._liveAskState?.active) { window.alert('กำลังมีโพลจริงอยู่ กรุณาปิดโพลก่อนทดสอบ'); return; }
+      if (window._liveAskState?.active) { BP3Dialog.alert('กำลังมีโพลจริงอยู่ กรุณาปิดโพลก่อนทดสอบ'); return; }
       clearTimeout(this.askDemoTimer);
       window.BP3_BUS?.emit('ASK_UPDATE',{demo:true,active:true,phase:'voting',question:'[DEMO] ตัวอย่างโพล',choices:[{label:'A',text:'ตัวเลือกที่ 1',votes:3,pct:60},{label:'B',text:'ตัวเลือกที่ 2',votes:2,pct:40}],totalVotes:5,remainingSec:10});
       this.askDemoTimer=setTimeout(()=>{if(!window._liveAskState?.active)window.BP3_BUS?.emit('ASK_UPDATE',{demo:true,active:false,phase:'idle'});},10000);
     },
     triggerGiveawayDraw(w) {
-      if (window._liveGwState?.active) { window.alert('กำลังมีกิจกรรมจริงอยู่ กรุณาปิดกิจกรรมก่อนทดสอบ'); return; }
+      if (window._liveGwState?.active) { BP3Dialog.alert('กำลังมีกิจกรรมจริงอยู่ กรุณาปิดกิจกรรมก่อนทดสอบ'); return; }
       clearTimeout(this.giveawayDemoTimer);
       window.BP3_BUS?.emit('GIVEAWAY_UPDATE',{demo:true,active:true,phase:'winner',winner:'[DEMO] ตัวอย่างผู้ชม',candidates:['[DEMO] ตัวอย่างผู้ชม','[DEMO] ผู้ชม 2'],style:'gachapon',drawId:'demo-'+Date.now(),holdDuration:5});
       this.giveawayDemoTimer=setTimeout(()=>{if(!window._liveGwState?.active)window.BP3_BUS?.emit('GIVEAWAY_UPDATE',{demo:true,active:false});},12000);
@@ -1404,10 +1404,10 @@
   }
 
   // Rename Current Page
-  function renameCurrentPage() {
+  async function renameCurrentPage() {
     const curPage = getActivePage();
     if (!curPage) return;
-    const newName = prompt('ระบุชื่อหน้าใหม่:', curPage.name);
+    const newName = await BP3Dialog.prompt('ระบุชื่อหน้าใหม่:', curPage.name);
     if (newName && newName.trim() && newName.trim() !== curPage.name) {
       curPage.name = newName.trim();
       renderPageTabs();
@@ -1417,14 +1417,14 @@
   }
 
   // Delete Page
-  function deletePage(pageId) {
+  async function deletePage(pageId) {
     if (state.pages.length <= 1) {
       if (window.showToast) window.showToast('ต้องมีเลย์เอาต์อย่างน้อย 1 หน้า');
       return;
     }
     const page = state.pages.find(p => p.id === pageId);
     if (!page) return;
-    if (confirm(`คุณต้องการลบหน้า "${page.name}" หรือไม่? วิดเจ็ตทั้งหมดในหน้านี้จะหายไปด้วย`)) {
+    if (await BP3Dialog.confirm(`คุณต้องการลบหน้า "${page.name}" หรือไม่? วิดเจ็ตทั้งหมดในหน้านี้จะหายไปด้วย`, { ok: 'ลบ', danger: true }) && state.pages.length > 1) {
       const idx = state.pages.findIndex(p => p.id === pageId);
       if (idx !== -1) {
         state.pages.splice(idx, 1);
@@ -5416,9 +5416,9 @@
       row.querySelector('.gr-role-ico')?.addEventListener('change', (e) => grAct({ action: 'role_edit', role: id, icon: e.target.value }));
       row.querySelector('.gr-role-up')?.addEventListener('click', () => grAct({ action: 'role_move', role: id, step: -1 }));
       row.querySelector('.gr-role-down')?.addEventListener('click', () => grAct({ action: 'role_move', role: id, step: 1 }));
-      row.querySelector('.gr-role-del')?.addEventListener('click', () => {
+      row.querySelector('.gr-role-del')?.addEventListener('click', async () => {
         const r = (GR.st && GR.st.roles || []).find(x => x.id === id);
-        if (r && (r.w || r.l) && !window.confirm(elW(`ลบ Role "${r.name}" ใช่ไหมครับ ยอดของ Role นี้จะหายไป`, `Delete the role "${r.name}"? Its numbers will be gone.`))) return;
+        if (r && (r.w || r.l) && !await BP3Dialog.confirm(elW(`ลบ Role "${r.name}" ใช่ไหมครับ ยอดของ Role นี้จะหายไป`, `Delete the role "${r.name}"? Its numbers will be gone.`), { ok: 'ลบ', danger: true })) return;
         grAct({ action: 'role_del', role: id });
       });
     });
@@ -5737,8 +5737,8 @@
       $(id)?.addEventListener('input', (e) => { const n = Number(e.target.value); if (e.target.value !== '' && Number.isFinite(n) && n >= lo) { w[key] = n; live(); } });
       $(id)?.addEventListener('change', () => commit(true));
     });
-    $('glReset')?.addEventListener('click', () => {
-      if (!window.confirm(elW('เริ่มนับเป้าหมายนี้ใหม่จากศูนย์ใช่ไหมครับ ยอดที่นับไว้จะหายไป', 'Start this goal again from zero? What it has counted so far will be cleared.'))) return;
+    $('glReset')?.addEventListener('click', async () => {
+      if (!await BP3Dialog.confirm(elW('เริ่มนับเป้าหมายนี้ใหม่จากศูนย์ใช่ไหมครับ ยอดที่นับไว้จะหายไป', 'Start this goal again from zero? What it has counted so far will be cleared.'))) return;
       glFetch().then(() => { if (GL.counts) w.goalBase = glSnap(); w.goalStart = 0; commit(true); });
     });
     document.querySelectorAll('#glStyleGrid [data-gl-style]').forEach(b => b.addEventListener('click', () => {
@@ -8785,7 +8785,7 @@
   function showComposerConfirmModal({ title, message, confirmText, cancelText, onConfirm }) {
     const modal = document.getElementById('composerConfirmModal');
     if (!modal) {
-      if (confirm(message)) onConfirm();
+      BP3Dialog.confirm(message).then((ok) => { if (ok) onConfirm(); });
       return;
     }
     const titleEl = document.getElementById('composerConfirmTitle');
@@ -12109,7 +12109,7 @@
       URL.revokeObjectURL(url);
       if (window.showToast) window.showToast('ส่งออกไฟล์ Profile สำเร็จ');
     } catch (e) {
-      alert('ส่งออกไม่สำเร็จ: ' + e);
+      BP3Dialog.alert('ส่งออกไม่สำเร็จ: ' + e);
     }
   }
 
@@ -12135,7 +12135,7 @@
       if(window.showToast)window.showToast('นำเข้า Profile เดิมและบันทึกแล้ว');
       return true;
     } catch(error) {
-      alert('นำเข้าไฟล์ไม่สำเร็จ: '+error.message);
+      BP3Dialog.alert('นำเข้าไฟล์ไม่สำเร็จ: '+error.message);
       return false;
     }
   }
@@ -12322,7 +12322,7 @@
         document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove();
         if (ok) return done();
       } catch (e) { /* fall through */ }
-      prompt(en ? 'Copy your OBS link:' : 'คัดลอกลิงก์ OBS ของคุณ:', url);
+      BP3Dialog.prompt(en ? 'Copy your OBS link:' : 'คัดลอกลิงก์ OBS ของคุณ:', url);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(fallback);
     else fallback();

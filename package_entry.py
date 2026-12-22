@@ -13,10 +13,6 @@ if __name__ == '__main__':
     site.sethelper()
     multiprocessing.freeze_support()
 
-    if '--splash-subprocess' in sys.argv:
-        from splash import run_splash_subprocess
-        raise SystemExit(run_splash_subprocess())
-
     if '--desktop-overlay' in sys.argv:
         sys.argv.remove('--desktop-overlay')
         import runpy

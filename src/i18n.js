@@ -335,9 +335,10 @@
     wrap.addEventListener('click', function (e) {
       var t = e.target && e.target.closest && e.target.closest('button[data-lang]');
       if (!t) return;
-      try { localStorage.removeItem('bp3_lang_ask'); } catch (er) {}
+      try { localStorage.removeItem('bp3_lang_ask'); localStorage.setItem('bp3_first_setup', 'ask'); } catch (er) {}
       wrap.remove();
       setLang(t.getAttribute('data-lang'));
+      window.dispatchEvent(new Event('bp3:first-setup'));   // first_setup.js shows its button in the live chat
     });
     document.body.appendChild(wrap);
     try { wrap.querySelector('button[data-lang="th"]').focus(); } catch (e) {}

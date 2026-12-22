@@ -50,7 +50,7 @@ logger = logging.getLogger("updater")
 
 
 
-CURRENT_VERSION = "3.177"
+CURRENT_VERSION = "3.178"
 
 REPO_OWNER = "zepiam"
 
@@ -1310,7 +1310,7 @@ def start_background_download(info: dict) -> dict:
 
 
 
-def apply_pending_update_on_startup(splash_ctrl=None) -> bool:
+def apply_pending_update_on_startup() -> bool:
 
     """ติดตั้งอัปเดตที่ดาวน์โหลดค้างไว้โดยอัตโนมัติขณะเปิดโปรแกรม (ก่อนเริ่มเซิร์ฟเวอร์ใดๆ)"""
 
@@ -1356,15 +1356,6 @@ def apply_pending_update_on_startup(splash_ctrl=None) -> bool:
 
         logger.info(f"Found pending update v{pending_ver} (current: v{current_ver}). Applying update...")
 
-        if splash_ctrl:
-
-            try:
-
-                splash_ctrl.set_progress(10, f"กำลังติดตั้งอัปเดตอัตโนมัติเป็น v{pending_ver}...")
-
-            except Exception:
-
-                pass
 
 
 
@@ -1382,15 +1373,6 @@ def apply_pending_update_on_startup(splash_ctrl=None) -> bool:
 
                 pass
 
-            if splash_ctrl:
-
-                try:
-
-                    splash_ctrl.set_progress(25, f"อัปเดตเป็น v{pending_ver} สำเร็จเรียบร้อย กำลังเริ่มต้นระบบ...")
-
-                except Exception:
-
-                    pass
 
             logger.info(f"Successfully applied pending update to v{pending_ver}")
 

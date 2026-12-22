@@ -277,7 +277,7 @@
       const del=d.createElement('button');del.type='button';del.className='rvc-cat-delete';del.title='ลบโมเดล';del.setAttribute('aria-label','ลบโมเดล '+item.name);del.innerHTML=ICON_TRASH;del.disabled=busy;
       del.onclick=async()=>{
        const warn=isActive(item)?'\nโมเดลนี้กำลังใช้งานอยู่ จะถูกปิดก่อนลบ':'';
-       if(!(d.defaultView || window).confirm(`ลบโมเดล "${item.name}" ใช่ไหม?${warn}\nไฟล์จะถูกย้ายไปถังขยะของ Windows กู้คืนได้`))return;
+       if(!await BP3Dialog.confirm(`ลบโมเดล "${item.name}" ใช่ไหม?${warn}\nไฟล์จะถูกย้ายไปถังขยะของ Windows กู้คืนได้`,{win:d.defaultView,ok:'ลบ',danger:true}))return;
        try{const st=await api('/api/rvc/delete',{id:item.model_id});note='ลบโมเดล '+item.name+' แล้ว';pendingRefresh=true;showStatus(st);await refresh();await reloadCatalog();}
        catch(error){statusLine.textContent=note=error.message;}
       };

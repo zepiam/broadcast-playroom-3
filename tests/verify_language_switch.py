@@ -50,6 +50,9 @@ with sync_playwright() as p:
     # 2) existing user: never asked, Thai
     ctx, page = fresh(br, {'bp3_custom_nicknames': '{}'})
     check('existing user: not asked, Thai', page.locator('#bp3LangAsk').count() == 0 and page.evaluate("BP3I18N.lang") == 'th' and page.inner_text('#btnRailLang') == 'TH')
+    page.hover('#btnRailLang'); page.wait_for_timeout(350)
+    look = page.evaluate("()=>{const e=document.getElementById('btnRailLang'),c=getComputedStyle(e);return [c.backgroundColor,c.backgroundImage,c.borderTopWidth,c.boxShadow,getComputedStyle(e,'::before').content,e.offsetWidth]}")
+    check('TH/EN button is letters only, also under the mouse', look == ['rgba(0, 0, 0, 0)', 'none', '0px', 'none', 'none', 48], str(look))
     check('Thai mode loads no dictionary', page.evaluate("typeof window.BP3_I18N_EN") == 'undefined')
     before = page.evaluate("document.body.innerText")
     t0 = time.time(); page.click('#btnRailLang'); page.wait_for_function("BP3I18N.lang==='en' && document.getElementById('btnRailLang').textContent==='EN'"); page.wait_for_timeout(300)

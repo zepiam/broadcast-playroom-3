@@ -7,7 +7,7 @@
 <meta name="googlebot" content="notranslate">
 <meta http-equiv="Content-Language" content="th">
 <title>จัดปุ่ม Input Display</title>
-<script src="./i18n.js"></script>
+<script src="./i18n.js"></script><script src="./app_dialog.js"></script>
 <script>document.addEventListener('contextmenu', (e) => e.preventDefault());   // an app window: no browser right-click menu (its Back / Translate lead out of the app)</script>
 <link rel="stylesheet" href="./composer_widget_themes.css">
 <style>
@@ -251,7 +251,7 @@ window.addEventListener('keydown', function (e) {
     cu.keys.push({ k, l: LABELS[k] || k, x: b[0], y: b[1] + b[3] + 8, w: WIDE[k] || 60, h: 60 });
     sel = cu.keys.length - 1; refresh(); commit(true);
   }
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     const a = e.target.closest('[data-add]'); if (a) { add(a.dataset.add); return; }
     if (e.target.closest('#mouseToggle')) {
       if (!cu.mouse) { remember(); const b = cu.keys.length ? A.box(cu) : [0, 0, -18, 0]; cu.mouse = { x: b[0] + b[2] + 18, y: b[1], s: 1 }; commit(true); }
@@ -259,7 +259,7 @@ window.addEventListener('keydown', function (e) {
     }
     const p = e.target.closest('[data-preset]');
     if (p) {
-      if ((cu.keys.length || cu.mouse) && !confirm(T('เริ่มใหม่จากชุดนี้ใช่ไหมครับ ปุ่มที่จัดไว้จะถูกแทนที่ เปลี่ยนใจก็กดย้อนกลับได้'))) return;
+      if ((cu.keys.length || cu.mouse) && !await BP3Dialog.confirm(T('เริ่มใหม่จากชุดนี้ใช่ไหมครับ ปุ่มที่จัดไว้จะถูกแทนที่ เปลี่ยนใจก็กดย้อนกลับได้'))) return;
       remember(); cu = A.preset(p.dataset.preset, p.dataset.preset !== 'empty'); sel = null; refresh(); commit(true);
     }
   });

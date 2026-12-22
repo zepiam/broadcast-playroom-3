@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory(prefix='bp3-status-') as tmp:
     state['calls']+=1;route.fulfill(status=200 if state['ok'] else 500,content_type='audio/mpeg',body=b'fake-audio' if state['ok'] else b'')
    ctx.route('**/api/tts?**',reply);page=ctx.new_page();page.goto(f'http://127.0.0.1:{server.server_port}/index.html');page.wait_for_timeout(900)
    assert page.locator('#serverStatusText').inner_text()=='ยังไม่ได้ทดสอบ' and state['calls']==0
-   page.locator('#topbarServerStatus').click();page.wait_for_function("document.getElementById('serverStatusText').textContent==='ทดสอบเสียงสำเร็จ'");assert state['calls']==1
+   page.locator('#topbarServerStatus').click();page.wait_for_function("document.getElementById('serverStatusText').textContent==='OK'");assert state['calls']==1
    state['ok']=False;page.locator('#topbarServerStatus').click();page.wait_for_function("document.getElementById('serverStatusText').textContent==='ทดสอบไม่สำเร็จ'")
    with page.expect_popup() as pop:page.locator('#btnRailSettings').click()
    settings=pop.value;settings.wait_for_load_state();settings.evaluate("switchSettingsSection('networking')")

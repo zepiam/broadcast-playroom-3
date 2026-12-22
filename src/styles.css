@@ -330,6 +330,14 @@ body {
   height: 36px;
 }
 
+/* TH/EN: letters only, no circle, no marker (owner). The click area stays the same size. */
+#btnRailLang, #btnRailLang:hover, #btnRailLang.active {
+  background: none;
+  box-shadow: none;
+}
+#btnRailLang::before { content: none; }
+#btnRailLang:focus-visible { outline: 2px solid var(--dc-blurple); outline-offset: -8px; }
+
 /* ปุ่มสถานะพิเศษ (เช่น ASK, System, Code Mute) */
 .rail-icon-btn.toggled-on {
   background-color: rgba(35, 165, 90, 0.2);
