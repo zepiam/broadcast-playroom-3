@@ -8181,3 +8181,14 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - Version bumped to 3.179. Not released, not committed.
 - **Other tests** on the 3.179 build: verify_ask_live_panel, verify_ask_designs, verify_ask_font, verify_ask_per_page, verify_ask_popup_fixes, verify_bot_ask_post, verify_ask_vote_load, verify_app_dialog, verify_first_setup all pass.
 - **Open question to the owner:** the install files in dist_releases are v3.108, which asks the language itself, so new users probably never get the "ตั้งค่าครั้งแรก" button (read from the code, not tried). Rebuilding them needs the owner's word.
+
+## 2026-12-22: release v3.179
+
+- **Owner:** "ปล่อย v3.179".
+- **Before publishing:** the patch was built locally and laid over a real v3.108 Lite install in C:\p3u85: ALL PASS (83). verify_ask_dock_choices (25), verify_ask_live_panel, verify_connection_budget and verify_i18n_coverage pass.
+- **Published:** tag v3.179 on GitHub and Hugging Face. The safety, smoke, changed-files, SHA and private-data gates passed; composer_layout.json and the update-check scripts were left out. All 4 downloaded patch files match the manifest's SHA-256, and Hugging Face and jsDelivr both serve 3.179.
+- **Update test:** a real v3.108 Lite in C:\p3u86 updated itself to v3.179 through the live channel: ALL PASS (86). The owner's data folders were untouched and port 8801 was free afterwards.
+- **Not tested:** the ASK fix in real OBS.
+- **The owner can delete** C:\p3u85 and C:\p3u86.
+- **Still open:** rebuilding the install files (waiting for the owner's word).
+- **Next version:** v3.180, update test folder C:\p3u87.
