@@ -8307,3 +8307,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **New tests:** `tests/verify_web_safety.py`, `tests/verify_gacha_injection.py`. `tests/verify_keepalive.py` sends a real Host name now.
 - **Tests on the 3.180 build:** the whole suite (149 scripts passed in the first run; the rest were run again with their arguments, on the final build) plus the 14 event alert parts. Not passing, same as on v3.177: verify_blacklist_backend, verify_giveaway_direct, verify_system_status, verify_layer_cards, and 1 of 128 checks in verify_compatibility. Not run: live channels, real OBS, packaged builds, port 8801, administrator prompt, real app windows, verify_chat_watchdog.
 - **Before publishing:** the built patch laid over a real v3.108 install (C:\p3u92): 87 checks pass, fortune clips removed and a user's own clip kept, the app window opens. One old v3.178 check looked for the former widget bar padding; the check was updated.
+
+## 2026-12-23 | v3.180 released and verified
+- Published to GitHub Releases and Hugging Face: the 4 patch files have the same SHA-256 as `version.json`; GitHub, Hugging Face and jsDelivr all answer 3.180.
+- **Real update** in C:\p3u93 through the in-app updater, v3.179 to v3.180: 90 checks pass, including the refused web sites, no file outside the app, the fortune clips removed and a user's own clip kept. The owner's data folders were not touched.
+- Correction: the install file in dist_releases is v3.179, not v3.108, so both checks (C:\p3u92 and C:\p3u93) started from v3.179. The one failed line was the old "starts as v3.108" check; `update_check_v3180.py` now expects 3.179.
+- **Not tested:** real OBS, real platform chat, timer shortcuts inside games, relay delay on a real channel. The Lite/Full/Setup files are still v3.179 and update themselves.
