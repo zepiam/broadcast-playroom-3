@@ -8372,3 +8372,10 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Real update** in C:\p3v00 through the in-app updater, v3.179 to v3.183: all checks pass. The owner's data folders were not touched.
 - **Test fixed:** `tests/verify_compatibility.py` starts a second Python that was not isolated and rewrote `platform_settings.json` of the dev copy (its values match the installed copy's). It is isolated now. Its viewer list check failed in 2 of 4 runs because it waited a fixed 0.9 s; it now waits until the row shows.
 - **Not tested:** the Dock inside real OBS; the packaged Full app (its patch has the same contents as Lite).
+
+## 2026-12-24 | A plugin's page in the Dock follows the Dock's theme (not released)
+- **Reported by the owner:** a plugin's page showed a white background in the Dock, so its text could not be read.
+- **Cause:** five Dock themes set `color-scheme: dark`; the browser paints a framed page white when its own color-scheme differs. The frame now has a fixed one, so a page that sets none is see-through in every theme.
+- **New:** the Dock sends its colours to the page (`bp3-theme`: theme, dark or light, six colours) on load, on every theme change and when the page asks. The page is not reloaded. In the plugin guide, section 6.1, for 3.184 or newer.
+- **Tests:** build passes; `tests/verify_plugin_dock.py` 27 checks (all 8 themes), Dock themes 60, Dock English and built-in plugin test pass. Not tested: inside real OBS.
+- A real page that uses the colours was checked in all 8 themes in a headless browser: the background matches and the text is readable.

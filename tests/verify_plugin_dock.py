@@ -19,7 +19,7 @@ s = socket.socket(); s.bind(('127.0.0.1', 0)); PORT = s.getsockname()[1]; s.clos
 class Prog(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
-        hits.append(self.path); b = b"<!doctype html><button id=b onclick=\"this.textContent='clicked'\">Smile</button><script>parent.postMessage({type:'dock-height',height:77},'*');try{parent.document.title='x';document.body.dataset.r='in'}catch(e){document.body.dataset.r='out'}</script>"
+        hits.append(self.path); b = b"<!doctype html><button id=b onclick=\"this.textContent='clicked'\">Smile</button><script>parent.postMessage({type:'dock-height',height:77},'*');window.got=[];addEventListener('message',e=>{if(e.source===parent)got.push(e.data)});try{parent.document.title='x';document.body.dataset.r='in'}catch(e){document.body.dataset.r='out'}</script>"
         self.send_response(200); self.send_header('Content-Type', 'text/html'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
 class Srv(ThreadingHTTPServer):
     allow_reuse_address = True
@@ -80,5 +80,17 @@ with sync_playwright() as p:
     c.close(); c = ctx('en'); d = c.new_page(); d.goto(B + '/dock.html'); d.wait_for_selector(CARD, timeout=9000); d.evaluate("BP3I18N.setLang('en')"); d.wait_for_timeout(700)
     t = d.locator(CARD).inner_text(); check('English: title and line', 'test panel' in t.lower() and "This section's program isn't running" in t, t)
     P = prog(); d.wait_for_selector(CARD + ' iframe', timeout=12000); d.wait_for_timeout(500); check('English: the page gets lang=en', 'lang=en' in hits[-1], hits[-1])
-    d.locator(CARD).screenshot(path=str(tmp / 'card.png')); br.close()
+    # the Dock's theme: colours reach the page, it is not reloaded, and a page without color-scheme stays see-through
+    fr = next(f for f in d.frames if f.url.startswith(f'http://127.0.0.1:{PORT}')); n = len(hits); bad_t = []; seen = set()
+    rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+    from PIL import Image; import io
+    for th in d.evaluate("()=>DOCK_THEMES.map(t=>t[0])"):
+        d.evaluate("t=>applyDockTheme(t)", th); d.wait_for_timeout(350); m = fr.evaluate("got[got.length-1]"); c2 = m['colors']; seen.add(c2['bg'])
+        card = d.evaluate("s=>getComputedStyle(document.querySelector(s)).backgroundColor", CARD); shot = Image.open(io.BytesIO(d.locator(CARD + ' iframe').screenshot())).convert('RGB'); px = shot.getpixel((shot.width - 6, shot.height - 6))
+        lum = lambda h: sum(a * b for a, b in zip(rgb(h), (.299, .587, .114)))
+        ok = m['type'] == 'bp3-theme' and m['theme'] == th and 'rgb(%d, %d, %d)' % rgb(c2['bg']) == card and max(abs(a - b) for a, b in zip(px, rgb(c2['bg']))) <= 2 and (m['scheme'] == 'light') == (th in ('light', 'system')) and abs(lum(c2['text']) - lum(c2['panel'])) > 90 and all(len(v) == 7 for v in c2.values())
+        if not ok: bad_t.append((th, m, card, px))
+    check('all 8 themes: right colours, see-through page', not bad_t and len(seen) == 8, bad_t[:2]); check('a theme change does not reload the page', len(hits) == n)
+    k = fr.evaluate("()=>{const k=got.length;parent.postMessage({type:'bp3-theme?'},'*');return k}"); d.wait_for_timeout(300); check('the page can ask for the colours', fr.evaluate("got.length") == k + 1)
+    d.evaluate("()=>applyDockTheme('default')"); br.close()
 check('no page errors', not errs, errs[:3]); print('ALL PASS' if all(res) else 'SOME FAILED', len(res)); sys.stdout.flush(); os._exit(0 if all(res) else 1)
