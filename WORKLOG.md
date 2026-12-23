@@ -8350,3 +8350,18 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Real update** in C:\p3u98 through the in-app updater, v3.179 to v3.182: 95 checks pass, including one viewer stopped after 3 Gacha plays. The owner's data folders were not touched.
 - **Website:** the owner does not want this feature on the landing page.
 - **Not tested:** the bot message on a real Twitch channel; the packaged Full app (its patch has the same contents as Lite). The Lite/Full/Setup files are still v3.179 and update themselves.
+
+## 2026-12-23 | Dock in English: wrong and missing words (not released)
+- **Found while making the Dock pictures for the website, fixed on the owner's word:** the Overlay page picker said "Front:" (now "Page:"), and a poll preset showed "ผล 20s" (now "Result 20s"). The same fault was in the poll confirm box ("โหวต 1 min", now "Vote 1 min") and in the ASK window's line about the chosen page.
+- **Cause:** "หน้า" is also the word for the front in the voice position picker; and a text with an emoji in front matched the short "{0}วิ" entry before its own full entry. Entries with the emoji were added to `src/i18n_en.js`.
+- **Thai:** the ASK window line now reads "หน้า:" with a colon, so it can be told apart from "front". Nothing else changed in Thai.
+- **Tests:** build passes; new `tests/verify_dock_english.py` (all 8 sections, the Dock settings and the poll confirm box: no Thai left; Thai labels unchanged) 7 pass; ASK choices from the Dock 25 pass; i18n coverage passes. Not tested: inside real OBS.
+
+## 2026-12-24 | Plugins can have their own section in the OBS Dock (not released)
+- **Request (owner):** a plugin that is switched on under Settings > Plugins should show its own section in the Dock.
+- **How:** `plugin.json` may hold `dock` (`url`, `title`, `title_en`) with the new permission `dock_page`. The page must be `http://127.0.0.1` with a port from 1024 up; outside sites and the app's own port are refused. The user approves the permission first, as with every plugin.
+- **`plugin_manager.py`:** checks the entry, `GET /api/plugins/dock` lists switched-on sections and whether that program is running. **`src/dock.html`:** the section can be hidden, folded and moved like the others, and keeps its place while the plugin is off. When the program is not running it shows one line, and the page loads by itself when the program starts. The page is sandboxed: no new windows, no access to the Dock.
+- **Also fixed in the Dock:** the right-click menu on a section's title had no height, so "hide" could not be clicked. Sections already in order are no longer moved again on every change.
+- **Guide:** `docs/PLUGIN_GUIDE_FOR_AI.md` and the copy in the app, section 6.1 (says 3.183 or newer). English added.
+- **Tests:** build passes; new `tests/verify_plugin_dock.py` 24 checks; built-in plugin test, Dock themes 60, Dock English, ASK from the Dock 25, OBS scene Dock, web safety, i18n coverage and compatibility pass. Not tested: inside real OBS.
+- **Release v3.183:** version bumped, patches built; the five test sets above pass again on the 3.183 build.

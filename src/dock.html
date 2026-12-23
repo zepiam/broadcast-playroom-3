@@ -655,6 +655,8 @@
   .gr-dock-roleline { font-size: 11px; color: var(--dk-94a3b8); padding: 0 6px 2px 14px; }
   /* Input Display section: big buttons, one per saved set, with an icon for its kind */
   .id-sets-card:not(.has-sets) { display: none !important; }
+  .plg-dock-frame { display: block; width: 100%; height: 160px; border: 0; background: transparent; }
+  .plg-dock-off { padding: 8px 2px; font-size: 12px; color: var(--dk-94a3b8, #94a3b8); }
   #mod_giveaway { display: none !important; }   /* Giveaway on hold */
   .id-dock-list { display: flex; flex-direction: column; gap: 10px; }
   .id-dock-wname { font-size: 11.5px; color: var(--dk-94a3b8); margin: 0 0 5px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1001,7 +1003,7 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
     padding: 4px;
     min-width: 170px;
-    contain: strict;
+    contain: layout style paint;   /* not strict: that gave the menu no height, so it could not be clicked */
     isolation: isolate;
   }
   .dock-menu-item {
@@ -3319,6 +3321,7 @@ window.addEventListener('keydown', function (e) {
   ];
 
   let _moduleState = JSON.parse(JSON.stringify(DEFAULT_MODULE_ORDER));
+  let _parkedModules = [];   // [{at, m}] saved places of plugin sections that are not in the Dock now
 
   // ── Dock colour theme: chosen in the ⚙️ drawer, kept in this browser (OBS keeps its own dock storage) ──
   const DOCK_THEMES = [["default", "ค่าเริ่มต้น", ["#080d1a", "#111a2e", "#38bdf8"]], ["yami", "OBS Yami", ["#272A33", "#323540", "#718CDC"]], ["classic", "OBS Classic", ["#3A393A", "#464546", "#5A9BD8"]], ["grey", "OBS Grey", ["#2F2F2F", "#393939", "#718CDC"]], ["light", "OBS Light", ["#E5E5E5", "#ECECEC", "#2F6FD6"]], ["acri", "OBS Acri", ["#181819", "#28282A", "#6F86D6"]], ["rachni", "OBS Rachni", ["#232629", "#2A2E32", "#00BCD4"]], ["system", "OBS System", ["#F0F0F0", "#FFFFFF", "#0078D7"]]];
@@ -3381,6 +3384,7 @@ window.addEventListener('keydown', function (e) {
         if (Array.isArray(parsed) && parsed.length > 0) {
           // Merge with any new modules if keys match
           const keys = parsed.map(m => m.key);
+          _parkedModules = parsed.map((m, at) => ({ at, m })).filter(p => p.m && /^plg_/.test(p.m.key) && !MODULES_META[p.m.key]);
           _moduleState = parsed.filter(m => m && MODULES_META[m.key]);   // drops sections no longer in the Dock (Giveaway)
           for (const k in MODULES_META) {
             if (!keys.includes(k)) {
@@ -3401,19 +3405,23 @@ window.addEventListener('keydown', function (e) {
 
   function saveModuleSettings() {
     try {
-      localStorage.setItem('bp_dock_modules_v3', JSON.stringify(_moduleState));
+      // a plugin's section that is off right now keeps its place
+      const all = _moduleState.slice();
+      _parkedModules.forEach(p => all.splice(Math.min(p.at, all.length), 0, p.m));
+      localStorage.setItem('bp_dock_modules_v3', JSON.stringify(all));
     } catch (e) {}
   }
 
   function applyModuleLayout() {
     const container = document.getElementById('dockContainer');
-    _moduleState.forEach(m => {
+    const els = _moduleState.map(m => {
       const el = document.getElementById(MODULES_META[m.key].id);
-      if (el) {
-        el.style.display = m.enabled ? 'block' : 'none';
-        container.appendChild(el); // Re-appending moves element to the end, respecting array order
-      }
-    });
+      if (el) el.style.display = m.enabled ? 'block' : 'none';
+      return el;
+    }).filter(Boolean);
+    // already in this order: move nothing (a moved iframe reloads its page)
+    const now = Array.from(container.children).filter(el => els.includes(el));
+    if (now.some((el, i) => el !== els[i])) els.forEach(el => container.appendChild(el));
   }
 
   function renderSettingsDrawerList() {
@@ -3426,7 +3434,7 @@ window.addEventListener('keydown', function (e) {
       row.innerHTML = `
         <label class="module-setting-label">
           <input type="checkbox" ${m.enabled ? 'checked' : ''} onchange="toggleModuleVisibility('${m.key}', this.checked)" />
-          <span>${meta.name}</span>
+          <span${meta.own ? ' data-i18n-skip' : ''}>${meta.own ? escapeHtml(meta.name) : meta.name}</span>
         </label>
         <div class="module-setting-reorder">
           <button class="btn-reorder" onclick="moveModule(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>⬆️</button>
@@ -4575,6 +4583,8 @@ window.addEventListener('keydown', function (e) {
       document.querySelectorAll('.section-card.collapsed').forEach(c => {
         if (c.id) collapsedIds.push(c.id);
       });
+      // a plugin's section that is off right now stays folded for next time
+      JSON.parse(localStorage.getItem('bp_dock_collapsed_cards') || '[]').forEach(id => { if (/^mod_plg_/.test(id) && !document.getElementById(id)) collapsedIds.push(id); });
       localStorage.setItem('bp_dock_collapsed_cards', JSON.stringify(collapsedIds));
     } catch (e) {}
   }
@@ -5296,8 +5306,8 @@ window.addEventListener('keydown', function (e) {
     return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   }
 
-  function initHeaderContextMenu() {
-    document.querySelectorAll('.section-card').forEach(card => {
+  function initHeaderContextMenu(cards) {
+    (cards || document.querySelectorAll('.section-card')).forEach(card => {
       const head = card.querySelector('.section-head');
       if (!head) return;
       head.addEventListener('contextmenu', (e) => {
@@ -5315,7 +5325,7 @@ window.addEventListener('keydown', function (e) {
       });
     });
 
-    document.addEventListener('click', (e) => {
+    if (!cards) document.addEventListener('click', (e) => {
       const menu = document.getElementById('dockContextMenu');
       if (menu && menu.style.display !== 'none' && !menu.contains(e.target)) {
         menu.style.display = 'none';
@@ -5336,7 +5346,7 @@ window.addEventListener('keydown', function (e) {
 
 
   // ── CARD DRAG & DROP REORDERING LOGIC (LIVE IN-PLACE SWAP ENGINE) ──
-  function initCardDragAndDrop() {
+  function initCardDragAndDrop(only) {
     const container = document.getElementById('dockContainer');
     if (!container) return;
 
@@ -5345,7 +5355,7 @@ window.addEventListener('keydown', function (e) {
     let startY = 0;
     let hasMoved = false;
 
-    document.querySelectorAll('.section-card').forEach(card => {
+    (only || document.querySelectorAll('.section-card')).forEach(card => {
       const handle = card.querySelector('.drag-handle');
       if (!handle) return;
 
@@ -5435,6 +5445,73 @@ window.addEventListener('keydown', function (e) {
     });
   }
 
+  // ── SECTIONS FROM PLUGINS ──
+  // A switched-on plugin with "dock" in plugin.json shows a page of another program on this PC (127.0.0.1 only) as its own
+  // section. The app tells whether that program is running; the page loads by itself when it starts.
+  const _plgDocks = new Map();   // key -> {d, card, frame, src}
+  let _plgDockBusy = false, _plgDockAt = 0;
+  const plgDockEn = () => !!window.BP3I18N && BP3I18N.lang === 'en';
+  function plgDockAdd(key, d) {
+    const card = document.createElement('div');
+    card.className = 'section-card'; card.id = 'mod_' + key; card.setAttribute('data-module', key);
+    card.innerHTML = `<div class="section-head"><span class="section-title" style="color: var(--dk-38bdf8);">
+        <span class="drag-handle" title="ลากเพื่อย้ายตำแหน่ง">⠿</span><span class="plg-dock-title" data-i18n-skip></span>
+        <span class="collapse-icon" title="คลิกเพื่อพับเก็บ/ขยาย">▾</span></span></div>
+      <div class="section-body"><div class="plg-dock-off">โปรแกรมของส่วนนี้ยังไม่เปิด</div></div>`;
+    document.getElementById('dockContainer').appendChild(card);
+    MODULES_META[key] = { id: card.id, name: d.title, own: true };
+    const i = _parkedModules.findIndex(p => p.m.key === key), was = i >= 0 ? _parkedModules.splice(i, 1)[0] : null;
+    if (was) _moduleState.splice(Math.min(was.at, _moduleState.length), 0, was.m); else _moduleState.push({ key, enabled: true });
+    try { if (JSON.parse(localStorage.getItem('bp_dock_collapsed_cards') || '[]').includes(card.id)) card.classList.add('collapsed'); } catch (_) {}
+    initHeaderContextMenu([card]); initCardDragAndDrop([card]);
+    const x = { d, card, frame: null, src: '' }; _plgDocks.set(key, x); return x;
+  }
+  function plgDockRemove(key) {
+    const x = _plgDocks.get(key), at = _moduleState.findIndex(m => m.key === key);
+    if (at >= 0) _parkedModules.push({ at, m: _moduleState.splice(at, 1)[0] });
+    _parkedModules.sort((a, b) => a.at - b.at);
+    x.card.remove(); _plgDocks.delete(key); delete MODULES_META[key];
+  }
+  function plgDockPage(x) {
+    const u = new URL(x.d.url); u.searchParams.set('lang', plgDockEn() ? 'en' : 'th');
+    const src = x.d.up ? u.href : '';
+    if (src === x.src) return;
+    x.src = src; if (x.frame) { x.frame.remove(); x.frame = null; }
+    x.card.querySelector('.plg-dock-off').hidden = !!src;
+    if (!src) return;
+    const f = document.createElement('iframe'); f.className = 'plg-dock-frame';
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms'); f.referrerPolicy = 'origin'; f.src = src;
+    x.frame = f; x.card.querySelector('.section-body').appendChild(f);
+  }
+  async function syncPluginDocks(force) {
+    const now = Date.now();
+    if (_plgDockBusy || document.visibilityState !== 'visible' || (!force && now - _plgDockAt < (_plgDocks.size ? 4500 : 14500))) return;
+    _plgDockBusy = true; _plgDockAt = now;
+    try {
+      const r = await fetch('/api/plugins/dock', { cache: 'no-store' }); if (!r.ok) return;
+      const list = ((await r.json()).docks || []).map(d => ['plg_' + d.id, d]), en = plgDockEn(); let changed = false;
+      for (const k of [..._plgDocks.keys()]) if (!list.some(l => l[0] === k)) { plgDockRemove(k); changed = true; }
+      for (const [k, d] of list) {
+        let x = _plgDocks.get(k); if (!x) { x = plgDockAdd(k, d); changed = true; }
+        x.d = d; const name = en ? d.title_en : d.title, t = x.card.querySelector('.plg-dock-title');
+        if (t.textContent !== name) { t.textContent = name; MODULES_META[k].name = name; changed = true; }
+      }
+      if (changed) { applyModuleLayout(); renderSettingsDrawerList(); }
+      _plgDocks.forEach(plgDockPage);   // after the sections are in place: moving an iframe loads it again
+    } catch (_) {} finally { _plgDockBusy = false; }
+  }
+  window.addEventListener('message', (e) => {
+    for (const x of _plgDocks.values()) {
+      if (!x.frame || e.source !== x.frame.contentWindow || e.origin !== new URL(x.d.url).origin) continue;
+      const h = Number(e.data && e.data.height);
+      if (h > 0) x.frame.style.height = Math.min(1200, Math.max(40, Math.ceil(h))) + 'px';
+    }
+  });
+  setInterval(syncPluginDocks, 2500, false);
+  document.addEventListener('visibilitychange', () => syncPluginDocks(true));
+  if (window.BP3I18N) BP3I18N.onChange(() => syncPluginDocks(true));
+  try { new BroadcastChannel('bp3_plugin_ui').onmessage = () => syncPluginDocks(true); } catch (_) {}
+
   // ── INITIALIZE ON LOAD ──
   window.addEventListener('DOMContentLoaded', () => {
     loadModuleSettings();
@@ -5442,6 +5519,7 @@ window.addEventListener('keydown', function (e) {
     initLiveChat();
     initHeaderContextMenu();
     initCardDragAndDrop();
+    syncPluginDocks(true);
     renderAskChoices();
     connectWs();
     // Default fallback values

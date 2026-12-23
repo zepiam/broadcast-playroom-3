@@ -14677,7 +14677,7 @@ savedOrder.forEach(id => {
       const sp = (t) => { const s = doc.createElement('span'); s.textContent = t; return s; }, nm = (t) => { const b = doc.createElement('b'); b.textContent = t; return b; };
       if (!_akPage) { const own = _akPages.filter(p => m[p.id]).map(p => askT2PageName(p.id));
         note.replaceChildren(...(own.length ? [sp('ค่านี้ใช้กับทุกหน้า ยกเว้นหน้าที่ตั้งแยกไว้'), doc.createTextNode(': '), nm(own.join(', '))] : [sp('ค่านี้ใช้กับทุกหน้า เลือกหน้าด้านบนเพื่อตั้งค่าแยกให้หน้านั้น')])); }
-      else note.replaceChildren(sp('หน้า'), doc.createTextNode(' '), nm(askT2PageName(_akPage)), doc.createTextNode(' '), sp(m[_akPage] ? 'ใช้ค่าของตัวเอง' : 'ยังใช้ค่าทุกหน้าอยู่ ปรับอะไรแล้วจะเป็นค่าของหน้านี้'));
+      else note.replaceChildren(sp('หน้า:'), doc.createTextNode(' '), nm(askT2PageName(_akPage)), doc.createTextNode(' '), sp(m[_akPage] ? 'ใช้ค่าของตัวเอง' : 'ยังใช้ค่าทุกหน้าอยู่ ปรับอะไรแล้วจะเป็นค่าของหน้านี้'));
       if (_akObsPage && _akPages.some(p => p.id === _akObsPage)) note.append(doc.createElement('br'), sp('OBS กำลังแสดงหน้า'), doc.createTextNode(' '), nm(askT2PageName(_akObsPage)));
       const sn = doc.getElementById('akPageSaveName'); if (sn) sn.textContent = _akPage ? askT2PageName(_akPage) : 'ทุกหน้า';
       if (acts) acts.hidden = !_akPage;
