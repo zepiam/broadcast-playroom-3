@@ -22,6 +22,25 @@ def _rvc_diag(message, exc=False):
         pass
 
 
+def file_problem(path, full=False):
+    """'damaged' when a .pth cannot be a complete model file, else ''. Quick: the file's own table of contents, which a
+    cut-off download does not have. full: also every byte against its checksum (about 0.2 s). Never opens the contents."""
+    import zipfile
+    try:
+        with open(path, 'rb') as stream:
+            head = stream.read(2)
+            if head[:1] == b'\x80': return ''               # the old single-stream format has no table of contents
+            if head != b'PK': return 'damaged'              # e.g. a web page saved as .pth
+            with zipfile.ZipFile(stream) as archive:
+                if not any(name.endswith('data.pkl') for name in archive.namelist()): return 'damaged'
+                if full and archive.testzip(): return 'damaged'
+        return ''
+    except OSError:
+        return ''                                           # still being copied or in use: not known, so not blamed
+    except Exception:
+        return 'damaged'
+
+
 class RVCService:
     def __init__(self, edition=None, model_dir=None, state_file=None, roots=None, engine_factory=None, downloader=None):
         self.edition=(edition or os.environ.get('BP3_EDITION','full')).lower()
@@ -42,7 +61,7 @@ class RVCService:
         ])
         self.lock=threading.RLock();self.model_lock=threading.Lock()
         self.engine_factory=engine_factory;self.downloader=downloader
-        self.engine=None;self.cancel_event=threading.Event();self.worker=None;self.last_convert_error=''
+        self.bad_files={};self.engine=None;self.cancel_event=threading.Event();self.worker=None;self.last_convert_error=''
         self.data={'enabled':False,'selected':None,'state':'idle','progress':0,'error':'','loaded':False}
         _rvc_diag('init: edition=%s state_file=%s exists=%s model_dir=%s' % (self.edition, self.state_file, self.state_file.is_file(), self.model_dir))
         if self.edition=='full' and self.state_file.is_file():
@@ -72,8 +91,23 @@ class RVCService:
             for path in root.rglob('*.pth'):
                 if any(part.startswith('.download-') for part in path.parts):continue
                 resolved=path.resolve();key=hashlib.sha256(str(resolved).lower().encode()).hexdigest()[:20]
-                found[key]={'id':key,'name':path.stem,'filename':path.name,'size':path.stat().st_size,'path':resolved}
+                found[key]={'id':key,'name':path.stem,'filename':path.name,'size':path.stat().st_size,'path':resolved,'bad':self._bad(resolved)}
         return found
+
+    def _bad(self,path):
+        """'' or why this file can never work: 'damaged', 'code' or 'v1' (the last two are only found when it is opened)."""
+        if self.engine_factory:return ''
+        try:stat=path.stat()
+        except OSError:return ''
+        key=(str(path),stat.st_size,stat.st_mtime_ns)
+        if key not in self.bad_files:self.bad_files[key]=file_problem(path)
+        return self.bad_files[key]
+
+    def _note_bad(self,model,error):
+        kind=getattr(error,'kind','')
+        if kind:
+            try:stat=model['path'].stat();self.bad_files[(str(model['path']),stat.st_size,stat.st_mtime_ns)]=kind
+            except OSError:pass
 
     def public_models(self):
         return [{key:value for key,value in model.items() if key!='path'} for model in self.models().values()]
@@ -88,11 +122,11 @@ class RVCService:
         temporary.write_text(json.dumps({'selected':self.data['selected'],'enabled':self.data['enabled']}),encoding='utf-8')
         os.replace(temporary,self.state_file)
 
-    def _start(self,task):
+    def _start(self,task,**state):
         self.require_full()
         with self.lock:
             if self.worker and self.worker.is_alive():raise ValueError('RVC is busy')
-            self.cancel_event=threading.Event()
+            self.cancel_event=threading.Event();self.data.update(state)   # before the thread starts: the answer to the page already says so
             self.worker=threading.Thread(target=task,daemon=True)
             self.worker.start()
 
@@ -144,10 +178,11 @@ class RVCService:
                 with self.lock:self.data.update(state='ready',enabled=True,loaded=True,progress=100,error='')
                 self._save()
             except Exception as error:
+                self._note_bad(model,error)
                 logging.getLogger(__name__).exception('RVC model loading failed')
                 _rvc_diag('load failed: %s' % error, exc=True)
                 with self.lock:self.data.update(state='error',enabled=False,loaded=False,error=str(error))
-        self._start(load);return self.status()
+        self._start(load,state='loading',selected=model_id,enabled=False,loaded=False,error='',progress=0);return self.status()
 
     def catalog(self):
         self.require_full()
@@ -163,6 +198,29 @@ class RVCService:
             return data if isinstance(data,dict) else {}
         except (OSError,ValueError):
             return {}
+
+    @staticmethod
+    def _source_key(voice):
+        """The name and where it is downloaded from: if an update points it at another file, the mark no longer applies."""
+        return '|'.join([voice.name,str(getattr(voice,'repo','') or ''),str(getattr(voice,'zip_path','') or ''),*map(str,getattr(voice,'files',None) or [])])
+
+    def _broken_file(self):
+        return self.model_dir/'.catalog_unusable.json'
+
+    def _read_broken(self):
+        try:
+            data=json.loads(self._broken_file().read_text(encoding='utf-8'))
+            return data if isinstance(data,dict) else {}
+        except (OSError,ValueError):
+            return {}
+
+    def _record_broken(self,voice,kind):
+        try:
+            data=self._read_broken();data[self._source_key(voice)]=kind
+            target=self._broken_file();temporary=target.with_suffix('.tmp')
+            temporary.write_text(json.dumps(data,ensure_ascii=False),encoding='utf-8');os.replace(temporary,target)
+        except Exception:
+            _rvc_diag('could not record unusable model %s' % voice.name, exc=True)
 
     def _record_catalog_download(self,voice_name,filenames):
         """Remember which .pth files came from which catalog entry (exact 'downloaded' check later)."""
@@ -220,7 +278,8 @@ class RVCService:
         try:installed=self._catalog_installed(voices)
         except Exception:
             _rvc_diag('catalog installed check failed', exc=True);installed={}
-        return [{'id':str(index),'name':voice.name,'category':voice.category,'size':voice.size,'tag':getattr(voice,'tag',''),
+        bad={m['id']:m['bad'] for m in self.models().values()};broken=self._read_broken()
+        return [{'id':str(index),'name':voice.name,'bad':bad.get(installed.get(index),''),'unusable':self._source_key(voice) in broken,'category':voice.category,'size':voice.size,'tag':getattr(voice,'tag',''),
                  'installed':index in installed,'model_id':installed.get(index)} for index,voice in enumerate(voices)]
 
     def download(self,catalog_id):
@@ -229,6 +288,7 @@ class RVCService:
         try:voice=catalog[int(catalog_id)]
         except (ValueError,IndexError,TypeError):raise ValueError('Unknown catalog model')
         if int(catalog_id)<0:raise ValueError('Unknown catalog model')
+        if self._source_key(voice) in self._read_broken():raise ValueError('โมเดลนี้ใช้ไม่ได้แล้ว')
         def perform():
             staging=None
             try:
@@ -245,6 +305,10 @@ class RVCService:
                 if self.cancel_event.is_set():raise InterruptedError('Download cancelled')
                 files=[p for p in staging.iterdir() if p.suffix.lower() in ('.pth','.index') and p.is_file()]
                 if not any(p.suffix.lower()=='.pth' for p in files):raise ValueError('Download contained no model')
+                if not self.engine_factory:
+                    from rvc_engine import RVCEngine
+                    for path in files:
+                        if path.suffix.lower()=='.pth':RVCEngine(model_path=str(path)).check_file()
                 for path in files:
                     destination=self.model_dir/path.name
                     if destination.exists():raise FileExistsError('A model with this filename already exists')
@@ -254,10 +318,16 @@ class RVCService:
             except InterruptedError:
                 with self.lock:self.data.update(state='ready' if self.engine else 'idle',progress=0,error='Download cancelled')
             except Exception as error:
-                with self.lock:self.data.update(state='error',error=str(error))
+                import zipfile,zlib
+                kind=getattr(error,'kind','') or ('damaged' if isinstance(error,(zipfile.BadZipFile,zlib.error)) else '')
+                text=str(error)
+                if kind:                                    # it arrived whole and still cannot work: downloading again gives the same file
+                    self._record_broken(voice,kind);text='โมเดลนี้ใช้ไม่ได้แล้ว'
+                _rvc_diag('download failed for %s: %s %s' % (voice.name,kind,error), exc=True)
+                with self.lock:self.data.update(state='error',error=text)
             finally:
                 if staging and staging.is_dir() and staging.resolve().parent==self.model_dir.resolve() and staging.name.startswith('.download-'):shutil.rmtree(staging)
-        self._start(perform);return self.status()
+        self._start(perform,state='downloading',progress=0,error='');return self.status()
 
     def _model_files(self,model):
         """The .pth plus its .index files (same rule as load(); an index that better matches
@@ -369,6 +439,7 @@ class RVCService:
         except ValueError:
             raise
         except Exception as error:
+            self._note_bad(model,error)
             _rvc_diag('preview failed for %s: %s' % (model.get('filename'),error), exc=True)
             raise ValueError('ทดสอบเสียงไม่สำเร็จ: %s' % error)
         finally:
@@ -459,6 +530,7 @@ class RVCService:
                             self._rec.update(engine=eng, index=idx, state='ready', used=time.time())
                         threading.Thread(target=self._rec_watch, daemon=True).start()
                     except Exception as error:
+                        self._note_bad(model, error)
                         _rvc_diag('recorder load failed: %s' % error, exc=True)
                         with self._rec_lock:
                             if self._rec['model'] == model_id:

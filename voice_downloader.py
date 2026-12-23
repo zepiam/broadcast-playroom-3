@@ -371,6 +371,13 @@ def _hf_resolve_url(repo: str, path: str) -> str:
     return f"{HF_BASE}/{quote(repo)}/resolve/main/{quote(path)}"
 
 
+def _check_complete(response, received):
+    """A connection that dropped is not a broken model: say so, so that it can simply be downloaded again."""
+    expected = response.headers.get("content-length", "")
+    if expected.isdigit() and not response.headers.get("content-encoding") and received != int(expected):
+        raise ConnectionError("เน็ตหลุดระหว่างดาวน์โหลด กรุณาลองใหม่อีกครั้ง")
+
+
 def _download_zip_voice(
     voice: RemoteVoice,
     repo: str,
@@ -397,6 +404,7 @@ def _download_zip_voice(
             buf.write(chunk)
             done += len(chunk)
             on_progress(done, total)
+    _check_complete(r, done)
     buf.seek(0)
 
     # แตก zip — เอาเฉพาะ .pth + .index ทิ้ง junk (อย่าง .png .md)
@@ -422,7 +430,7 @@ def _download_zip_voice(
             if low.endswith(".pth"):
                 pth_name = base
     if not pth_name:
-        raise RuntimeError("zip ไม่มีไฟล์ .pth ที่ใช้ได้")
+        raise zipfile.BadZipFile("zip ไม่มีไฟล์ .pth ที่ใช้ได้")
     return pth_name
 
 
@@ -464,11 +472,12 @@ def _download_files_voice(voice, repo, dest_dir, on_progress, cancel_event):
         if base.lower() in used:raise RuntimeError("ไฟล์โมเดลชื่อซ้ำในโฟลเดอร์เดียวกัน")
         used.add(base.lower());destination=os.path.join(dest_dir,base)
         with requests.get(_hf_resolve_url(repo,path),stream=True,timeout=60) as response:
-            response.raise_for_status()
+            response.raise_for_status();received=0
             with open(destination,"wb") as output:
                 for chunk in response.iter_content(chunk_size=256*1024):
                     if cancel_event.is_set():raise InterruptedError("cancelled")
-                    if chunk:output.write(chunk);done+=len(chunk);on_progress(done,total)
+                    if chunk:output.write(chunk);done+=len(chunk);received+=len(chunk);on_progress(done,total)
+            _check_complete(response,received)
         if base.lower().endswith(".pth"):pth_name=base
     return pth_name
 

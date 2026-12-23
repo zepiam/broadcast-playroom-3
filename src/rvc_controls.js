@@ -1,6 +1,6 @@
 (() => {
  'use strict';
- let capability=null,latest=null,models=[],lastState='',polling=false,pendingRefresh=false,catalogView=null;
+ let capability=null,latest=null,models=[],lastState='',polling=false,pendingRefresh=false,catalogView=null,catalogReload=null,badSeen='';
  const doc=()=>getToolDocument('voice-settings');
  const allDocs=()=>Array.from(new Set([document,doc(),getToolDocument('settings')]));
  async function api(path,body){
@@ -11,6 +11,7 @@
  function showStatus(status){
   latest=status;
   const busy=['loading','downloading'].includes(status.state);
+  if(busy)pendingRefresh=true;   // read the list again when it ends, however quickly that is
   const labels={idle:'ยังไม่ได้เปิดใช้โมเดล',loading:'กำลังโหลดโมเดล...',downloading:'กำลังดาวน์โหลด...',ready:'พร้อมใช้งาน',error:'ไม่สำเร็จ: '+(status.error || '')};
   const isReady = (status.state === 'ready' && status.enabled && status.loaded);
   const badgeClass = isReady ? 'ready' : ((status.state === 'loading' || status.state === 'downloading') ? 'loading' : (status.state === 'error' ? 'error' : 'idle'));
@@ -87,12 +88,35 @@
   for(const d of allDocs()){
    d.querySelectorAll('#winRvcSelect,#secRvcSelect').forEach(select=>{
     select.replaceChildren(new Option('ไม่ใช้ RVC','none'));
-    models.forEach(model=>select.add(new Option(model.name,model.id)));
+    models.forEach(model=>{const option=new Option(model.bad?model.name+' — '+BAD_TEXT[model.bad]:model.name,model.id);option.disabled=Boolean(model.bad);select.add(option);});
     if(!models.length)select.add(new Option('ยังไม่มีไฟล์โมเดล — เลือกนำเข้าหรือดาวน์โหลด','none'));
     if(latest?.selected && models.some(m=>m.id===latest.selected))select.value=latest.selected;
    });
   }
-  showStatus(result.status);return result;
+  showBadModels();showStatus(result.status);
+  const badNow=models.filter(m=>m.bad).map(m=>m.id+m.bad).join();if(badNow!==badSeen){badSeen=badNow;if(catalogReload)catalogReload();}return result;
+ }
+ // Files that can never work: said in the settings card, with a delete button (an imported file is not in the catalog list).
+ const BAD_TEXT={damaged:'ไฟล์เสีย',code:'มีโค้ดแฝง',v1:'RVC v1 ใช้ไม่ได้'};
+ async function deleteModel(id,name,win,warn=''){
+  if(!await BP3Dialog.confirm(`ลบโมเดล "${name}" ใช่ไหม?${warn}\nไฟล์จะถูกย้ายไปถังขยะของ Windows กู้คืนได้`,{win,ok:'ลบ',danger:true}))return false;
+  const status=await api('/api/rvc/delete',{id});pendingRefresh=true;showStatus(status);await refresh();return true;
+ }
+ function showBadModels(){
+  const bad=models.filter(model=>model.bad);
+  for(const d of allDocs())d.querySelectorAll('.rvc-loading-progress-box').forEach(anchor=>{
+   let box=anchor.parentElement.querySelector('.rvc-bad-models');
+   if(!bad.length){box?.remove();return;}
+   if(!box){box=d.createElement('div');box.className='rvc-bad-models';box.style.cssText='display:flex;flex-direction:column;gap:6px;margin-top:10px;';anchor.after(box);}
+   box.replaceChildren(...bad.map(model=>{
+    const row=d.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(242,63,67,.1);border:1px solid rgba(242,63,67,.45);border-radius:8px;font-size:13px;color:#f2f3f5;';
+    const name=d.createElement('span');name.style.cssText='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';name.textContent=model.name;name.title=model.filename;
+    const why=d.createElement('span');why.style.cssText='color:#ff8a8d;font-weight:600;white-space:nowrap;';why.textContent=BAD_TEXT[model.bad];
+    const del=d.createElement('button');del.type='button';del.className='btn-topbar-action rvc-bad-delete';del.textContent='ลบโมเดล';
+    del.onclick=()=>deleteModel(model.id,model.name,d.defaultView).then(done=>{if(done)message('ลบโมเดล '+model.name+' แล้ว');}).catch(error=>message(error.message));
+    row.append(name,why,del);return row;
+   }));
+  });
  }
  window.rescanRvcModels=()=>refresh().catch(error=>message(error.message));
  window.changeRvcModel=async id=>{
@@ -108,7 +132,7 @@
   const select=doc().getElementById('winRvcSelect') || document.getElementById('secRvcSelect');
   let id=select?.value;
   if(enabled && (!id || id==='none')){
-   const validModel=models.find(m=>m.id && m.id!=='none');
+   const validModel=models.find(m=>m.id && m.id!=='none' && !m.bad);
    if(validModel){
     id=validModel.id;
     for(const d of allDocs()){d.querySelectorAll('#winRvcSelect,#secRvcSelect').forEach(s=>{s.value=id;});}
@@ -167,6 +191,10 @@
 #rvcDownloadDialog .rvc-cat-play .rvc-ring circle{fill:none;stroke-width:2.5;}
 #rvcDownloadDialog .rvc-cat-play .rvc-ring .track{stroke:rgba(255,255,255,.1);}
 #rvcDownloadDialog .rvc-cat-play .rvc-ring .bar{stroke:#5865f2;stroke-linecap:round;}
+#rvcDownloadDialog .rvc-cat-row.bad{border-color:rgba(242,63,67,.5);}
+#rvcDownloadDialog .rvc-cat-row.unusable .rvc-cat-name{color:#949ba4;}
+#rvcDownloadDialog .rvc-cat-row.unusable .rvc-cat-download{background:#3a3c42;border-color:#3a3c42;color:#80848e;cursor:not-allowed;}
+#rvcDownloadDialog .rvc-cat-bad{color:#ff8a8d;font-weight:600;}
 #rvcDownloadDialog .rvc-cat-using{color:#23a55a;font-weight:600;}
 #rvcDownloadDialog .rvc-cat-pct{color:#b5bac1;min-width:36px;text-align:right;}
 #rvcDownloadDialog .rvc-cat-empty{padding:24px;text-align:center;color:#949ba4;font-size:13px;}
@@ -175,6 +203,7 @@
 #rvcDownloadDialog #rvcDownloadProgress{width:100%;margin-top:10px;}
 `;
  const ICON_INSTALLED='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#23a55a"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const ICON_BAD='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#da373c"/><path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
  const ICON_TRASH='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
  const ICON_PLAY='<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
  const ICON_PAUSE='<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
@@ -204,7 +233,7 @@
    const close=d.createElement('button');close.className='btn-topbar-action';close.textContent='ปิด';close.onclick=()=>panel.close();
    footer.append(statusLine,close);
    panel.append(style,title,tools,list,progress,footer);d.body.append(panel);
-   let downloadingId=null,lastSig='',lastState=latest?.state || '',note='';
+   let downloadingId=null,started=false,lastSig='',lastState=latest?.state || '',note='';
    const isActive=item=>item.model_id && latest && latest.selected===item.model_id && latest.state==='ready' && latest.enabled && latest.loaded;
    const isLoading=item=>item.model_id && latest && latest.selected===item.model_id && latest.state==='loading';
    // Test-listen: one preview at a time. The ring around the pause icon fills with the audio's
@@ -252,6 +281,7 @@
     }catch(error){
      if(error && error.name==='AbortError')return;
      stopPreview(error.message || 'ทดสอบเสียงไม่สำเร็จ');
+     refresh().catch(()=>{});   // the test may have found that the file is broken
     }
    }
    function previewButton(item,busy){
@@ -266,19 +296,20 @@
     return b;
    }
    async function reloadCatalog(){try{catalog=(await api('/api/rvc/catalog')).models || [];render(true);}catch(error){statusLine.textContent=note=error.message;}}
+   catalogReload=reloadCatalog;
    function actionFor(item,busy){
     const box=d.createElement('div');box.className='rvc-cat-action';
     if(item.installed){
-     if(item.model_id)box.append(previewButton(item,busy));
-     if(isActive(item)){const s=d.createElement('span');s.className='rvc-cat-using';s.textContent='กำลังใช้งาน';box.append(s);}
+     if(item.model_id && !item.bad)box.append(previewButton(item,busy));
+     if(item.bad){}
+     else if(isActive(item)){const s=d.createElement('span');s.className='rvc-cat-using';s.textContent='กำลังใช้งาน';box.append(s);}
      else if(isLoading(item)){const s=d.createElement('span');s.className='rvc-cat-pct';s.textContent='กำลังโหลด...';box.append(s);}
      else if(item.model_id){const b=d.createElement('button');b.type='button';b.className='btn-topbar-action rvc-cat-use';b.textContent='ใช้โมเดลนี้';b.disabled=busy;b.onclick=()=>window.changeRvcModel(item.model_id);box.append(b);}
      if(item.model_id && !isLoading(item)){
-      const del=d.createElement('button');del.type='button';del.className='rvc-cat-delete';del.title='ลบโมเดล';del.setAttribute('aria-label','ลบโมเดล '+item.name);del.innerHTML=ICON_TRASH;del.disabled=busy;
+      const del=d.createElement('button');del.type='button';del.className=item.bad?'btn-topbar-action rvc-cat-delete-bad':'rvc-cat-delete';del.title='ลบโมเดล';del.setAttribute('aria-label','ลบโมเดล '+item.name);if(item.bad)del.textContent='ลบโมเดล';else del.innerHTML=ICON_TRASH;del.disabled=busy;
       del.onclick=async()=>{
        const warn=isActive(item)?'\nโมเดลนี้กำลังใช้งานอยู่ จะถูกปิดก่อนลบ':'';
-       if(!await BP3Dialog.confirm(`ลบโมเดล "${item.name}" ใช่ไหม?${warn}\nไฟล์จะถูกย้ายไปถังขยะของ Windows กู้คืนได้`,{win:d.defaultView,ok:'ลบ',danger:true}))return;
-       try{const st=await api('/api/rvc/delete',{id:item.model_id});note='ลบโมเดล '+item.name+' แล้ว';pendingRefresh=true;showStatus(st);await refresh();await reloadCatalog();}
+       try{if(!await deleteModel(item.model_id,item.name,d.defaultView,warn))return;note='ลบโมเดล '+item.name+' แล้ว';statusLine.textContent=note;await reloadCatalog();}
        catch(error){statusLine.textContent=note=error.message;}
       };
       box.append(del);
@@ -289,8 +320,8 @@
      c.onclick=()=>api('/api/rvc/cancel',{}).then(showStatus).catch(error=>statusLine.textContent=note=error.message);
      box.append(pct,c);
     }else{
-     const b=d.createElement('button');b.type='button';b.className='btn-topbar-action primary rvc-cat-download';b.textContent='ดาวน์โหลด';b.disabled=busy;
-     b.onclick=async()=>{try{downloadingId=item.id;pendingRefresh=true;showStatus(await api('/api/rvc/download',{id:item.id}));}catch(error){downloadingId=null;statusLine.textContent=note=error.message;render(true);}};
+     const b=d.createElement('button');b.type='button';b.className='btn-topbar-action primary rvc-cat-download';b.textContent='ดาวน์โหลด';b.disabled=busy || Boolean(item.unusable);
+     b.onclick=async()=>{try{downloadingId=item.id;started=false;pendingRefresh=true;const answer=await api('/api/rvc/download',{id:item.id});started=true;showStatus(answer);}catch(error){downloadingId=null;statusLine.textContent=note=error.message;render(true);}};
      box.append(b);
     }
     return box;
@@ -305,18 +336,20 @@
     list.replaceChildren();
     if(!items.length){const empty=d.createElement('div');empty.className='rvc-cat-empty';empty.textContent=activeFilter==='installed'?'ยังไม่มีโมเดลที่ดาวน์โหลดไว้':'ไม่พบโมเดลที่ค้นหา';list.append(empty);return;}
     for(const item of items){
-     const row=d.createElement('div');row.className='rvc-cat-row'+(item.installed?' installed':'')+(isActive(item)?' active':'');row.dataset.id=item.id;
-     const icon=d.createElement('div');icon.className='rvc-cat-icon';icon.innerHTML=item.installed?ICON_INSTALLED:ICON_REMOTE;icon.title=item.installed?'ดาวน์โหลดแล้ว':'ยังไม่ได้ดาวน์โหลด';
+     const row=d.createElement('div');row.className='rvc-cat-row'+(item.installed?' installed':'')+(isActive(item)?' active':'')+(item.bad?' bad':'')+(!item.installed && item.unusable?' unusable':'');row.dataset.id=item.id;
+     const icon=d.createElement('div');icon.className='rvc-cat-icon';const broken=item.bad || (!item.installed && item.unusable);icon.innerHTML=broken?ICON_BAD:item.installed?ICON_INSTALLED:ICON_REMOTE;icon.title=broken?(item.bad?BAD_TEXT[item.bad]:'โมเดลนี้ใช้ไม่ได้แล้ว'):item.installed?'ดาวน์โหลดแล้ว':'ยังไม่ได้ดาวน์โหลด';
      const info=d.createElement('div');info.className='rvc-cat-info';
      const name=d.createElement('div');name.className='rvc-cat-name';name.textContent=item.name;
      const meta=d.createElement('div');meta.className='rvc-cat-meta';
      meta.textContent=[CATEGORY_LABELS[item.category] || item.category,item.tag?('เสียง'+item.tag):'',item.installed?'ดาวน์โหลดแล้ว':`ประมาณ ${Math.round(item.size/1048576)} MB`].filter(Boolean).join(' • ');
+     if(broken){const why=d.createElement('span');why.className='rvc-cat-bad';why.textContent=item.bad?BAD_TEXT[item.bad]:'โมเดลนี้ใช้ไม่ได้แล้ว';meta.textContent=[CATEGORY_LABELS[item.category] || item.category,''].join(' • ');meta.append(why);}
      info.append(name,meta);row.append(icon,info,actionFor(item,busy));list.append(row);
     }
    }
    catalogView=status=>{
-    if(!panel.isConnected){catalogView=null;return;}
-    if(lastState==='downloading' && status.state!=='downloading'){
+    if(!panel.isConnected){catalogView=catalogReload=null;return;}
+    if((lastState==='downloading' || started) && status.state!=='downloading'){   // started: it can also end between two looks
+     started=false;
      if(status.state==='error')note='ดาวน์โหลดไม่สำเร็จ: '+(status.error || '');
      else if(status.error==='Download cancelled')note='ยกเลิกการดาวน์โหลดแล้ว';
      else note='ดาวน์โหลดเสร็จแล้ว กด "ใช้โมเดลนี้" เพื่อเริ่มใช้งาน';
@@ -334,7 +367,7 @@
     const pct=list.querySelector('[data-pct]');if(pct)pct.textContent=(status.progress || 0)+'%';
    };
    search.oninput=()=>render(true);
-   panel.addEventListener('close',()=>{stopPreview();panel.remove();catalogView=null;});
+   panel.addEventListener('close',()=>{stopPreview();panel.remove();catalogView=catalogReload=null;});
    render(true);panel.showModal();if(latest)showStatus(latest);
   }catch(error){message(error.message);}
  };
@@ -357,7 +390,7 @@
     const isRvcBusy=['loading','downloading'].includes(latest?.state);
    if(!visible && !isRvcBusy)return;
     polling=true;
-    try{const state=await api('/api/rvc/status');showStatus(state);if((pendingRefresh || state.state!==lastState) && !['loading','downloading'].includes(state.state)){await refresh();pendingRefresh=false;}lastState=state.state;}catch(error){message(error.message);}finally{polling=false;}
+    try{const state=await api('/api/rvc/status');showStatus(state);if((pendingRefresh || state.state!==lastState) && !['loading','downloading'].includes(state.state)){pendingRefresh=false;await refresh();}lastState=state.state;}catch(error){message(error.message);}finally{polling=false;}
    },400);
   }catch(error){message('ตรวจรุ่นโปรแกรมไม่สำเร็จ: '+error.message);}
  }

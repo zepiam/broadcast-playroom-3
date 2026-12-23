@@ -3087,6 +3087,8 @@ class QuietHandler(SimpleHTTPRequestHandler):
                                 chunk=self.rfile.read(min(1048576,remaining))
                                 if not chunk:raise ValueError('Upload incomplete')
                                 stream.write(chunk);remaining-=len(chunk)
+                        from rvc_service import file_problem
+                        if name.lower().endswith('.pth') and not rvc_service.engine_factory and file_problem(temporary,full=True):raise ValueError('ไฟล์โมเดลนี้เสีย จึงไม่ได้นำเข้า')
                         os.replace(temporary,target)
                     finally:
                         if temporary and os.path.isfile(temporary):os.remove(temporary)
@@ -3464,7 +3466,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
                         raise ValueError('bad action')
                 models = rvc_service.public_models() if full else []
                 self.send_json({'ok': True, 'profiles': profiles, 'saved': pid if action == 'save' else '',
-                                'full': full, 'models': [{'id': m.get('id'), 'name': m.get('name')} for m in models]})
+                                'full': full, 'models': [{'id': m.get('id'), 'name': m.get('name')} for m in models if not m.get('bad')]})
             except ValueError as error:
                 self.send_json({'error': str(error)}, 400)
             except Exception as error:

@@ -38,7 +38,8 @@ class Handler(launch_dev.QuietHandler):
  def do_GET(self):
   path=urllib.parse.urlparse(self.path)
   if path.path=='/api/tts' and not tts_backend_passthrough:
-   tts_requests.append(urllib.parse.parse_qs(path.query).get('text',[''])[0])
+   spoken=urllib.parse.parse_qs(path.query).get('text',[''])[0]
+   if spoken!='ทดสอบเสียง':tts_requests.append(spoken)   # the app's own silent check of the voice system, once a minute
    self.send_response(200);self.send_header('Content-Type','audio/wav');self.send_header('Content-Length',str(len(silent_audio)));self.end_headers();self.wfile.write(silent_audio);return
   if path.path=='/audit/image.svg':
    self.send_response(200);self.send_header('Content-Type','image/svg+xml');self.end_headers();self.wfile.write(b'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><rect width="160" height="100" fill="red"/></svg>');return
@@ -62,7 +63,11 @@ def close_tool(page):
  if page.opener() is not None:
   # Detached tools use the native titlebar close button; the in-app one is hidden.
   page.close(run_before_unload=True)
-  if not page.is_closed():page.wait_for_event('close')
+  # look, do not wait for the event: it can already be over between the question and the waiting
+  for _ in range(100):
+   if page.is_closed():return
+   app.wait_for_timeout(100)
+  raise RuntimeError('tool window did not close: '+page.url)
  else:
   page.locator('.floating-header .close-red').first.click()
 
@@ -148,7 +153,7 @@ try:
   record('Giveaway click draw shows real entrant','giveaway_auditor' in overlay.locator(gw).inner_text())
   shot(overlay,'04-giveaway-winner')
 
-  gw_reset(giveaway);overlay.wait_for_timeout(250)   # reset now asks to confirm
+  gw_reset(giveaway);[overlay.wait_for_timeout(100) for _ in range(30) if overlay.locator(gw).is_visible()]   # reset now asks to confirm
   record('Giveaway finish/reset hides old result',not overlay.locator(gw).is_visible())
   giveaway.locator('#btnGwToggleLiveCode').click();overlay.wait_for_timeout(350);giveaway.locator('#btnGwToggleLiveCode').click();overlay.wait_for_timeout(350)
   record('Giveaway close code hides overlay',not overlay.locator(gw).is_visible())
@@ -235,7 +240,7 @@ try:
   app.wait_for_function("Object.keys(window._replieCommands||{}).some(k=>k.replace(/^!/,'')==='auditword')",timeout=3000)   # created in the Replie window, triggered from chat in the main window
   requests_before=len(tts_requests);fallbacks_before=app.evaluate('window.auditSpeech.length')
   incoming('configured_command_auditor','auditword');app.wait_for_timeout(1200)
-  record('Configured command without punctuation is silent',len(tts_requests)==requests_before and app.evaluate('window.auditSpeech.length')==fallbacks_before)
+  record('Configured command without punctuation is silent',len(tts_requests)==requests_before and app.evaluate('window.auditSpeech.length')==fallbacks_before,json.dumps([tts_requests[requests_before:],app.evaluate('n=>window.auditSpeech.slice(n)',fallbacks_before),app.evaluate('Object.keys(window._replieCommands||{})')],ensure_ascii=False))
   record('Silent configured command still renders overlay','CUSTOM COMMAND ACTION' in overlay.locator('#obsCanvasStage').inner_text())
   _rf_row=replie_filter.locator('#rpList li').filter(has_text='auditword');_rf_name=_rf_row.get_by_role('button',name=re.compile('^ลบคำสั่ง ')).get_attribute('aria-label').replace('ลบคำสั่ง ','');_rf_row.get_by_role('button',name='ลบคำสั่ง '+_rf_name,exact=True).click();replie_filter.get_by_role('button',name='ยืนยันลบ '+_rf_name,exact=True).click();close_tool(replie_filter)
   incoming('speech_normal_after','I enjoy joining the room after commands');app.wait_for_timeout(1300)
@@ -419,7 +424,9 @@ try:
    except urllib.error.HTTPError as error:rejected.append(error.code==403)
   record('Lite rejects model listing/loading/downloading APIs',all(rejected))
   record('Lite creates no model or settings files',not lite_models.exists() and not lite_service.state_file.exists())
-  record('Lite does not import the heavy inference engine','rvc_engine' not in sys.modules)
+  # in a Lite app of its own: this process has the owner's saved Full model loaded
+  lite_run=subprocess.run([sys.executable,'-B','-c',"import sys,time;import launch_dev as d;time.sleep(1);print('LITE',d.rvc_service.edition,'rvc_engine' in sys.modules)"],cwd=ROOT,env={**os.environ,'BP3_EDITION':'lite','BP3_DATA_DIR':str(Path(fixture_dir.name)/'lite-data')},capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=60)
+  record('Lite does not import the heavy inference engine','LITE lite False' in lite_run.stdout,lite_run.stdout[-200:]+lite_run.stderr[-200:])
   close_tool(lite_voice);lite_context.close();full_context.close();launch_dev.rvc_service=original_rvc
   # the Lite/Full main windows above took over chat reading (the newest main window reads chat); reload the original one so it reads again
   app.reload();app.wait_for_function("typeof injectIncomingChat==='function' && !_chatSuperseded");app.wait_for_timeout(1500)

@@ -67,6 +67,16 @@ class RVCParams:
     protect: float = 0.33       # 0-1 protect unvoiced consonants (สำคัญสำหรับไทย!)
 
 
+class ModelFileError(RuntimeError):
+    """The model file can never work, whatever is tried: the app offers to delete it."""
+    TEXT = {"damaged": "ไฟล์โมเดลเสีย ใช้งานไม่ได้", "code": "ไฟล์โมเดลนี้มีโค้ดแฝงอยู่ จึงไม่เปิดใช้งานเพื่อความปลอดภัย",
+            "v1": "โมเดลนี้เป็น RVC v1 ใช้กับโปรแกรมนี้ไม่ได้"}
+
+    def __init__(self, kind):
+        super().__init__(self.TEXT[kind])
+        self.kind = kind
+
+
 class RVCEngine:
     """RVC voice conversion engine"""
 
@@ -81,6 +91,27 @@ class RVCEngine:
     def is_loaded(self) -> bool:
         return self._is_loaded
 
+    def check_file(self) -> None:
+        """Raise ModelFileError when the file itself is the problem (damaged, carries code, or an RVC v1 model)."""
+        import torch
+        from rvc_service import file_problem
+        if file_problem(self.model_path, full=True):
+            raise ModelFileError("damaged")
+        try:   # a .pth can carry code that runs when opened: plain numbers only, checked before anything else opens it
+            cpt = torch.load(self.model_path, map_location="cpu", weights_only=True)
+        except (OSError, MemoryError):
+            raise                                   # busy or no memory: says nothing about the file
+        except Exception as e:
+            if "not enough memory" in str(e).lower():
+                raise
+            raise ModelFileError("code" if "unsupported global" in str(e).lower() else "damaged") from e
+        if not isinstance(cpt, dict) or not isinstance(cpt.get("weight"), dict) or not cpt.get("config"):
+            raise ModelFileError("damaged")
+        emb = cpt["weight"].get("enc_p.emb_phone.weight")
+        shape = getattr(emb, "shape", ())
+        if len(shape) >= 2 and shape[1] != 768:
+            raise ModelFileError("v1")              # rvc-python only runs v2 models
+
     def load(self) -> None:
         """โหลด model เข้า memory — ใช้เวลา 5-15 วินาที"""
         if not self.model_path or not os.path.exists(self.model_path):
@@ -89,27 +120,7 @@ class RVCEngine:
         if self._is_loaded:
             return
 
-        # ตรวจ version ก่อน — rvc-python รองรับเฉพาะ v2
-        # v1 model จะทำให้เกิด size mismatch error ที่สับสน
-        try:
-            import torch
-            try:   # a .pth can carry code that runs when opened: plain numbers only, checked before anything else opens it
-                cpt = torch.load(self.model_path, map_location="cpu", weights_only=True)
-            except Exception:
-                raise RuntimeError("ไฟล์โมเดลนี้เสียหรือมีโค้ดแฝงอยู่ จึงไม่เปิดใช้งานเพื่อความปลอดภัย")
-            emb_shape = cpt.get("weight", {}).get("enc_p.emb_phone.weight")
-            emb_shape = getattr(emb_shape, "shape", emb_shape)
-            if emb_shape is not None and len(emb_shape) >= 2 and emb_shape[1] != 768:
-                raise RuntimeError(
-                    f"Model นี้เป็น RVC v1 (ไม่รองรับ) — กรุณาใช้ model v2 เท่านั้น\n"
-                    f"emb_phone shape: {list(emb_shape)} (v2 ต้องเป็น 768)"
-                )
-        except RuntimeError as e:
-            if "v1" in str(e) or "โค้ดแฝง" in str(e):
-                raise  # re-raise ข้อความที่อ่านง่าย
-            # อาจเป็น error อื่น ให้ผ่านไป
-        except Exception:
-            pass  # ถ้าเช็ค fail ให้ลองโหลดจริง
+        self.check_file()
 
         # import lazy เพื่อให้ GUI เปิดเร็ว
         from rvc_python.infer import RVCInference
