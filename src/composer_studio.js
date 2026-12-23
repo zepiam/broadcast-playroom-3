@@ -5637,6 +5637,8 @@
             <div class="mk-row"><span class="mk-lab">คำที่ให้พิมพ์</span><input type="text" class="cwc-input" id="gcCmd" data-i18n-own maxlength="120" value="${E(cmd)}" placeholder="!gacha" style="flex:1;min-width:0"></div>
             <div class="pi-hint" id="gcCmdMsg">ใช้คำไหนก็ได้ ไทยหรืออังกฤษ ใส่หลายคำได้โดยคั่นด้วยเครื่องหมายจุลภาค เช่น !gacha, กาชา</div>
             <div class="mk-row"><span class="mk-lab">คนเดิมเล่นซ้ำได้ทุก</span>${num('gcCool', w.gcCool ?? 30, 0, 86400, 'วินาที')}</div>
+            <div class="mk-row"><label class="mk-lab" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="gcDaily"${w.gcDaily === false ? '' : ' checked'}><span>จำกัดจำนวนครั้งต่อวัน</span></label><input type="number" class="cwc-input" id="gcDailyMax" min="1" max="100" value="${w.gcDailyMax ?? 3}" style="width:80px"${w.gcDaily === false ? ' disabled' : ''}><span class="mk-lab">ครั้งต่อคน</span></div>
+            <div class="pi-hint">ครบแล้วพิมพ์อีกจะไม่ขึ้นจอ และเริ่มนับใหม่หลังเที่ยงคืน ถ้าเปิดแชทบอท Twitch ไว้ บอทจะตอบบอกผู้ชมว่าครบแล้ว</div>
             <div class="mk-row"><span class="mk-lab">แสดงผลลัพธ์ค้างไว้</span>${num('gcHold', w.gcHold ?? 5, 1, 30, 'วินาที')}</div>
             <div class="mk-row"><button type="button" class="mk-small-btn" id="gcTest">▶ ทดสอบ</button></div>
             <div class="pi-hint">พิมพ์พร้อมกันหลายคนจะต่อคิวเล่นทีละคน จบแล้วจอจะว่าง</div>`)
@@ -5739,7 +5741,8 @@
       document.querySelectorAll('.mk-sec[data-gc-sec]').forEach(x => x.classList.toggle('open', x.dataset.gcSec === GC_UI.open));
     }));
     $('gcCmd')?.addEventListener('change', (e) => { const v = e.target.value.split(',').map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean).join(', ') || '!gacha'; e.target.value = v; w.gcCmd = v; const s = document.querySelector('[data-gc-acc="cmd"] .mk-acc-sum'); if (s) s.textContent = v; commit(false); });
-    [['gcCool', 0, 86400, 30], ['gcHold', 1, 30, 5]].forEach(([id, lo, hi, d]) => $(id)?.addEventListener('change', (e) => { const v = e.target.value === '' ? d : Math.max(lo, Math.min(hi, Number(e.target.value) || 0)); e.target.value = v; w[id] = v; commit(false); }));
+    $('gcDaily')?.addEventListener('change', (e) => { if (e.target.checked) delete w.gcDaily; else w.gcDaily = false; $('gcDailyMax').disabled = !e.target.checked; commit(false); });
+    [['gcCool', 0, 86400, 30], ['gcHold', 1, 30, 5], ['gcDailyMax', 1, 100, 3]].forEach(([id, lo, hi, d]) => $(id)?.addEventListener('change', (e) => { const v = e.target.value === '' ? d : Math.max(lo, Math.min(hi, Math.round(Number(e.target.value)) || 0)); e.target.value = v; w[id] = v; commit(false); }));
     const test = async (tier) => {
       const s = { gcOdds: tier == null ? gcOdds(cur()) : [0, 1, 2, 3, 4].map(i => i === tier ? 1 : 0), gcTitles: w.gcTitles, gcTexts: w.gcTexts, gcHold: w.gcHold };
       try { const r = await fetch('/api/gacha', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: w.id, name: elW('ผู้ชมทดสอบ', 'Test viewer'), settings: s }) }); if (!r.ok) throw 0; } catch (_) { window.showToast?.('ทดสอบไม่สำเร็จ'); }

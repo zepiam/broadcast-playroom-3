@@ -45,6 +45,10 @@ class BotRuntime:
         try:return bool(client.send_message(text))
         except Exception:return False
 
+    def say(self, platform, text):
+        """A message from another part of the app, under the same rules as the bot's own: bot on, platform chosen, signed in."""
+        return self._send(str(platform or '').lower(), text)
+
     def on_message(self, platform, author, text):
         platform=platform.lower();text=str(text or '').strip();now=self.clock()
         client=self.client_lookup(platform)

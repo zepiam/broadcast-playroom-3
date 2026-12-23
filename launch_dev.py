@@ -4407,7 +4407,19 @@ def _speedrun_wanted():
     return any(w.get('type') == 'speedrun' for p in (get_layout() or {}).get('pages', []) for w in p.get('widgets', []))
 speedrun_keys=speedrun_store.SpeedrunKeys(speedrun, _speedrun_wanted)
 speedrun.on_change=lambda st: overlay_events.publish({'event': 'SPEEDRUN_UPDATE', 'payload': {'rev': st['rev']}})
-gacha=gacha_widget.Gacha(lambda: get_layout(), overlay_events.publish)   # Gacha widget: chat command -> one result for every page
+def _gacha_used_up(platform, viewer, limit):
+    """The chat bot tells a viewer that today's gacha plays are used up (only when the bot is on and signed in there)."""
+    name = ' '.join(str(viewer or '').split()).lstrip('@')[:60]
+    if not name: return False
+    with chat_bridge._lock:
+        if name.lower() in chat_bridge._bot_blocked_names: return True   # the bot never answers this viewer
+    if getattr(getattr(chat_bridge, 'translator', None), 'target_lang', 'th') == 'en':
+        text = f"@{name} You've used all {limit} of today's gacha plays. Come back another day for a new fortune!"
+    else:
+        text = f'@{name} คุณทำนายครบ {limit} ครั้งของวันนี้แล้ว ไว้วันหลังค่อยมาทำนายใหม่นะ'
+    return chat_bridge.bot.say(platform, text)
+gacha=gacha_widget.Gacha(lambda: get_layout(), overlay_events.publish, notify=_gacha_used_up,
+    path_fn=lambda: Path(LAYOUT_FILE).resolve().parent / "gacha_daily.json")   # Gacha widget: chat command -> one result for every page; plays of today (private, not in git)
 def speedrun_state():
     return {**speedrun.state(), 'keyInfo': speedrun_keys.public()}
 def speedrun_chord(v):

@@ -1,12 +1,15 @@
 """Gacha widget: a viewer types the widget's command in chat, a fortune is drawn here once, and every page showing the widget
 plays the same result (event GACHA_PLAY). The pages queue and play them one by one (src/gacha_widget.js, src/gacha.html).
-Settings live on the widget itself (gc* keys in the layout); nothing is written to disk."""
-import collections, logging, random, re, threading, time
+Settings live on the widget itself (gc* keys in the layout). How often each viewer played today is kept in gacha_daily.json next
+to the layout, so closing the app does not start the count again; viewers are written there as a hash, never by name."""
+import collections, hashlib, json, logging, os, random, re, threading, time
+from pathlib import Path
 
 TIERS = 5            # best to worst: very lucky, lucky, normal, unlucky, very unlucky
 BUILT_IN = 100       # ready-made fortunes for each tier in gacha.html, chosen by number
 MAX_WAIT = 20        # viewers waiting for one widget; more are left out (and may try again)
 DEFAULT_CMD = '!gacha'
+DAILY = 3            # plays a day for each viewer, unless the widget says otherwise
 
 
 def _num(v, d, lo, hi):
@@ -31,8 +34,17 @@ def matches(text, cmds):
     return any(text == c or text.startswith(c + ' ') for c in cmds)
 
 
+def daily_limit(widget):
+    """How many times a day one viewer may play; 0 = no limit."""
+    return 0 if widget.get('gcDaily') is False else int(_num(widget.get('gcDailyMax'), DAILY, 1, 100))
+
+
 class Gacha:
-    def __init__(self, get_layout, publish, clock=time.monotonic, rng=None):
+    def __init__(self, get_layout, publish, clock=time.monotonic, rng=None, notify=None, path_fn=None, today=None):
+        # notify(platform, viewer, limit) -> True when the chat bot told the viewer that today's plays are used up
+        self.notify, self.path_fn = notify, path_fn
+        self.today = today or (lambda: time.strftime('%Y-%m-%d'))   # this PC's date: the count starts again after midnight
+        self.day, self.plays, self.told = None, {}, set()
         self.get_layout, self.publish, self.clock, self.rng = get_layout, publish, clock, rng or random.SystemRandom()
         self.lock = threading.Lock()
         self._widgets, self._read_at = [], None
@@ -69,6 +81,38 @@ class Gacha:
         return {'tier': tier, 'title': str(pick('gcTitles', '') or '').strip()[:40], 'text': texts[n] if texts else None,
                 'seed': n, 'number': self.rng.randint(1, 99)}
 
+    # ── plays today ──
+    @staticmethod
+    def _key(who):
+        return hashlib.sha256('\n'.join(who).encode('utf-8', 'replace')).hexdigest()[:24]
+
+    def _new_day(self):
+        day = self.today()
+        if day == self.day: return
+        first, self.day, self.plays, self.told = self.day is None, day, {}, set()
+        if not first or not self.path_fn: return
+        try:
+            d = json.loads(Path(self.path_fn()).read_text(encoding='utf-8'))
+            if d.get('day') == day:
+                self.plays = {str(k): int(v) for k, v in d['plays'].items()}
+        except FileNotFoundError: pass
+        except Exception: logging.getLogger(__name__).warning('Gacha: could not read the plays of today', exc_info=True)
+
+    def _save_plays(self):
+        if not self.path_fn: return
+        try:
+            path = Path(self.path_fn()); tmp = path.with_name(path.name + '.tmp')
+            tmp.write_text(json.dumps({'day': self.day, 'plays': self.plays}), encoding='utf-8'); os.replace(tmp, path)
+        except Exception: logging.getLogger(__name__).warning('Gacha: could not save the plays of today', exc_info=True)
+
+    def _tell(self, platform, name, limit, keys):
+        """In its own thread: a slow connection must not hold up chat. Not sent = may be tried again at the next command."""
+        try: ok = bool(self.notify(platform, name, limit))
+        except Exception:
+            ok = False; logging.getLogger(__name__).exception('Gacha: could not send the bot message')
+        if not ok:
+            with self.lock: self.told.difference_update(keys)
+
     def _play(self, w, name):
         now, wid = self.clock(), str(w.get('id'))
         self.busy[wid] = max(now, self.busy.get(wid, 0)) + 5 + _num(w.get('gcHold'), 5, 1, 30)
@@ -99,15 +143,26 @@ class Gacha:
                 if key:
                     if key in self.seen: return      # the same message sent again after a lost reply
                     self.seen.append(key)
-                now = self.clock()
+                now = self.clock(); self._new_day()
+                platform, full = str(p.get('platform_key') or p.get('platform') or '').lower(), []
                 for w in hit:
-                    who = (str(w.get('id')), str(p.get('platform_key') or p.get('platform') or '').lower(), name.casefold())
+                    who = (str(w.get('id')), platform, name.casefold())
+                    limit, key = daily_limit(w), self._key(who)
+                    if limit and self.plays.get(key, 0) >= limit:
+                        full.append((key, limit)); continue
                     if who in self.last and now - self.last[who] < _num(w.get('gcCool'), 30, 0, 86400): continue
                     length = 5 + _num(w.get('gcHold'), 5, 1, 30)
                     if self.busy.get(who[0], 0) - now > MAX_WAIT * length: continue
                     self.last[who] = now; self.last.move_to_end(who)
                     while len(self.last) > 5000: self.last.popitem(last=False)
+                    self.plays[key] = self.plays.get(key, 0) + 1
                     out.append(self._play(w, name))
+                if out: self._save_plays()
+                # told once a day, and only when nothing played for this message
+                tell = [] if out or not self.notify else [x for x in full if x[0] not in self.told]
+                self.told.update(k for k, _ in tell)
             for x in out: self.publish(x)
+            if tell:
+                threading.Thread(target=self._tell, args=(platform, name, max(n for _, n in tell), [k for k, _ in tell]), name='GachaNotice', daemon=True).start()
         except Exception:
             logging.getLogger(__name__).exception('Gacha: could not handle a chat message')

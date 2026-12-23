@@ -8334,3 +8334,13 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - Published to GitHub Releases and Hugging Face: the 4 patch files have the same SHA-256 as `version.json`; GitHub, Hugging Face and jsDelivr all answer 3.181.
 - **Real update** in C:\p3u96 through the in-app updater, v3.179 to v3.181: 93 checks pass. The owner's data folders were not touched.
 - **Not tested:** catalog models other than Hatsune Miku; the Lite/Full/Setup files are still v3.179 and update themselves.
+
+## 2026-12-23 | Gacha: plays per day for each viewer, with a message from the chat bot (not released)
+- **Asked by the owner:** a viewer may play the Gacha 3 times a day; after that nothing shows, and if the chat bot is connected it tells the viewer. Then: a switch and an own number, starting as on and 3.
+- **Setting:** Gacha widget, "จำกัดจำนวนครั้งต่อวัน" (on, 3; 1 to 100). Gacha widgets made earlier also start with it on.
+- **How it counts:** each viewer on each platform, for each widget; again from 0 after midnight on this PC. Kept in `gacha_daily.json` beside the layout (viewers as a hash, not by name; ignored by git), so a restart does not reset it. The test button and plays turned away by the wait time or a full queue do not count.
+- **Bot message:** at the 4th command, once a day for each viewer, Thai or English after the app language. Same rules as the bot's other messages: bot on, Twitch chosen and signed in, viewer not blocked from the bot. Twitch only, because the KICK bot is not in use.
+- **Files:** `gacha_widget.py`, `bot_runtime.py` (`say`), `launch_dev.py`, `src/composer_studio.js`, `src/i18n_en.js`, `.gitignore`, `tests/verify_gacha.py`, `tests/i18n_ignore.json`.
+- **Tests:** build passes; `verify_gacha.py` server 40, page 17, composer 28 checks; gacha injection 10, web safety 35, bot runtime and i18n coverage pass.
+- **Not tested:** the message on a real Twitch channel (a stand-in connection was used), packaged builds.
+- **Release v3.182:** `bot_runtime.py` added to the files in the patch (it was not in the list before). Full `verify_compatibility` 128 of 128. The built patch laid over a real install (C:\p3u97): 92 checks pass, and the installed app stopped one viewer after 3 plays.

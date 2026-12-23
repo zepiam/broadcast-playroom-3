@@ -1,39 +1,39 @@
 {
-  "version": "3.181",
-  "latest_version": "3.181",
+  "version": "3.182",
+  "latest_version": "3.182",
   "release_date": "2026-12-23",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.181\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.181:\n- โมเดลเสียง RVC: โปรแกรมตรวจไฟล์ให้แล้ว ถ้าไฟล์เสียหรือใช้ไม่ได้จะบอกเหตุผล และกดลบได้ทันที\n- โมเดลเสียง RVC: ตัวที่ดาวน์โหลดมาครบแต่ใช้ไม่ได้ จะขึ้นว่า โมเดลนี้ใช้ไม่ได้แล้ว และปิดปุ่มดาวน์โหลดให้\n- แก้รายการโมเดลที่บางครั้งไม่อัปเดตหลังดาวน์โหลดหรือโหลดโมเดลเสร็จเร็ว\n",
+  "changelog": "# Broadcast Playroom v3.182\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.182:\n- วิดเจ็ต Gacha: จำกัดได้ว่าผู้ชมแต่ละคนเล่นได้วันละกี่ครั้ง ค่าเริ่มต้นคือ 3 ครั้ง ปรับจำนวนหรือปิดได้ในการตั้งค่าของวิดเจ็ต\n- วิดเจ็ต Gacha: เมื่อผู้ชมเล่นครบแล้ว แชทบอท Twitch จะแจ้งให้ทราบ ถ้าเชื่อมบัญชีและเปิดบอทไว้\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.181-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.181/patch-v3.181-lite.zip",
-      "sha256": "07c8b0e3555cc8f2ca71fe48f0ef7a225b0fbe6eeadbb351e70a3e57f33fdc7b",
-      "size": 37604729,
+      "file": "patch-v3.182-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.182/patch-v3.182-lite.zip",
+      "sha256": "3a12120713f58ebe1a1d13046896a6473d2c287db5b440d6d494ea5f3c8f6c22",
+      "size": 37611125,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.181-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.182-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.181-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.181/patch-v3.181-full.zip",
-      "sha256": "07c8b0e3555cc8f2ca71fe48f0ef7a225b0fbe6eeadbb351e70a3e57f33fdc7b",
-      "size": 37604729,
+      "file": "patch-v3.182-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.182/patch-v3.182-full.zip",
+      "sha256": "3a12120713f58ebe1a1d13046896a6473d2c287db5b440d6d494ea5f3c8f6c22",
+      "size": 37611125,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.181-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.182-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.181-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.181/patch-v3.181-lite.zip",
-    "sha256": "07c8b0e3555cc8f2ca71fe48f0ef7a225b0fbe6eeadbb351e70a3e57f33fdc7b",
-    "size": 37604729
+    "file": "patch-v3.182-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.182/patch-v3.182-lite.zip",
+    "sha256": "3a12120713f58ebe1a1d13046896a6473d2c287db5b440d6d494ea5f3c8f6c22",
+    "size": 37611125
   },
   "full": {
-    "file": "patch-v3.181-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.181/patch-v3.181-full.zip",
-    "sha256": "07c8b0e3555cc8f2ca71fe48f0ef7a225b0fbe6eeadbb351e70a3e57f33fdc7b",
-    "size": 37604729
+    "file": "patch-v3.182-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.182/patch-v3.182-full.zip",
+    "sha256": "3a12120713f58ebe1a1d13046896a6473d2c287db5b440d6d494ea5f3c8f6c22",
+    "size": 37611125
   }
 }

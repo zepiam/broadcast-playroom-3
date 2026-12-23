@@ -1,4 +1,4 @@
-"""Gacha widget. Parts: server (command, cooldown, queue, odds, own fortunes), page (real chat from the main window to the OBS page,
+"""Gacha widget. Parts: server (command, cooldown, plays per day and the bot message, queue, odds, own fortunes), page (real chat from the main window to the OBS page,
 queue, empty screen, own texts, picture, English), composer (add, still machine, every setting, test button).
 usage: python tests/verify_gacha.py server|page|composer [picture folder]   (page and composer: after npm run build)"""
 import collections, json, os, random, re, sys, tempfile, threading, time, urllib.request
@@ -33,6 +33,33 @@ if part == 'server':
     for bad in ({'gcOdds': 'x'}, {'gcOdds': [None, 'a']}, {'gcTexts': 5}, {'gcTexts': [None, 3]}, {'gcTitles': {}}, {'gcHold': 'x', 'gcCool': None}, {'gcCmd': 7}): g.draw({'id': 'z', **bad}); G.commands(bad)
     check('broken settings do not stop it', True)
     lay2 = G.Gacha(lambda: 1 / 0, out.append); lay2.on_chat({'event': 'CHAT_MESSAGE', 'payload': {'id': 1, 'username': 'x', 'text': 'hi'}}); check('an error never reaches chat', True)
+    # plays per day: 3 unless changed, kept over a restart, told once by the bot
+    d0 = Path(tempfile.mkdtemp(prefix='bp3-gacha-day-')); f = d0 / 'gacha_daily.json'; day = ['2026-01-01']; told = []; sent_ok = [True]; w3 = {'id': 'd', 'type': 'gacha', 'gcCool': 0}; lay3 = {'pages': [{'widgets': [w3]}]}
+    def tell(*a): told.append(a); return sent_ok[0]
+    def make(): return G.Gacha(lambda: lay3, out.append, lambda: now[0], random.Random(1), notify=tell, path_fn=lambda: f, today=lambda: day[0])
+    def many(k, user='Mali', plat='twitch'):
+        global g
+        c = 0
+        for _ in range(k): now[0] += 100; c += say('!gacha', user, platform_key=plat)
+        time.sleep(.15); return c
+    g = make(); check('3 plays a day by default', many(3) == 3 and not told); check('the 4th shows nothing and the bot tells the viewer', many(1) == 0 and told == [('twitch', 'Mali', 3)], told)
+    check('told only once, still nothing on screen', many(4) == 0 and len(told) == 1, told); check('other viewers and platforms have their own 3', many(5, 'Nok') == 3 and many(5, 'Mali', 'kick') == 3)
+    t = f.read_text(encoding='utf-8'); check('names are not written in the file', 'mali' not in t.lower() and 'nok' not in t.lower() and len(json.loads(t)['plays']) == 3, t)
+    g = make(); check('closing the app does not start the count again', many(2) == 0); day[0] = '2026-01-02'; told.clear(); check('next day: 3 again', many(4) == 3 and len(told) == 1, told)
+    w3['gcDailyMax'] = 5; check('own number of times', many(5) == 2); w3['gcDaily'] = False; check('switched off: no limit', many(9) == 9); del w3['gcDaily']; w3['gcDailyMax'] = 1
+    sent_ok[0] = False; told.clear(); many(1, 'x'); many(2, 'x'); check('bot not connected: tried again at the next command', len(told) == 2, told); sent_ok[0] = True
+    told.clear(); w3['gcCool'] = 9999; many(1, 'y'); check('at the limit the wait time does not hide the message', many(1, 'y') == 0 and len(told) == 1, told); w3['gcCool'] = 0
+    f.write_text('{broken'); g = make(); check('a broken file does not stop it', many(1, 'z') == 1); g = G.Gacha(lambda: lay3, out.append, lambda: now[0], path_fn=lambda: f / 'no' / 'x', today=lambda: day[0]); check('nor one that cannot be written', many(1, 'z') == 1)
+    n0 = len(told); [G.daily_limit({'gcDailyMax': v}) for v in (None, 'x', [], float('nan'))]; g = make(); [g.test('d', 'tester') for _ in range(5)]; check('the test button is not counted', len(told) == n0 and g.plays == {})
+    # the real bot, with a stand-in for the Twitch connection
+    import launch_dev as L
+    class C: can_send = is_connected = True; bot_username = 'mybot'
+    c = C(); c.sent = []; c.send_message = lambda x: (c.sent.append(x), True)[1]; br = L.chat_bridge; br._clients['twitch'] = c
+    br.bot.configure({'enabled': False, 'platforms': ['twitch']}); check('bot switched off: nothing sent', not L._gacha_used_up('twitch', 'Mali', 3) and not c.sent)
+    br.bot.configure({'enabled': True, 'platforms': ['twitch']}); br.translator.target_lang = 'th'; check('bot sends it in Thai', L._gacha_used_up('twitch', 'Mali', 3) and c.sent == ['@Mali คุณทำนายครบ 3 ครั้งของวันนี้แล้ว ไว้วันหลังค่อยมาทำนายใหม่นะ'], c.sent)
+    br.translator.target_lang = 'en'; L._gacha_used_up('twitch', 'a\r\nQUIT', 3); check('English app: English; a name cannot add a line', '\n' not in c.sent[1] and c.sent[1].startswith("@a QUIT You've used all 3") and not re.search('[ก-๙]', c.sent[1]), c.sent)
+    check('nothing for a platform without a bot', not L._gacha_used_up('youtube', 'Mali', 3)); br.set_bot_blocklist(['mali'], []) if hasattr(br, 'set_bot_blocklist') else br._bot_blocked_names.add('mali'); L._gacha_used_up('twitch', 'Mali', 3); check('a viewer blocked from the bot gets no answer', len(c.sent) == 2)
+    check('the app uses it', L.gacha.notify is L._gacha_used_up and Path(L.gacha.path_fn()).name == 'gacha_daily.json')
     calls = [0]
     def slow(): calls[0] += 1; return lay
     g2 = G.Gacha(slow, out.append); [g2.on_chat({'event': 'CHAT_MESSAGE', 'payload': {'id': i, 'username': 'x', 'text': 'hello'}}) for i in range(3000)]; check('a chat burst reads the layout once a second', calls[0] <= 3, calls)
@@ -101,6 +128,8 @@ with sync_playwright() as p:
         layout_g = "ComposerStudio.selectWidget('g');ComposerStudio.openWidgetSettings('g')"; c.evaluate(layout_g); c.wait_for_timeout(700)
         op = lambda k: (c.evaluate("k=>{const s=document.querySelector(`[data-gc-sec=${k}]`);if(!s.classList.contains('open'))s.querySelector('[data-gc-acc]').click()}", k), c.wait_for_timeout(200))
         op('cmd'); c.fill('#gcCmd', ' !spin ,  หมุน '); c.press('#gcCmd', 'Tab'); c.fill('#gcCool', '10'); c.press('#gcCool', 'Tab'); c.fill('#gcHold', '99'); c.press('#gcHold', 'Tab'); pic(c, 'set_cmd.png')
+        check('limit per day: on and 3 to begin with', c.is_checked('#gcDaily') and c.input_value('#gcDailyMax') == '3' and c.is_enabled('#gcDailyMax'))
+        c.fill('#gcDailyMax', '0'); c.press('#gcDailyMax', 'Tab'); a = c.input_value('#gcDailyMax'); c.fill('#gcDailyMax', '7'); c.press('#gcDailyMax', 'Tab'); c.uncheck('#gcDaily'); check('0 becomes 1; off greys the number out', a == '1' and c.is_disabled('#gcDailyMax'), a)
         op('style'); c.click('#gcTheme [data-v=gaming]'); c.wait_for_timeout(300); c.fill('#gcSign', 'ตู้ทดสอบ'); c.press('#gcSign', 'Tab')
         check('canvas follows style and name', until(c, f"()=>[...document.querySelectorAll('.gc-host iframe')].some(f=>f.contentDocument?.getElementById('gacha-sign')?.textContent==='ตู้ทดสอบ'&&f.contentDocument.getElementById('gacha-stage').dataset.gachaTheme==='gaming')", 6000))
         with c.expect_file_chooser() as fc: c.click('#gcImgPick')
@@ -124,7 +153,7 @@ with sync_playwright() as p:
         c.evaluate("()=>{const r=document.getElementById('gcOdd');r.value=80;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}))}"); c.wait_for_timeout(300); pic(c, 'set_fortune.png')
         check('share of each result shown', c.inner_text('#gcPct4') == '17%' and c.inner_text('#gcTiers [data-t="4"]').startswith('เกลือ'), c.inner_text('#gcTiers'))   # 80 of 480
         c.wait_for_timeout(2500); g = next(w for w in saved() if w['id'] == 'g')
-        check('everything saved', g['gcCmd'] == '!spin, หมุน' and g['gcCool'] == 10 and g['gcHold'] == 30 and g['gcTheme'] == 'gaming' and g['gcSign'] == 'ตู้ทดสอบ' and g['gcImg'].startswith('/playroom-media/') and g['gcTitles'][4] == 'เกลือ' and g['gcTexts'][4] == ['หนึ่ง', 'สอง'] and g['gcOdds'][4] == 80, g)
+        check('everything saved', g['gcCmd'] == '!spin, หมุน' and g['gcDaily'] is False and g['gcDailyMax'] == 7 and g['gcCool'] == 10 and g['gcHold'] == 30 and g['gcTheme'] == 'gaming' and g['gcSign'] == 'ตู้ทดสอบ' and g['gcImg'].startswith('/playroom-media/') and g['gcTitles'][4] == 'เกลือ' and g['gcTexts'][4] == ['หนึ่ง', 'สอง'] and g['gcOdds'][4] == 80, g)
         op('cmd'); c.fill('#gcHold', '1'); c.press('#gcHold', 'Tab'); op('fortune'); c.click('#gcTestT')
         T = "()=>[...document.querySelectorAll('.gc-host iframe')].some(f=>{const d=f.contentDocument;return d&&d.getElementById('gacha-title').textContent==='เกลือ'&&['หนึ่ง','สอง'].includes(d.getElementById('gacha-message-text').textContent)})"
         check('test button plays that result in the Composer', until(c, T)); c.wait_for_timeout(4800); pic(c, 'composer_test.png')
@@ -134,7 +163,7 @@ with sync_playwright() as p:
         check('a Gacha added later starts with them', nw and any(w['type'] == 'gacha' and w['id'] != 'g' and (w.get('gcTexts') or [None] * 5)[4] == ['หนึ่ง', 'สอง'] for w in nw)); c.evaluate(layout_g); c.wait_for_timeout(700); op('fortune')
         c.click('#gcTierReset'); c.wait_for_timeout(400); c.evaluate("()=>[...document.querySelectorAll('button')].filter(b=>b.textContent.trim()==='ใช้ชุดเดิม').pop()?.click()"); c.wait_for_timeout(2500); g = next(w for w in saved() if w['id'] == 'g'); check('back to the ready-made set', not g.get('gcTexts') and not g.get('gcTitles'), g)
         c.evaluate("()=>localStorage.setItem('bp3_lang','en')"); c.reload(); c.wait_for_timeout(3000); c.evaluate(layout_g); c.wait_for_timeout(900)
-        op('fortune'); c.click('#gcEdit'); until(c, "()=>document.querySelectorAll('#gcList .gc-row').length===36", 9000); pic(c, 'dlg_english.png'); d = c.inner_text('#gcDlg') + ' '.join(c.evaluate("()=>[...document.querySelectorAll('#gcDlg textarea')].map(a=>a.value)")); check('fortunes page in English', not re.search('[ก-๙]', d), re.findall('[ก-๙ ]+', d)[:4]); c.click('#gcDone')
+        op('cmd'); check('limit setting kept, switch back on', not c.is_checked('#gcDaily') and c.input_value('#gcDailyMax') == '7'); c.check('#gcDaily'); c.wait_for_timeout(300); pic(c, 'set_cmd_english.png'); check('back on works', c.is_enabled('#gcDailyMax')); op('fortune'); c.click('#gcEdit'); until(c, "()=>document.querySelectorAll('#gcList .gc-row').length===36", 9000); pic(c, 'dlg_english.png'); d = c.inner_text('#gcDlg') + ' '.join(c.evaluate("()=>[...document.querySelectorAll('#gcDlg textarea')].map(a=>a.value)")); check('fortunes page in English', not re.search('[ก-๙]', d), re.findall('[ก-๙ ]+', d)[:4]); c.click('#gcDone')
         t = c.evaluate("()=>[...document.querySelectorAll('[data-gc-sec]')].map(s=>s.textContent).join(' ').replace(/เสี่ยงดวง\\S*|ตู้ทดสอบ|หมุน/g,'')"); left = set(re.findall('[ก-๙][ก-๙ ]*', t)); check('settings in English', not left, left)
     check('no page errors', not errors, errors[:3]); br.close()
 finish()
