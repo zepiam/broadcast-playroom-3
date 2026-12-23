@@ -12,9 +12,9 @@ from collections import deque
 
 class OverlayEvents:
     """Process-local event relay shared by the desktop app and OBS browser."""
-    allowed = {'UI_LANG', 'GAME_RESULT_UPDATE', 'RANK_IMG_UPDATE', 'ASK_UPDATE', 'GIVEAWAY_UPDATE', 'CHAT_MESSAGE', 'CHAT_CLEAR', 'CHAT_DELETE',
+    allowed = {'UI_LANG', 'GAME_RESULT_UPDATE', 'SPEEDRUN_UPDATE', 'GACHA_PLAY', 'RANK_IMG_UPDATE', 'ASK_UPDATE', 'GIVEAWAY_UPDATE', 'CHAT_MESSAGE', 'CHAT_CLEAR', 'CHAT_DELETE',
                'RANDOMIZER_SPIN', 'REPLIE_ACTION', 'REPLIE_DISMISS',
-               'DESKTOP_CHAT_MESSAGE','DESKTOP_CHAT_CLEAR','DESKTOP_OVERLAY_STATE','DESKTOP_OVERLAY_SETTINGS', 'PLAYROOM_PLAY_CLIP', 'AVATAR_STATE', 'VIEWERS_UPDATE', 'DOCK_CONTROL', 'CANVAS_LAYOUT_SAVED', 'EVENT_ALERT', 'EVENT_ALERT_CONFIG', 'EVENT_ALERT_SPEAK', 'EVENT_ALERT_START', 'EVENT_ALERT_SPOKEN', 'EVENT_LIST_UPDATE', 'POPUP_INFO', 'GOAL_UPDATE'}
+               'DESKTOP_CHAT_MESSAGE','DESKTOP_CHAT_CLEAR','DESKTOP_OVERLAY_STATE','DESKTOP_OVERLAY_SETTINGS', 'AVATAR_STATE', 'VIEWERS_UPDATE', 'DOCK_CONTROL', 'CANVAS_LAYOUT_SAVED', 'EVENT_ALERT', 'EVENT_ALERT_CONFIG', 'EVENT_ALERT_SPEAK', 'EVENT_ALERT_START', 'EVENT_ALERT_SPOKEN', 'EVENT_LIST_UPDATE', 'POPUP_INFO', 'GOAL_UPDATE'}
 
     def __init__(self):
         self.chat_log_path = None   # the old single log.txt (still used when no folder is set, e.g. some tests)
@@ -169,7 +169,7 @@ class OverlayEvents:
                 self.chat.clear()
             elif event == 'REPLIE_DISMISS':
                 self.states.pop('REPLIE_ACTION', None)
-            elif event in ('REPLIE_ACTION', 'PLAYROOM_PLAY_CLIP'):
+            elif event == 'REPLIE_ACTION':
                 self.states[event] = entry
             return self.sequence
 
@@ -349,7 +349,7 @@ class OverlayEvents:
                 now = time.time()
                 events = list(self.chat)
                 for event, entry in self.states.items():
-                    if event in ('REPLIE_ACTION', 'PLAYROOM_PLAY_CLIP'):
+                    if event == 'REPLIE_ACTION':
                         duration = float((entry['payload'] or {}).get('duration') or 5)
                         if not (entry['payload'] or {}).get('isLoop') and now - entry['time'] >= duration:
                             continue

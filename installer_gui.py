@@ -8,7 +8,7 @@
     └── data/   (ข้อมูลส่วนกลางที่แชร์ร่วมกัน: บัญชีบอท, การตั้งค่า, เลย์เอาต์, คุกกี้)
 - สามารถติดตั้งทั้ง 2 เวอร์ชันในเครื่องเดียวกันได้อย่างสมบูรณ์แบบ ข้อมูลเชื่อมโยงกันอัตโนมัติ
 - รองรับ Portable Mode 100%: ติดตั้งบนไดรฟ์ D:\, E:\, F:\ ฟอร์แมตเครื่องไดรฟ์ C:\ ข้อมูลก็ไม่หาย
-- ระบบดาวน์โหลด Failover สลับ Hugging Face (หลัก) / Google Drive (สำรอง) อัตโนมัติ
+- ระบบดาวน์โหลด Failover อัตโนมัติ: Lite = Hugging Face ก่อน, Full = Google Drive ก่อน อีกที่เป็นสำรอง
 - ระบบข้ามหน้าแจ้งเตือน Google Drive ขนาดใหญ่ (>100MB / 4GB) อัตโนมัติ
 - สแกนและเพิ่ม Windows Defender Exclusion โฟลเดอร์หลักให้อัตโนมัติ
 - แตกไฟล์ลงเครื่องปลายทาง และลบไฟล์บีบอัดชั่วคราวทิ้งทันที
@@ -51,18 +51,14 @@ from PySide6.QtWidgets import (
 # -------------------------------------------------------------
 # DEFAULT MIRRORS CONFIGURATION
 # -------------------------------------------------------------
-DOWNLOAD_MIRRORS = {
-    "lite": [
-        # Mirror 1: Hugging Face (Primary CDN - v3.54 Direct)
+DOWNLOAD_MIRRORS = {   # tried from top to bottom
+    "lite": [   # Hugging Face first: Google Drive blocked the Lite zip on 2026-12-22
         "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/BroadcastPlayroom3-Lite.zip",
-        # Mirror 2: Google Drive (สำรอง)
         "https://drive.google.com/uc?export=download&id=15J6EGBD3fIveLuwoJkTWBBxBbUkvdEyx",
     ],
-    "full": [
-        # Mirror 1: Hugging Face (Primary CDN - v3.54 Direct)
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/BroadcastPlayroom3-Full.zip",
-        # Mirror 2: Google Drive (สำรอง)
+    "full": [   # Google Drive first (the owner's choice)
         "https://drive.google.com/uc?export=download&id=17gpfsUfVM7wt1sAS6pGj7UnAcfs6werV",
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/BroadcastPlayroom3-Full.zip",
     ]
 }
 
@@ -150,7 +146,8 @@ class InstallWorker(QThread):
                 shutil.copy2(found_local, zip_dest)
                 download_success = True
 
-            mirrors = DOWNLOAD_MIRRORS.get(self.edition, [])
+            # Hugging Face is tried 3 times: a short connection problem must not end in the other source or a failed install
+            mirrors = [u for m in DOWNLOAD_MIRRORS[self.edition] for u in [m] * (3 if "huggingface.co" in m else 1)]
 
             for idx, mirror_url in enumerate(mirrors, 1):
                 if not mirror_url or "REPLACE_WITH" in mirror_url:
@@ -164,6 +161,10 @@ class InstallWorker(QThread):
                     break
                 except Exception as e:
                     print(f"Mirror {idx} ({mirror_name}) failed: {e}")
+                    if mirrors[idx:idx + 1] == [mirror_url]:
+                        self.progress_changed.emit(10, L(f"🔁 กำลังเชื่อมต่อ {mirror_name} อีกครั้ง...", f"🔁 Connecting to {mirror_name} again..."), str(e))
+                        time.sleep(2.0)
+                        continue
                     self.progress_changed.emit(10, L("⚠️ เซิร์ฟเวอร์หลักจำกัดโควตา กำลังสลับไปใช้ช่องทางสำรอง...", "⚠️ The main server is busy, switching to the backup..."), str(e))
                     time.sleep(1.0)
 
@@ -347,6 +348,7 @@ class InstallWorker(QThread):
             req = urllib.request.Request(url, headers=headers)
             resp = urllib.request.urlopen(req, timeout=35)
 
+        source = "Google Drive" if "drive.google.com" in url else "Hugging Face"
         with resp:
             total = int(resp.headers.get("Content-Length", 0))
             downloaded = 0
@@ -373,7 +375,9 @@ class InstallWorker(QThread):
                         mb_done = downloaded / (1024 * 1024)
                         detail = L("ดาวน์โหลดแล้ว: ", "Downloaded: ") + f"{mb_done:.1f} MB • " + L("ความเร็ว: ", "Speed: ") + f"{speed_mb:.2f} MB/s"
 
-                    self.progress_changed.emit(pct, L(f"⚡ กำลังดาวน์โหลดแพ็กเกจ ({self.edition.upper()})...", f"⚡ Downloading ({self.edition.upper()})..."), detail)
+                    self.progress_changed.emit(pct, L(f"⚡ กำลังดาวน์โหลด {self.edition.upper()} จาก {source}...", f"⚡ Downloading {self.edition.upper()} from {source}..."), detail)
+            if total and downloaded < total:   # the connection dropped: never unpack half a file
+                raise RuntimeError(L("การดาวน์โหลดหลุดกลางทาง", "The download stopped partway"))
 
     def _extract_zip(self, zip_path, extract_to):
         with zipfile.ZipFile(zip_path, "r") as zf:

@@ -99,75 +99,6 @@
     clearTimeout(timers.get('replie'));
     if (!data.isLoop) later('replie',hideReplie,Math.max(.1,Number(data.duration)||5)*1000);
   }
-  const mediaFrames = new Set();
-  function keyMedia(media, stage, color, similarity=50, smoothness=30) {
-    const canvas=document.createElement('canvas');canvas.dataset.liveMedia='true';canvas.style.cssText='max-width:100%;max-height:100%;object-fit:contain;';
-    const context=canvas.getContext('2d',{willReadFrequently:true});
-    const hex=/^#[0-9a-f]{6}$/i.test(color || '')?color:'#00ff00';
-    const key=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
-    const threshold=Math.max(0,Number(similarity))/100*442;
-    const smooth=Math.max(0,Number(smoothness))/100*Math.max(threshold*.4,20);
-    stage.append(canvas);
-    function paint(){
-      if(!canvas.isConnected)return;
-      const width=media.videoWidth || media.naturalWidth, height=media.videoHeight || media.naturalHeight;
-      if(width && height){
-        if(canvas.width!==width || canvas.height!==height){canvas.width=width;canvas.height=height;}
-        try{
-          context.drawImage(media,0,0,width,height);
-          const pixels=context.getImageData(0,0,width,height), data=pixels.data;
-          for(let i=0;i<data.length;i+=4){const distance=Math.hypot(data[i]-key[0],data[i+1]-key[1],data[i+2]-key[2]);if(distance<threshold-smooth)data[i+3]=0;else if(distance<threshold)data[i+3]=Math.round(((distance-(threshold-smooth))/smooth)*255);}
-          context.putImageData(pixels,0,0);media.style.display='none';
-        }catch{canvas.remove();media.style.display='';return;}
-      }
-      if(media.tagName==='VIDEO' && !media.ended){const id=requestAnimationFrame(()=>{mediaFrames.delete(id);paint();});mediaFrames.add(id);}
-    }
-    media.addEventListener(media.tagName==='VIDEO'?'loadeddata':'load',paint,{once:true});
-    if(media.complete || media.readyState>=2)paint();
-  }
-  const mediaPlayers=new Map();
-  function stopPlayer(player){
-    clearTimeout(player.timer);player.timer=null;
-    if(player.stage){player.stage.querySelectorAll('[data-live-media]').forEach(el=>{if(el.pause)el.pause();el.remove();});player.stage.style.display='none';}
-    player.active=null;
-  }
-  function playNext(player){
-    stopPlayer(player);const data=player.queue.shift();if(!data)return;
-    const stage=document.getElementById(`compPlayroomStage_${player.id}`);if(!stage){player.queue.length=0;return;}
-    player.stage=stage;player.active=data;player.started=Date.now();stage.style.display='flex';
-    const card=document.getElementById(`compPlayroomCard_${player.id}`);if(card)card.style.display='none';
-    const media=document.createElement(data.type==='video'?'video':(data.type==='image'?'img':'audio'));
-    media.dataset.liveMedia='true';media.crossOrigin='anonymous';media.src=data.url || '';media.style.cssText='max-width:100%;max-height:100%;object-fit:contain;';
-    if(data.type==='audio')media.style.display='none';
-    let finished=false;
-    const finish=()=>{if(finished || player.active!==data)return;finished=true;playNext(player);};
-    media.addEventListener('error',finish,{once:true});
-    if(media.play){media.autoplay=true;media.volume=Math.max(0,Math.min(1,(data.vol ?? 85)/100));media.playsInline=true;media.addEventListener('ended',finish,{once:true});}
-    stage.append(media);
-    if(data.ckEnabled && data.type!=='audio')keyMedia(media,stage,data.ckColor,data.ckSimilarity,data.ckSmoothness);
-    if(media.play)media.play().catch(()=>{});
-    // Videos and audio finish on their real ended/error event, not an image timer.
-    if(data.type==='image')player.timer=setTimeout(finish,Math.max(.1,Number(data.duration)||5)*1000);
-  }
-  function showClip(data){
-    widgets('playroom').filter(w=>!data.targetWidgetIds?.length || data.targetWidgetIds.map(String).includes(String(w.id))).forEach(w=>{
-      const id=String(w.id);let player=mediaPlayers.get(id);
-      if(!player){player={id,queue:[],active:null,stage:null,timer:null};mediaPlayers.set(id,player);}
-      if(player.queue.length>=5)return;
-      const widgetKey=w.ckEnabled ?? w.ck_enabled;
-      const payload={...data};if(widgetKey!==undefined){payload.ckEnabled=widgetKey;payload.ckColor=w.ckColor || w.ck_color || data.ckColor;payload.ckSimilarity=w.ckSimilarity ?? w.ck_similarity ?? 50;payload.ckSmoothness=w.ckSmoothness ?? w.ck_smoothness ?? 30;}
-      player.queue.push(payload);if(!player.active)playNext(player);
-    });
-  }
-  function restoreClips(){
-    for(const [id,player] of mediaPlayers){
-      const stage=document.getElementById(`compPlayroomStage_${id}`);
-      if(!stage){stopPlayer(player);mediaPlayers.delete(id);continue;}
-      if(stage===player.stage || !player.active)continue;
-      const active={...player.active};if(active.type==='image')active.duration=Math.max(.1,(Number(active.duration)||5)-(Date.now()-player.started)/1000);
-      stopPlayer(player);player.stage=stage;player.queue.unshift(active);playNext(player);
-    }
-  }
   function updateViewers(data) {
     viewerState=data;
     document.querySelectorAll('.widget.type-viewer, .widget-type-viewer').forEach(el=>{
@@ -187,14 +118,12 @@
       else if(event==='CHAT_CLEAR')clearChat();
       else if(event==='REPLIE_ACTION')showReplie(payload || {});
       else if(event==='REPLIE_DISMISS')hideReplie();
-      else if(event==='PLAYROOM_PLAY_CLIP')showClip(payload || {});
     },
     restore() {
       renderMusic();refreshNowPlaying();
       updateViewers(viewerState);
       // Preserve retained feeds; newly mounted chat widgets start empty.
       if(replie && !document.querySelector('.replie-wrapper'))showReplie(replie);
-      restoreClips();
     }
   };
 })();

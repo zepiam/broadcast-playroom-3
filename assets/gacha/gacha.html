@@ -1,0 +1,601 @@
+<!doctype html>
+<!--
+===============================================================================
+GACHA OVERLAY | คู่มือสำหรับโปรแกรมหลักและ AI ที่รับงานต่อ
+===============================================================================
+
+ไฟล์นี้เป็น HTML standalone สำหรับ OBS Browser Source ที่ออกแบบบนพื้นที่
+1920 x 1080 รองรับการย่อขยายตาม viewport ภาพและ CSS อยู่ในไฟล์ทั้งหมด
+ไม่มี framework, CDN, เสียง หรือการเรียกเครือข่าย
+
+สถานะงาน: อนิเมชั่น, ผลลัพธ์, ธีม 3 แบบ, คลังคำทำนายสำรอง และ API
+ทำเสร็จแล้วและทดสอบบน Chrome แต่ยังไม่ได้เชื่อมโปรแกรมหลักหรือทดสอบ OBS จริง
+AI ที่รับช่วงต่อควรเชื่อมต่อ API เดิมก่อน ไม่ต้องสร้าง overlay หรืออนิเมชั่นใหม่
+
+1. เปิดไฟล์
+   ใช้งานจริง: gacha.html (พื้นหลังโปร่งใสและว่างจนกว่าจะมีคำสั่ง play)
+   ทดสอบด้วยตนเอง: gacha.html?demo=1 (พื้นหลังเทาและแผงควบคุม)
+   โหมด demo มีไว้ทดสอบเท่านั้น ไม่ใช่หน้าตั้งค่าถาวรของโปรแกรมหลัก
+
+2. JavaScript API
+   window.GachaOverlay.setOptions(options)
+      ตั้งค่าบางส่วนหรือทั้งหมด มีผลกับการเล่นครั้งถัดไปเท่านั้น
+      ค่าที่ไม่ได้ส่งจะคงการตั้งค่าล่าสุด ข้อมูลไม่ถูกบันทึกหลัง reload
+   window.GachaOverlay.play(data) : Promise<void>
+      เริ่มอนิเมชั่นหนึ่งครั้ง คืน Promise เมื่อภาพหายไปหมดแล้ว
+      ถ้ายังมีการเล่นเดิมอยู่ จะหยุดของเดิมและ resolve Promise เดิม
+      ก่อนเริ่มรอบใหม่ (ไม่ใช่ระบบคิว)
+   window.GachaOverlay.stop()
+      ล้างจอทันที ยกเลิก timer และ animation, resolve Promise ที่ค้างอยู่
+      ถ้าไม่ได้เล่นอยู่สามารถเรียกได้โดยไม่มีผลข้างเคียง
+
+3. ตัวอย่างตั้งค่าจากโปรแกรมหลัก (เรียกหลัง HTML โหลดเสร็จ)
+   GachaOverlay.setOptions({
+     x: 50,                 // จุดกึ่งกลางของ overlay เป็น % ของ viewport; 0 ถึง 100
+     y: 50,                 // จุดกึ่งกลางแนวตั้ง; 0 ถึง 100
+     scale: 1,              // 0.4 ถึง 2; อ้างอิงพื้นที่ 1920 x 1080
+     holdSeconds: 5,        // ค้างใบผลลัพธ์เต็มจอ 0 ถึง 60 วินาที รองรับทศนิยม
+     theme: "classic",      // classic = ญี่ปุ่น, gaming = เกมมิ่ง, floral = หวานพาสเทล
+     machineTitle: "เสี่ยงดวงประจำวัน", // ชื่อบนหน้าตู้; ขนาดอักษรปรับอัตโนมัติ
+     colorMain: null,       // #RRGGBB หรือ null เพื่อใช้สีของธีม
+     colorAccent: null,     // #RRGGBB หรือ null เพื่อใช้สีของธีม
+     colorText: null,       // #RRGGBB หรือ null เพื่อใช้สีของธีม
+     font: "Kanit",         // ใช้ฟอนต์ในเครื่อง และ fallback ภาษาไทยหากไม่มี
+     machineImage: null,    // รูปหรือโลโก้บนหน้าตู้ PNG/JPEG/WebP/Animated GIF data URI หรือ null
+     resultImages: {}       // รูปประจำระดับโชค ตามชื่อภาษาไทย (ดูข้อ 5)
+   });
+   ค่า holdSeconds คือเวลาค้างผลหลังการเปิดใบคำทำนายเสร็จ ไม่ใช่เวลารวม
+   ระยะเวลารวมโดยประมาณ = 4.92 + holdSeconds วินาที (ค่าปกติ 9.92 วินาที)
+
+4. ตัวอย่างการเรียกผลที่โปรแกรมหลักสุ่มมาแล้ว
+   await GachaOverlay.play({
+     name: "ชื่อผู้ชม",      // ไม่เกิน 40 ตัวอักษร; รองรับไทย อังกฤษ อีโมจิ
+     number: 7,             // 1 ถึง 99, แสดงเป็นเลข 2 หลัก
+     title: "โชคดีมาก",     // ควรใช้ 5 ค่ามาตรฐานด้านล่าง หรือหัวข้อยาวไม่เกิน 40 ตัว
+     text: "วันนี้โชคดี ขอให้ได้กินของอร่อย!", // ไม่เกิน 300 ตัวอักษร
+     image: null            // รูปผลลัพธ์เฉพาะรอบ; optional data URI
+   });
+   ชื่อด้านบนจะเติมคำว่า "หมุนกาชา" ให้อัตโนมัติ ไม่ต้องต่อคำเอง
+   ระดับผลลัพธ์และสีที่รองรับ:
+     "โชคดีมาก" = ทอง
+     "โชคดี" = เขียว
+     "ปกติ" = ฟ้า
+     "โชคร้าย" = ม่วง
+     "โชคร้ายมาก" = ชมพู
+   ส่ง title ตรงตามรายการเพื่อให้เลือกระดับสีได้ถูกต้อง
+   หาก title เป็นหัวข้ออื่นและไม่มีคำระดับโชค จะใช้ธีมผลแบบปกติ
+   หากไม่ส่ง title จะสุ่มระดับโชค 5 แบบแบบโอกาสเท่ากัน
+   หากไม่ส่ง text จะเลือกจากคลังสำรอง (500 รูปแบบ, ระดับละ 100 รูปแบบ
+   จากการประกอบประโยค 10 x 10 ไม่สุ่มซ้ำในระดับนั้นจนครบชุด
+   การจำชุดที่ใช้ไปอยู่ในหน่วยความจำของหน้าเว็บ และรีเซ็ตเมื่อ reload)
+   หากไม่ส่ง number จะใช้ 1; หากไม่ส่ง name จะใช้ "ผู้ร่วมเสี่ยงดวง"
+   ข้อมูลที่ส่งมาจะแสดงด้วย textContent ไม่ใช้ innerHTML
+
+5. การคัสตอมรูปภาพ (ไม่จำเป็นต้องส่ง)
+   รูปหน้าตู้ (machineImage) รองรับ PNG, JPEG, WebP และ GIF แบบเคลื่อนไหว
+   GIF จะวนซ้ำตลอดเวลาที่ตู้ปรากฏ และถูกล้างเมื่อปิดตู้หรือกด stop()
+   ถ้า GIF มีหลายเฟรมแต่ไม่ได้ตั้ง loop มา จะเติมค่า loop ให้เฉพาะสำเนาในหน่วยความจำ
+   ไม่แก้ไขไฟล์ต้นฉบับ รูปผลลัพธ์ยังรองรับเฉพาะ PNG, JPEG และ WebP
+   ใช้ data URI แบบ base64 เท่านั้น เช่น
+   data:image/png;base64,... (แทน ... ด้วยข้อมูลของไฟล์จริง)
+   ไม่รองรับ URL http/https หรือ path ของไฟล์โดยตรง
+   โปรแกรมหลักต้องอ่านไฟล์ที่ผู้ใช้เลือก และแปลงเป็น data URI ก่อนส่ง
+   จำกัดความยาว data URI ไม่เกิน 7,000,000 ตัวอักษร; ใน Demo จำกัดไฟล์ 5 MB
+   ตัวอย่าง:
+   GachaOverlay.setOptions({
+     machineImage: machineImageDataUri,
+     resultImages: {
+       "โชคดีมาก": luckyImageDataUri,
+       "โชคร้ายมาก": unluckyImageDataUri
+     }
+   });
+   การส่ง resultImages ใหม่จะแทนที่ mapping เดิมทั้งหมด
+   หากส่ง data.image ที่ถูกต้องจะใช้รูปนั้นก่อนรูปประจำระดับ
+   หากไม่ส่งรูปเลยจะเป็นใบคำทำนายแบบคลีน ไม่มีพื้นที่ภาพเปล่า
+   รูปที่แสดงถูกลบออกจาก DOM src/href เมื่อเล่นจบหรือ stop()
+
+6. การเชื่อมกับโปรแกรมหลัก
+   โปรแกรมหลักรับผิดชอบ: การอ่านแชท, validation ของผู้ชม, สุ่มหมายเลขและผล,
+   จัดการคิว, เก็บค่าตั้งค่าของแต่ละผู้ใช้ และ UI ตั้งค่าถาวร
+   ทำคิวด้วยการ await GachaOverlay.play(payload) ทีละรายการ
+   ตัวอย่าง:
+     GachaOverlay.setOptions(savedOptions);
+     for (const payload of queue) {
+       await GachaOverlay.play(payload);
+     }
+   API ต้องเรียกใน JavaScript context ของหน้าที่โหลด gacha.html โดยตรง
+   หากโปรแกรมหลักกับ overlay อยู่คนละ process/origin ให้สร้าง bridge
+   ที่เหมาะกับสถาปัตยกรรมของโปรแกรม (เช่น localhost + WebSocket)
+   ไฟล์นี้ไม่มี WebSocket server, postMessage listener หรือ remote API ในตัว
+   ควรส่งข้อมูลผ่าน JSON serialization อย่างปลอดภัย ห้ามต่อข้อความจากแชท
+   เข้าไปใน HTML หรือโค้ด JavaScript ที่ประเมินผลโดยตรง
+   อย่าใช้ชื่อ SiamsiOverlay; ชื่อ API ปัจจุบันคือ GachaOverlay เท่านั้น
+
+7. ข้อกำหนดที่ต้องรักษาเมื่อแก้ไขไฟล์
+   พื้นหลังโปร่งใสเมื่อไม่ใช่ Demo, ไม่แสดงแผงควบคุมจริง, ไม่มี scrollbar
+   คงไฟล์เดียวและไม่โหลดทรัพยากรภายนอก, ใช้ transform/opacity เป็นหลัก
+   ไม่ใช้ animation แบบ infinite, ไม่มี timer หรือ animation ค้างขณะ idle
+   ไม่ใช้ backdrop-filter, alert, confirm, localStorage หรือ permission prompt
+   คงการป้องกันข้อความจากผู้ชมด้วย textContent
+   ชื่อ class, id, keyframes ขึ้นต้นด้วย gacha- และไม่มี global อื่น
+   ก่อนส่งงานให้ทดสอบ play, stop, การเล่นซ้ำ, 3 ธีม, ระยะเวลาค้าง,
+   รูปคัสตอม, ข้อความไทยยาว และจอว่างหลังจบทั้งใน Chrome และ OBS
+
+===============================================================================
+-->
+
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lucky Capsule — Gacha Overlay</title>
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent}
+body{font-family:"Kanit","Leelawadee UI","Tahoma",sans-serif}
+#gacha-root{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#gacha-stage{position:absolute;width:1000px;height:920px;transform:translate(-50%,-50%) scale(var(--gacha-scale,1));transform-origin:center;--gacha-main:#dd718b;--gacha-accent:#ffca72;--gacha-text:#493746;--gacha-result:#e8a33c;--gacha-paper:#fff7dc;--gacha-ink:#694a25;color:var(--gacha-text)}
+#gacha-stage[hidden]{display:none!important}
+.gacha-name{position:absolute;top:8px;left:100px;width:800px;height:91px;display:flex;align-items:center;justify-content:center;opacity:0;z-index:4}
+.gacha-name-wrap{display:flex;align-items:center;justify-content:center;gap:13px;padding:13px 35px;min-width:300px;max-width:800px;background:#fff9ee;border:4px solid #62475a;border-radius:52px;box-shadow:0 6px 0 #62475a;font-weight:800;font-size:34px;line-height:1.35;text-align:center}
+#gacha-name-text{overflow-wrap:anywhere;min-width:0}
+.gacha-name-star{flex:none;color:#dc9f39;font-size:34px}
+.gacha-machine{position:absolute;left:190px;top:103px;width:620px;height:735px;opacity:0;transform-origin:50% 87%;will-change:transform,opacity}
+.gacha-machine svg{width:100%;height:100%;overflow:visible}
+.gacha-shell{fill:var(--gacha-main)}
+.gacha-trim{fill:var(--gacha-accent)}
+.gacha-handle{transform-origin:300px 561px;transform-box:view-box}
+.gacha-ball{transform-box:fill-box;transform-origin:center}
+.gacha-shift .gacha-ball{animation:gacha-tumble 1.4s cubic-bezier(.3,.6,.35,1) both;animation-delay:var(--gacha-delay)}
+.gacha-shift .gacha-handle{animation:gacha-turn 1.25s cubic-bezier(.42,0,.22,1) both}
+.gacha-shift .gacha-ball.gacha-removed{animation:none;opacity:0}
+.gacha-capsule{position:absolute;left:430px;top:670px;width:140px;height:140px;opacity:0;transform-origin:center;z-index:3;will-change:transform,opacity}
+.gacha-capsule-top,.gacha-capsule-bottom{position:absolute;left:0;width:140px;height:140px;background:var(--gacha-result);border:5px solid #62475a;border-radius:50%;box-shadow:inset -12px -10px 0 #00000012}
+.gacha-capsule-top{clip-path:inset(0 0 50% 0);background:linear-gradient(135deg,#fff 4%,var(--gacha-paper) 30%,var(--gacha-result) 100%)}
+.gacha-capsule-top:after{content:"";position:absolute;top:18px;left:25px;width:42px;height:14px;background:#fff9;border-radius:50%;transform:rotate(-27deg)}
+.gacha-capsule-bottom{clip-path:inset(50% 0 0 0)}
+.gacha-capsule-bottom:after{content:"";position:absolute;left:10px;right:10px;top:66px;border-top:5px solid #62475a}
+.gacha-flash{position:absolute;inset:-50px;opacity:0;transform-origin:center;pointer-events:none}
+.gacha-flash svg{width:100%;height:100%}
+.gacha-card{position:absolute;left:85px;top:145px;width:830px;height:670px;opacity:0;transform-origin:50% 95%;z-index:4;will-change:transform,opacity;perspective:1100px}
+.gacha-paper{position:absolute;inset:0;background:var(--gacha-paper);border:5px solid #62475a;border-radius:28px;padding:35px 55px 40px;box-shadow:0 12px 0 #62475a,0 20px 0 #0002;overflow:hidden;color:var(--gacha-ink)}
+.gacha-paper:before{content:"";position:absolute;inset:13px;border:3px dashed var(--gacha-result);border-radius:17px;pointer-events:none}
+.gacha-paper:after{content:"";position:absolute;top:0;right:0;width:65px;height:65px;background:linear-gradient(225deg,#fff0 49%,var(--gacha-result) 50%,var(--gacha-result) 55%,#fff8 56%);border-bottom-left-radius:15px;pointer-events:none}
+.gacha-result-head{height:210px;display:flex;align-items:center;gap:25px;border-bottom:3px dashed var(--gacha-result);padding:3px 0 22px}
+.gacha-mascot{width:180px;height:180px;flex:none}
+.gacha-result-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:8px}
+.gacha-number{font-size:23px;font-weight:800;letter-spacing:1px;line-height:1.3}
+#gacha-title{font-size:55px;font-weight:900;line-height:1.32;overflow-wrap:anywhere;max-height:145px}
+#gacha-text{position:absolute;left:57px;right:57px;top:270px;bottom:55px;display:flex;align-items:center;text-align:center;justify-content:center;font-size:36px;font-weight:600;line-height:1.55;overflow-wrap:anywhere;word-break:normal;white-space:pre-wrap}
+.gacha-footer-mark{position:absolute;bottom:19px;left:50%;transform:translateX(-50%);width:100px;height:25px;text-align:center;letter-spacing:7px;font-weight:900;font-size:21px;color:var(--gacha-result)}
+.gacha-enter .gacha-machine{animation:gacha-enter .65s cubic-bezier(.15,.8,.28,1.15) both}
+.gacha-enter .gacha-name{animation:gacha-name-in .55s .12s ease-out both}
+.gacha-roll .gacha-capsule{animation:gacha-roll 1.04s cubic-bezier(.25,.6,.3,1) both}
+.gacha-roll .gacha-machine{animation:gacha-machine-out 1.05s ease-in both}
+.gacha-open .gacha-capsule-top{animation:gacha-open-top .75s cubic-bezier(.18,.8,.25,1) both}
+.gacha-open .gacha-capsule-bottom{animation:gacha-open-bottom .75s cubic-bezier(.18,.8,.25,1) both}
+.gacha-open .gacha-flash{animation:gacha-pop .7s ease-out both}
+.gacha-reveal .gacha-card{animation:gacha-unfold .65s cubic-bezier(.18,.75,.24,1.05) both}
+.gacha-exit{animation:gacha-exit .55s ease-in both}
+@keyframes gacha-enter{0%{opacity:0;transform:translateY(240px) rotate(-6deg) scale(.85)}70%{opacity:1;transform:translateY(-13px) rotate(1deg) scale(1.02)}100%{opacity:1;transform:none}}
+@keyframes gacha-name-in{0%{opacity:0;transform:translateY(-30px) scale(.9)}100%{opacity:1;transform:none}}
+@keyframes gacha-turn{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+@keyframes gacha-tumble{0%{transform:none}18%{transform:translate(var(--gacha-dx),-25px) rotate(var(--gacha-r))}40%{transform:translate(calc(var(--gacha-dx)*-.8),14px) rotate(calc(var(--gacha-r)*-1))}66%{transform:translate(calc(var(--gacha-dx)*.6),-12px) rotate(var(--gacha-r))}100%{transform:translate(var(--gacha-settle),5px) rotate(0)}}
+@keyframes gacha-roll{0%{opacity:0;transform:translate(-10px,-7px) scale(.48) rotate(-90deg)}12%{opacity:1;transform:translate(0,30px) scale(.65) rotate(0deg)}32%{opacity:1;transform:translate(85px,80px) scale(.82) rotate(140deg)}65%{opacity:1;transform:translate(-40px,-130px) scale(1.23) rotate(290deg)}100%{opacity:1;transform:translate(0,-270px) scale(1.6) rotate(360deg)}}
+@keyframes gacha-machine-out{0%,36%{opacity:1;transform:none}100%{opacity:0;transform:translateY(90px) scale(.86)}}
+@keyframes gacha-open-top{0%{transform:none;opacity:1}45%{transform:translate(-32px,-42px) rotate(-25deg);opacity:1}100%{transform:translate(-90px,-90px) rotate(-50deg);opacity:0}}
+@keyframes gacha-open-bottom{0%{transform:none;opacity:1}45%{transform:translate(32px,32px) rotate(25deg);opacity:1}100%{transform:translate(90px,95px) rotate(50deg);opacity:0}}
+@keyframes gacha-pop{0%{transform:scale(.15);opacity:0}30%{opacity:1}100%{transform:scale(2.1);opacity:0}}
+@keyframes gacha-unfold{0%{opacity:0;transform:translateY(120px) rotate(-8deg) scale(.22,.025)}36%{opacity:1;transform:translateY(38px) rotate(3deg) scale(.68,.24)}73%{opacity:1;transform:translateY(-8px) rotate(-1deg) scale(1.02,1.02)}100%{opacity:1;transform:none}}
+@keyframes gacha-exit{from{opacity:1}to{opacity:0;translate:0 60px}}
+#gacha-demo{display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10;gap:8px;padding:10px;background:#252a35;border-radius:15px;box-shadow:0 4px 18px #0003;white-space:nowrap}
+#gacha-demo button{border:0;border-radius:10px;padding:11px 16px;color:#fff;background:#555d70;font:700 15px "Leelawadee UI",Tahoma,sans-serif;cursor:pointer}
+#gacha-demo button:first-child{background:#ba476d}
+#gacha-demo button:hover{background:#7a8398}
+.gacha-demo-mode{background:#737783}
+.gacha-demo-mode #gacha-demo{display:flex}
+
+/* Theme-specific cabinet silhouettes and decorative trim. */
+.gacha-gaming-only,.gacha-floral-only{display:none}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-gaming-only{display:inline}
+#gacha-stage[data-gacha-theme="floral"] .gacha-floral-only{display:inline}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-classic-only,
+#gacha-stage[data-gacha-theme="floral"] .gacha-classic-only{display:none}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-machine svg [stroke="#62475a"]{stroke:#131a35}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-machine svg [fill="#62475a"]{fill:#161d39}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-machine svg [fill="#fff2dc"],
+#gacha-stage[data-gacha-theme="gaming"] .gacha-machine svg [fill="#f9e9d2"]{fill:#343d63}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-machine svg [fill="#fff5df"]{fill:#20284c}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-machine svg [fill="#f7adbe"]{fill:#56e6ec}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-machine svg [fill="#fff9eb"]{fill:#444a7d}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-machine svg [fill="#f2acae"]{fill:#5374bf}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-machine svg [fill="#312b35"]{fill:#10172c}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-machine #gacha-sign{fill:#bafcff}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-ball-cap{fill:#172143;opacity:.45}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-name-wrap{background:#20284c;color:#e9ffff;border-color:#54dfe9;border-radius:12px;box-shadow:0 5px 0 #10172c}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-name-star{color:#63f5ed}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-paper{background:#202842;color:#f0f4ff;border-color:#67e2ef;border-radius:9px;box-shadow:0 11px 0 #151b33}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-paper:before{border-radius:3px;border-style:solid;opacity:.8}
+#gacha-stage[data-gacha-theme="gaming"] #gacha-title{color:var(--gacha-result)}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-result-head{border-bottom-style:solid}
+#gacha-stage[data-gacha-theme="floral"] .gacha-machine svg [stroke="#62475a"]{stroke:#865f78}
+#gacha-stage[data-gacha-theme="floral"] .gacha-machine svg [fill="#62475a"]{fill:#865f78}
+#gacha-stage[data-gacha-theme="floral"] .gacha-machine svg [fill="#fff2dc"]{fill:#fff1f3}
+#gacha-stage[data-gacha-theme="floral"] .gacha-machine svg [fill="#f9e9d2"]{fill:#fef1e6}
+#gacha-stage[data-gacha-theme="floral"] .gacha-machine #gacha-sign{fill:#86516d}
+#gacha-stage[data-gacha-theme="floral"] .gacha-name-wrap{background:#fff3f6;border-color:#ad7596;color:#78475f;box-shadow:0 5px 0 #ad7596}
+#gacha-stage[data-gacha-theme="floral"] .gacha-name-star{color:#bd779a}
+#gacha-stage[data-gacha-theme="floral"] .gacha-paper{border-color:#b47b9b;border-radius:48px;box-shadow:0 9px 0 #b47b9b,0 14px 0 #0001}
+#gacha-stage[data-gacha-theme="floral"] .gacha-paper:before{border-radius:35px;border-style:double;border-width:5px}
+#gacha-stage[data-gacha-theme="floral"] .gacha-result-head{border-bottom-width:2px}
+#gacha-stage[data-gacha-theme="floral"] .gacha-mascot{border:3px solid #b47b9b;border-radius:50%;background:#fff5f7;padding:5px}
+#gacha-demo select{max-width:190px;padding:10px 12px;background:#3d4353;color:#fff;border:1px solid #70788b;border-radius:10px;font:700 15px "Leelawadee UI",Tahoma,sans-serif}
+
+/* Clean omikuji result: one large fortune level and one readable text panel. */
+.gacha-card{left:110px;top:165px;width:780px;height:610px}
+.gacha-paper{padding:38px 34px 33px;border:4px solid #62475a;border-radius:25px;background:#fffdf8;color:var(--gacha-ink);box-shadow:0 8px 0 #62475a}
+.gacha-paper:before{inset:0 0 auto 0;height:14px;border:0!important;border-radius:0!important;background:var(--gacha-result);opacity:1!important}
+.gacha-paper:after{display:none}
+.gacha-result-head{height:216px;display:flex;justify-content:center;align-items:center;border:0!important;padding:8px 0 0;text-align:center}
+.gacha-result-info{width:100%;display:flex;align-items:center;justify-content:center;gap:11px}
+.gacha-number{font-size:23px;font-weight:600;line-height:1.35;letter-spacing:.5px;color:var(--gacha-ink);opacity:.85}
+#gacha-title{font-size:88px;font-weight:900;line-height:1.2;max-height:166px;max-width:100%;width:100%;color:var(--gacha-ink);text-align:center;padding:0 2px;overflow-wrap:anywhere}
+#gacha-message-text{width:100%;display:block;overflow-wrap:anywhere;white-space:pre-wrap}
+#gacha-text{left:34px;right:34px;top:268px;bottom:34px;padding:25px 30px;border-radius:17px;background:var(--gacha-paper);color:var(--gacha-ink);font-size:35px;font-weight:600;line-height:1.55}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-paper{background:#202842;border-color:#67e2ef;border-radius:14px}
+#gacha-stage[data-gacha-theme="gaming"] .gacha-number{color:#e0eafb}
+#gacha-stage[data-gacha-theme="gaming"] #gacha-title{color:var(--gacha-result)}
+#gacha-stage[data-gacha-theme="gaming"] #gacha-text{background:#34405e;color:#f2f5ff;border-radius:9px}
+#gacha-stage[data-gacha-theme="floral"] .gacha-paper{background:#fffafa;border-radius:38px;border-color:#b47b9b}
+#gacha-stage[data-gacha-theme="floral"] #gacha-text{border-radius:26px}
+
+#gacha-custom-image{display:block;object-fit:contain;height:185px;width:100%;max-width:480px;flex:none}
+#gacha-custom-image[hidden]{display:none!important}
+#gacha-stage[data-gacha-image="true"] .gacha-card{top:128px;height:746px}
+#gacha-stage[data-gacha-image="true"] .gacha-result-head{height:395px;padding:3px 0}
+#gacha-stage[data-gacha-image="true"] .gacha-result-info{gap:7px}
+#gacha-stage[data-gacha-image="true"] #gacha-title{font-size:72px;max-height:143px}
+#gacha-stage[data-gacha-image="true"] #gacha-text{top:445px;bottom:33px}
+#gacha-demo{flex-direction:column;max-width:calc(100vw - 20px);bottom:12px}
+.gacha-demo-row{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+#gacha-demo label{color:#fff;font:600 13px "Leelawadee UI",Tahoma,sans-serif;display:flex;align-items:center;gap:5px}
+#gacha-demo input[type="text"]{width:155px;border:0;border-radius:6px;padding:7px 8px;font:inherit;background:#3d4353;color:#fff}
+#gacha-demo input[type="file"]{width:137px;font:inherit;color:#fff}
+#gacha-demo input[type="file"]::file-selector-button{background:#555d70;color:#fff;border:0;padding:6px;border-radius:5px;cursor:pointer}
+#gacha-demo input[type="checkbox"]{accent-color:#cf7795}
+#gacha-demo input[type="number"]{width:66px;border:0;border-radius:6px;padding:7px 8px;font:inherit;background:#3d4353;color:#fff;text-align:center}
+</style>
+</head>
+<body>
+<div id="gacha-root" aria-live="polite">
+<div id="gacha-stage" hidden>
+  <div class="gacha-name"><div class="gacha-name-wrap"><span class="gacha-name-star">✦</span><span id="gacha-name-text"></span><span class="gacha-name-star">✦</span></div></div>
+  <div class="gacha-machine">
+    <svg viewBox="0 0 600 720" xmlns="http://www.w3.org/2000/svg" aria-label="ตู้กาชาปอง">
+      <defs>
+        <linearGradient id="gacha-glass" x1="0" x2="1" y1="0" y2="1"><stop id="gacha-glass-start" stop-color="#dcfaf5"/><stop id="gacha-glass-end" offset="1" stop-color="#a9d9d9"/></linearGradient>
+        <linearGradient id="gacha-gold" x1="0" y1="0" x2="0" y2="1"><stop id="gacha-metal-start" stop-color="#fff1b9"/><stop id="gacha-metal-end" offset="1" stop-color="#e8aa5e"/></linearGradient>
+        <clipPath id="gacha-window"><rect x="75" y="112" width="450" height="365" rx="113"/></clipPath>
+      </defs>
+      <ellipse cx="300" cy="704" rx="218" ry="13" fill="#15101c" opacity=".2"/>
+      <!-- Side panel and base -->
+      <rect x="99" y="422" width="428" height="260" rx="47" fill="#a75872" stroke="#62475a" stroke-width="7"/>
+      <rect x="73" y="415" width="454" height="268" rx="45" class="gacha-shell" stroke="#62475a" stroke-width="7"/>
+      <path d="M94 478V637Q94 662 118 668" fill="none" stroke="#fff" stroke-opacity=".24" stroke-width="13" stroke-linecap="round"/>
+      <rect x="60" y="654" width="480" height="44" rx="18" fill="#fff2dc" stroke="#62475a" stroke-width="7"/>
+      <rect x="85" y="685" width="100" height="17" rx="8" fill="#62475a"/><rect x="415" y="685" width="100" height="17" rx="8" fill="#62475a"/>
+      <!-- Glass dome and balls -->
+      <rect x="58" y="91" width="484" height="409" rx="131" fill="#62475a"/>
+      <rect x="67" y="100" width="466" height="391" rx="122" fill="url(#gacha-glass)" stroke="#fff2dc" stroke-width="9"/>
+      <g clip-path="url(#gacha-window)">
+        <path d="M70 305Q260 265 530 310V490H70Z" fill="#7dbfc0" opacity=".28"/>
+        <g id="gacha-balls"></g>
+        <path d="M104 243V209Q104 151 160 132" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="15" stroke-linecap="round"/>
+        <path d="M111 263V285" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="10" stroke-linecap="round"/>
+        <path d="M493 152Q511 186 511 227" fill="none" stroke="#fff" stroke-opacity=".40" stroke-width="11" stroke-linecap="round"/>
+      </g>
+      <!-- Extra cabinet silhouettes (placed behind the crown). -->
+      <g class="gacha-gaming-only" stroke-linejoin="round">
+        <path d="M54 136L30 165V433L58 474H81V140ZM546 136L570 165V433L542 474H519V140Z" fill="#293354" stroke="#111831" stroke-width="7"/>
+        <path d="M44 179V416L64 443M556 179V416L536 443" stroke="#66f2ed" stroke-width="8" fill="none"/>
+        <path d="M29 265h25m-25 31h25M546 265h25m-25 31h25" stroke="#a888fa" stroke-width="5"/>
+      </g>
+      <g class="gacha-floral-only">
+        <path d="M66 150Q19 211 39 345Q45 448 82 470M534 150Q581 211 561 345Q555 448 518 470" fill="none" stroke="#dab38b" stroke-width="8" stroke-linecap="round"/>
+        <path d="M45 300q-24-23-24-45 29 2 34 34M553 300q24-23 24-45-29 2-34 34" fill="#8bcbb6" stroke="#865f78" stroke-width="3"/>
+      </g>
+      <!-- Optional user-supplied sticker, above the glass. -->
+      <g id="gacha-machine-image-panel" visibility="hidden">
+        <rect x="232" y="172" width="136" height="136" rx="18" fill="#fffdf7" stroke="#62475a" stroke-width="5"/>
+        <image id="gacha-machine-image" x="239" y="179" width="122" height="122" preserveAspectRatio="xMidYMid meet"/>
+      </g>
+      <!-- Crown -->
+      <path d="M92 122V90Q92 51 135 43Q300 3 465 43Q508 51 508 90V122Z" class="gacha-shell" stroke="#62475a" stroke-width="7"/>
+      <path d="M111 65Q300 17 489 65" fill="none" stroke="#fff" stroke-opacity=".46" stroke-width="9" stroke-linecap="round"/>
+      <rect x="71" y="109" width="458" height="30" rx="14" fill="#fff2dc" stroke="#62475a" stroke-width="6"/>
+      <rect x="150" y="48" width="300" height="65" rx="28" fill="#fff5df" stroke="#62475a" stroke-width="5"/>
+      <text id="gacha-sign" x="300" y="80.5" text-anchor="middle" dominant-baseline="central" fill="#62475a" font-size="29" font-weight="800">เสี่ยงดวงประจำวัน</text>
+      <path d="M126 76l5 11 12 3-12 4-5 11-4-11-12-4 12-3zM475 76l5 11 12 3-12 4-5 11-4-11-12-4 12-3z" class="gacha-trim" stroke="#62475a" stroke-width="2"/>
+      <!-- Control deck -->
+      <rect x="74" y="465" width="452" height="28" rx="14" fill="#fff2dc" stroke="#62475a" stroke-width="6"/>
+      <rect x="139" y="505" width="322" height="141" rx="36" fill="#f9e9d2" stroke="#62475a" stroke-width="5"/>
+      <circle cx="300" cy="561" r="52" fill="url(#gacha-gold)" stroke="#62475a" stroke-width="5"/>
+      <circle cx="300" cy="561" r="37" fill="#fff9eb" stroke="#62475a" stroke-width="4"/>
+      <g class="gacha-handle">
+        <rect x="253" y="545" width="94" height="32" rx="14" fill="#f7adbe" stroke="#62475a" stroke-width="5"/>
+        <path d="M267 552h61" stroke="#fff" stroke-opacity=".65" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="300" cy="561" r="9" fill="#fff2dc" stroke="#62475a" stroke-width="3"/>
+      </g>
+      <path d="M357 525q26 20 14 48m3-15-3 15-13-6" fill="none" stroke="#9b6c72" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="419" y="537" width="19" height="34" rx="5" fill="#62475a"/><rect x="424" y="542" width="8" height="24" rx="3" fill="#26202b"/>
+      <circle cx="163" cy="554" r="9" fill="#69c8a8" stroke="#62475a" stroke-width="3"/>
+      <circle cx="163" cy="581" r="9" fill="#ffcb77" stroke="#62475a" stroke-width="3"/>
+      <!-- Dark capsule chute -->
+      <path d="M218 624Q218 600 242 600H358Q382 600 382 624V656H218Z" fill="#62475a" stroke="#62475a" stroke-width="5"/>
+      <path d="M232 630Q232 613 249 613H351Q368 613 368 630V652H232Z" fill="#312b35"/>
+      <path d="M216 653H384L370 670H230Z" fill="#f2acae" stroke="#62475a" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M109 616l8 16 17 3-17 7-8 17-6-17-17-7 17-3zM488 616l8 16 17 3-17 7-8 17-6-17-17-7 17-3z" fill="#fff2dc" opacity=".8"/>
+      <!-- Japanese cabinet: miniature coin and star decals. -->
+      <g class="gacha-classic-only">
+        <path d="M102 510h31m-23 9h15" stroke="#fff0df" stroke-width="4" stroke-linecap="round"/>
+        <path d="M470 510h28m-20 9h12" stroke="#fff0df" stroke-width="4" stroke-linecap="round"/>
+      </g>
+      <!-- Arcade cabinet: slanted plates, LED rails, vents, and pixel bolts. -->
+      <g class="gacha-gaming-only" stroke-linejoin="round" fill="none">
+        <path d="M89 106V80L125 38L196 25H404L475 38L511 80V106L449 106V48H150V106Z" fill="#30395f" stroke="#131a35" stroke-width="6"/>
+        <path d="M104 94V82L133 49L183 38M496 94V82L467 49L417 38" stroke="#61e9ed" stroke-width="6"/>
+        <path d="M68 486h65l-11 21H92v125l19 17H89l-16-15V505ZM532 486h-65l11 21h30v125l-19 17h22l16-15V505Z" fill="#202947" stroke="#131a35" stroke-width="4"/>
+        <path d="M91 526v87M509 526v87M74 476h452" stroke="#59f3ef" stroke-width="5"/>
+        <path d="M113 540v41m9-41v41M478 540v41m9-41v41" stroke="#a496fa" stroke-width="4"/>
+        <path d="M81 667h106l12 13h202l12-13h106" stroke="#a888fa" stroke-width="6"/>
+        <path d="M151 612h23v10h-23zM426 612h23v10h-23z" fill="#65e7ed"/>
+      </g>
+      <!-- Floral cabinet: scalloped canopy, satin bow, pearl accents and blossoms. -->
+      <g class="gacha-floral-only" stroke-linejoin="round">
+        <path d="M184 42Q135 4 172 8Q222 9 290 37Q300 27 310 37Q378 9 428 8Q465 4 416 42Q367 58 310 47Q300 60 290 47Q233 58 184 42Z" fill="#e9adc8" stroke="#865f78" stroke-width="5"/>
+        <path d="M284 40Q272 52 260 55L264 46 252 47Z M316 40Q328 52 340 55L336 46 348 47Z" fill="#d992bb" stroke="#865f78" stroke-width="3"/>
+        <rect x="288" y="29" width="24" height="25" rx="9" fill="#fff0c8" stroke="#865f78" stroke-width="4"/>
+        <path d="M89 137q17 22 35 0 17 22 35 0 17 22 35 0 17 22 35 0 17 22 35 0 17 22 35 0 17 22 35 0 17 22 35 0 17 22 35 0 17 22 35 0 17 22 35 0 17 22 35 0" fill="#f7d6e5" stroke="#b7829d" stroke-width="4"/>
+        <g fill="#ffdfe9" stroke="#b9829e" stroke-width="2.3">
+          <path d="M101 504q-20-19-14-27 12-10 23 4 10-18 24-9 11 9-5 24 16 9 8 22-13 13-26-5-13 16-25 3-8-12 15-12Z"/>
+          <path d="M490 504q-20-19-14-27 12-10 23 4 10-18 24-9 11 9-5 24 16 9 8 22-13 13-26-5-13 16-25 3-8-12 15-12Z"/>
+          <path d="M115 625q-20-19-14-27 12-10 23 4 10-18 24-9 11 9-5 24 16 9 8 22-13 13-26-5-13 16-25 3-8-12 15-12Z"/>
+          <path d="M469 625q-20-19-14-27 12-10 23 4 10-18 24-9 11 9-5 24 16 9 8 22-13 13-26-5-13 16-25 3-8-12 15-12Z"/>
+        </g>
+        <g fill="#f1c877" stroke="#b9829e" stroke-width="2"><circle cx="110" cy="501" r="7"/><circle cx="499" cy="501" r="7"/><circle cx="124" cy="622" r="7"/><circle cx="478" cy="622" r="7"/></g>
+        <path d="M88 669Q300 691 512 669" fill="none" stroke="#ddba8b" stroke-width="4"/>
+      </g>
+    </svg>
+  </div>
+  <div class="gacha-capsule">
+    <div class="gacha-flash"><svg viewBox="0 0 240 240"><g fill="var(--gacha-result)" stroke="#fff" stroke-width="2"><path d="M120 0l8 28 22 12-22 9-8 28-8-28-22-9 22-12z"/><path d="M12 83l8 18 19 6-19 7-8 19-7-19-19-7 19-6z" transform="translate(16)"/><path d="M206 79l7 19 20 7-20 8-7 19-7-19-20-8 20-7z"/><path d="M120 175l6 18 20 8-20 7-6 19-7-19-20-7 20-8z"/></g></svg></div>
+    <div class="gacha-capsule-bottom"></div><div class="gacha-capsule-top"></div>
+  </div>
+  <div class="gacha-card">
+    <div class="gacha-paper">
+      <div class="gacha-result-head">
+        <div class="gacha-result-info"><div class="gacha-number" id="gacha-number"></div><img id="gacha-custom-image" alt="" hidden><div id="gacha-title"></div></div>
+      </div>
+      <div id="gacha-text"><span id="gacha-message-text"></span></div>
+    </div>
+  </div>
+</div>
+</div>
+<div id="gacha-demo">
+<div class="gacha-demo-row">
+<label>ชื่อตู้ <input type="text" id="gacha-demo-title" value="เสี่ยงดวงประจำวัน" maxlength="60"></label>
+<label>ค้างผล <input type="number" id="gacha-demo-hold" value="5" min="0" max="60" step="0.5" aria-label="ระยะเวลาแสดงผลลัพธ์เป็นวินาที"> วินาที</label>
+<label>รูปบนตู้ <input type="file" id="gacha-demo-machine-image" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<label>รูปผลลัพธ์ <input type="file" id="gacha-demo-result-image" accept="image/png,image/jpeg,image/webp"></label>
+<label class="gacha-demo-check"><input type="checkbox" id="gacha-demo-use-image" checked> ใช้รูป</label>
+</div><div class="gacha-demo-row">
+<select id="gacha-theme" aria-label="สไตล์ตู้กาชา"><option value="classic">ญี่ปุ่นคลาสสิก</option><option value="gaming">เกมมิ่ง</option><option value="floral">หวานพาสเทล</option></select>
+<select id="gacha-demo-tier" aria-label="ระดับโชค"><option value="">สุ่มทุกระดับ</option><option>โชคดีมาก</option><option>โชคดี</option><option>ปกติ</option><option>โชคร้าย</option><option>โชคร้ายมาก</option></select><button type="button" id="gacha-short">หมุนกาชา</button><button type="button" id="gacha-long">ข้อความยาว</button><button type="button" id="gacha-stop">หยุดกลางคัน</button></div></div>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById("gacha-" + id);
+  const stage = $("stage"), balls = $("balls");
+  const name = $("name-text"), title = $("title"), message = $("message-text");
+  const ns = "http://www.w3.org/2000/svg";
+  // Five visual tiers. The supplied title selects the look; supplied text wins.
+  const fortunes = [
+    {title:"โชคดีมาก", color:"#e6ae43",paper:"#fff2cb",ink:"#684522", eyes:"M60 85l4 9 10 2-8 6 1 10-7-6-8 6 2-10-8-6 10-2zM120 85l4 9 10 2-8 6 1 10-7-6-8 6 2-10-8-6 10-2z",mouth:"M77 116q13 22 26 0z",texts:["วันนี้ดวงพุ่งแรงเหมือนกาชาออกตัวแรร์! ขอให้ทุกอย่างเป็นใจ แม้แต่ขนมในตู้ก็ยังเหลือชิ้นสุดท้ายให้คุณ","โชคกำลังวิ่งมาหาคุณ เตรียมรับเรื่องดี ๆ ไว้เลย! วันนี้แม้แต่มาม่าก็อาจมีไข่สองฟอง"]},
+    {title:"โชคดี",color:"#4ebf99",paper:"#e7fff0",ink:"#285e50",eyes:"M56 98q7-12 14 0M110 98q7-12 14 0",mouth:"M82 113q8 12 16 0",texts:["วันนี้จะมีเรื่องเล็ก ๆ ที่ทำให้ยิ้มได้ อาจเป็นเกมที่ชนะ หรือมีคนแบ่งของอร่อยให้โดยไม่ต้องขอ","โชคดีระดับกำลังน่ารัก! ขอให้เน็ตลื่น ของกินอร่อย และไม่มีใครแย่งที่นั่งโปรด"]},
+    {title:"ปกติ",color:"#7ba8db",paper:"#edf5ff",ink:"#36567e",eyes:"M63 92v9M117 92v9",mouth:"M83 116h14",texts:["วันนี้ชีวิตไปเรื่อย ๆ เหมือนเกมช่วงเก็บเลเวล ไม่ต้องรีบ แค่ได้กินอิ่มและนอนสบายก็คือชัยชนะแล้ว","ดวงวันนี้สมดุลพอดี ไม่ได้แรร์แต่ก็ไม่เกลือ เหมาะกับการพักใจและหาอะไรอร่อย ๆ กิน"]},
+    {title:"โชคร้าย",color:"#aa91d9",paper:"#f4edff",ink:"#60487e",eyes:"M55 91l15 8M110 99l15-8",mouth:"M80 119q10-9 20 0",texts:["ระวังเปิดตู้เย็นแล้วลืมว่าจะหยิบอะไร! ไม่ต้องกังวล แค่พักสักนิดแล้วเริ่มใหม่ได้เสมอ","วันนี้อาจกดผิดปุ่มไปบ้าง หรือหาสายชาร์จไม่เจอ แต่ของอร่อยจะช่วยกู้สถานการณ์ได้"]},
+    {title:"โชคร้ายมาก",color:"#cf879b",paper:"#fff0f1",ink:"#794457",eyes:"M53 89l16 15m0-15-16 15M111 89l16 15m0-15-16 15",mouth:"M82 116q8 7 16 0",texts:["ดวงเกลือขั้นสุด! วันนี้อาจทำช้อนตกตอนกำลังจะกินข้าว แต่ไม่เป็นไร ช้อนใหม่ยังมี และพรุ่งนี้ค่อยสุ่มใหม่กันนะ","วันนี้จักรวาลอาจแกล้งให้หูฟังพันกันและขนมหมดก่อนถึงคิว แนะนำให้พักเติมขนมแล้วกลับมาสู้ใหม่!"]}
+  ];
+  const themes = {
+    classic:{main:"#d75f62",accent:"#ffca72",text:"#493746",glass:["#dcfaf5","#a9d9d9"],metal:["#fff1b9","#e8aa5e"],balls:["#f0a0b6","#87d4c3","#f5c873","#a5b6f0","#f8a784","#c7a4de","#a2d9e8"]},
+    gaming:{main:"#303a62",accent:"#5ce8e9",text:"#ecf7ff",glass:["#293d62","#182443"],metal:["#91f5ec","#455f9b"],balls:["#58d3e4","#a78bfa","#ff6888","#5b91ed","#70e5ac","#f9bb62","#a8b6fe"]},
+    floral:{main:"#e9b6cd",accent:"#e8c78d",text:"#78475f",glass:["#fbf1fe","#e0cee8"],metal:["#fff1c7","#e7b886"],balls:["#f5c2d4","#b9dfcd","#f5dfaf","#d7c5f4","#f8c5af","#e1b3db","#bce1e8"]}
+  };
+  const themeName = value => Object.prototype.hasOwnProperty.call(themes,value)?value:"classic";
+  const fortuneParts = [[["วันนี้โชคพุ่งแรงเหมือนกาชาออกตัวแรร์!","จักรวาลเหมือนเปิดบัฟโชคให้คุณเต็มหลอด!","ดวงวันนี้วิบวับราวกับเปิดกล่องแล้วเจอของทอง!","วันนี้มีเกณฑ์เจอเรื่องดีแบบไม่ต้องกดข้ามคัตซีน!","โชคของคุณเหมือนคริติคอลติดสามครั้งรวด!","วันนี้อาจมีเรื่องดีมาทักทายแบบเซอร์ไพรส์!","พลังงานดี ๆ กำลังเดินทางมาหาคุณแบบไม่ติดรถไฟแดง!","ดวงวันนี้เหมือนได้เจอไอเทมลับในหีบธรรมดา!","วันนี้เป็นวันที่น่าลุ้นอะไรสนุก ๆ แบบสบายใจ!","ความสุขกำลังต่อคิวมาหาคุณ เหมือนร้านขนมเปิดพอดี!"],["ขอให้เกมที่เล่นลงตัวและได้ของที่เล็งไว้มานาน","ขอให้ของกินมื้อถัดไปอร่อยจนต้องจำชื่อร้าน","ขอให้เรื่องจุกจิกหายไป เหลือแต่เวลาสนุก","อาจได้เจอเพลงที่ฟังครั้งแรกแล้วกดเซฟทันที","ขอให้ทุกคนที่คุยด้วยวันนี้ใจดีเหมือนแมวอ้อน","ขอให้ Wi-Fi แรงเต็มขีดและวิดีโอไม่หมุนโหลด","มาม่ามื้อต่อไปอาจมีไข่สองฟองเป็นโบนัส","เผื่อแวะพักให้รางวัลตัวเองด้วยของอร่อยด้วยนะ","ขอให้สิ่งที่รออยู่มาถึงเร็วกว่าที่คิด","วันนี้อย่าลืมยิ้มให้ตัวเองหนึ่งที ถือเป็นโบนัสพิเศษ"]],[["ดวงดีแบบพอดี ๆ เหมือนเจอที่นั่งโปรดว่างอยู่!","วันนี้น่าจะมีเรื่องเล็ก ๆ ทำให้ยิ้มได้!","โชควันนี้เหมือนเจอขนมแถมในถุงที่เพิ่งเปิด!","ดวงกำลังอุ่น ๆ เหมือนชาร้อนแก้วแรกของวัน!","วันนี้มีโอกาสได้พักจากเรื่องวุ่นวายสักนิด!","โชคดีระดับเจอปุ่มข้ามโฆษณาพอดี!","วันนี้บัฟความสบายใจพร้อมใช้งานแล้ว!","อาจมีโมเมนต์น่ารัก ๆ โผล่มาโดยไม่คาดคิด!","ดวงวันนี้เป็นมิตรเหมือน NPC แจกไอเทมฟรี!","วันนี้น่าจะมีเรื่องที่ทำให้คิดว่า เออ ดีเหมือนกันนะ!"],["ขอให้เกมสนุกแม้ไม่ได้ชนะทุกตา","ขอให้กาแฟแก้วโปรดหวานกำลังดี","ขอให้หารีโมตเจอในครั้งแรก","อาจได้หัวเราะกับมุกที่ไม่คิดว่าจะขำ","ขอให้ข้าวมื้อถัดไปได้กับข้าวที่อยากกิน","ถ้าได้ยินเพลงโปรดโดยบังเอิญ ให้ถือเป็นของขวัญ","ขอให้แชทสนุกจนลืมดูนาฬิกา","ขอให้ได้พักแบบไม่ต้องกังวลเรื่องอะไร","อาจรู้สึกดีขึ้นเพียงได้คุยกับเพื่อนสักคน","ขอให้วันนี้มีสักหนึ่งเรื่องที่อยากเก็บไว้จำ"]],[["ดวงวันนี้สมดุลเหมือนเกมที่ไม่แพ้ไม่ชนะ","วันนี้เป็นวันธรรมดาที่มีความน่ารักซ่อนอยู่","โชคไม่ได้พุ่ง แต่ก็ไม่ได้ติดดีบัฟอะไร","วันนี้อาจเดินเรื่องแบบเควสต์ประจำวัน","ดวงเหมือนกาชาออกของสามดาว ใช้ได้ไม่เสียหาย","วันนี้ความเรียบง่ายอาจเป็นสิ่งที่ดีที่สุด","จักรวาลขอเปิดโหมดชิลไว้หนึ่งวัน","ดวงวันนี้เป็นกลางแบบไม่ต้องกังวล","วันนี้ไม่มีบอสใหญ่ มีแต่ภารกิจเล็ก ๆ ให้ทำ","โชคเหมือนขนมรสเดิมที่กินแล้วสบายใจ"],["ค่อย ๆ ทำเรื่องตรงหน้าแล้วให้เวลาตัวเองพักบ้าง","แค่ได้เล่นเกมที่ชอบก็ถือว่าคุ้มแล้ว","ลองหาเพลงเก่าที่ไม่ได้ฟังนานมาเปิด","ถ้ามีเวลาก็เดินไปหยิบน้ำดื่มสักแก้ว","ไม่จำเป็นต้องทำทุกอย่างให้สมบูรณ์แบบ","ของอร่อยกับช่วงเวลาสงบ ๆ ก็เพียงพอแล้ว","วันนี้ไม่ต้องรีบ แค่เดินไปตามจังหวะของตัวเอง","อาจลองปิดแจ้งเตือนแล้วพักสายตาสักนิด","เลือกทำสิ่งที่ทำให้ใจเบาสบายก่อนก็ได้","ถ้ามีเรื่องดีเล็ก ๆ ผ่านมา อย่าลืมสังเกตมัน"]],[["วันนี้อาจเปิดตู้เย็นแล้วลืมว่าจะหยิบอะไร","ระวังสายชาร์จจะซ่อนตัวเก่งกว่าที่คิด","ดวงวันนี้คล้ายกดสกิลผิดช่องหนึ่งที","อาจมีจังหวะเดินไปหยิบของแล้วกลับมามือเปล่า","วันนี้โชคอาจหลบอยู่หลังปุ่มรีเฟรช","ดวงอาจเกลือนิด ๆ เหมือนข้าวผัดใส่ซีอิ๊วเกินไป","ระวังปลายช้อนขนมจะตกก่อนคำสุดท้าย","วันนี้อาจมีเพลงติดหูทั้งวันแบบไม่ขออนุญาต","โชคอาจแกล้งให้กดปิดหน้าต่างที่กำลังอ่านอยู่","วันนี้อาจหาแว่นอยู่สักพักทั้งที่ใส่อยู่บนหัว"],["ไม่เป็นไร หายใจลึก ๆ แล้วเริ่มใหม่ได้","พักแล้วลองอีกครั้ง จักรวาลไม่ได้หักคะแนนนะ","ของอร่อยสักอย่างช่วยเติมกำลังใจได้เสมอ","ถือว่าเป็นมุกเล็ก ๆ ไว้เล่าให้เพื่อนฟัง","ขอให้ความวุ่นวายจบก่อนถึงมื้อเย็น","อย่าลืมให้โอกาสตัวเองหัวเราะกับความเปิ่น","ไม่ต้องซีเรียส เดี๋ยวโมเมนต์ดี ๆ ก็มา","กดปุ่มพักในชีวิตสักนิดก็ไม่เสียแต้ม","ถ้าเหนื่อยก็พักก่อน วันนี้ไม่ต้องฝืน","ถือว่าเป็นเควสต์เสริมที่ไม่จำเป็นต้องทำจนจบ"]],[["ดวงเกลือขั้นสุด! จักรวาลเผลอเทถังเกลือลงกาชาแล้ว","โชควันนี้เหมือนกดสุ่มสิบครั้งแล้วเจอของซ้ำครบชุด","ดวงอาจโหลดช้าจนต้องต่อคิวกับเต่าหนึ่งตัว","วันนี้อาจทำช้อนตกตอนกำลังจะกินข้าวพอดี","ระวังหูฟังจะถักเปียตัวเองในกระเป๋า","วันนี้ขนมที่อยากกินอาจหมดก่อนถึงคิวแบบฉิวเฉียด","จักรวาลเหมือนสลับปุ่มเดินกับปุ่มกระโดดให้คุณ","ดวงวันนี้อาจเหมือนเกมเด้งตอนกำลังจะกดเซฟ","ระวังเปิดคลิปสามนาทีแล้วโดนโฆษณาสองรอบ","โชควันนี้เหมือนแมวเรียกให้เปิดประตู แต่พอเปิดแล้วไม่ยอมออก"],["ไม่เป็นไร พรุ่งนี้ค่อยสุ่มใหม่ วันนี้ขอแค่ได้ยิ้มก็ชนะแล้ว","ถือว่าเกลือวันนี้เอาไปปรุงข้าวให้อร่อยในวันพรุ่งนี้","จักรวาลไม่ได้โกรธคุณ แค่เล่นมุกไม่ค่อยเก่ง","หาอะไรอร่อย ๆ กินแล้วพักใจสักนิดนะ","ขอให้เรื่องแกล้งขำ ๆ จบตรงนี้ แล้วที่เหลือเป็นวันสบาย ๆ","ถ้าไม่ไหวก็กดพัก ไม่ต้องเล่นทุกด่านให้จบวันนี้","ขอให้มีคนใจดีมาช่วยเปลี่ยนเกลือให้เป็นขนม","มอบบัฟกำลังใจหนึ่งอันให้ตัวเองได้เลย","เกลือก็เป็นของสะสมได้ อย่าเพิ่งหมดกำลังใจนะ","ถือว่าใช้โควตาความเปิ่นไปแล้ว ที่เหลือขอให้เป็นเรื่องดี ๆ"]]];
+  // 5 tiers × 10 openings × 10 endings = 500 distinct fortunes.
+  const fortuneBags=fortuneParts.map(([beginnings,endings])=>beginnings.flatMap(beginning=>endings.map(ending=>beginning+" "+ending)));
+  const usedBags=fortuneBags.map(()=>[]);
+  function drawFortune(tier){
+    const i=fortunes.indexOf(tier);
+    if(!usedBags[i].length) usedBags[i]=fortuneBags[i].slice();
+    const j=Math.floor(Math.random()*usedBags[i].length);
+    return usedBags[i].splice(j,1)[0];
+  }
+  const palette = ["#f0a0b6","#87d4c3","#f5c873","#a5b6f0","#f8a784","#c7a4de","#a2d9e8"];
+  const layout = [
+    [157,227],[235,217],[315,226],[398,219],[467,267],
+    [112,302],[195,300],[278,299],[360,304],[443,323],
+    [142,379],[224,382],[306,379],[390,389],[476,400],
+    [106,448],[188,456],[270,454],[351,456],[433,460]
+  ];
+  function svg(tag, attrs, parent) { const n=document.createElementNS(ns,tag); for(const [k,v] of Object.entries(attrs)) n.setAttribute(k,v); parent.appendChild(n); return n; }
+  layout.forEach(([x,y],i)=>{
+    const wrap=svg("g",{transform:`translate(${x} ${y})`},balls);
+    const g=svg("g",{class:"gacha-ball"},wrap);
+    const c=palette[(i*3+Math.floor(i/5))%palette.length],r=40;
+    g.style.setProperty("--gacha-dx",((i%3)-1)*24+"px");
+    g.style.setProperty("--gacha-r",((i%4)-1.5)*31+"deg");
+    g.style.setProperty("--gacha-settle",((i%5)-2)*3+"px");
+    g.style.setProperty("--gacha-delay",(i%4)*.055+"s");
+    svg("circle",{r,fill:c,stroke:"#62475a","stroke-width":3.5},g);
+    svg("path",{class:"gacha-ball-cap",d:"M-38 0A38 38 0 0 1 38 0Z",fill:"#fff8ed",opacity:.74},g);
+    svg("path",{d:"M-39 0Q0 8 39 0",fill:"none",stroke:"#62475a","stroke-width":3.4},g);
+    svg("ellipse",{cx:-16,cy:-23,rx:12,ry:5,fill:"#fff",opacity:.78,transform:"rotate(-25 -16 -23)"},g);
+    svg("path",{d:"M22 15Q18 28 5 32",fill:"none",stroke:"#000","stroke-width":5,opacity:.08,"stroke-linecap":"round"},g);
+  });
+  const allBalls = Array.from(balls.querySelectorAll(".gacha-ball"));
+  const defaults={x:50,y:50,scale:1,holdSeconds:5,theme:"classic",machineTitle:"เสี่ยงดวงประจำวัน",machineImage:null,resultImages:{},colorMain:null,colorAccent:null,colorText:null,font:"Kanit"};
+  let options={...defaults}, active=null;
+  const finite=(value,fallback,min,max)=>Number.isFinite(Number(value))&&value!==null&&value!==""?Math.min(max,Math.max(min,Number(value))):fallback;
+  const validColor=(v,fallback)=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v:fallback;
+  // Offline image payloads. GIF is accepted only for the cabinet art.
+  const cleanImage=(v,allowGif=false)=>{
+    if(typeof v!=="string"||v.length>7_000_000||!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(v))return null;
+    return !allowGif&&/^data:image\/gif;/i.test(v)?null:v;
+  };
+  // Normalize the in-memory GIF copy to infinite looping. Leave source files untouched.
+  function loopCabinetGif(uri){
+    if(!uri||!/^data:image\/gif;/i.test(uri))return uri;
+    try{
+      let raw=atob(uri.slice(uri.indexOf(",")+1));
+      if(raw.length<14||!/^GIF8[79]a/.test(raw))return null;
+      const byte=i=>raw.charCodeAt(i);
+      const tableSize=packed=>(packed&128)?3*(1<<((packed&7)+1)):0;
+      const start=13+tableSize(byte(10));
+      if(start>=raw.length)return null;
+      let cursor=start,found=false,changed=false,frames=0;
+      const skipBlocks=i=>{
+        while(i<raw.length){const n=byte(i++);if(!n)return i;i+=n;}
+        return raw.length;
+      };
+      while(cursor<raw.length){
+        const tag=byte(cursor);
+        if(tag===0x3b)break;
+        if(tag===0x21){
+          const app=byte(cursor+1)===0xff&&byte(cursor+2)===11;
+          const label=raw.slice(cursor+3,cursor+14);
+          if(app&&(label==="NETSCAPE2.0"||label==="ANIMEXTS1.0")&&byte(cursor+14)===3&&byte(cursor+15)===1){
+            found=true;
+            if(byte(cursor+16)!==0||byte(cursor+17)!==0){
+              raw=raw.slice(0,cursor+16)+"\x00\x00"+raw.slice(cursor+18);changed=true;
+            }
+          }
+          cursor=skipBlocks(cursor+2);
+        }else if(tag===0x2c){
+          if(cursor+10>=raw.length)break;
+          frames++;
+          cursor=skipBlocks(cursor+10+tableSize(byte(cursor+9))+1);
+        }else break;
+      }
+      if(frames>1&&!found){
+        const extension="\x21\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00";
+        raw="GIF89a"+raw.slice(6,start)+extension+raw.slice(start);changed=true;
+      }
+      return changed?"data:image/gif;base64,"+btoa(raw):uri;
+    }catch(_){return null;}
+  }
+  function cleanResultImages(v){
+    const out={};
+    if(v&&typeof v==="object")for(const tier of fortunes){const image=cleanImage(v[tier.title]);if(image)out[tier.title]=image;}
+    return out;
+  }
+  function setOptions(o={}) {
+    if(!o||typeof o!=="object")return;
+    const next={...options,...o};
+    options={theme:themeName(next.theme),machineTitle:typeof next.machineTitle==="string"&&next.machineTitle.trim()?next.machineTitle.trim():defaults.machineTitle,machineImage:loopCabinetGif(cleanImage(next.machineImage,true)),resultImages:cleanResultImages(next.resultImages),x:finite(next.x,50,0,100),y:finite(next.y,50,0,100),scale:finite(next.scale,1,.4,2),holdSeconds:finite(next.holdSeconds,5,0,60),
+      colorMain:validColor(next.colorMain,defaults.colorMain),colorAccent:validColor(next.colorAccent,defaults.colorAccent),colorText:validColor(next.colorText,defaults.colorText),
+      font:typeof next.font==="string"?next.font.replace(/[^\p{L}\p{N} _-]/gu,"").slice(0,60)||defaults.font:defaults.font};
+  }
+  function resize(){ if(!active)return; stage.style.setProperty("--gacha-scale",Math.min(innerWidth/1920,innerHeight/1080)*active.opts.scale); }
+  function randomFortune(){return fortunes[Math.floor(Math.random()*fortunes.length)]}
+  function pickTitle(t){if(t.includes("โชคร้ายมาก"))return fortunes[4];if(t.includes("โชคร้าย"))return fortunes[3];if(t.includes("โชคดีมาก"))return fortunes[0];if(t.includes("โชคดี"))return fortunes[1];if(t.includes("ปกติ"))return fortunes[2];return fortunes[2]}
+  function fit(el,max,min,limit){el.style.fontSize=max+"px";for(let size=max;size>min&&el.scrollHeight>limit;){el.style.fontSize=(--size)+"px";}}
+  function cleanup(){
+    if(!active)return;
+    const old=active; active=null;
+    for(const timer of old.timers)clearTimeout(timer);
+    stage.hidden=true;stage.className="";
+    $("custom-image").hidden=true;$("custom-image").removeAttribute("src");
+    $("machine-image-panel").setAttribute("visibility","hidden");$("machine-image").removeAttribute("href");
+    stage.dataset.gachaImage="false";
+    stage.getAnimations({subtree:true}).forEach(a=>a.cancel());
+    allBalls.forEach(b=>b.classList.remove("gacha-removed"));
+    name.textContent=title.textContent=message.textContent=$("number").textContent="";
+    old.resolve();
+  }
+  function play(data={}){
+    cleanup(); if(!data||typeof data!=="object")data={};
+    const opts={...options};
+    const incoming=typeof data.title==="string"?data.title:"";
+    const tier=incoming?pickTitle(incoming):randomFortune();
+    const prediction=typeof data.text==="string"?data.text:drawFortune(tier);
+    const num=Math.round(finite(data.number,1,1,99));
+    const picture=cleanImage(data.image)||opts.resultImages[tier.title]||null;
+    return new Promise(resolve=>{
+      const run={resolve,timers:[],opts};active=run;
+      const at=(ms,fn)=>{const timer=setTimeout(()=>{if(active===run)fn();},ms);run.timers.push(timer);};
+      stage.style.left=opts.x+"%";stage.style.top=opts.y+"%";
+      stage.style.fontFamily='"'+opts.font+'","Leelawadee UI","Tahoma",sans-serif';
+      const theme=themes[opts.theme];
+      stage.dataset.gachaTheme=opts.theme;
+      for(const [key,value] of Object.entries({main:opts.colorMain||theme.main,accent:opts.colorAccent||theme.accent,text:opts.colorText||theme.text,result:tier.color,paper:tier.paper,ink:tier.ink}))stage.style.setProperty("--gacha-"+key,value);
+      $("glass-start").setAttribute("stop-color",theme.glass[0]);$("glass-end").setAttribute("stop-color",theme.glass[1]);
+      $("metal-start").setAttribute("stop-color",theme.metal[0]);$("metal-end").setAttribute("stop-color",theme.metal[1]);
+      allBalls.forEach((b,i)=>b.firstElementChild.setAttribute("fill",theme.balls[(i*3+Math.floor(i/5))%theme.balls.length]));
+      name.textContent=(typeof data.name==="string"&&data.name?data.name:"ผู้ร่วมเสี่ยงดวง")+" หมุนกาชา";
+      title.textContent=incoming||tier.title; message.textContent=prediction;$("number").textContent="หมายเลข "+String(num).padStart(2,"0");
+      const customImage=$("custom-image");
+      stage.dataset.gachaImage=picture?"true":"false";
+      customImage.hidden=!picture;
+      if(picture)customImage.src=picture;
+      const machineImage=$("machine-image");
+      if(opts.machineImage){machineImage.setAttribute("href",opts.machineImage);$("machine-image-panel").setAttribute("visibility","visible");}
+      $("sign").textContent=opts.machineTitle;
+      stage.hidden=false;resize();
+      const sign=$("sign");
+      sign.setAttribute("font-size","29");
+      for(let n=29;n>8&&sign.getComputedTextLength()>275;)sign.setAttribute("font-size",String(--n));
+      if(sign.getComputedTextLength()>275){sign.setAttribute("textLength","275");sign.setAttribute("lengthAdjust","spacingAndGlyphs");}else{sign.removeAttribute("textLength");sign.removeAttribute("lengthAdjust");}
+      fit(name,34,17,64);fit(title,picture?72:88,24,picture?143:166);fit(message,35,17,$("text").clientHeight-50);
+      customImage.onerror=()=>{if(active!==run)return;customImage.hidden=true;customImage.removeAttribute("src");stage.dataset.gachaImage="false";fit(title,88,24,166);fit(message,35,17,$("text").clientHeight-50);};
+      // Deterministic sequence; each phase is a finite CSS animation.
+      stage.className="gacha-enter";
+      at(750,()=>stage.classList.add("gacha-shift"));
+      at(2170,()=>allBalls[17].classList.add("gacha-removed"));
+      at(2240,()=>stage.classList.add("gacha-roll"));
+      at(3320,()=>{stage.classList.add("gacha-open");$("machine-image-panel").setAttribute("visibility","hidden");$("machine-image").removeAttribute("href");});
+      at(3720,()=>stage.classList.add("gacha-reveal"));
+      at(4370+opts.holdSeconds*1000,()=>stage.classList.add("gacha-exit"));
+      at(4920+opts.holdSeconds*1000,cleanup);
+    });
+  }
+  window.addEventListener("resize",resize);
+  window.GachaOverlay={play,stop:cleanup,setOptions};
+  if(new URLSearchParams(location.search).get("demo")==="1"){
+    document.body.classList.add("gacha-demo-mode");
+    let demoMachineImage=null,demoResultImage=null;
+    const readDemoImage=(input,save,allowGif=false)=>{
+      const file=input.files&&input.files[0];
+      if(!file||file.size>5_000_000){input.value="";save(null);return;}
+      const reader=new FileReader();
+      reader.onload=()=>save(cleanImage(reader.result,allowGif));
+      reader.onerror=()=>save(null);
+      reader.readAsDataURL(file);
+    };
+    $("demo-machine-image").addEventListener("change",()=>readDemoImage($("demo-machine-image"),v=>demoMachineImage=v,true));
+    $("demo-result-image").addEventListener("change",()=>readDemoImage($("demo-result-image"),v=>demoResultImage=v));
+    function demoSettings(){setOptions({theme:$("theme").value,holdSeconds:finite($("demo-hold").value,5,0,60),machineTitle:$("demo-title").value,machineImage:$("demo-use-image").checked?demoMachineImage:null,colorMain:null,colorAccent:null,colorText:null});}
+    function demoPlay(){
+      demoSettings();
+      play({name:"เม้ง ✨",number:Math.floor(Math.random()*99)+1,title:$("demo-tier").value,image:$("demo-use-image").checked?demoResultImage:null});
+    }
+    $("theme").addEventListener("change",demoPlay);
+    $("short").addEventListener("click",demoPlay);
+    $("long").addEventListener("click",()=>{demoSettings();play({image:$("demo-use-image").checked?demoResultImage:null,name:"ผู้ชมสายกาชา LuckyViewer ✨🎮 ยาวมาก123456",number:99,title:"โชคดีมากวันนี้จักรวาลเข้าข้างคุณเต็มพลัง",text:Array.from("วันนี้เป็นวันที่เหมาะกับการลองอะไรใหม่ ๆ ขอให้ทุกการเดินทางพบเจอแต่เรื่องน่ารัก มีขนมอร่อย มีเพื่อนดี ๆ และมีเวลาพักผ่อนอย่างเต็มที่ แม้บางอย่างจะไม่เป็นไปตามแผน ก็ยังมีโอกาสให้เริ่มใหม่ได้เสมอ สิ่งเล็ก ๆ ที่ทำให้ยิ้มได้อาจรออยู่ในมุมที่คาดไม่ถึง ขอให้เล่นเกมอย่างสนุกสนาน กินข้าวให้อร่อย และกลับมาพร้อมพลังใจที่สดใส ").slice(0,300).join("")});});
+    $("stop").addEventListener("click",cleanup);
+  }
+})();
+</script>
+</body>
+</html>

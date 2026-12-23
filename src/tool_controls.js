@@ -11,66 +11,6 @@
     // new users get the sample commands switched off; people already using the app keep them as they were (on)
     if(window.__bp3FreshProfile){for(const rule of Object.values(window._replieCommands))rule.enabled=false;try{write('bp3_replie_commands',window._replieCommands);}catch(_){}}
   }
-  let savedClips=read('bp3_playroom_clips',{});
-  window._playroomTriggerMeta=read('bp3_playroom_trigger_meta',{});
-  const dailyUsage=new Map();
-  function pickWeighted(clips){const weights=clips.map(c=>Math.max(1,Number(c.weight)||1));let choice=Math.random()*weights.reduce((a,b)=>a+b,0);for(let i=0;i<clips.length;i++){choice-=weights[i];if(choice<=0)return clips[i];}return clips.at(-1);}
-  function commandPattern(command){return new RegExp('(^|[^\\p{L}\\p{N}_])'+command.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^\\p{L}\\p{N}_])','u');}
-  Object.assign(PLAYROOM_PRESETS,savedClips);
-  _activePlayroomClips=[...(PLAYROOM_PRESETS[_activePlayroomTrigger] || [])];
-  function saveClips(){PLAYROOM_PRESETS[_activePlayroomTrigger]=_activePlayroomClips;savedClips[_activePlayroomTrigger]=_activePlayroomClips;write('bp3_playroom_clips',savedClips);}
-  const originalPlayroomTable=window.renderPlayroomClipsTable;
-  window.renderPlayroomClipsTable=function(){
-    originalPlayroomTable();const doc=getToolDocument('playroom');
-    doc.querySelectorAll('#tbodyPlayroomClips tr').forEach((row,index)=>{
-      const clip=_activePlayroomClips[index];if(!clip)return;
-      row.cells[1].textContent=clip.name;row.cells[2].textContent=clip.url;
-      for(const [column,field] of [[3,'weight'],[4,'vol']]){const control=doc.createElement('input');control.type='number';control.min=field==='weight'?'1':'0';control.max='100';control.value=clip[field] ?? (field==='weight'?50:100);control.dataset['clip'+(field==='weight'?'Weight':'Volume')]=String(index);control.className='modal-input';control.style.width='66px';control.oninput=()=>{clip[field]=Math.max(field==='weight'?1:0,Math.min(100,Number(control.value)||0));saveClips();};row.cells[column].replaceChildren(control);}
-      const edit=doc.createElement('button');edit.className='btn-topbar-action';edit.textContent='แก้ไข';edit.onclick=async()=>{const name=await BP3Dialog.prompt('ชื่อคลิป',clip.name,{win:doc.defaultView});if(!name)return;const value=await BP3Dialog.prompt('URL รูปภาพ วิดีโอ หรือเสียง',clip.url,{win:doc.defaultView});if(!value)return;let url;try{url=new URL(value,location.href);if(!['http:','https:'].includes(url.protocol))return;}catch{return;}clip.name=name;clip.url=url.href;clip.type=/\.(png|jpe?g|gif|webp|svg)$/i.test(url.pathname)?'image':/\.(mp4|webm|mov)$/i.test(url.pathname)?'video':'audio';saveClips();renderPlayroomClipsTable();};row.cells[5].append(edit);
-    });
-  };
-  const originalPlayroomSelection=window.onPlayroomTriggerSelect;
-  window.onPlayroomTriggerSelect=function(command){originalPlayroomSelection(command);const limit=getToolDocument('playroom').getElementById('playroomDailyLimit');if(limit)limit.value=window._playroomTriggerMeta[command]?.daily_limit || 0;};
-  window.addPlayroomTrigger=async function(){
-    const doc=getToolDocument('playroom');
-    const command=(await BP3Dialog.prompt('คำสั่งใหม่ (ขึ้นต้นด้วย ! เช่น !jump)','!',{win:doc.defaultView}))?.trim();
-    if(!command || !/^!\S+$/.test(command))return;
-    if(Object.keys(PLAYROOM_PRESETS).some(key=>key.toLowerCase()===command.toLowerCase()))return;
-    PLAYROOM_PRESETS[command]=[];savedClips[command]=[];write('bp3_playroom_clips',savedClips);
-    const select=doc.getElementById('selPlayroomTrigger');if(select){select.add(new Option(command,command));select.value=command;}
-    onPlayroomTriggerSelect(command);
-  };
-  window.addPlayroomClipRow=async function(){
-    const view=getToolDocument('playroom').defaultView;
-    const name=await BP3Dialog.prompt('ชื่อคลิป','',{win:view});if(!name)return;
-    const url=await BP3Dialog.prompt('URL รูปภาพ วิดีโอ หรือเสียง (http:// หรือ https://)','',{win:view});if(!url)return;
-    let parsed;try {parsed=new URL(url,location.href);}catch(_){return;}
-    if(!['http:','https:'].includes(parsed.protocol))return;
-    const ext=parsed.pathname.toLowerCase();
-    const type=/\.(png|jpe?g|gif|webp|svg)$/.test(ext)?'image':/\.(mp4|webm|mov)$/.test(ext)?'video':'audio';
-    _activePlayroomClips.push({name,url:parsed.href,type,weight:100,vol:85,desc:''});saveClips();renderPlayroomClipsTable();
-  };
-  const deleteClip=window.deletePlayroomClip;
-  window.deletePlayroomClip=function(index){deleteClip(index);saveClips();};
-  window.runPlayroomSimulatedChat=function(){
-    const doc=getToolDocument('playroom');
-    const command=(doc.getElementById('txtPlayroomSimCmd')?.value || _activePlayroomTrigger).trim();
-    const clips=command===_activePlayroomTrigger?_activePlayroomClips:(PLAYROOM_PRESETS[command] || []);
-    if(!clips.length)return;
-    const total=clips.reduce((n,c)=>n+Math.max(0,Number(c.weight)||0),0);
-    let at=Math.random()*total;let selected=clips[0];
-    for(const item of clips){at-=Math.max(0,Number(item.weight)||0);if(at<=0){selected=item;break;}}
-    firePlayroomClipEvent(selected,command);
-  };
-  window.checkRealPlayroomCommand=function(msg){
-    const command=Object.keys(PLAYROOM_PRESETS).sort((a,b)=>b.length-a.length).find(code=>commandPattern(code).test(String(msg.text || '')));
-    if(!command)return;
-    const clips=command===_activePlayroomTrigger?_activePlayroomClips:PLAYROOM_PRESETS[command];if(!clips?.length)return;
-    const meta=window._playroomTriggerMeta[command] || {};
-    const day=new Date().toLocaleDateString('en-CA');const key=String(msg.username || msg.author || '').toLowerCase()+':'+command+':'+day;
-    const used=dailyUsage.get(key)||0;if(Number(meta.daily_limit)>0 && used>=Number(meta.daily_limit))return;
-    dailyUsage.set(key,used+1);firePlayroomClipEvent(pickWeighted(clips),command);
-  };
   function saveReplie(){write('bp3_replie_commands',window._replieCommands);}
   function replieSettings(){
     const doc=getToolDocument('replie');return {
@@ -139,8 +79,7 @@
   }
   window.applyLegacyToolData=function(layout){
     const tools=layout.legacyTools || {};
-    const triggers=layout.legacyPlayroomTriggers || [];
-    const signature=JSON.stringify([tools,triggers]);
+    const signature=JSON.stringify([tools,[]]);
     window.BP3Blacklist?.importLegacy(tools);
     window.BP3BannedWords?.importLegacy(tools);
     if(signature===localStorage.getItem('bp3_legacy_tool_signature'))return;
@@ -161,20 +100,6 @@
         window._replieCommands[cmd]={...raw,text:raw.text || raw.ticker?.text || raw.title || '',imageUrl:raw.image_url || raw.image?.image_url || '',cooldown:raw.cooldown_sec ?? tools.replie_cooldown_sec ?? 0,duration:raw.duration_sec ?? tools.replie_default_duration_sec ?? 8,legacyPayload:raw};
       }
       saveReplie();renderReplieCommands();
-    }
-    for(const trigger of triggers){
-      const clips=(trigger.clips || []).map(clip=>({...clip,url:'/clip/'+encodeURIComponent(clip.name),type:/\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(clip.path || '')?'image':/\.(mp3|wav|ogg|flac)$/i.test(clip.path || '')?'audio':'video',vol:clip.volume ?? clip.vol ?? 85}));
-      PLAYROOM_PRESETS[trigger.code]=clips;savedClips[trigger.code]=clips;
-      window._playroomTriggerMeta[trigger.code]={daily_limit:trigger.daily_limit || 0,widget_ids:trigger.widget_ids || []};
-      const select=getToolDocument('playroom').getElementById('selPlayroomTrigger');
-      if(select && !Array.from(select.options).some(option=>option.value===trigger.code))select.add(new Option(trigger.code,trigger.code));
-    }
-    if(triggers.length){
-      write('bp3_playroom_clips',savedClips);
-      write('bp3_playroom_trigger_meta',window._playroomTriggerMeta);
-      _activePlayroomTrigger=triggers[0].code;_activePlayroomClips=[...PLAYROOM_PRESETS[_activePlayroomTrigger]];
-      const select=getToolDocument('playroom').getElementById('selPlayroomTrigger');if(select)select.value=_activePlayroomTrigger;
-      renderPlayroomClipsTable();
     }
     if(tools.ask_presets){
       const presets={};for(const preset of tools.ask_presets)presets[preset.name]={question:preset.question || '',choices:preset.choices || [],mode:preset.answer_mode || 'letters',duration:String(preset.duration_sec ?? 0)};
@@ -460,29 +385,15 @@
     const loop=doc.querySelector('#paneReplieTab1 input[type="checkbox"]');if(loop)loop.onchange=()=>{if(!loop.checked)window.BP3_BUS?.emit('REPLIE_DISMISS',{});};
     const settings=read('bp3_replie_settings',null);
     if(settings){const dur=doc.querySelector('#paneReplieTab2 input[type="number"]');if(dur)dur.value=settings.duration;const scale=doc.querySelector('#paneReplieTab2 input[type="range"]');if(scale){scale.value=settings.scale;doc.getElementById('lblReplieScale').textContent=settings.scale+'%';}doc.querySelectorAll('.pos-btn').forEach(btn=>btn.classList.toggle('active',posMap[btn.textContent.trim()]===settings.anchor));}
-    const select=getToolDocument('playroom').getElementById('selPlayroomTrigger');
-    if(select)Object.keys(savedClips).forEach(command=>{if(!Array.from(select.options).some(option=>option.value===command))select.add(new Option(command,command));});
-    const playroom=getToolDocument('playroom');
-    const addLink=playroom.querySelector('[onclick="addPlayroomClipRow()"]');
-    if(addLink){
-      addLink.textContent='+ เพิ่มลิงก์';const importButton=playroom.createElement('button');importButton.id='btnPlayroomImportLocal';importButton.className='btn-topbar-action';importButton.textContent='เลือกไฟล์จากเครื่อง';addLink.after(importButton);
-      importButton.onclick=()=>{const fileDocument=getToolDocument('playroom');const picker=fileDocument.createElement('input');picker.type='file';picker.multiple=true;picker.accept='image/*,video/mp4,video/webm,video/quicktime,audio/*';picker.style.display='none';fileDocument.body.append(picker);picker.oncancel=()=>picker.remove();picker.onchange=async()=>{importButton.disabled=true;try{for(const file of picker.files){const response=await fetch('/api/playroom/import',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Filename':encodeURIComponent(file.name)},body:file});const clip=await response.json();if(!response.ok)throw new Error(clip.error || 'นำเข้าไฟล์ไม่สำเร็จ');_activePlayroomClips.push({...clip,weight:50,vol:100});saveClips();}renderPlayroomClipsTable();}catch(error){showToast(error.message);}finally{importButton.disabled=false;picker.remove();}};picker.click();};
-    }
-    const playroomDoc=getToolDocument('playroom');
-    const daily=playroomDoc.createElement('input');daily.id='playroomDailyLimit';daily.type='number';daily.min='0';daily.value=window._playroomTriggerMeta[_activePlayroomTrigger]?.daily_limit || 0;daily.className='modal-input';daily.style.width='70px';
-    const label=playroomDoc.createElement('label');label.style.cssText='display:flex;align-items:center;gap:6px;font-size:12px';label.append('ครั้งต่อคน/วัน (0 ไม่จำกัด)',daily);playroomDoc.getElementById('selPlayroomTrigger')?.parentElement.append(label);
-    daily.oninput=()=>{const meta=window._playroomTriggerMeta[_activePlayroomTrigger] ||= {};meta.daily_limit=Math.max(0,Number(daily.value)||0);write('bp3_playroom_trigger_meta',window._playroomTriggerMeta);};
-    renderReplieCommands();renderPlayroomClipsTable();renderGwTable();
+    renderReplieCommands();renderGwTable();
     setupPresets('ask',document.getElementById('paneAskTab1'));
     setupPresets('randomizer',document.getElementById('paneRandTab1'));
     try{setupRandomizerUI();}catch(error){console.warn('randomizer ui',error);}
     if(new URLSearchParams(location.search).get('tool')==='composer') setTimeout(()=>openToolWindow('composer'),100);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-  // Replie and Playroom are edited in their own windows; chat triggers them here in the main window: take saved changes at once
+  // Replie is edited in its own window; chat triggers it here in the main window: take saved changes at once
   window.addEventListener('storage',e=>{
     if(e.key==='bp3_replie_commands')window._replieCommands=read('bp3_replie_commands',{});
-    else if(e.key==='bp3_playroom_clips')savedClips=read('bp3_playroom_clips',{});
-    else if(e.key==='bp3_playroom_trigger_meta')window._playroomTriggerMeta=read('bp3_playroom_trigger_meta',{});
   });
 })();

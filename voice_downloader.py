@@ -641,8 +641,12 @@ def test_voice_quality(pth_path: str) -> tuple:
     # 1. เช็ค v1/v2 (เร็ว — ไม่ต้องโหลด RVCInference)
     try:
         import torch
-        cpt = torch.load(pth_path, map_location="cpu", weights_only=False)
+        try:
+            cpt = torch.load(pth_path, map_location="cpu", weights_only=True)
+        except Exception:
+            return ("error", "ไฟล์โมเดลนี้เสียหรือมีโค้ดแฝงอยู่ จึงไม่เปิดใช้งานเพื่อความปลอดภัย")
         emb = cpt.get("weight", {}).get("enc_p.emb_phone.weight")
+        emb = getattr(emb, "shape", emb)
         if emb is not None and len(emb) >= 2 and emb[1] != 768:
             return ("error", "Model เป็น RVC v1 (ไม่รองรับ) — ต้องใช้ v2 เท่านั้น")
     except Exception as e:

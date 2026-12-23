@@ -42,7 +42,6 @@ async function action(data){const a=data.action,p=data.payload || data;
  case 'ask_delete_preset':{const value=presets();delete value[p.name];putPresets(value);break;}
  case 'giveaway_roll':case 'trigger_giveaway':(window.BP3ToolPopout?.('giveaway') || window).rerollGwWinner();break;
  case 'giveaway_confirm':BP3_BUS.emit('GIVEAWAY_UPDATE',{active:false,phase:'idle'});break;
- case 'playroom_clip':case 'trigger_playroom':playroomFireActiveClip();break;
  case 'replie_action':{const name=Object.keys(window._replieCommands || {})[0];if(name)demoReplieAction(name);break;}
  case 'replie_trigger':if(window._replieCommands[p.name])demoReplieAction(p.name);break;
  case 'replie_dismiss':BP3_BUS.emit('REPLIE_DISMISS',{});break;

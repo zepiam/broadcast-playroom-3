@@ -566,6 +566,25 @@
   }
   /* Game Result section: only while the scene's Overlay page has the widget */
   .gr-dock-card:not(.has-gr) { display: none !important; }
+  .sr-dock-game { width: 100%; font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--dk-2b3952); background: var(--dk-0e1726); color: var(--dk-e0f2fe); }
+  .sr-dock-top { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .sr-dock-top select { flex: 1 1 130px; min-width: 0; }
+  #srDockFold { flex: none; margin-left: auto; align-self: center; padding: 4px 8px; font-size: 11.5px; } #srDockSetup[hidden] { display: none; }
+  .sr-fold .sr-dock-go { padding: 8px 6px; } .sr-fold .sr-dock-clock { margin: 2px 0 6px; } .sr-dock-top button { flex: none; white-space: nowrap; }
+  .sr-dock-pts input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: 12.5px; height: 28px; padding: 0 7px; border-radius: 6px; border: 1px solid var(--dk-2b3952); background: var(--dk-131f33); color: var(--dk-e0f2fe); } .sr-dock-pts input:focus { outline: none; border-color: var(--dk-38bdf8); } .sr-dock-pts input.bad { border-color: #f87171; }
+  .sr-dock-pts button { height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--dk-2b3952); background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; } .sr-dock-pts button:hover { border-color: var(--dk-38bdf8); } .sr-dock-pts button:disabled { opacity: .35; cursor: default; } .sr-dock-pts button.armed { border-color: #f87171; color: #f87171; }
+  .sr-p-f { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; }
+  .sr-p-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) 66px 22px 22px 22px; gap: 4px; align-items: center; margin-bottom: 5px; font-size: 12px; } .sr-p-row button { padding: 0; font-size: 10px; } @media (max-width: 330px) { .sr-dock-clock { gap: 6px !important; } .sr-dock-clock b { font-size: 23px !important; } .sr-dock-clock span { font-size: 12.5px !important; } .sr-p-row { grid-template-columns: 16px minmax(0, 1fr) 26px 26px 26px; margin-bottom: 9px; } .sr-p-row .sr-pt-name { grid-column: 2 / -1; } .sr-p-row .sr-pt-time { grid-column: 2; } }
+  .sr-dock-pts .sr-p-add { width: 100%; margin-bottom: 8px; } .sr-p-btns, .sr-p-save { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; } .sr-p-btns button { flex: 1 1 auto; } .sr-p-save input { flex: 1; width: 0; } .sr-p-msg[hidden] { display: none; }
+  .sr-dock-clock { display: flex; align-items: baseline; gap: 10px; margin: 6px 0; font-variant-numeric: tabular-nums; }
+  .sr-dock-clock b { font-size: 30px; line-height: 1.2; color: var(--dk-e0f2fe); } .sr-dock-clock span { font-size: 15px; font-weight: 700; } .sr-dock-clock .ah { color: #4ade80; } .sr-dock-clock .bh { color: #f87171; }
+  .sr-dock-go { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; } .sr-dock-go em { font-style: normal; font-size: 13px; font-weight: 400; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sr-dock-go small { font-size: 11px; font-weight: 400; opacity: .8; }
+  .sr-dock-go:disabled, #srDockRow button:disabled { opacity: .4; cursor: default; }
+  #srDockRow small { display: block; font-size: 10.5px; opacity: .75; }
+  .sr-dock-keys { margin-top: 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--dk-2b3952); background: var(--dk-0e1726); color: var(--dk-cbd5e1); } .sr-dock-keys[hidden] { display: none; }
+  .sr-k-on, .sr-k-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin-bottom: 6px; } .sr-k-row > span { flex: 1; min-width: 0; }
+  .sr-k-key { min-width: 110px; height: 30px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--dk-2b3952); background: transparent; color: inherit; font: inherit; cursor: pointer; } .sr-k-key:hover { border-color: var(--dk-38bdf8); } .sr-k-key.on { border-color: #f59e0b; background: rgba(245,158,11,.18); }
+  .sr-k-x { width: 28px; height: 30px; border-radius: 7px; border: 1px solid var(--dk-2b3952); background: transparent; color: inherit; cursor: pointer; } .sr-k-x:disabled { opacity: .35; cursor: default; }
+  .sr-k-row.busy .sr-k-key { border-color: #ef4444; } .sr-k-warn { font-size: 12px; color: #f87171; margin: -2px 0 6px; } .sr-k-hint { font-size: 11.5px; color: var(--dk-94a3b8); line-height: 1.5; margin-top: 4px; }
   .gr-dock-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
   .gr-dock-n { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 10px; background: var(--dk-0e1726); border: 1px solid var(--dk-2b3952); }
   .gr-dock-n b { font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -2938,6 +2957,34 @@ window.addEventListener('keydown', function (e) {
       </div>
     </div>
 
+    <!-- MODULE: SPEEDRUN TIMER (shows when the scene's Overlay page has the timer widget) -->
+    <div class="section-card gr-dock-card" id="mod_speedrun" data-module="speedrun">
+      <div class="section-head">
+        <span class="section-title" style="color: var(--dk-38bdf8);">
+          <span class="drag-handle" title="ลากเพื่อย้ายตำแหน่ง">⠿</span>
+          <span>⏱️ จับเวลา</span>
+          <span class="collapse-icon" title="คลิกเพื่อพับเก็บ/ขยาย">▾</span>
+        </span>
+        <span class="section-badge" id="srDockBadge" style="color:var(--dk-38bdf8); background: rgba(var(--dk-acc-rgb),0.15);"></span>
+      </div>
+      <div class="section-body">
+        <div class="sr-dock-clock"><b id="srDockClock" data-i18n-skip>0:00</b><span id="srDockDelta" data-i18n-skip></span><button type="button" class="gr-dock-small" id="srDockFold" aria-expanded="true">▲ หุบ</button></div>
+        <button type="button" class="gr-dock-btn gr-dock-win sr-dock-go" id="srDockGo"></button>
+        <div class="gr-dock-row" id="srDockRow">
+          <button type="button" class="gr-dock-small" data-sr-act="undo">↶ ย้อน<small></small></button>
+          <button type="button" class="gr-dock-small" data-sr-act="skip">⏭ ข้ามจุด<small></small></button>
+          <button type="button" class="gr-dock-small" data-sr-act="pause">⏸ หยุดเวลา<small></small></button>
+          <button type="button" class="gr-dock-small" data-sr-act="reset">🔄 เริ่มใหม่<small></small></button>
+        </div>
+        <div id="srDockSetup">
+        <div class="sr-dock-top"><select class="sr-dock-game" id="srDockGame" data-i18n-own title="เลือก Preset"></select><button type="button" class="gr-dock-small" id="srDockPtsBtn" aria-expanded="false">✏️ แก้จุด</button><button type="button" class="gr-dock-small" id="srDockKeysBtn" aria-expanded="false">⌨ คีย์ลัด</button></div>
+        <div class="sr-dock-keys sr-dock-pts" id="srDockPts" hidden></div>
+        <div class="sr-dock-keys" id="srDockKeys" hidden></div>
+        <div class="gr-dock-vis" id="srDockVis"></div>
+        </div>
+      </div>
+    </div>
+
     <div class="section-card" id="mod_ask" data-module="ask">
       <div class="section-head">
         <span class="section-title" style="color: var(--dk-c084fc);">
@@ -3209,6 +3256,7 @@ window.addEventListener('keydown', function (e) {
 
 <script src="./chat_content.js"></script>
 <script src="./game_ranks.js"></script>
+<script src="./speedrun.js"></script>
 <script>
   //  AUTOMATIC CACHE PURGE: ล้างแคช Service Worker เก่าทั้งหมดอัตโนมัติ โดยไม่ต้องไปลบใน AppData
   if ('caches' in window) {
@@ -3253,6 +3301,7 @@ window.addEventListener('keydown', function (e) {
     overlay_widgets: { id: 'mod_overlay_widgets', name: '🎨 ควบคุม Overlay & ซีน' },
     input_display:   { id: 'mod_input_display',   name: '🎮 Input Display' },
     game_result:     { id: 'mod_game_result',     name: '🏆 Game Result' },
+    speedrun:        { id: 'mod_speedrun',        name: '⏱️ จับเวลา' },
     ask:             { id: 'mod_ask',             name: '💬 ASK โพล & คำถาม' },
     replie:          { id: 'mod_replie',          name: '💬 Replie ตอบกลับภาพบนจอ' }
     // Giveaway is not in the Dock while it is on hold (owner 2026-12-19); its card stays in the page, hidden
@@ -3264,6 +3313,7 @@ window.addEventListener('keydown', function (e) {
     { key: 'overlay_widgets', enabled: true },
     { key: 'input_display',   enabled: true },
     { key: 'game_result',     enabled: true },
+    { key: 'speedrun',        enabled: true },
     { key: 'ask',             enabled: true },
     { key: 'replie',          enabled: true }
   ];
@@ -4461,14 +4511,14 @@ window.addEventListener('keydown', function (e) {
 
   const DOCK_WIDGET_ICONS = {
     chat: '💬', alert: '🔔', viewer: '👥', clock: '🕐',
-    image: '🖼️', playroom: '🎮', webcam: '📷', text: '📝',
-    video: '🎬', now_playing: '🎵', popup_info: '📢', event_list: '📋', mask: '🎭', goal_bar: '🎯', game_result: '🏆', input_display: '⌨️', audio_wave: '〰️', emote_party: '🎉',
+    image: '🖼️', webcam: '📷', text: '📝',
+    video: '🎬', now_playing: '🎵', popup_info: '📢', event_list: '📋', mask: '🎭', goal_bar: '🎯', game_result: '🏆', speedrun: '⏱️', input_display: '⌨️', audio_wave: '〰️', emote_party: '🎉',
     avatar: '😊', donate_goal: '🎯', ask: '🗳️', giveaway: '🎁', replie: '💬'
   };
   const DOCK_WIDGET_LABELS = {
     chat: 'Chat', alert: 'Custom URL', viewer: 'Viewer Count', clock: 'Clock',
-    image: 'Image', playroom: 'Playroom', webcam: 'Webcam', text: 'Text',
-    video: 'Video', now_playing: 'Now Playing', popup_info: 'Popup Info', event_list: 'Event List', mask: 'MASK', goal_bar: 'Goal', game_result: 'Game Result', input_display: 'Input Display', audio_wave: 'Waveform', emote_party: 'Emote Party',
+    image: 'Image', webcam: 'Webcam', text: 'Text',
+    video: 'Video', now_playing: 'Now Playing', popup_info: 'Popup Info', event_list: 'Event List', mask: 'MASK', goal_bar: 'Goal', game_result: 'Game Result', speedrun: 'จับเวลา', input_display: 'Input Display', audio_wave: 'Waveform', emote_party: 'Emote Party',
     avatar: 'Avatar', donate_goal: 'Donate Goal', ask: 'ASK (โพล)', giveaway: 'Giveaway (แจกรางวัล)', replie: 'Replie (ตอบกลับภาพ)'
   };
 
@@ -4919,6 +4969,58 @@ window.addEventListener('keydown', function (e) {
       });
     }
   }
+  // ── speedrun timer: speedrun.js keeps the run and the clock; these are its buttons ──
+  let _srArm = 0;
+  function renderSpeedrunDock() {
+    const card = document.getElementById('mod_speedrun'), S = window.BP3Speedrun; if (!card || !S) return;
+    const ws = (_activeWidgets || []).filter(w => w && w.type === 'speedrun'), $ = (id) => document.getElementById(id);
+    card.classList.toggle('has-gr', ws.length > 0);
+    if (ws.length) S.tickers.add(srDockTick); else S.tickers.delete(srDockTick);
+    const st = S.M.st; if (!ws.length || !st) return;
+    const g = st.game, run = g.run, put = (el, h) => { if (el && el._h !== h) { el.innerHTML = h; el._h = h; } };
+    const key = (a) => st.keysOn && st.keys[a] && !(st.keyInfo && st.keyInfo.busy.includes(a)) ? S.keyName(st.keys[a]) : '';
+    if (document.activeElement !== $('srDockGame')) put($('srDockGame'), st.games.map((x, i) => `<option value="${escapeHtml(x.id)}"${x.id === st.cur ? ' selected' : ''}>${escapeHtml(x.name || (window.BP3I18N && BP3I18N.lang === 'en' ? 'Game ' : 'เกมที่ ') + (i + 1))}</option>`).join(''));
+    const next = g.splits[run.i], label = run.state === 'idle' ? '▶ เริ่ม' : run.state === 'pause' ? '▶ เดินต่อ' : run.state === 'done' ? '🏁 จบแล้ว' : next ? '✔ ผ่านจุดนี้' : '🏁 จบ';
+    put($('srDockGo'), `<span>${label}</span>${run.state !== 'done' && next ? `<em data-i18n-skip>${escapeHtml(next.name || '#' + (run.i + 1))}${next.goal ? ' · ' + S.fmt(next.goal) : ''}</em>` : ''}${key('split') ? `<small data-i18n-skip>${escapeHtml(key('split'))}</small>` : ''}`);
+    $('srDockGo').disabled = run.state === 'done';
+    put($('srDockBadge'), g.splits.length ? `${run.i}/${g.splits.length}` : '');
+    const can = { undo: run.i > 0, skip: (run.state === 'run' || run.state === 'pause') && run.i < g.splits.length - 1, pause: run.state === 'run' || run.state === 'pause', reset: run.state !== 'idle' };
+    document.querySelectorAll('#srDockRow [data-sr-act]').forEach(b => { const a = b.dataset.srAct; b.disabled = !can[a]; const s = b.querySelector('small'); if (s && s.textContent !== key(a)) s.textContent = key(a); });
+    if (_srArm && !can.reset) srDockDisarm();
+    put($('srDockVis'), ws.map(w => { const on = w.enabled !== false; return `<div class="gr-dock-visrow"><span>${ws.length > 1 ? escapeHtml(w.name || w.title || '') : 'แสดงบน Overlay'}</span><button type="button" class="btn-widget-toggle ${on ? 'visible' : 'hidden'}" data-sr-vis="${escapeHtml(w.id)}" data-on="${on ? '1' : ''}">${on ? '👁️ แสดงอยู่' : '🚫 ซ่อนอยู่'}</button></div>`; }).join(''));
+    srDockTick(S.elapsed());
+    if (card.dataset.bound) return;
+    card.dataset.bound = '1';
+    const post = (body) => S.act(body).then(d => { if (!d) showToast('ติดต่อโปรแกรมไม่ได้'); renderSpeedrunDock(); });
+    $('srDockGo').addEventListener('click', () => post({ action: 'split' }));
+    $('srDockGame').addEventListener('change', (e) => { e.target.blur(); post({ action: 'game_sel', id: e.target.value }); });
+    $('srDockRow').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-sr-act]'); if (!b || b.disabled) return;
+      const r = S.M.st.game.run.state;
+      if (b.dataset.srAct === 'reset' && r !== 'done' && !_srArm) { b.classList.add('armed'); b.firstChild.textContent = 'กดอีกครั้ง'; _srArm = setTimeout(srDockDisarm, 3000); return; }
+      srDockDisarm(); post({ action: b.dataset.srAct });
+    });
+    const show = (id, on) => { const box = $(id); box.hidden = !on; $(id + 'Btn').setAttribute('aria-expanded', String(on)); if (on) (id === 'srDockKeys' ? S.keysPanel : S.pointsPanel)(box); else if (box._srCancel) box._srCancel(); };
+    ['srDockKeys', 'srDockPts'].forEach(id => $(id + 'Btn').addEventListener('click', () => show(id, $(id).hidden)));
+    // folded: only the clock and the buttons used while playing; remembered for the next time
+    const fold = (on) => {
+      card.classList.toggle('sr-fold', on); $('srDockSetup').hidden = on; $('srDockFold').textContent = on ? '⚙ ตั้งค่า' : '▲ หุบ'; $('srDockFold').setAttribute('aria-expanded', String(!on));
+      if (on) { show('srDockKeys', false); show('srDockPts', false); }
+      try { localStorage.setItem('bp3_sr_dock_fold', on ? '1' : ''); } catch (_) {}
+    };
+    $('srDockFold').addEventListener('click', () => fold(!card.classList.contains('sr-fold')));
+    $('srDockPts').addEventListener('sr-done', () => { fold(true); card.scrollIntoView({ block: 'nearest' }); });
+    try { if (localStorage.getItem('bp3_sr_dock_fold')) fold(true); } catch (_) {}
+    $('srDockVis').addEventListener('click', (e) => { const b = e.target.closest('[data-sr-vis]'); if (b) toggleWidgetVisibility(b.dataset.srVis, !b.dataset.on); });
+  }
+  function srDockDisarm() { clearTimeout(_srArm); _srArm = 0; const b = document.querySelector('#srDockRow [data-sr-act="reset"]'); if (b) { b.classList.remove('armed'); b.firstChild.textContent = '🔄 เริ่มใหม่'; } }
+  function srDockTick(el) {
+    const S = window.BP3Speedrun, st = S.M.st, c = document.getElementById('srDockClock'), d = document.getElementById('srDockDelta'); if (!st || !c) return;
+    const t = S.fmt(el), v = S.view(st, el), dt = v.last == null ? '' : S.fmtDelta(v.last);
+    if (c.textContent !== t) c.textContent = t;
+    if (d.textContent !== dt) d.textContent = dt;
+    d.className = v.tone;
+  }
   function grDockLoadLog() {
     fetch('/api/game-result/log', { cache: 'no-store' }).then(r => r.json()).then(d => {
       const box = document.getElementById('grDockLog'); if (!box || !d) return;
@@ -4939,6 +5041,7 @@ window.addEventListener('keydown', function (e) {
   function renderOverlayWidgetList() {
     renderInputDisplaySets();
     renderGameResultDock();
+    renderSpeedrunDock();
     const list = document.getElementById('overlayWidgetList');
     const countEl = document.getElementById('txtWidgetCount');
     if (!list) return;
@@ -4994,6 +5097,7 @@ window.addEventListener('keydown', function (e) {
 
   function updateAllDockStatus(status) {
     if (!status) return;
+    if (status.speedrun && window.BP3Speedrun && BP3Speedrun.set(status.speedrun)) renderSpeedrunDock();
     if (status.game_result && Array.isArray(status.game_result.roles) && !_grBusy && (!_grDock || status.game_result.rev !== _grDock.rev)) { _grDock = status.game_result; renderGameResultDock(); }
     if (typeof status.overlay_hidden !== 'undefined') {
       updateOverlayHideAllUI(status.overlay_hidden);
@@ -5129,12 +5233,12 @@ window.addEventListener('keydown', function (e) {
     const colorStyle = msg.color ? `color:${msg.color};` : '';
 
     row.innerHTML = `
-      <div class="chat-heading"><img class="chat-platform-badge" alt="${escapeHtml(plat)}" src="/logo/${encodeURIComponent(plat)}"><span class="chat-author" style="${colorStyle}" title="คลิกเพื่อจัดการผู้ใช้">${escapeHtml(authorDisplayName)}</span></div>
+      <div class="chat-heading"><img class="chat-platform-badge" alt="${escapeHtml(plat)}" src="/logo/${encodeURIComponent(plat)}"><span class="chat-author" style="${escapeHtml(colorStyle)}" title="คลิกเพื่อจัดการผู้ใช้">${escapeHtml(authorDisplayName)}</span></div>
       <div class="chat-text"></div>
       <div class="chat-row-actions">
-        <button class="btn-chat-row-tool" type="button" title="เปิด User Manager (${escapeHtml(authorDisplayName)})" onclick="onChatToolUser('${escapeJsString(authorRawName)}')">👤</button>
-        <button class="btn-chat-row-tool btn-tool-danger" type="button" title="บล็อก (${escapeHtml(authorDisplayName)})" onclick="onChatToolBlock('${escapeJsString(authorRawName)}')">🚫</button>
-        <button class="btn-chat-row-tool btn-tool-danger" type="button" title="ลบข้อความนี้" onclick="onChatToolDelete('${escapeJsString(msgId)}')">🗑️</button>
+        <button class="btn-chat-row-tool" type="button" title="เปิด User Manager (${escapeHtml(authorDisplayName)})" onclick="onChatToolUser('${escapeHtml(escapeJsString(authorRawName))}')">👤</button>
+        <button class="btn-chat-row-tool btn-tool-danger" type="button" title="บล็อก (${escapeHtml(authorDisplayName)})" onclick="onChatToolBlock('${escapeHtml(escapeJsString(authorRawName))}')">🚫</button>
+        <button class="btn-chat-row-tool btn-tool-danger" type="button" title="ลบข้อความนี้" onclick="onChatToolDelete('${escapeHtml(escapeJsString(msgId))}')">🗑️</button>
       </div>
     `;
 

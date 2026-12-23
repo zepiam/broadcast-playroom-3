@@ -8192,3 +8192,118 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **The owner can delete** C:\p3u85 and C:\p3u86.
 - **Still open:** rebuilding the install files (waiting for the owner's word).
 - **Next version:** v3.180, update test folder C:\p3u87.
+
+## 2026-12-22: install files rebuilt at v3.179
+
+- **Owner:** first planned to wait for v3.200, then asked for them now, to upload to Google Drive.
+- **Made** with the new `repackage_setups_v3179.py` (base frozen folders + the published, SHA-checked v3.179 patches): Lite 420 MB, Full 4.3 GB, Setup 66 MB (smaller because the splash pictures are gone). They replaced the v3.108 files in `dist_releases/`; SHA256.txt is updated. A stray `launch_dev.py.bak` that the old Lite zip carried is left out. Private-file check: none.
+- **Tests:** new `tests/new_install_v3179.py` extracts the zip to a new folder and starts the real exe with empty data, no window, on its own port, so it can run beside the owner's app. Lite (C:\p3u88) and Full (C:\p3u89) ALL PASS (12 each): version, real voice sound, language question, the "ตั้งค่าครั้งแรก" button, a real Twitch channel connected through it, only that platform shown, the button gone at the next start. The first try (C:\p3u87) failed because the test opened the page without the address tag the app uses; the test was fixed.
+- **Setup.exe:** starts, and carries version 3.179. A full install through its window was not run: it would replace the owner's desktop shortcuts.
+- **Not uploaded.** Setup downloads from Hugging Face first and Google Drive second, so it installs v3.108 until the Lite and Full zips on Hugging Face are replaced. It downloads even when the zip sits next to it (seen in the code of `installer_gui.py`, not changed).
+- **Next release:** add `repackage_setups_v3179.py` to DEV_ONLY in the publish script. Test folders from C:\p3u90. The owner can delete C:\p3u85 to C:\p3u89.
+- **Uploaded to Hugging Face** after the owner's "อัปทับเลย" (this replaces the "Not uploaded" line above): Lite, Full and Setup in one commit. All 3 SHA-256 on Hugging Face equal the local files; Lite and Setup were also downloaded from the public links and match. Setup now installs v3.179. The Google Drive copies are the owner's to upload.
+
+## 2026-12-22: Google Drive blocked BroadcastPlayroom3-Lite.zip as malware
+
+- **Owner reported** the Drive notice "may violate ... Malware and Similar Malicious Content policy", and asked for new files if the cause could be fixed.
+- **Found:** `BroadcastPlayroom3-Lite.exe` (built 2026-11-04, the same exe in the v3.108 and v3.179 zips) is flagged by 17 of 68 scanners on VirusTotal, Google and Microsoft among them, with generic Python labels (Python.Agent, Multiverze). Looked up by checksum, nothing was uploaded. This is the likely reason; Google does not say which file it was.
+- **Checked:** every module packed in the exe is ours, the Python standard library or a known package. The exe is unsigned and has no company or version details. Windows Defender on this PC (signatures of 2026-12-22) finds nothing in the Lite zip or Setup.
+- **Not rebuilt:** a rebuild is not a proven fix. The proper ways are Google's "Request a review" and a code signing certificate; both are the owner's.
+- Setup is not affected while Hugging Face, its first source, works.
+- `BroadcastPlayroom3-Full.exe`: 2 of 63 scanners, not Google or Microsoft, so Full may pass on Drive. The same local Defender scan is clean for both exe files.
+
+## 2026-12-22: Setup downloads Lite from Hugging Face, Full from Google Drive
+
+- **Owner:** Lite must go to Hugging Face, Full stays on Google Drive, because only Lite was flagged. "Request a review" gives the owner a 404.
+- **Before:** the current Setup already asked Hugging Face first for both editions; only the ones older than 2026-11-05 asked Google Drive first.
+- **Change** in `installer_gui.py`: Lite = Hugging Face then Drive; Full = Drive then Hugging Face. Hugging Face is tried 3 times. The screen names the source. A download that stops partway is never unpacked.
+- **Checked:** the Drive link for Lite answers 404. The Full on Drive has the size of v3.179, and 3 sampled parts of 3 MB equal the local file.
+- **Tests:** new `tests/setup_download_v3179.py` ALL PASS (14): order and fallback for both editions, first 20 MB of Full really from Drive, a real Lite install from Hugging Face to the end (C:\p3u90, C:\p3u91). It runs the installer's code, not clicks in its window. The rebuilt Setup.exe starts and holds this order.
+- `dist_releases/BroadcastPlayroom3-Setup.exe` and SHA256.txt are updated. **Not uploaded:** Hugging Face still has the earlier Setup of the same day.
+- Next test folder C:\p3u92.
+- **Uploaded** after the owner's "อัปทับเลย" (replaces the "Not uploaded" line above): the new Setup.exe is on Hugging Face; the public download equals the local file.
+
+## 2026-12-23: new Timer widget (speedrun style), Dock points and presets (not released)
+
+- **Owner asked for:** one clock from the start of a game to its end with own points and times, 10 styles, a wide and a narrow size for MASK users, shortcuts that work without alt+tab. After seeing it: style pictures without wasted space, and points written in the Dock and saved as presets.
+- **New files:** `speedrun_store.py` (runs, presets, best times, saved in `speedrun.json`, ignored by git), `src/speedrun.js` (drawing, clock, shortcut panel, Dock point editor), `tests/verify_speedrun.py`. Changed: `launch_dev.py`, `desktop_hotkeys.py`, `overlay_events.py`, `copy_dist_assets.py`, Composer, Dock, Overlay, `src/i18n_en.js`.
+- **Shortcuts:** Windows global hotkeys, held only while a Timer widget exists and they are switched on. A held key does not reach the game or other programs. Defaults: Num 1 start/pass, 8 undo, 2 skip, 5 pause, 3 restart (twice during a run).
+- **Presets:** a preset is one entry in the game list with its own name, points, times and best run, and it saves itself. "บันทึกเป็น Preset ใหม่" copies the points under a new name; during a run the clock is not touched. The preset name is also the title on the overlay.
+- **Layout:** a long low frame turns into a bar (name, points, clock side by side). The Composer widget bar still fits one row at 1920 with 21 buttons.
+- **Bugs found by the tests and fixed:** Enter on the last time could lose the new point (two saves crossed; saves now go one at a time); Esc while choosing a shortcut closed the window; the width box did not follow the size switch; an old double-tap guard blocked start after a game change.
+- **Tests:** build passes; `verify_speedrun.py` store and keys 35/35, overlay 15/15, Composer 24/24, Dock 25/25; i18n coverage, Dock themes 60/60, connection budget, no browser prompts, Composer toolbar, Game Result and widget parity pass. **Not tested:** inside real OBS and with a real game in front (a game run as administrator, or one with anti-cheat, may block the shortcuts).
+- **For the release (v3.180):** add `speedrun_store.py` to the shipped .py list; add `repackage_setups_v3179.py` to DEV_ONLY.
+- Also saved `prompts/siamsi_overlay_prompt.md`: the prompt for another AI to write the fortune-stick animation.
+
+## 2026-12-23: the Dock timer folds (not released)
+
+- **Owner:** once everything is set, the timer in the Dock must shrink, it is too tall.
+- **Change** (`src/dock.html`, `src/speedrun.js`): clock and playing buttons are now on top, settings (preset, points, shortcuts, show/hide) below. "▲ หุบ" beside the clock, or "✔ เสร็จแล้ว" under the points, folds it to the clock and buttons; "⚙ ตั้งค่า" opens it. The choice is remembered. Folding also ends an unfinished shortcut choice.
+- **Tests:** build passes; `verify_speedrun.py` Dock 29/29 (4 new, one for hours in a thin Dock), Composer 24/24; Dock themes 60/60; i18n coverage passes. Not tried in real OBS.
+
+## 2026-12-23: Relay: a delay for each destination (not released)
+
+- **Owner:** set it in BP3 on each platform's card: tick to add a delay and a box appears, untick = as before. If already streaming, the new value is used after stopping and starting that platform on the relay page.
+- **How it works** (`rtmp_relay.py`, `relay_service.py`, `src/relay_panel.js`): "เพิ่มดีเลย์" with minutes and seconds, 1 s to 5 minutes, custom RTMP too. The encoded stream waits in memory, nothing is encoded again. BP3 connects to the platform when the time is up, and sends from the first picture.
+- **End of the stream:** what is still waiting is sent, then that destination ends; "ตัดทันที" cuts it. If OBS stops before the delay is over, that destination never goes live. Closing BP3 cuts everything, and the existing question on closing also covers this.
+- **After a lost connection** it comes back with the same delay. Too slow an upload jumps to a picture that is on time.
+- **Load** (6 Mbps, 60 fps): 5 minutes for 3 destinations together 240 MB, because they share the same data. CPU: no measurable increase (about 1% of one core with or without).
+- **Tests:** new `tests/verify_relay_delay.py` (parts main, end, load, ui) all pass; existing relay tests (core, midlive, ui, fit, rail badge, chat first, compact wait, rail menus) pass; i18n coverage and no browser prompts pass. All against fake OBS and fake platforms on this PC. **Not tested:** real OBS, a real platform, a full 5-minute wait in real time.
+
+## 2026-12-23: Clock widget: 25 more styles (not released)
+
+- **Owner:** add clock styles like those in a picture of 25 from another maker. The picture carried that maker's watermark, so nothing was cut or traced from it: all 25 are our own drawings on similar themes.
+- **Where:** new `src/clock_designs.js` (SVG, no pictures loaded; ids `nx-g1-12` game, `nx-k1-13` cute), used by `src/composer_studio.js`; loaded in Composer, index and Overlay pages and listed in `copy_dist_assets.py`. Style menu groups "🎮 แนวเกม" and "🧸 แนวน่ารัก", English names added.
+- Several show the seconds as a moving line, ring or hand, updated once a second. No animation of their own.
+- **Tests:** build passes; new `tests/verify_clock_drawn.py` passes (time, odd box sizes, Composer choice and saving, English menu); the older clock tests, i18n coverage, widget parity, Composer toolbar and connection budget pass. `verify_mask_game_clock_fit.py` now also reads the new file: 87 styles fill their box. Not tried in real OBS.
+
+## 2026-12-23: Gacha widget (not released)
+
+- **Owner:** the animation from the other AI (`assets/gacha/gacha.html`) is ready: make it a widget, with a word of the user's choice that viewers type to start it. Three styles, own name and picture on the machine, own result names and descriptions.
+- **How it works:** `gacha_widget.py` checks every chat message shown to viewers, draws the result once and publishes `GACHA_PLAY`, so OBS and the Composer show the same result. `src/gacha_widget.js` queues viewers and plays them in `src/gacha.html` (adapted copy; the original is untouched). On the OBS page the frame exists only while something plays.
+- **Settings:** command (several with commas), wait per viewer (30 s), time on screen (5 s), test button; style, name, picture, colours; for each of the 5 results: name, chance, descriptions (one per line; empty = the ready-made 100), picture; font, colour, stroke, shadow. About 20 viewers can wait. The command is not read aloud. English set of fortunes added (36 per result).
+- Composer widget bar: 22 buttons, still one row at 1920; group names hide below 1100 px.
+- **Tests:** build passes; new `tests/verify_gacha.py` server, page and composer pass; Composer toolbar, i18n coverage, widget parity, connection budget, Timer (Composer part) and no browser prompts pass. **Not tested:** real OBS, real chat from a platform.
+- **For the release (v3.180):** ship `gacha_widget.py` together with `speedrun_store.py`.
+- Playroom removal: looked at only, nothing removed. The owner's live layout has one Playroom widget. `/api/playroom/import` and `/playroom-media` must stay: other features store pictures and sounds there.
+
+## 2026-12-23: Playroom removed (not released)
+
+- **Owner:** remove Playroom, it overlaps with the Overlay; the update must also delete the program's fortune videos.
+- **Removed:** the Playroom window, its side button, the Composer widget, button and settings, the chat trigger, the clip player and green-screen code on the overlay, the `PLAYROOM_PLAY_CLIP` event, the `/clip/` address, and its unused English texts.
+- **Kept, shared by other features:** `/api/playroom/import`, `/playroom-media/`, `playroom_media.py`, `playroom_uploads/`.
+- **Old data:** `layout_migration.py` drops saved Playroom widgets when a layout or old profile is read. Old OBS links (`/playroom-widget`, `/playroom.html`, port 8766) return an empty see-through page.
+- **Fortune videos:** `good.mp4`, `normal.mp4`, `bad.mp4` (42 MB) were listed in the v2 build files for `playroom/media`. None found in v3 git history, the current v3 install files or the readable old packages. `launch_dev.remove_old_fortune_clips()` runs in the background at every start, so also right after an update. It looks only in the program's own folder and deletes a file only if name, size and SHA-256 all match. User uploads and v2 folders elsewhere are not touched.
+- **Tests:** build passes. New `tests/verify_playroom_removed.py` passes. Tool windows, services, legacy ports, editor guides, i18n, Composer toolbar, Gacha page, Replie, secret sounds, widget parity, connection budget and no browser prompts pass. `verify_compatibility` 127 pass, 1 fail: the known "Lite does not import the heavy inference engine". Checks for Playroom itself were taken out of the old tests. A copy of the owner's layout opens with 12 of 13 widgets, only Playroom gone; the real file is unchanged.
+- **Not tested:** real OBS (`verify_obs_real.py` was edited, not run), and a real update install; do that with the v3.180 release.
+- **For v3.180:** also ship `app_window_ownership.py`, `layout_migration.py`, `legacy_media.py`.
+
+## 2026-12-23: Gacha, ready-made fortunes can be edited (not released)
+
+- **Owner:** are the hundreds of fortunes all there; let users edit the existing texts; keep them, an update must not lose them.
+- **Count:** Thai 5 results x 100 = 500, no repeats, identical to the source file. English 5 x 36 = 180.
+- **Now:** Gacha settings > Fortunes lists every text of the chosen result in its own box: edit, delete, add, or paste several lines. Up to 300 texts for each result. Saved while typing (0.5 s).
+- **Storage:** nothing is stored while the set is unchanged. After an edit the whole list belongs to the widget (`gcTexts` in `composer_layout.json`), so a later version of the ready-made set never replaces it. A copy of the names, texts, pictures and chances is kept in `widgetMemory.gacha`, so a Gacha deleted and added again still has them.
+- **Update safety:** the v3.179 patch holds no `composer_layout.json`, and the updater backs that file up. A restart (layout read from disk again) is tested; a real update install is not, do it with v3.180.
+- **Tests:** build, `verify_gacha.py` server/page/composer, i18n, Composer toolbar, widget parity and `verify_playroom_removed.py` pass. The owner's layout file is unchanged.
+
+## 2026-12-23: Gacha, fortunes edited on their own page (not released)
+
+- **Owner:** the list of 100 texts inside the widget settings is cluttered; make it a button that opens another page.
+- **Now:** widget settings show only "✏️ แก้ไขคำทำนาย". It opens a page over the Composer with a tab for each result, the texts, add, delete, "↺ ใช้คำทำนายเดิม" and done. Saving is as before (by itself, whole list kept). Esc closes only this page, and keys pressed in it never reach the canvas.
+- **Tests:** see `verify_gacha.py composer`: opening, editing, tabs, Esc and Delete, English page.
+
+## 2026-12-23 | Security pass over the whole app (goes into v3.180)
+- **Asked by the owner:** could a viewer whose name is script code run it through the Gacha, then "find every hole, fix it all", release when the tests are good.
+- **Gacha:** was already safe (text only). Attacking it for real showed holes in other places, all proven first on a private test server:
+  - **Viewer's name ran as code** in the main window's live chat row (`src/index.html`, name written into `onclick`), in the time field of the activity list, and in the 3 buttons beside a Dock chat row (`src/dock.html`). Names are now handed over as values; `escapeHtml` in the main window also escapes quotes. Also covered: nickname cell, dictionary buttons, poll winner, event rows, profile event labels.
+  - **Any web site open in a browser on the PC could read the app's data and send it commands** (`Access-Control-Allow-Origin: *`, many commands with no check, for example close the app). `launch_dev.py` `_bp3_from_app` now checks every request (Host, Origin, Sec-Fetch-Site): only pages from localhost / 127.0.0.1 / ::1 get an answer, others 403.
+  - **Any file on the PC could be read** through `/C:/...` or `/../`. Only names inside dist/ and src/ are served now.
+  - **Updates fell back to a connection without a certificate check.** `updater.py` now tries Windows' certificates, then certifi's list, never unchecked.
+  - **Voice model files (.pth) could carry code.** `rvc_engine.py` and `voice_downloader.py` open them in torch's safe mode first and refuse the rest. The v1 model message works now (the shape was compared wrongly).
+  - **Composer layout files from someone else** could carry code: made plain text on import; page and widget names are escaped.
+  - Smaller: uploaded .svg cannot run scripts, profile picture file names cleaned and size limited, exported CSV names starting with `=` are text in Excel.
+- **Kept as it was:** plugins (already in a sandbox), saved keys (already encrypted), the Hiwdo relay server (separate project, not touched).
+- **New tests:** `tests/verify_web_safety.py`, `tests/verify_gacha_injection.py`. `tests/verify_keepalive.py` sends a real Host name now.
+- **Tests on the 3.180 build:** the whole suite (149 scripts passed in the first run; the rest were run again with their arguments, on the final build) plus the 14 event alert parts. Not passing, same as on v3.177: verify_blacklist_backend, verify_giveaway_direct, verify_system_status, verify_layer_cards, and 1 of 128 checks in verify_compatibility. Not run: live channels, real OBS, packaged builds, port 8801, administrator prompt, real app windows, verify_chat_watchdog.
+- **Before publishing:** the built patch laid over a real v3.108 install (C:\p3u92): 87 checks pass, fortune clips removed and a user's own clip kept, the app window opens. One old v3.178 check looked for the former widget bar padding; the check was updated.

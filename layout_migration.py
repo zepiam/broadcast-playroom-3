@@ -13,6 +13,11 @@ def _widget_memory(value):
         msgs = [copy.deepcopy(m) for m in pi['piMessages'][:50] if isinstance(m, dict)]
         if msgs and len(json.dumps(msgs, ensure_ascii=False)) <= 200000:
             out['popup_info'] = {'piMessages': msgs}
+    gc = value.get('gacha')   # own Gacha names, fortunes, pictures and chances
+    if isinstance(gc, dict):
+        keep = {k: copy.deepcopy(gc[k][:5]) for k in ('gcTitles', 'gcTexts', 'gcImgs', 'gcOdds') if isinstance(gc.get(k), list)}
+        if keep and len(json.dumps(keep, ensure_ascii=False)) <= 600000:
+            out['gacha'] = keep
     return out
 
 
@@ -52,6 +57,8 @@ def normalize_layout(source):
             raise ValueError('Duplicate page ID')
         ids.add(page['id'])
         page.setdefault('name', f'หน้า {i+1}')
+        # Playroom was removed in v3.180: its widgets in saved layouts and old profiles are dropped
+        page['widgets'] = [w for w in page['widgets'] if not (isinstance(w, dict) and w.get('type') == 'playroom')]
         for j, widget in enumerate(page['widgets']):
             if not isinstance(widget, dict) or not widget.get('type'):
                 raise ValueError('Invalid widget')
@@ -83,6 +90,6 @@ def normalize_layout(source):
     for key in ('more_overlays',)+tuple(key for key in source if key.startswith(('game_overlay_','more_overlay_','viewer_overlay_')))+public_keys:
         if key in source: tools[key] = copy.deepcopy(source[key])
     legacy_chat=copy.deepcopy(source.get('legacyChat') or {key:value for key,value in source.items() if key.startswith('overlay_') or key.startswith('character_')})
-    return {'legacyChat':legacy_chat,'legacyTools': tools, 'legacyPlayroomTriggers': copy.deepcopy(source.get('legacyPlayroomTriggers', source.get('playroom_triggers', []))), 'pages': result, 'activePageId': active if active in ids else result[0]['id'],
+    return {'legacyChat':legacy_chat,'legacyTools': tools, 'pages': result, 'activePageId': active if active in ids else result[0]['id'],
             'canvasWidth': width, 'canvasHeight': height, 'updatedAt': source.get('updatedAt', 0),
             'widgetMemory': _widget_memory(source.get('widgetMemory'))}

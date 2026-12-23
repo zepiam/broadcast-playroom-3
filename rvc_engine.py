@@ -93,15 +93,19 @@ class RVCEngine:
         # v1 model จะทำให้เกิด size mismatch error ที่สับสน
         try:
             import torch
-            cpt = torch.load(self.model_path, map_location="cpu", weights_only=False)
+            try:   # a .pth can carry code that runs when opened: plain numbers only, checked before anything else opens it
+                cpt = torch.load(self.model_path, map_location="cpu", weights_only=True)
+            except Exception:
+                raise RuntimeError("ไฟล์โมเดลนี้เสียหรือมีโค้ดแฝงอยู่ จึงไม่เปิดใช้งานเพื่อความปลอดภัย")
             emb_shape = cpt.get("weight", {}).get("enc_p.emb_phone.weight")
+            emb_shape = getattr(emb_shape, "shape", emb_shape)
             if emb_shape is not None and len(emb_shape) >= 2 and emb_shape[1] != 768:
                 raise RuntimeError(
                     f"Model นี้เป็น RVC v1 (ไม่รองรับ) — กรุณาใช้ model v2 เท่านั้น\n"
                     f"emb_phone shape: {list(emb_shape)} (v2 ต้องเป็น 768)"
                 )
         except RuntimeError as e:
-            if "v1" in str(e):
+            if "v1" in str(e) or "โค้ดแฝง" in str(e):
                 raise  # re-raise ข้อความที่อ่านง่าย
             # อาจเป็น error อื่น ให้ผ่านไป
         except Exception:

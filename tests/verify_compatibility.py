@@ -74,7 +74,6 @@ try:
   ctx.add_init_script("try{localStorage.setItem('bp3_giveaway_enabled','1')}catch(_){}")   # Giveaway sits behind a hidden switch now
   ctx.route('https://**/*',lambda r:r.abort())
   ctx.on('page',lambda page:page.on('pageerror',lambda error:errors.append(str(error))))
-  ctx.add_init_script("if(location.protocol==='http:' && !localStorage.getItem('bp3_playroom_clips'))localStorage.setItem('bp3_playroom_clips',JSON.stringify({'!fortune':[{name:'Explicit test fixture',url:location.origin+'/audit/image.svg',type:'image',vol:85,weight:100}]}));")
   ctx.add_init_script("window.auditAudioVolumes=[];const originalPlay=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(this.src.includes('/api/tts'))window.auditAudioVolumes.push({volume:this.volume,url:this.src});return originalPlay.call(this);};")
   ctx.add_init_script("window.auditSpeech=[];if(window.speechSynthesis)window.speechSynthesis.speak=(u)=>window.auditSpeech.push(u.text);window.auditEvents=[];window.addEventListener('DOMContentLoaded',()=>{let b=new BroadcastChannel('bp3_system_channel');b.onmessage=e=>window.auditEvents.push(e.data)});")
   answers=[]
@@ -90,8 +89,7 @@ try:
    except Exception:pass
   def opened(rail):
    with app.expect_popup() as info:
-    if rail=='#btnRailPlayroom':app.evaluate("openToolWindow('playroom')")   # the Playroom rail button is hidden on purpose
-    else:app.locator(rail).click()
+    app.locator(rail).click()
    pop=info.value;pop.on('pageerror',lambda e:errors.append(str(e)));pop.wait_for_load_state('domcontentloaded');return pop
   # ASK is a built-in overlay layer now (no ASK widget is drawn); it appears as #on-demand-ask-overlay while a poll is shown.
   ask='#on-demand-ask-overlay';gw='#compGwPanel_w-gw-1'
@@ -160,10 +158,7 @@ try:
   except Exception:_rp=False
   record('Replie test click renders reply on overlay',_rp)
   shot(overlay,'05-replie-after-demo');close_tool(replie)
-  with app.expect_popup() as _pi:app.evaluate("openToolWindow('playroom')")   # the Playroom rail button is hidden on purpose
-  play=_pi.value;play.wait_for_load_state();play.locator('button[onclick="playroomFireActiveClip()"]').click();overlay.wait_for_timeout(500)
-  record('Playroom test button shows clip on overlay',overlay.locator('#compPlayroomStage_audit-playroom').is_visible())
-  shot(overlay,'06-playroom-after-test');close_tool(play)
+  record('Playroom is gone: no window, no button, and a saved Playroom widget is not drawn',app.locator('#win-playroom, #btnRailPlayroom, [data-widget-type=playroom]').count()==0 and overlay.locator('.type-playroom').count()==0 and overlay.locator('.widget').count()>0)
   record('Layout on disk unchanged',original_hash==hashlib.sha256((ROOT/'composer_layout.json').read_bytes()).hexdigest())
   record('No JavaScript page errors',not errors,json.dumps(sorted(set(errors))))
   # Extended real-click regression: configuration, media, persistence and remote controls.
@@ -194,36 +189,6 @@ try:
   row.get_by_role('button',name='ลบคำสั่ง !audit',exact=True).click();replie2.get_by_role('button',name='ยืนยันลบ !audit',exact=True).click();app.wait_for_timeout(600)
   record('Replie delete updates stored commands',app.evaluate("!window._replieCommands['!audit']"))
   close_tool(replie2)
-  play2=opened('#btnRailPlayroom');answers.extend(['AUDIT IMAGE',base+'/audit/image.svg'])
-  play2.locator('button[onclick="addPlayroomClipRow()"]').click();play2.wait_for_timeout(600)
-  record('Playroom add stores provided media URL',play2.evaluate("_activePlayroomClips.some(c=>c.name==='AUDIT IMAGE' && c.type==='image')"))
-  play2.locator('#btnPlayroomTab2').click();play2.locator('#rngPlayroomImgDur').fill('2');play2.locator('#btnPlayroomTab1').click()
-  cliprow=play2.locator('#tbodyPlayroomClips tr').filter(has_text='AUDIT IMAGE');cliprow.locator('button[onclick^="playroomTestClip"]').click()
-  overlay.wait_for_selector('[data-live-media]:visible',state='visible',timeout=3000)
-  record('Playroom button displays real image',overlay.locator('#compPlayroomStage_audit-playroom img[data-live-media]').evaluate("(img)=>img.tagName==='IMG' && img.complete && img.naturalWidth>0"))
-  try:obs.wait_for_selector('#compPlayroomStage_audit-playroom img[data-live-media]',state='attached',timeout=3000)
-  except Exception:pass
-  record('Playroom image reaches separate browser',obs.locator('#compPlayroomStage_audit-playroom img[data-live-media]').count()==1)
-  shot(overlay,'08-playroom-image')
-  overlay.wait_for_function("document.querySelectorAll('[data-live-media]').length===0",timeout=4000)
-  record('Playroom timeout releases media',overlay.locator('[data-live-media]').count()==0)
-  cliprow.locator('button[onclick^="deletePlayroomClip"]').click()
-  record('Playroom delete updates persisted list',app.evaluate("!_activePlayroomClips.some(c=>c.name==='AUDIT IMAGE')"))
-  local_file=Path(fixture_dir.name)/'นำเข้าจริง.svg';local_file.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><rect width="80" height="50" fill="red"/></svg>',encoding='utf-8')
-  with play2.expect_file_chooser() as chooser:play2.locator('#btnPlayroomImportLocal').click()
-  chooser.value.set_files(str(local_file));play2.wait_for_selector('#tbodyPlayroomClips tr:has-text("นำเข้าจริง")')
-  local_row=play2.locator('#tbodyPlayroomClips tr').filter(has_text='นำเข้าจริง')
-  record('Playroom local file picker imports Thai-named file into isolated cache',play2.evaluate("_activePlayroomClips.some(c=>c.name==='นำเข้าจริง' && c.url.startsWith('/playroom-media/'))") and len(list(launch_dev.playroom_media.root.iterdir()))==1)
-  local_row.locator('[data-clip-weight]').fill('7');local_row.locator('[data-clip-volume]').fill('0');play2.locator('#playroomDailyLimit').fill('2')
-  record('Playroom weight, zero volume and daily limit persist',app.evaluate("JSON.parse(localStorage.getItem('bp3_playroom_clips'))[_activePlayroomTrigger].some(c=>c.name==='นำเข้าจริง' && c.weight===7 && c.vol===0) && JSON.parse(localStorage.getItem('bp3_playroom_trigger_meta'))[_activePlayroomTrigger].daily_limit===2"))
-  play2.locator('#selPlayroomTrigger').select_option('!scare');play2.locator('#selPlayroomTrigger').select_option('!fortune')
-  record('Playroom switching triggers retains newly imported clips',play2.locator('#tbodyPlayroomClips tr').filter(has_text='นำเข้าจริง').count()==1)
-  local_row=play2.locator('#tbodyPlayroomClips tr').filter(has_text='นำเข้าจริง');local_row.locator('button[onclick^="playroomTestClip"]').click()
-  overlay.wait_for_function("document.querySelector('img[data-live-media]')?.src.includes('/playroom-media/')",timeout=5000)
-  record('Locally imported media decodes on overlay',overlay.locator('#compPlayroomStage_audit-playroom img[data-live-media]').evaluate('(image)=>image.complete && image.naturalWidth===80'))
-  overlay.wait_for_function("document.querySelectorAll('[data-live-media]').length===0",timeout=5000)
-  local_row.locator('button[onclick^="deletePlayroomClip"]').click()
-  close_tool(play2)
   poll2=opened('#btnRailAsk');poll2.locator('#askQuestion').fill('AUDIT PRESET')
   answers.append('AUDIT SAVED POLL');poll2.locator('#askPresetSelect').locator('..').locator('button').first.click();poll2.wait_for_timeout(600)
   poll2.locator('#askQuestion').fill('CHANGED');poll2.locator('#askPresetSelect').select_option('AUDIT SAVED POLL')
@@ -292,10 +257,8 @@ try:
   record('Platform audio setting persists',app.evaluate("JSON.parse(localStorage.getItem('bp3_platform_audio')).twitch.volume===25"))
   app.locator('#topbarMasterVol').fill('80');app.locator('#vol-twitch').fill('100');app.wait_for_timeout(400)
 
-  incoming('embedded_command_auditor','WORDS BEFORE !fortune WORDS AFTER');app.wait_for_timeout(1200)
-  record('Configured command inside ordinary text is removed before TTS',any('WORDS BEFORE WORDS AFTER' in text and '!fortune' not in text for text in tts_requests))
-  weighted=app.evaluate("""()=>{PLAYROOM_PRESETS['#weighted']=[{name:'light',url:location.origin+'/audit/image.svg',type:'image',weight:1},{name:'heavy',url:location.origin+'/audit/image.svg',type:'image',weight:99}];_playroomTriggerMeta['#weighted']={daily_limit:1,widget_ids:['audit-playroom']};const events=[],emit=BP3_BUS.emit,random=Math.random;BP3_BUS.emit=function(event,payload){if(event==='PLAYROOM_PLAY_CLIP')events.push(payload);return emit.call(this,event,payload);};Math.random=()=>.5;try{checkRealPlayroomCommand({username:'Daily auditor',text:'hello #weighted there'});checkRealPlayroomCommand({username:'Daily auditor',text:'#weighted'});}finally{Math.random=random;BP3_BUS.emit=emit;}return events;}""")
-  record('Playroom respects clip weight, daily limit and target widget metadata',len(weighted)==1 and weighted[0]['name']=='heavy' and weighted[0]['targetWidgetIds']==['audit-playroom'])
+  incoming('embedded_command_auditor','WORDS BEFORE !hi WORDS AFTER');app.wait_for_timeout(1200)
+  record('Configured command inside ordinary text is removed before TTS',any('WORDS BEFORE WORDS AFTER' in text and '!hi' not in text for text in tts_requests))
 
   # Legacy profile import/export through the existing Composer buttons.
   import urllib.request

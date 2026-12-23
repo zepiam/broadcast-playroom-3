@@ -72,7 +72,7 @@
 .rl-live { display: grid; gap: 8px; }
 .rl-live-row { border-radius: 9px; padding: 8px 10px; background: #2b2d31; border-left: 3px solid #4e5058; }
 .rl-live-row.st-live { border-left-color: #22c55e; }
-.rl-live-row.st-connecting, .rl-live-row.st-reconnecting { border-left-color: #eab308; }
+.rl-live-row.st-connecting, .rl-live-row.st-reconnecting, .rl-live-row.st-delaying { border-left-color: #eab308; }
 .rl-live-row.st-stopped_here { border-left-color: #6b7280; }
 .rl-live-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .rl-spark { width: 100%; height: 28px; display: block; margin-top: 4px; }
@@ -87,7 +87,7 @@
 .plat-relay-row .rr-l { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .plat-relay-row .rr-r { white-space: nowrap; flex-shrink: 0; }
 .plat-relay-row.st-live { background: rgba(34, 197, 94, 0.12); color: #86efac; }
-.plat-relay-row.st-connecting, .plat-relay-row.st-reconnecting { background: rgba(234, 179, 8, 0.12); color: #fde047; }
+.plat-relay-row.st-connecting, .plat-relay-row.st-reconnecting, .plat-relay-row.st-delaying, .plat-relay-row.st-ending { background: rgba(234, 179, 8, 0.12); color: #fde047; }
 .plat-card-relay-live { box-shadow: inset 0 0 0 1.5px rgba(34, 197, 94, 0.75); }
 .plat-card-relay-warn { box-shadow: inset 0 0 0 1.5px rgba(234, 179, 8, 0.75); }
 
@@ -207,3 +207,9 @@ html #btnRailRelay.relay-on .relay-rail-live { max-width: 100%; line-height: 1.1
 #relayBody .rl-keysave { min-width: 58px; }
 #relayBody .rl-keysave:disabled { cursor: default; opacity: .55; }
 #relayBody .rl-keysave.rl-key-ok { opacity: 1; color: #4ade80; border-color: rgba(74, 222, 128, .55); background: rgba(34, 197, 94, .14); font-weight: 700; }
+/* delay of one destination */
+.rl-delay { border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 8px; display: grid; gap: 4px; }
+.rl-delay .rl-row { min-height: 30px; }
+.rl-delay-on { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12.5px; }
+.rl-input.rl-delay-n { flex: 0 0 46px; width: 46px; text-align: center; }
+.rl-delay-note { font-size: 12px; color: #fbbf24; }

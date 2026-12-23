@@ -460,7 +460,7 @@ button.plat-edit-link:hover {
       // 1. Update UI titlebar and badges (existing behavior preserved 100%)
       // a tool pop-out gets its own title, so the app can find it and make the main window its owner (see popoutToolWindow)
       const _popName = new URLSearchParams(location.search).get('popout') || '';
-      const _popTitles = {'relay':'ยิงสตรีมพร้อมกันหลายเว็บไซต์','composer':'Overlay Composer','settings':'ตั้งค่าระบบ','user-manager':'จัดการผู้ชม','voice-settings':'ตั้งค่าเสียงอ่าน','chat-settings':'ตั้งค่าแชท','chat-widget':'ปรับแต่ง Chat Widget','author-profile':'โปรไฟล์ผู้ชม','playroom':'Playroom Studio','giveaway':'สุ่มแจกรางวัล','ask':'ASK ตั้งคำถามโหวต','replie':'Replie ข้อความตอบกลับ','randomizer':'สุ่มชื่อ'};
+      const _popTitles = {'relay':'ยิงสตรีมพร้อมกันหลายเว็บไซต์','composer':'Overlay Composer','settings':'ตั้งค่าระบบ','user-manager':'จัดการผู้ชม','voice-settings':'ตั้งค่าเสียงอ่าน','chat-settings':'ตั้งค่าแชท','chat-widget':'ปรับแต่ง Chat Widget','author-profile':'โปรไฟล์ผู้ชม','giveaway':'สุ่มแจกรางวัล','ask':'ASK ตั้งคำถามโหวต','replie':'Replie ข้อความตอบกลับ','randomizer':'สุ่มชื่อ'};
       document.title = (_popName && _popTitles[_popName] ? _popTitles[_popName] + ' - ' : '') + 'Broadcast Playroom v' + info.version;
 
       document.querySelectorAll('.desktop-titlebar-tag, #appVersionBadge').forEach(node => {
@@ -861,9 +861,6 @@ SOFTWARE.
         <button class="rail-icon-btn sortable-item" id="btnRailVoiceSave" data-item-id="voice-save" draggable="true" title="TTS Recorder" onclick="handleSortableClick(event, openVoiceSaveTool)"><svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/><circle cx="20" cy="5" r="2.2" style="fill:#f23f43;stroke:#f23f43"/></svg></button>
         <button hidden class="rail-icon-btn sortable-item" id="btnRailChatWidget" data-item-id="chat-widget" draggable="true" title="🎨 Chat Widget Customizer" onclick="handleSortableClick(event, () => openToolWindow('chat-widget'))">
           🎨
-        </button>
-        <button class="rail-icon-btn sortable-item" id="btnRailPlayroom" data-item-id="playroom" style="display: none !important;" draggable="true" title="🎮 Playroom มินิเกม & คลังคลิปแชท" onclick="handleSortableClick(event, () => openToolWindow('playroom'))">
-          🎮
         </button>
         <button class="rail-icon-btn sortable-item" id="btnRailGw" data-item-id="gw" draggable="true" title="🎁 สุ่มแจกของรางวัล" onclick="handleSortableClick(event, () => openToolWindow('giveaway'))">
           🎁
@@ -2194,220 +2191,6 @@ SOFTWARE.
       <div class="floating-footer-right">
         <button type="button" class="btn-topbar-action" onclick="closeToolWindow('randomizer')">ปิดหน้าต่าง</button>
         <button type="button" class="btn-topbar-action primary" id="btnRandRun" onclick="runSpinRandomizer()">เริ่มสุ่มบนจอ OBS ทันที</button>
-      </div>
-    </div>
-  </div>
-
-    <!-- ========================================================
-       WINDOW: PLAYROOM STUDIO (🎮 มินิเกม & คลังคลิปแชทอินเตอร์แอคทีฟ)
-       ======================================================== -->
-  <div class="floating-window" id="win-playroom" style="width: 860px; top: 75px; left: 320px;">
-    <div class="floating-header" id="drag-playroom">
-      <div class="floating-title-box">
-        <span style="font-size: 18px;">🎮</span>
-        <div>
-          <div style="font-size: 14.5px; font-weight: 700; color: #f2f3f5;">Playroom Studio</div>
-
-        </div>
-      </div>
-      <div class="floating-actions-right">
-        <button class="btn-topbar-action" style="height: 26px; padding: 0 8px; font-size: 11px;" onclick="copyObsUrl()">🎴 ลิงก์ OBS</button>
-        <button class="btn-win-action" title="ย่อหน้าต่าง" onclick="minimizeWindow('playroom')">—</button>
-        <button class="btn-win-action close-red" title="ปิดหน้าต่าง" onclick="closeToolWindow('playroom')">✕</button>
-      </div>
-    </div>
-
-    <!-- Main Mode Tabs -->
-    <div style="padding: 10px 18px 0 18px; background-color: #232428;">
-      <div class="win-tabs">
-        <button class="win-tab-btn active" id="btnPlayroomTab1" onclick="switchPlayroomTab(1)">🎮 คำสั่ง & คลังคลิป</button>
-        <button class="win-tab-btn" id="btnPlayroomTab2" onclick="switchPlayroomTab(2)">✨ ตัดฉากหลังเขียว</button>
-        <button class="win-tab-btn" id="btnPlayroomTab3" onclick="switchPlayroomTab(3)">📺 ทดสอบ & จำลองแชท</button>
-      </div>
-    </div>
-
-    <!-- Body Container -->
-    <div class="floating-body" style="max-height: 520px; overflow-y: auto;">
-      <!-- TAB 1: คำสั่ง & คลังคลิป -->
-      <div id="panePlayroomTab1">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; background-color: #1e1f22; padding: 10px 14px; border-radius: 6px;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <span style="font-size:12.5px; font-weight:600;">เปิดใช้งานระบบ Playroom</span>
-            <input type="checkbox" id="chkPlayroomMasterEnabled" checked style="accent-color: var(--dc-green); transform: scale(1.1);" onchange="showToast(this.checked ? '🎮 เปิดใช้งานระบบ Playroom' : '⏸ พักระบบ Playroom ชั่วคราว')">
-          </div>
-          <button class="btn-topbar-action primary" onclick="addPlayroomTrigger()">
-            ➕ เพิ่ม Trigger ใหม่
-          </button>
-        </div>
-
-        <div class="section-card" style="margin-bottom: 14px;">
-          <div class="section-card-title">
-            <span>🎯 เลือกชุดคำสั่ง Trigger ที่ต้องการจัดการ</span>
-            <span style="font-size:11px; color:#38bdf8;" id="lblPlayroomClipsCount">3 คลิปในชุดนี้</span>
-          </div>
-          <div class="modal-grid-2" style="margin-bottom: 8px;">
-            <div class="modal-form-group">
-              <label class="modal-form-label">คำสั่งแชท (Trigger Command)</label>
-              <select class="voice-select-box" id="selPlayroomTrigger" style="margin:0; width:100%;" onchange="onPlayroomTriggerSelect(this.value)">
-                <option value="!fortune">!fortune — เซียมซีและทำนายดวงประจำวัน</option>
-                <option value="!scare">!scare — คลิปตกใจ Jumpscare หลอนๆ</option>
-                <option value="!cheer">!cheer — เสียงและเอฟเฟกต์เชียร์สตรีมเมอร์</option>
-                <option value="!gacha">!gacha — มินิเกมสุ่มเกลือ / รางวัลใหญ่</option>
-              </select>
-            </div>
-            <div class="modal-form-group">
-              <label class="modal-form-label">คูลดาวน์คำสั่ง (วินาที)</label>
-              <div style="display:flex; gap:8px; align-items:center;">
-                <input type="number" class="modal-input" id="numPlayroomCooldown" value="10" min="1" max="300" style="width:100px;">
-                <span style="font-size:12px; color:#94a3b8;">วินาทีต่อครั้ง</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="modal-grid-2">
-            <div class="modal-form-group">
-              <label class="modal-form-label">สิทธิ์ผู้ใช้งาน (Permission)</label>
-              <select class="voice-select-box" id="selPlayroomPerm" style="margin:0;">
-                <option value="all">ทุกคนในแชท (Everyone)</option>
-                <option value="follower">ผู้ติดตาม (Follower ขึ้นไป)</option>
-                <option value="sub">สมาชิก / ผู้สนับสนุน (Subscriber / VIP)</option>
-                <option value="mod">ผู้ดูแลห้อง (Moderator เท่านั้น)</option>
-              </select>
-            </div>
-            <div class="modal-form-group">
-              <label class="modal-form-label">ระดับเสียงเริ่มต้นของชุดนี้</label>
-              <div style="display:flex; gap:10px; align-items:center;">
-                <input type="range" class="topbar-slider" id="rngPlayroomTriggerVol" min="0" max="100" value="85" style="flex:1;" oninput="document.getElementById('lblPlayroomTriggerVol').textContent = this.value + '%'">
-                <span style="font-size:12px; color:#38bdf8; width:35px;" id="lblPlayroomTriggerVol">85%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-form-group" style="margin-bottom: 12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <label class="modal-form-label" style="font-weight:700;">🎬 คลังคลิปของคำสั่งที่เลือก</label>
-            <div style="display:flex; gap:6px;">
-              <button class="btn-topbar-action" style="height:26px; font-size:11.5px;" onclick="addPlayroomClipRow()">+ เพิ่มคลิป</button>
-            </div>
-          </div>
-
-          <table class="tool-table" id="tblPlayroomClips">
-            <thead>
-              <tr>
-                <th style="width: 35px;">#</th>
-                <th>ชื่อคลิป / มีม</th>
-                <th>ไฟล์หรือลิงก์มีเดีย</th>
-                <th style="width: 80px;">น้ำหนักสุ่ม</th>
-                <th style="width: 80px;">ระดับเสียง</th>
-                <th style="width: 130px;">การทำงาน</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyPlayroomClips">
-              <!-- Dynamically populated -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- TAB 2: ตัดฉากหลังเขียว Chroma Key -->
-      <div id="panePlayroomTab2" style="display:none;">
-        <div class="section-card" style="margin-bottom:14px;">
-          <div class="section-card-title">
-            <span>✨ ปรับแต่งการตัดฉากหลังเขียว (Chroma Key Filter)</span>
-          </div>
-          <div class="clean-row" style="background:#1e1f22; padding: 10px 14px; border-radius: 6px; margin-bottom: 14px;">
-            <div>
-              <div style="font-weight: 600; font-size: 13px;">เปิดใช้งานระบบตัดสีพื้นหลังอัตโนมัติ</div>
-              <div style="font-size: 11.5px; color: var(--dc-text-dim);">ตัดพื้นหลังสีเขียว/น้ำเงินของคลิปวิดีโอหรือภาพให้โปร่งใสบนจอ OBS ทันที</div>
-            </div>
-            <input type="checkbox" id="chkPlayroomChromaKey" checked style="accent-color: var(--dc-green); transform: scale(1.2);" onchange="onPlayroomChromaChange()">
-          </div>
-
-          <div class="modal-grid-2" style="margin-bottom: 14px;">
-            <div class="modal-form-group">
-              <label class="modal-form-label">สีหลักที่ต้องการเจาะโปร่งใส (Key Color)</label>
-              <div style="display:flex; gap:10px; align-items:center;">
-                <input type="color" class="cwc-color-pick" id="colPlayroomKey" value="#00ff00" onchange="onPlayroomChromaChange()">
-                <select class="voice-select-box" id="selPlayroomPresetKey" style="margin:0; flex:1;" onchange="document.getElementById('colPlayroomKey').value = this.value; onPlayroomChromaChange();">
-                  <option value="#00ff00">กรีนสกรีนสีเขียวมาตรฐาน (#00FF00)</option>
-                  <option value="#0000ff">บลูสกรีนสีน้ำเงิน (#0000FF)</option>
-                  <option value="#ff00ff">สีชมพูมาเจนต้า (#FF00FF)</option>
-                </select>
-              </div>
-            </div>
-            <div class="modal-form-group">
-              <label class="modal-form-label">แอนิเมชั่นตอนคลิปปรากฏบนจอ</label>
-              <select class="voice-select-box" id="selPlayroomAnim" style="margin:0;">
-                <option value="pop">เด้งขยายตัว Pop & Bounce</option>
-                <option value="fade">ค่อยๆ ปรากฏจางใส Smooth Fade</option>
-                <option value="slide">เลื่อนขึ้นจากด้านล่าง Slide Up</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="modal-grid-2" style="margin-bottom: 14px;">
-            <div class="modal-form-group">
-              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                <label class="modal-form-label">ความคล้ายคลึงของสี (Similarity)</label>
-                <span style="font-size:12px; color:#38bdf8;" id="lblPlayroomSim">50%</span>
-              </div>
-              <input type="range" class="topbar-slider" id="rngPlayroomSim" min="1" max="100" value="50" oninput="document.getElementById('lblPlayroomSim').textContent = this.value + '%'; onPlayroomChromaChange();">
-            </div>
-            <div class="modal-form-group">
-              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                <label class="modal-form-label">ความเนียนของขอบตัด (Smoothness)</label>
-                <span style="font-size:12px; color:#38bdf8;" id="lblPlayroomSmooth">30%</span>
-              </div>
-              <input type="range" class="topbar-slider" id="rngPlayroomSmooth" min="1" max="100" value="30" oninput="document.getElementById('lblPlayroomSmooth').textContent = this.value + '%'; onPlayroomChromaChange();">
-            </div>
-          </div>
-
-          <div class="modal-form-group">
-            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-              <label class="modal-form-label">ระยะเวลาแสดงภาพนิ่ง (วินาที)</label>
-              <span style="font-size:12px; color:#38bdf8;" id="lblPlayroomImgDur">5 วินาที</span>
-            </div>
-            <input type="range" class="topbar-slider" id="rngPlayroomImgDur" min="2" max="30" value="5" oninput="document.getElementById('lblPlayroomImgDur').textContent = this.value + ' วินาที'">
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 3: ทดสอบ & จำลองแชท -->
-      <div id="panePlayroomTab3" style="display:none;">
-        <div class="section-card" style="margin-bottom:14px;">
-          <div class="section-card-title">
-            <span>📺 เครื่องมือจำลองคำสั่งแชทสด & จอพรีวิว</span>
-          </div>
-          <div class="modal-form-group" style="margin-bottom:12px;">
-            <label class="modal-form-label">พิมพ์คำสั่งจำลองเพื่อทดสอบการทำงาน</label>
-            <div style="display:flex; gap:8px;">
-              <input type="text" class="modal-input" id="txtPlayroomSimCmd" value="!fortune" placeholder="เช่น !fortune หรือ !scare">
-              <button class="btn-topbar-action primary" onclick="runPlayroomSimulatedChat()">🚀 ยิงคำสั่งทดสอบ</button>
-            </div>
-          </div>
-
-          <div style="background:#111214; border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:16px; text-align:center; min-height:160px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
-            <div id="playroomMonitorContent" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:8px;">
-              <span style="font-size:28px;">🎮</span>
-              <span style="color:#94a3b8; font-size:13px;" id="lblPlayroomMonitorStatus">รอคำสั่งจากแชทสด หรือกดปุ่ม "▶ ทดสอบยิงคลิป"</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Footer -->
-    <div class="floating-footer">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <span style="background:#10b981; width:8px; height:8px; border-radius:50%; display:inline-block;"></span>
-        <span style="font-size:12px; color:#94a3b8;">ระบบเชื่อมต่อกับ Overlay Canvas แล้ว</span>
-      </div>
-      <div class="floating-footer-right">
-        <button class="btn-topbar-action primary" title="ปิดหน้าต่าง" onclick="closeToolWindow('playroom')">ปิดหน้าต่าง</button>
-        <button class="btn-topbar-action primary" onclick="playroomFireActiveClip()">
-          ▶ ยิงคลิปล่าสุดขึ้นจอ
-        </button>
       </div>
     </div>
   </div>
@@ -5481,10 +5264,6 @@ SOFTWARE.
         <span class="comp-widget-icon">🎵</span>
         <span class="comp-widget-label">กำลังเล่น</span>
       </button>
-        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="playroom" title="เพิ่ม Playroom Interactive Mini-game">
-        <span class="comp-widget-icon">🎮</span>
-        <span class="comp-widget-label">Playroom</span>
-      </button>
         <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="giveaway" title="เพิ่มสุ่มแจกรางวัล (Giveaway)">
         <span class="comp-widget-icon">🎁</span>
         <span class="comp-widget-label">Giveaway</span>
@@ -5542,6 +5321,14 @@ SOFTWARE.
         <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="game_result" title="เพิ่ม Game Result ยอดแพ้ชนะ">
         <span class="comp-widget-icon">🏆</span>
         <span class="comp-widget-label">Game Result</span>
+      </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="speedrun" title="เพิ่มตัวจับเวลาเล่นเกมแบบ speedrun">
+        <span class="comp-widget-icon">⏱️</span>
+        <span class="comp-widget-label">จับเวลา</span>
+      </button>
+        <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="gacha" title="เพิ่มตู้กาชาเสี่ยงดวงจากแชท">
+        <span class="comp-widget-icon">🎰</span>
+        <span class="comp-widget-label">Gacha</span>
       </button>
         <button type="button" class="composer-btn-tool btn-add-widget" data-widget-type="audio_wave" title="เพิ่มคลื่นเสียงที่ขยับตามเสียงจาก OBS">
         <span class="comp-widget-icon">〰️</span>
@@ -5854,7 +5641,6 @@ SOFTWARE.
       initDraggableWindow('win-user-manager', 'drag-user-manager');
       initDraggableWindow('win-voice-settings', 'drag-voice-settings');
       initDraggableWindow('win-chat-widget', 'drag-chat-widget');
-      initDraggableWindow('win-playroom', 'drag-playroom');
       initDraggableWindow('win-composer', 'drag-composer');
       initDesktopTitlebarEvents();
       initWindowEdgeResizers();
@@ -6005,7 +5791,6 @@ const _origGetElementById = document.getElementById.bind(document);
         'ask': { w: 700, h: 580 },
         'replie': { w: 700, h: 560 },
         'randomizer': { w: 1060, h: 780 },
-        'playroom': { w: 840, h: 640 },
         'chat-widget': { w: 900, h: 680 },
         'author-profile': { w: 780, h: 800 },
         'game-overlay': { w: 760, h: 620 },
@@ -6277,7 +6062,6 @@ try {
         'settings': 'btnRailSettings',
         'voice-settings': 'btnRailVoiceSettings',
         'chat-widget': 'btnRailChatWidget',
-        'playroom': 'btnRailPlayroom',
         'composer': 'btnRailComposer'
       };
       if (railMap[name]) {
@@ -6294,7 +6078,6 @@ try {
         'settings': 'การตั้งค่าระบบ',
         'voice-settings': 'ตั้งค่าเสียงอ่าน',
         'chat-widget': 'Chat Widget Customizer',
-        'playroom': 'Playroom Studio มินิเกม & คลังคลิป'
       };
       showToast(`📂 เปิดเครื่องมือ: ${titles[name] || name}`);
     }
@@ -6433,7 +6216,6 @@ try {
         'settings': 'btnRailSettings',
         'voice-settings': 'btnRailVoiceSettings',
         'chat-widget': 'btnRailChatWidget',
-        'playroom': 'btnRailPlayroom',
         'composer': 'btnRailComposer'
       };
       if (railMap[name]) {
@@ -7626,11 +7408,12 @@ try {
       const document=getToolDocument('user-manager');
       const tbody = document.getElementById('userRosterBody');
       if (!tbody) return;
-      const row = tbody.querySelector(`tr[data-name="${targetUser.toLowerCase()}"]`);
+      const row = tbody.querySelector(`tr[data-name="${CSS.escape(targetUser.toLowerCase())}"]`);
       if (row) {
         const nickCell = row.children[1];
         if (nickCell) {
-          nickCell.innerHTML = `<span style="color:#38bdf8; cursor:pointer;" onclick="editUserNickname('${targetUser}')" title="คลิกเพื่อแก้ไขชื่อเรียก">${newNick || '-'}</span>`;
+          nickCell.innerHTML = `<span style="color:#38bdf8; cursor:pointer;" title="คลิกเพื่อแก้ไขชื่อเรียก">${escapeHtml(newNick || '-')}</span>`;
+          nickCell.firstElementChild.addEventListener('click', () => editUserNickname(targetUser));
         }
       }
     }
@@ -9022,7 +8805,7 @@ window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true)
     function escapeHtml(str) {
       const div = document.createElement('div');
       div.textContent = str;
-      return div.innerHTML;
+      return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');   // quotes too: the result is also used inside attributes
     }
 
     function showToast(msg) {
@@ -11364,479 +11147,7 @@ savedOrder.forEach(id => {
     window.BP3_BUS.init();
 
     // ----------------------------------------------------
-    // PLAYROOM TOOL LOGIC & PRESETS
-    // ----------------------------------------------------
-    const PLAYROOM_PRESETS = {'!fortune': [], '!scare': [], '!cheer': [], '!gacha': []};
-    let _activePlayroomTrigger = '!fortune';
-    let _activePlayroomClips = [...PLAYROOM_PRESETS['!fortune']];
-
-    function switchPlayroomTab(tabNum) {
-      const document = getToolDocument('playroom');
-      document.getElementById('btnPlayroomTab1').classList.toggle('active', tabNum === 1);
-      document.getElementById('btnPlayroomTab2').classList.toggle('active', tabNum === 2);
-      document.getElementById('btnPlayroomTab3').classList.toggle('active', tabNum === 3);
-
-      document.getElementById('panePlayroomTab1').style.display = tabNum === 1 ? 'block' : 'none';
-      document.getElementById('panePlayroomTab2').style.display = tabNum === 2 ? 'block' : 'none';
-      document.getElementById('panePlayroomTab3').style.display = tabNum === 3 ? 'block' : 'none';
-    }
-
-    function onPlayroomTriggerSelect(triggerKey) {
-      const document = getToolDocument('playroom');
-      _activePlayroomTrigger = triggerKey;
-      _activePlayroomClips = PLAYROOM_PRESETS[triggerKey] || [];
-      renderPlayroomClipsTable();
-      const countLabel = document.getElementById('lblPlayroomClipsCount');
-      if (countLabel) countLabel.textContent = `${_activePlayroomClips.length} คลิปในชุดนี้`;
-      const txtSim = document.getElementById('txtPlayroomSimCmd');
-      if (txtSim) txtSim.value = triggerKey;
-    }
-
-    function renderPlayroomClipsTable() {
-      const document = getToolDocument('playroom');
-      const tbody = document.getElementById('tbodyPlayroomClips');
-      if (!tbody) return;
-      tbody.innerHTML = '';
-
-      _activePlayroomClips.forEach((clip, idx) => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-
-
-
-
-
-
-
-          <td>${idx + 1}</td>
-
-
-
-
-
-
-
-          <td><strong>${escapeHtml(clip.name)}</strong><br><span style="font-size:11px; color:#94a3b8;">${escapeHtml(clip.desc || '')}</span></td>
-
-
-
-
-
-
-
-          <td><span style="font-size:11px; background:rgba(255,255,255,0.06); padding:2px 6px; border-radius:4px; max-width:200px; display:inline-block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(clip.url)}</span></td>
-
-
-
-
-
-
-
-          <td>${Number(clip.weight)||0}%</td>
-
-
-
-
-
-
-
-          <td>${Number(clip.vol)||0}%</td>
-
-
-
-
-
-
-
-          <td>
-
-
-
-
-
-
-
-            <button class="btn-topbar-action" style="height:22px; padding:0 6px; font-size:11px;" onclick="playroomTestClip(${idx})">▶ ทดสอบ</button>
-
-
-
-
-
-
-
-            <button class="btn-win-action close-red" style="height:20px; display:inline-flex;" onclick="deletePlayroomClip(${idx})">✕</button>
-
-
-
-
-
-
-
-          </td>
-
-
-
-
-
-
-
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    async function addPlayroomClipRow() {
-      const document = getToolDocument('playroom');
-      const name = await BP3Dialog.prompt('กรุณาตั้งชื่อคลิป / มีมใหม่:', 'มีมใหม่');
-      if (!name) return;
-      _activePlayroomClips.push({
-        name,
-        url: 'https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3',
-        type: 'audio',
-        weight: 30,
-        vol: 85,
-        desc: 'คลิปที่เพิ่มใหม่'
-      });
-      renderPlayroomClipsTable();
-      showToast(`➕ เพิ่มคลิป "${name}" สำเร็จ`);
-    }
-
-    function deletePlayroomClip(idx) {
-      const document = getToolDocument('playroom');
-      if (idx >= 0 && idx < _activePlayroomClips.length) {
-        const removed = _activePlayroomClips.splice(idx, 1);
-        renderPlayroomClipsTable();
-        showToast(`🗑 ลบคลิป ${removed[0].name} แล้ว`);
-      }
-    }
-
-    function playroomTestClip(idx) {
-      const clip = _activePlayroomClips[idx];
-      if (!clip) return;
-      firePlayroomClipEvent(clip);
-    }
-
-    function playroomFireActiveClip() {
-      if (_activePlayroomClips.length > 0) {
-        firePlayroomClipEvent(_activePlayroomClips[0]);
-      } else {
-        showToast('⚠️ ยังไม่มีคลิปในชุดนี้ครับ');
-      }
-    }
-
-    function runPlayroomSimulatedChat() {
-      const document = getToolDocument('playroom');
-      const cmd = (document.getElementById('txtPlayroomSimCmd')?.value || '!fortune').trim();
-      const list = PLAYROOM_PRESETS[cmd] || _activePlayroomClips;
-      if (!list || list.length === 0) {
-        showToast(`⚠️ ไม่พบคลิปสำหรับคำสั่ง ${cmd}`);
-        return;
-      }
-      const picked = list[Math.floor(Math.random() * list.length)];
-      firePlayroomClipEvent(picked, cmd);
-    }
-
-    // ==============================================================================
-    // PLAYROOM REAL AUDIO SYNTHESIS & ANIMATED VISUAL MONITOR
-    // ==============================================================================
-    let _playroomAudioCtx = null;
-    function getPlayroomAudioCtx() {
-      if (!_playroomAudioCtx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) _playroomAudioCtx = new AudioCtx();
-      }
-      if (_playroomAudioCtx && _playroomAudioCtx.state === 'suspended') {
-        _playroomAudioCtx.resume();
-      }
-      return _playroomAudioCtx;
-    }
-
-    function playPlayroomSynthesizer(trigger, volume = 0.85) {
-      try {
-        const ctx = getPlayroomAudioCtx();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const masterGain = ctx.createGain();
-        masterGain.gain.setValueAtTime(volume, now);
-        masterGain.connect(ctx.destination);
-
-        if (trigger === '!scare') {
-          // Jumpscare Screech + Bass Drop
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(95, now);
-          osc.frequency.exponentialRampToValueAtTime(32, now + 1.2);
-          g.gain.setValueAtTime(0.8, now);
-          g.gain.exponentialRampToValueAtTime(0.01, now + 1.2);
-          osc.connect(g);
-          g.connect(masterGain);
-          osc.start(now);
-          osc.stop(now + 1.2);
-
-          const screech = ctx.createOscillator();
-          const sg = ctx.createGain();
-          screech.type = 'triangle';
-          screech.frequency.setValueAtTime(1600, now);
-          screech.frequency.exponentialRampToValueAtTime(350, now + 0.9);
-          sg.gain.setValueAtTime(0.5, now);
-          sg.gain.exponentialRampToValueAtTime(0.01, now + 0.9);
-          screech.connect(sg);
-          sg.connect(masterGain);
-          screech.start(now);
-          screech.stop(now + 0.9);
-        } else if (trigger === '!cheer') {
-          // Triumph fanfare chord
-          [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
-            const o = ctx.createOscillator();
-            const g = ctx.createGain();
-            o.type = 'triangle';
-            o.frequency.setValueAtTime(freq, now + idx * 0.08);
-            g.gain.setValueAtTime(0, now);
-            g.gain.setValueAtTime(0.3, now + idx * 0.08);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
-            o.connect(g);
-            g.connect(masterGain);
-            o.start(now + idx * 0.08);
-            o.stop(now + 1.6);
-          });
-        } else if (trigger === '!gacha') {
-          // Roulette ticks + jackpot high bell
-          for (let i = 0; i < 7; i++) {
-            const o = ctx.createOscillator();
-            const g = ctx.createGain();
-            o.type = 'sine';
-            o.frequency.setValueAtTime(700 + i * 80, now + i * 0.08);
-            g.gain.setValueAtTime(0.22, now + i * 0.08);
-            g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.08 + 0.06);
-            o.connect(g);
-            g.connect(masterGain);
-            o.start(now + i * 0.08);
-            o.stop(now + i * 0.08 + 0.06);
-          }
-          setTimeout(() => {
-            const o = ctx.createOscillator();
-            const g = ctx.createGain();
-            o.type = 'sine';
-            o.frequency.setValueAtTime(1318.51, ctx.currentTime);
-            g.gain.setValueAtTime(0.45, ctx.currentTime);
-            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.3);
-            o.connect(g);
-            g.connect(masterGain);
-            o.start(ctx.currentTime);
-            o.stop(ctx.currentTime + 1.3);
-          }, 650);
-        } else {
-          // Mystical harp / fortune arpeggio (default / !fortune)
-          [440, 554.37, 659.25, 880, 1108.73, 1318.51].forEach((freq, idx) => {
-            const o = ctx.createOscillator();
-            const g = ctx.createGain();
-            o.type = 'sine';
-            o.frequency.setValueAtTime(freq, now + idx * 0.09);
-            g.gain.setValueAtTime(0.32, now + idx * 0.09);
-            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.95);
-            o.connect(g);
-            g.connect(masterGain);
-            o.start(now + idx * 0.09);
-            o.stop(now + idx * 0.09 + 0.95);
-          });
-        }
-      } catch (err) {
-        console.warn('Playroom audio synth error:', err);
-      }
-    }
-
-    function firePlayroomClipEvent(clip, customCmd) {
-      const document = getToolDocument('playroom');
-      const trigger = customCmd || _activePlayroomTrigger || '!fortune';
-      const ckEnabled = document.getElementById('chkPlayroomChromaKey')?.checked ?? true;
-      const ckColor = document.getElementById('colPlayroomKey')?.value || '#00ff00';
-      const duration = parseInt(document.getElementById('rngPlayroomImgDur')?.value) || 5;
-
-      const payload = {
-        trigger,
-        targetWidgetIds: window._playroomTriggerMeta?.[trigger]?.widget_ids || [],
-        name: clip.name,
-        url: clip.url,
-        type: clip.type || 'audio',
-        vol: clip.vol ?? 85,
-        ckEnabled,
-        ckColor,
-        duration
-      };
-
-      // 1. Play realistic Web Audio synthesis locally
-      // The selected media is played by the live overlay; no synthesized replacement sound.
-
-      // 2. Broadcast via BP3_BUS to OBS Overlay & Canvas
-      if (window.BP3_BUS) {
-        window.BP3_BUS.emit('PLAYROOM_PLAY_CLIP', payload);
-      }
-
-      // 3. Update monitor visual display in Tab 3 with live sound waves and countdown
-      const monContent = document.getElementById('playroomMonitorContent');
-      if (monContent) {
-        const triggerIcons = { '!fortune': '🔮', '!scare': '👻', '!cheer': '🎉', '!gacha': '🎰' };
-        const icon = triggerIcons[trigger] || '🎬';
-        monContent.innerHTML = `
-
-
-
-
-
-
-
-          <div style="display:flex; align-items:center; gap:12px; background:rgba(192, 132, 252, 0.15); border:1px solid #c084fc; border-radius:8px; padding:12px 18px; width:90%; box-sizing:border-box;">
-
-
-
-
-
-
-
-            <span style="font-size:32px;">${icon}</span>
-
-
-
-
-
-
-
-            <div style="flex:1; text-align:left;">
-
-
-
-
-
-
-
-              <div style="color:#ffffff; font-weight:700; font-size:14px;">กำลังเล่น: ${escapeHtml(clip.name)}</div>
-
-
-
-
-
-
-
-              <div style="color:#c084fc; font-size:11.5px; font-weight:600;">คำสั่ง: ${trigger} • น้ำหนักสุ่ม: ${clip.weight}% • เสียง: ${clip.vol}%</div>
-
-
-
-
-
-
-
-              <div style="height:4px; background:rgba(255,255,255,0.2); border-radius:2px; margin-top:6px; overflow:hidden;">
-
-
-
-
-
-
-
-                <div style="height:100%; width:100%; background:#c084fc; animation: playroomProg ${duration}s linear forwards;"></div>
-
-
-
-
-
-
-
-              </div>
-
-
-
-
-
-
-
-            </div>
-
-
-
-
-
-
-
-            <span style="color:#34d399; font-size:12px; font-weight:700; white-space:nowrap;">● สด</span>
-
-
-
-
-
-
-
-          </div>
-
-
-
-
-
-
-
-        `;
-        setTimeout(() => {
-          monContent.innerHTML = `
-
-
-
-
-
-
-
-            <span style="font-size:28px;">🎮</span>
-
-
-
-
-
-
-
-            <span style="color:#94a3b8; font-size:13px;" id="lblPlayroomMonitorStatus">รอคำสั่งจากแชทสด หรือกดปุ่ม "▶ ทดสอบยิงคลิป"</span>
-
-
-
-
-
-
-
-          `;
-        }, duration * 1000);
-      }
-
-      showToast(`🎬 [เสียง & ภาพสด] ยิงคลิป "${clip.name}" (${trigger}) เรียบร้อย!`);
-    }
-
-    function onPlayroomChromaChange() {
-      const document = getToolDocument('playroom');
-      const ckEnabled = document.getElementById('chkPlayroomChromaKey')?.checked;
-      const ckColor = document.getElementById('colPlayroomKey')?.value;
-      const sim = document.getElementById('rngPlayroomSim')?.value;
-      const smooth = document.getElementById('rngPlayroomSmooth')?.value;
-
-      if (window.BP3_BUS) {
-        window.BP3_BUS.emit('PLAYROOM_CK_SETTINGS', { ckEnabled, ckColor, sim, smooth });
-      }
-    }
-
-    async function addPlayroomTrigger() {
-      const newCmd = await BP3Dialog.prompt('พิมพ์ชื่อคำสั่ง Trigger แชทใหม่ (ขึ้นต้นด้วย ! เช่น !jump):', '!');
-      if (!newCmd || !newCmd.startsWith('!')) return;
-      PLAYROOM_PRESETS[newCmd] = [];
-      const sel = document.getElementById('selPlayroomTrigger');
-      if (sel) {
-        const opt = document.createElement('option');
-        opt.value = newCmd;
-        opt.textContent = `${newCmd} — คำสั่งแชทใหม่`;
-        sel.appendChild(opt);
-        sel.value = newCmd;
-        onPlayroomTriggerSelect(newCmd);
-      }
-      showToast(`✨ สร้าง Trigger ${newCmd} เรียบร้อย!`);
-    }
-
-    // ----------------------------------------------------
-    // REAL-TIME BRIDGE: GIVEAWAY, REPLIE, PLAYROOM
+    // REAL-TIME BRIDGE: GIVEAWAY, REPLIE
     // ----------------------------------------------------
 
     function emitGwState(winner = null) {
@@ -11866,10 +11177,9 @@ savedOrder.forEach(id => {
       showToast(`▶ แสดงท่าทางและคำพูด ${cmd} บนจอ`);
     }
 
-    // Init Playroom Tool Table on load
+    // Page set-up on load
     window.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => { if (typeof checkDefenderSettingsPane === 'function') checkDefenderSettingsPane(); }, 1200);
-      renderPlayroomClipsTable();
       const qInput = document.getElementById('askQuestion');
       if (qInput) qInput.addEventListener('input', emitAskState);
       const choiceContainer = document.getElementById('askChoicesList');
@@ -12265,7 +11575,7 @@ savedOrder.forEach(id => {
       const metaRow = document.createElement('div');
       metaRow.className = 'event-meta-row';
       const timeStr = ev.time || (ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }));
-      metaRow.innerHTML = `<span>${timeStr}</span>`;
+      metaRow.appendChild(document.createElement('span')).textContent = timeStr;
       info.appendChild(metaRow);
 
       row.append(icon, info);
@@ -12469,14 +11779,14 @@ savedOrder.forEach(id => {
       const poll = window._askPollState;
       if (poll && ['voting','paused'].includes(poll.phase) && (poll.choices || []).some(c=>String(c.key || c.label).toLowerCase() === lower)) return true;
       if (matchesGiveawayCode(clean)) return true;
+      if (window.BP3Gacha?.isCommand(clean)) return true;
       if (Object.keys(window._replieCommands || {}).some(command=>lower===command.toLowerCase() || lower.startsWith(command.toLowerCase()+' '))) return true;
-      if (typeof PLAYROOM_PRESETS !== 'undefined' && Object.keys(PLAYROOM_PRESETS).some(command=>command.toLowerCase()===first)) return true;
       return getConfiguredBotCommands().some(command=>command.toLowerCase()===first);
     }
 
     function getSpeakableChatText(text){
       let clean=String(text || '').trim();if(!clean)return '';
-      const commands=[...Object.keys(window._replieCommands || {}),...getConfiguredBotCommands(),...(typeof PLAYROOM_PRESETS!=='undefined'?Object.keys(PLAYROOM_PRESETS):[])].filter(Boolean).sort((a,b)=>b.length-a.length);
+      const commands=[...Object.keys(window._replieCommands || {}),...getConfiguredBotCommands()].filter(Boolean).sort((a,b)=>b.length-a.length);
       for(const command of commands){const escaped=command.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const pattern=new RegExp('(^|[^\\p{L}\\p{N}_])'+escaped+'(?=$|[^\\p{L}\\p{N}_])','giu');clean=clean.replace(pattern,'$1 ');}
       clean=window.BP3SecretCodes?.removeFromSpeech(clean) ?? clean;
       // แทนที่ URL หรือลิงก์ทุกรูปแบบด้วยคำว่า 'แนบลิงก์' สำหรับเสียงอ่าน TTS
@@ -12627,12 +11937,12 @@ savedOrder.forEach(id => {
           const platIconUrl = msg.icon || ('/logo/' + encodeURIComponent(platKey));
           row.innerHTML = `
             <span style="font-size:12px; display:inline-flex; align-items:center;">${icon}</span>
-            <img src="${platIconUrl}" alt="${msg.platform || ''}" style="width:12px; height:12px; border-radius:2px; opacity:0.75;" onerror="this.style.display='none'">
+            <img src="${escapeHtml(platIconUrl)}" alt="${escapeHtml(msg.platform || '')}" style="width:12px; height:12px; border-radius:2px; opacity:0.75;" onerror="this.style.display='none'">
             <span style="display:inline-flex; align-items:center; gap:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;">
               <strong class="chat-event-username" style="color:#cbd5e1; font-weight:500; cursor:pointer;">${evEsc(effectiveName)}</strong>
               <span class="chat-event-action" style="color:#94a3b8;">${evEsc(actionText)}</span>
             </span>
-            <span class="chat-timestamp" style="margin-left:auto; font-size:10px; color:#64748b; white-space:nowrap;">${msg.time || ''}</span>
+            <span class="chat-timestamp" style="margin-left:auto; font-size:10px; color:#64748b; white-space:nowrap;">${escapeHtml(msg.time || '')}</span>
             ${evMessage ? `<div class="chat-event-msg" style="flex-basis:100%; padding:1px 0 2px 38px; color:#e2e8f0; font-size:12.5px; line-height:1.4; white-space:normal; overflow-wrap:anywhere;">${evEsc(evMessage)}</div>` : ''}
           `;
           row.querySelector('.chat-event-username')?.addEventListener('click', () => openAuthorModal(msg.username, msg.platform));
@@ -12654,7 +11964,7 @@ savedOrder.forEach(id => {
 
 
 
-          <div class="chat-avatar" onclick="openAuthorModal('${msg.username}', '${msg.platform}', '${msg.avatar}', '${effectiveName}', ${msg.isVip})">
+          <div class="chat-avatar">
 
 
 
@@ -12662,7 +11972,7 @@ savedOrder.forEach(id => {
 
 
 
-            <img class="avatar-img" src="${msg.avatar}" alt="Avatar">
+            <img class="avatar-img" src="${escapeHtml(msg.avatar)}" alt="Avatar">
 
 
 
@@ -12678,7 +11988,7 @@ savedOrder.forEach(id => {
 
 
 
-              <img src="${msg.icon || '/logo/' + encodeURIComponent(String(msg.platform_key || msg.platform || '').toLowerCase())}" alt="${msg.platform}">
+              <img src="${escapeHtml(msg.icon || '/logo/' + encodeURIComponent(String(msg.platform_key || msg.platform || '').toLowerCase()))}" alt="${escapeHtml(msg.platform)}">
 
 
 
@@ -12722,7 +12032,7 @@ savedOrder.forEach(id => {
 
 
 
-                <span class="chat-username" data-original-user="${msg.username}" style="color: ${msg.color};" onclick="openAuthorModal('${msg.username}', '${msg.platform}', '${msg.avatar}', '${effectiveName}', ${msg.isVip})">${effectiveName}</span>
+                <span class="chat-username" data-original-user="${escapeHtml(msg.username)}">${escapeHtml(effectiveName)}</span>
 
 
 
@@ -12738,7 +12048,7 @@ savedOrder.forEach(id => {
 
 
 
-                <span class="chat-timestamp">${msg.time}</span>
+                <span class="chat-timestamp">${escapeHtml(msg.time)}</span>
 
 
 
@@ -12811,6 +12121,12 @@ savedOrder.forEach(id => {
 
 
         `;
+        // a viewer's name is never written into code: it is handed over as a value
+        const openProfile = () => openAuthorModal(msg.username, msg.platform, msg.avatar, effectiveName, msg.isVip);
+        const nameEl = row.querySelector('.chat-username');
+        nameEl.style.color = String(msg.color || '');
+        nameEl.addEventListener('click', openProfile);
+        row.querySelector('.chat-avatar').addEventListener('click', openProfile);
 
         const btnBlock = row.querySelector('.btn-block');
         if (btnBlock) btnBlock.onclick = (e) => { e.stopPropagation(); openBlockUserModal(msg.username); };
@@ -12893,7 +12209,6 @@ savedOrder.forEach(id => {
 
       if(!block.replie)checkRealReplieCommand(msg, effectiveName);
 
-      if (!block.bot && window.checkRealPlayroomCommand) window.checkRealPlayroomCommand(msg);
 
       const isChatMessage = !isEvent;
       const isHostEcho = !!msg.suppress_self_tts || !!msg.suppress_tts;
@@ -13646,7 +12961,7 @@ savedOrder.forEach(id => {
 
 
 
-            ${winner && winner.votes > 0 ? `<span style="font-size:12.5px; font-weight:700; color:#34d399;">อันดับ 1: 👑 ${winner.label}. ${winner.text} (${winner.votes} โหวต)</span>` : '<span style="font-size:12px; color:#94a3b8;">(ไม่มีคะแนนโหวต)</span>'}
+            ${winner && winner.votes > 0 ? `<span style="font-size:12.5px; font-weight:700; color:#34d399;">อันดับ 1: 👑 ${escapeHtml(winner.label)}. ${escapeHtml(winner.text)} (${winner.votes} โหวต)</span>` : '<span style="font-size:12px; color:#94a3b8;">(ไม่มีคะแนนโหวต)</span>'}
 
 
 
@@ -14592,8 +13907,8 @@ savedOrder.forEach(id => {
 
       for (const [k, v] of filtered) {
 
-        const safeK = String(k).replace(/'/g, "\\'");
-        const safeV = String(v).replace(/'/g, "\\'");
+        const safeK = escapeHtml(String(k).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+        const safeV = escapeHtml(String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
         html += `<tr>
           <td><strong style="color:#e2e8f0; font-family:Consolas, monospace;">${escapeHtml(k)}</strong></td>
           <td style="color:#38bdf8;">
@@ -16484,7 +15799,7 @@ savedOrder.forEach(id => {
   <script src="./obs_links.js"></script>
   <script src="./chat_content.js"></script>
   <script src="./bot_settings.js"></script>
-  <script src="./game_ranks.js"></script><script src="./widget_patch.js"></script><script src="./composer_studio.js"></script>
+  <script src="./game_ranks.js"></script><script src="./speedrun.js"></script><script src="./clock_designs.js"></script><script src="./gacha_widget.js"></script><script src="./widget_patch.js"></script><script src="./composer_studio.js"></script>
   <link rel="stylesheet" href="./legacy_avatar.css"><link rel="stylesheet" href="./legacy_goal.css">
   <script src="./legacy_avatar.js"></script><script src="./legacy_goal.js"></script><script src="./composer_legacy_controls.js"></script>
   <link rel="stylesheet" href="./legacy_giveaway.css"><script src="./legacy_giveaway.js"></script>

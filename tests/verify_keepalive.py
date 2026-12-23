@@ -38,7 +38,7 @@ check('injected message readable over a fresh kept connection', any(m.get('text'
 c.request('GET', '/api/status'); r = c.getresponse(); r.read(); check('second request on that connection ok', r.status == 200)
 
 # HTTP/1.0 client still gets a normal closed reply
-s = socket.create_connection(('127.0.0.1', PORT), timeout=10); s.sendall(b'GET /api/status HTTP/1.0\r\nHost: x\r\n\r\n')
+s = socket.create_connection(('127.0.0.1', PORT), timeout=10); s.sendall(b'GET /api/status HTTP/1.0\r\nHost: localhost\r\n\r\n')
 buf = b''
 while True:
     d = s.recv(65536)

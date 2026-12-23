@@ -36,6 +36,7 @@ def sink(port, path):
             if pkt.dts is None: continue
             if pkt.stream.type == 'video':
                 if r['first_key'] is None: r['first_key'] = bool(pkt.is_keyframe)
+                r.setdefault('t_first', time.time()); r['t_last'] = time.time()
                 r['video'] += 1; r['keys'] += bool(pkt.is_keyframe)
                 try:
                     for fr in pkt.decode(): r['decoded'] += 1; r['size'] = [fr.width, fr.height]

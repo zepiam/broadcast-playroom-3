@@ -141,6 +141,8 @@ import urllib.request
 import hashlib
 from overlay_events import overlay_events
 import game_result_store
+import speedrun_store
+import gacha_widget
 from app_presence import app_presence
 from layout_migration import normalize_layout
 try:
@@ -1407,7 +1409,6 @@ def handle_tool_popout(tool_name, main_url, section=None):
         'settings': 'ตั้งค่าระบบ (Settings)',
         'voice-settings': 'ตั้งค่าเสียงอ่าน (Voice Settings)',
         'chat-widget': 'Chat Widget Customizer',
-        'playroom': 'Playroom Studio ไลฟ์ซาวด์ & คลิปสั้น',
         'author-profile': 'โปรไฟล์ผู้ชม',
         'game-overlay': 'ตั้งค่า Game Overlay',
         'overlay-plus-settings': 'ตั้งค่า Overlay+ (เบราว์เซอร์ลอย)',
@@ -1424,7 +1425,6 @@ def handle_tool_popout(tool_name, main_url, section=None):
         'ask': (700, 580),
         'replie': (700, 560),
         'randomizer': (660, 540),
-        'playroom': (840, 640),
         'chat-widget': (900, 680),
         'author-profile': (780, 800),
         'game-overlay': (760, 620),
@@ -1581,6 +1581,32 @@ class QuietHandler(SimpleHTTPRequestHandler):
     def send_response(self, *args, **kwargs):
         self._bp3_replies = getattr(self, '_bp3_replies', 0) + 1
         super().send_response(*args, **kwargs)
+    # Only the app's own pages may talk to this server. Without this, any web site open in the owner's browser could
+    # read the app's data and send it commands (the port is on this PC, and the browser is on this PC too).
+    @staticmethod
+    def _bp3_local_name(host):
+        host = str(host or '').lower().rstrip('.')
+        return host in ('localhost', '127.0.0.1', '::1') or host.endswith('.localhost')
+    def _bp3_from_app(self):
+        def name(url):
+            try: return urllib.parse.urlsplit(url).hostname
+            except ValueError: return ''
+        h = self.headers
+        if h.get('Host') and not self._bp3_local_name(name('//' + h['Host'])): return False      # a site's name pointed at this PC
+        if h.get('Origin') and not self._bp3_local_name(name(h['Origin'])): return False         # sent by another site's page
+        if str(h.get('Sec-Fetch-Site', '')).lower() == 'cross-site' and not self._bp3_local_name(name(h.get('Referer', ''))):
+            path = urllib.parse.urlsplit(self.path).path.lower()
+            if str(h.get('Sec-Fetch-Mode', '')).lower() != 'navigate' or path.startswith(('/api/', '/plugins')): return False
+            if str(h.get('Sec-Fetch-Dest', '')).lower() != 'document' and path in ('/index.html', '/dock', '/dock.html', '/editor'): return False   # the app shown inside another site
+        return True
+    def parse_request(self):
+        if not super().parse_request(): return False
+        if self._bp3_from_app(): return True
+        self.close_connection = True
+        self.send_response(403); body = b'{"error": "Invalid origin"}'
+        self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(body))); self.end_headers()
+        if self.command != 'HEAD': self.wfile.write(body)
+        return False
     def handle_one_request(self):
         self._bp3_replies = 0; self._bp3_declared = None; self._bp3_body_from = None
         super().handle_one_request()
@@ -1620,7 +1646,9 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
     def send_cors_headers(self):
-        self.send_header('Access-Control-Allow-Origin', '*')
+        origin = self.headers.get('Origin') if getattr(self, 'headers', None) else None
+        if origin and self._bp3_from_app():
+            self.send_header('Access-Control-Allow-Origin', origin); self.send_header('Vary', 'Origin')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'Content-Type, Cache-Control, X-Filename')
 
@@ -1964,7 +1992,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
             statuses=chat_bridge.get_status();counts={key:int(value.get('viewers') or 0) for key,value in statuses.items() if value.get('connected')}
             with overlay_events.lock:
                 recent=[dict(item['payload'],id=item['payload'].get('id',item['id']),author=item['payload'].get('username',''),raw_author=item['payload'].get('username','')) for item in overlay_events.chat]
-            state={**DOCK_STATE,'pages':[{'id':p.get('id'),'name':p.get('name',p.get('id'))} for p in pages],'active_page_id':page.get('id'),'active_widgets':[dict(w,enabled=not w.get('hidden',False),name=w.get('title',w['type'])) for w in page.get('widgets',[])],'viewers':{'total':sum(counts.values()),'platforms':counts},'recent_messages':recent,'game_result':game_result.state(),'widgets_installed':{'chat':any(w.get('type')=='chat' for w in page.get('widgets',[])),'replie':True,'ask':True,'giveaway':True}}  # ASK/Replie/Giveaway are built into the overlay: no widget needed, Dock controls always usable
+            state={**DOCK_STATE,'pages':[{'id':p.get('id'),'name':p.get('name',p.get('id'))} for p in pages],'active_page_id':page.get('id'),'active_widgets':[dict(w,enabled=not w.get('hidden',False),name=w.get('title',w['type'])) for w in page.get('widgets',[])],'viewers':{'total':sum(counts.values()),'platforms':counts},'recent_messages':recent,'game_result':game_result.state(),'speedrun':speedrun_state(),'widgets_installed':{'chat':any(w.get('type')=='chat' for w in page.get('widgets',[])),'replie':True,'ask':True,'giveaway':True}}  # ASK/Replie/Giveaway are built into the overlay: no widget needed, Dock controls always usable
             from obs_scene_info import dock_scene
             obs_status=obs_connection.public();state['scene_overlay']=dock_scene(layout,obs_status['scene']);state['obs_stream']=obs_status['stream']
             self.send_json({'status':state});return
@@ -2109,7 +2137,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
             except Exception as error:self.send_json({'error':str(error)},500)
             return
 
-        if path.startswith(('/widget-image/' , '/widget-video/', '/clip/', '/character/', '/avatar-preset/')):
+        if path.startswith(('/widget-image/' , '/widget-video/', '/character/', '/avatar-preset/')):
             media = find_media(path, get_layout())
             if media is None:
                 self.send_error(404, 'Migrated media not found')
@@ -2174,6 +2202,10 @@ class QuietHandler(SimpleHTTPRequestHandler):
             self.send_json(overlay_events.event_list()); return
         if path == '/api/game-result':
             self.send_json(game_result.state()); return
+        if path == '/api/speedrun':
+            self.send_json(speedrun_state()); return
+        if path == '/api/gacha':
+            self.send_json({'commands': gacha.command_list()}); return
         if path == '/api/game-result/log':
             self.send_json(game_result.log()); return
         if path == '/api/rank-img':
@@ -2259,6 +2291,9 @@ class QuietHandler(SimpleHTTPRequestHandler):
         # 5. Direct Un-Cached Delivery for all frontend assets (CSS, JS, images, fonts, icons)
         # Guarantees ZERO 304 Not Modified and immediate updates without browser cache lockups
         target_file = None
+        # "/C:/..." and "/../" would reach any file on the PC: only names inside dist/ and src/ are served
+        if ':' in clean_path or '\\' in clean_path or '..' in clean_path.split('/') or clean_path.startswith('/'):
+            self.send_error(404); return
         dist_candidate = os.path.join(DIST_DIR, clean_path)
         if os.path.exists(dist_candidate) and os.path.isfile(dist_candidate):
             target_file = dist_candidate
@@ -3109,6 +3144,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
                     for one in batch[:500]:
                         try:
                             sequence = overlay_events.publish(one)
+                            gacha.on_chat(one)
                             done += 1
                             if one.get('event') == 'CHAT_CLEAR':
                                 chat_bridge.clear_messages()
@@ -3117,6 +3153,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
                     self.send_json({'ok': True, 'cursor': sequence, 'published': done})
                     return
                 sequence = overlay_events.publish(item)
+                gacha.on_chat(item)
                 if item.get('event') == 'CHAT_CLEAR':
                     chat_bridge.clear_messages()
                 self.send_json({'ok': True, 'cursor': sequence})
@@ -3245,6 +3282,46 @@ class QuietHandler(SimpleHTTPRequestHandler):
                 body = json.loads(self.rfile.read(size).decode('utf-8'))
                 st = game_result.act(body)
                 overlay_events.publish({'event': 'GAME_RESULT_UPDATE', 'payload': {'state': st}})
+                self.send_json(st)
+            except (ValueError, OSError, AttributeError, TypeError) as error:
+                self.send_json({'error': str(error)[:200]}, 400)
+            return
+        if path == '/api/gacha':   # the Composer's test button
+            _o = self.headers.get('Origin')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 4194304:
+                    raise ValueError('bad size')
+                body = json.loads(self.rfile.read(size).decode('utf-8'))
+                gacha.test(str(body.get('id') or '')[:80], str(body.get('name') or ''), body.get('settings'))
+                self.send_json({'ok': True})
+            except (ValueError, AttributeError, TypeError) as error:
+                self.send_json({'error': str(error)[:200]}, 400)
+            return
+        if path == '/api/speedrun':
+            _at = speedrun.clock()   # the moment of the press, before anything else
+            _o = self.headers.get('Origin')
+            if _o and urllib.parse.urlparse(_o).hostname not in ('localhost', '127.0.0.1'):
+                self.send_json({'error': 'Forbidden origin'}, 403); return
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 32768:
+                    raise ValueError('bad size')
+                body = json.loads(self.rfile.read(size).decode('utf-8'))
+                act = body.get('action')
+                if act == 'key_hold':
+                    speedrun_keys.hold(bool(body.get('on')))
+                elif act == 'key_set':
+                    speedrun.set_key(str(body.get('key')), speedrun_chord(body.get('chord')))
+                    speedrun_keys.hold(False)
+                elif act == 'keys_on':
+                    speedrun.set_keys_on(body.get('on')); speedrun_keys.sync()
+                else:
+                    speedrun.act(body, _at)
+                st = speedrun_state()
+                overlay_events.publish({'event': 'SPEEDRUN_UPDATE', 'payload': {'rev': st['rev']}})
                 self.send_json(st)
             except (ValueError, OSError, AttributeError, TypeError) as error:
                 self.send_json({'error': str(error)[:200]}, 400)
@@ -3550,6 +3627,10 @@ class QuietHandler(SimpleHTTPRequestHandler):
         self.end_headers()
 
     def serve_overlay(self, view='composer'):
+        if view=='playroom':   # removed in v3.180: OBS sources still pointing here get an empty see-through page, not an error
+            body=b'<!doctype html><meta charset="utf-8"><title>Broadcast Playroom</title>'
+            self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(body)))
+            self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(body);return
         if view=='chat' and (get_layout() or {}).get('legacyChat'):
             self.serve_custom_file(os.path.join(DIST_DIR,'legacy_chat.html'),'text/html; charset=utf-8')
             return
@@ -4103,6 +4184,49 @@ def reuse_existing_server():
     except (ValueError,AttributeError):return False
 
 
+# The fortune clips early v2 packages shipped in playroom/media (42 MB). Playroom was removed in v3.180, so they go too.
+# Only the program's own copies: the name, the size and the SHA-256 must all match, so a clip the user made is never touched.
+OLD_FORTUNE_CLIPS = {
+    'good.mp4': (14251751, '0d2434fe481e010e265d1378fa30619fc47eefcae019df57523ae98ed30ac9c1'),
+    'normal.mp4': (14055335, '7f9cd7e2e0005a73e46874045ca11b0302603a5bca4e92316c86b87c469b3ff8'),
+    'bad.mp4': (14068538, '4e3075109273070e6f76b4f5139ea04c76911e3fb9d7f02e0b060885717aec86'),
+}
+
+
+def remove_old_fortune_clips(app_root=None):
+    import hashlib
+    app = Path(app_root or _APP_ROOT)
+    install = app.parent if app.name == '_internal' else app
+    removed = 0
+    for base in (install, install / '_internal'):
+        for folder in (base / 'playroom' / 'media', base / 'media'):
+            try:
+                if not folder.is_dir() or folder.is_symlink():
+                    continue
+                for name, (size, digest) in OLD_FORTUNE_CLIPS.items():
+                    clip = folder / name
+                    try:
+                        if not clip.is_file() or clip.stat().st_size != size:
+                            continue
+                        found = hashlib.sha256()
+                        with clip.open('rb') as stream:
+                            while chunk := stream.read(1 << 20):
+                                found.update(chunk)
+                        if found.hexdigest() == digest:
+                            clip.unlink()
+                            removed += 1
+                    except OSError:
+                        pass   # in use or read-only: tried again at the next start
+                folder.rmdir()   # only when nothing else is left in it
+                if folder.parent.name == 'playroom':
+                    folder.parent.rmdir()
+            except OSError:
+                pass
+    if removed:
+        print(f'[CLEANUP] Removed {removed} old fortune clip(s) of the program', flush=True)
+    return removed
+
+
 def main():
     global LEGACY_STATUS, LEGACY_FILTER_IMPORT_ENABLED
     is_headless = '--headless' in sys.argv
@@ -4192,6 +4316,7 @@ def main():
             logging.getLogger(__name__).exception('Input Display key reader setting could not load')
     try: dict_manager.start_auto_sync()   # new Men9ch Wiki words in the background (Replace page switch, default on)
     except Exception: logging.getLogger(__name__).exception('Dictionary auto-sync could not start')
+    threading.Thread(target=remove_old_fortune_clips, daemon=True).start()
     legacy_servers, LEGACY_STATUS = start_legacy_servers(QuietHandler, PORT, os.path.join(os.path.dirname(__file__), 'legacy_compat.json'))
     LEGACY_FILTER_IMPORT_ENABLED = True
     try:
@@ -4205,6 +4330,7 @@ def main():
 
     desktop_overlays._ensure_hotkeys('game',f'http://127.0.0.1:{PORT}')
     desktop_overlays._ensure_hotkeys('overlay+',f'http://127.0.0.1:{PORT}')
+    speedrun_keys.start()   # held only while a timer widget is on an Overlay page
     main_url = f"http://127.0.0.1:{PORT}/index.html?v={get_current_version()}"
     dock_url = f"http://127.0.0.1:{PORT}/dock.html"
     comp_url = f"http://127.0.0.1:{PORT}/composer.html"
@@ -4248,6 +4374,7 @@ def main():
         app_presence.begin_shutdown()
         chat_bridge.bot.stop()
         desktop_overlays.stop()
+        speedrun_keys.stop()
         now_playing_service.stop()
         donation_goal_service.stop()
         if easydonate_alerts is not None: easydonate_alerts.stop()
@@ -4272,6 +4399,30 @@ overlay_events.event_list_path=lambda: Path(LAYOUT_FILE).resolve().parent / "eve
 overlay_events.goal_counts_path=lambda: Path(LAYOUT_FILE).resolve().parent / "goal_counts.json"   # Goal widget running totals (private, not in git)
 game_result=game_result_store.GameResultStore(lambda: Path(LAYOUT_FILE).resolve().parent / "game_result.json")
 rank_images=game_result_store.RankImages(lambda: Path(LAYOUT_FILE).resolve().parent / "rank_images"); custom_games=game_result_store.CustomGames(lambda: Path(LAYOUT_FILE).resolve().parent / "rank_images")   # the owner's own rank pictures (private, not in git)   # Game Result widget: wins/losses + log (private, not in git)
+
+speedrun=speedrun_store.SpeedrunStore(lambda: Path(LAYOUT_FILE).resolve().parent / "speedrun.json")   # speedrun timer widget: games, points, best times (private, not in git)
+def _speedrun_wanted():
+    return any(w.get('type') == 'speedrun' for p in (get_layout() or {}).get('pages', []) for w in p.get('widgets', []))
+speedrun_keys=speedrun_store.SpeedrunKeys(speedrun, _speedrun_wanted)
+speedrun.on_change=lambda st: overlay_events.publish({'event': 'SPEEDRUN_UPDATE', 'payload': {'rev': st['rev']}})
+gacha=gacha_widget.Gacha(lambda: get_layout(), overlay_events.publish)   # Gacha widget: chat command -> one result for every page
+def speedrun_state():
+    return {**speedrun.state(), 'keyInfo': speedrun_keys.public()}
+def speedrun_chord(v):
+    """'' or a chord Windows can hold. A plain letter, digit or arrow is refused: it would stop working everywhere else."""
+    from desktop_hotkeys import NAMED
+    parts = [x for x in str(v or '').lower().split('+') if x]
+    if not parts:
+        return ''
+    key, mods = parts[-1], parts[:-1]
+    fkey = key[:1] == 'f' and key[1:].isdigit() and 1 <= int(key[1:]) <= 24
+    plain = len(key) == 1 and key.isascii() and key.isalnum()
+    if len(mods) != len(set(mods)) or any(m not in ('ctrl', 'shift', 'alt') for m in mods) or not (fkey or plain or key in NAMED):
+        raise ValueError('key not supported')
+    free = fkey or key.startswith('num') or key in ('pause', 'scrolllock', 'insert', 'home', 'end', 'pageup', 'pagedown', 'backquote')
+    if not free and not ({'ctrl', 'alt'} & set(mods)):
+        raise ValueError('needs ctrl or alt')
+    return '+'.join([m for m in ('ctrl', 'shift', 'alt') if m in mods] + [key])
 
 
 if __name__ == '__main__':

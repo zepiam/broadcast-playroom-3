@@ -75,13 +75,15 @@
         row.className = 'plat-relay-row st-' + st.state;
         let left = '', right = '';
         if (st.state === 'live') { left = '🟢 กำลังถ่ายทอด · ' + esc(st.server || ''); right = fmtRate(st.bitrate) + ' Mbps · ' + fmtTime(st.uptime); }
+        else if (st.state === 'delaying') { left = '⏳ รอครบเวลาดีเลย์'; right = fmtTime(st.left); }
+        else if (st.state === 'ending') { left = '⏳ กำลังส่งส่วนที่ดีเลย์ไว้'; right = fmtTime(st.left); }
         else if (st.state === 'connecting') { left = '🟡 กำลังเชื่อมต่อ'; right = esc(st.server || ''); }
         else if (st.state === 'reconnecting') { left = '🟡 กำลังเชื่อมต่อใหม่'; right = st.down_for ? fmtTime(st.down_for) : ''; }
         else if (st.state === 'stopped_here') { left = '⚪ หยุดยิงสตรีมแล้ว'; right = ''; }
         else { left = '⚪ ' + esc(st.state); }
         const html = `<span class="rr-l">${left}</span><span class="rr-r">${right}</span>`;
         if (row._html !== html) { row._html = html; row.innerHTML = html; }
-        c.card.classList.toggle('plat-card-relay-live', st.state === 'live');
+        c.card.classList.toggle('plat-card-relay-live', st.state === 'live' || st.state === 'ending');
         c.card.classList.toggle('plat-card-relay-warn', st.state === 'connecting' || st.state === 'reconnecting');
       });
     });
@@ -240,6 +242,15 @@
       ${t.has_key ? '<button type="button" class="rl-btn rl-sm rl-danger" data-act="clearkey" aria-label="ลบสตรีมคีย์" title="ลบสตรีมคีย์">✕</button>' : ''}</div>
       ${link ? `<div><a class="rl-link" href="${esc(link)}" target="_blank" rel="noopener">รับสตรีมคีย์ ↗</a></div>` : ''}`;
   }
+  // delay: this destination runs behind OBS. Off = sent at once, as always
+  function delayRow(t) {
+    const d = Number(t.delay) || 30, running = t.run_delay !== undefined && t.state !== 'ending', now = t.delay_on ? d : 0;
+    const num = (k, v, label) => `<input class="rl-input rl-delay-n" type="text" inputmode="numeric" maxlength="3" autocomplete="off" data-delay="${k}" value="${v}" aria-label="${label}"><span class="rl-muted">${label}</span>`;
+    return `<div class="rl-delay"><div class="rl-row"><label class="rl-delay-on"><input type="checkbox" data-delay="on"${t.delay_on ? ' checked' : ''}><span>เพิ่มดีเลย์</span></label>
+      ${t.delay_on ? num('min', Math.floor(d / 60), 'นาที') + num('sec', d % 60, 'วินาที') : ''}</div>
+      ${running && t.run_delay !== now ? '<div class="rl-delay-note">กำลังยิงสตรีมด้วยค่าเดิม ค่าใหม่จะใช้เมื่อกดหยุดยิงสตรีม แล้วกดยิงสตรีมต่อ</div>'
+        : t.delay_on ? '<div class="rl-muted">ผู้ชมที่นี่จะเห็นช้ากว่า OBS ตามเวลานี้ ตั้งได้สูงสุด 5 นาที</div>' : ''}</div>`;
+  }
   function targetHtml(t) {
     const links = Object.assign({}, full.fixed || {}, full.paste || {});
     const link = t.id === 'twitch' ? full.twitch_key_link : (links[t.id] || {}).key_link;
@@ -266,11 +277,11 @@
         ${hideBtn}
         <label class="rl-switch" title="ส่งสัญญาณไปปลายทางนี้"><input type="checkbox" data-f="enabled"${t.enabled ? ' checked' : ''} aria-label="ส่งสัญญาณไปที่ ${tName(t)}"><span></span></label></div>
       <div class="rl-target-sub">${chatTag(t)}</div>
-      <div class="rl-target-fields">${fields}</div></div>`;
+      <div class="rl-target-fields">${fields}${delayRow(t)}</div></div>`;
   }
   function renderTargets() {
     const el = $('rlTargets'); if (!el) return;
-    const sig = JSON.stringify((full.targets || []).map((t) => [t.id, t.enabled, t.hidden, t.has_key, t.key_tail, t.url, t.server, t.backup, t.name, t.chat_connected, t.chat_waiting, t.state === 'live'])) + (twitchServers || []).length;
+    const sig = JSON.stringify((full.targets || []).map((t) => [t.id, t.enabled, t.hidden, t.has_key, t.key_tail, t.url, t.server, t.backup, t.name, t.chat_connected, t.chat_waiting, t.state === 'live', t.delay_on, t.delay, t.run_delay, t.state === 'ending'])) + (twitchServers || []).length;
     if (sig === renderedTargets && el.childElementCount) return;
     const ae = document.activeElement;   // don't rebuild while typing or choosing (a clicked switch keeps focus but must not freeze the boxes)
     if (el.contains(ae) && (ae.tagName === 'SELECT' || (ae.tagName === 'INPUT' && ae.type !== 'checkbox'))) return;
@@ -304,6 +315,18 @@
         }
         if (f === 'key') return;   // saved by the Save button or Enter (owner 2026-12-19), see below
         send({ [f]: inp.value.trim() });
+      });
+    });
+    // delay: minutes and seconds are one value, saved when the user leaves both boxes (or presses Enter)
+    const dly = box.querySelector('.rl-delay');
+    const delayNow = () => { const n = (k) => { const x = dly.querySelector(`[data-delay="${k}"]`); return x ? Math.max(0, parseInt(x.value, 10) || 0) : 0; }; return Math.min(300, n('min') * 60 + n('sec')); };
+    dly.querySelector('[data-delay="on"]').addEventListener('change', (e) => { const v = delayNow(); send(Object.assign({ delay_on: e.target.checked }, v ? { delay: v } : {})); });
+    dly.querySelectorAll('.rl-delay-n').forEach((inp) => {
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+      inp.addEventListener('focusout', (e) => {
+        if (e.relatedTarget && dly.contains(e.relatedTarget)) return;
+        const v = delayNow(); if (v === tNow().delay && v) return;
+        if (v) send({ delay: v }); else { renderedTargets = ''; setTimeout(renderTargets, 0); }          // nothing readable typed: back to the saved time
       });
     });
     // stream key: [บันทึก] while something is typed, [✔] once a key is saved and nothing new is typed
@@ -436,7 +459,8 @@
   function renderLive() {
     const el = $('rlLive'); if (!el) return;
     const live = full.obs_streaming_in; const rows = (full.targets || []);
-    const active = rows.filter((t) => t.state && t.state !== 'idle' && t.state !== 'stopped_here');
+    const active = rows.filter((t) => t.state && !['idle', 'stopped_here', 'delaying'].includes(t.state));
+    const tail = !live && rows.some((t) => t.state === 'ending');
     const ready = rows.filter((t) => !t.skip);
     const info = full.in_info || {};
     const obsTile = live
@@ -451,13 +475,17 @@
       obsTile +
       tile(esc(vid), 'ความละเอียด', '', vidTip) +
       tile(live ? fmtRate(full.in_bitrate) + ' Mbps' : '-', 'บิตเรตขาเข้า') +
-      tile(live ? fmtRate(full.out_bitrate) + ' Mbps' : '-', 'บิตเรตขาออกรวม') +
+      tile(live || tail ? fmtRate(full.out_bitrate) + ' Mbps' : '-', 'บิตเรตขาออกรวม') +
       tile(live ? `${full.live_count}/${active.length}` : String(ready.length), live ? 'กำลังถ่ายทอด' : 'ปลายทางที่พร้อม', liveCls) +
       tile(String(active.reduce((a, t) => a + (t.reconnects || 0), 0)), 'เชื่อมต่อใหม่') + '</div>';
     const shown = rows.filter((t) => t.state && t.state !== 'idle');
     if (shown.length) html += '<div class="rl-live">' + shown.map((t) => {
       const name = tName(t);
       if (t.state === 'stopped_here') return `<div class="rl-live-row st-stopped_here"><div class="rl-live-top"><span class="rl-live-name">${pIcon(t)}<b>${name}</b> <span class="rl-muted">· หยุดยิงสตรีมแล้ว</span></span><span style="flex:1"></span><button type="button" class="rl-btn rl-sm" data-start="${esc(t.id)}">ยิงสตรีมต่อ</button></div></div>`;
+      if (t.state === 'delaying') return `<div class="rl-live-row st-delaying"><div class="rl-live-top"><span class="rl-live-name">${pIcon(t)}<b>${name}</b> <span class="rl-muted">· รอครบเวลาดีเลย์</span></span><span style="flex:1"></span><span class="rl-muted">${fmtTime(t.left)}</span>
+          <button type="button" class="rl-btn rl-sm rl-outline-danger" data-stop="${esc(t.id)}" data-name="${name}">หยุดยิงสตรีม</button></div></div>`;
+      if (t.state === 'ending') return `<div class="rl-live-row st-live"><div class="rl-live-top"><span class="rl-live-name">${pIcon(t)}<b>${name}</b> <span class="rl-muted">· กำลังส่งส่วนที่ดีเลย์ไว้</span></span><span style="flex:1"></span><span class="rl-muted">${fmtTime(t.left)}</span>
+          <button type="button" class="rl-btn rl-sm rl-outline-danger" data-stop="${esc(t.id)}" data-name="${name}">ตัดทันที</button></div></div>`;
       const label = { live: '', connecting: 'กำลังเชื่อมต่อ · ', reconnecting: 'กำลังเชื่อมต่อใหม่ · ' }[t.state] || '';
       const extra = (t.reconnects ? ' · หลุด ' + t.reconnects + ' ครั้ง' : '') + (t.drop_rate > 0.01 ? ' · เฟรมตก ' + Math.round(t.drop_rate * 100) + '%' : '');
       return `<div class="rl-live-row st-${esc(t.state)}"><div class="rl-live-top">
@@ -593,7 +621,7 @@
   };
 
   // ------------------------------------------------------------------ guards: disconnecting chat / quitting while live
-  function liveOn(key) { const s = compact && compact.targets_state && compact.targets_state[key]; return !!s && ['live', 'connecting', 'reconnecting'].includes(s.state); }
+  function liveOn(key) { const s = compact && compact.targets_state && compact.targets_state[key]; return !!s && ['live', 'connecting', 'reconnecting', 'delaying', 'ending'].includes(s.state); }
   function wrapGuards() {
     const orig = window.togglePlatformConnect;
     if (typeof orig === 'function' && !orig._relayWrapped) {

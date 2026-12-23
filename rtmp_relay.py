@@ -246,7 +246,10 @@ class Pusher:
     """Sends one copy of the stream to one destination. Owns its socket, queue, thread and reconnect loop."""
     MAX_QUEUE_SECONDS = 4.0
 
-    def __init__(self, tid, label, urls, key, source, on_event, timeout=10):
+    def __init__(self, tid, label, urls, key, source, on_event, timeout=10, delay=0, after=None):
+        # delay: seconds this destination runs behind OBS. The encoded stream waits in the queue; the message bodies are
+        # shared by every destination, so several delayed ones cost the memory of the longest one only.
+        self.delay = delay; self.after = after; self.ending = False; self.ever_live = False; self.created = time.monotonic()
         self.tid, self.label, self.urls, self.key = tid, label, list(urls), key
         self.source = source; self.on_event = on_event; self.timeout = timeout
         self.q = collections.deque(); self.q_bytes = 0; self.cv = threading.Condition()
@@ -255,11 +258,20 @@ class Pusher:
         self.bytes_sent = 0; self.connected_at = 0; self.reconnects = 0; self.fail_streak = 0
         self.frames_sent = 0; self.frames_dropped = 0; self.dropping = False
         self.window = collections.deque()     # (time, sent, dropped) samples for the 30 s drop rate
-        self.need_keyframe = True; self.base_ts = None; self.started_at = time.time()
+        self.need_keyframe = True; self.base_ts = None; self.started_at = time.time(); self.hdr = None
 
     # -- called by the ingest thread; must never block
     def feed(self, m):
-        if self.stopped.is_set() or self.state != 'live': return
+        if self.stopped.is_set(): return
+        if self.delay:
+            now = time.monotonic()
+            with self.cv:
+                if self.ending: return
+                self.q.append((now, m)); self.q_bytes += len(m.body)
+                while self.q[0][0] < now - self.delay - 10: self.q_bytes -= len(self.q.popleft()[1].body)   # not connected for long: too old to send
+                if len(self.q) == 1: self.cv.notify()
+            return
+        if self.state != 'live': return
         with self.cv:
             if m.type == 9:
                 key = is_video_keyframe(m.body)
@@ -270,7 +282,17 @@ class Pusher:
                     self.frames_dropped += 1; return
             elif self.dropping:
                 return
-            self.q.append(m); self.q_bytes += len(m.body); self.cv.notify()
+            self.q.append((0, m)); self.q_bytes += len(m.body); self.cv.notify()
+
+    def drain(self):
+        """OBS has stopped: send what is still waiting, then end."""
+        with self.cv: self.ending = True; self.cv.notify_all()
+
+    def seconds_left(self):
+        """Until the first picture goes out (waiting) or the last one does (ending)."""
+        now = time.monotonic()
+        if not self.ending: return max(0, self.created + self.delay - now)
+        with self.cv: return max(0, self.q[-1][0] + self.delay - now) if self.q else 0
 
     def _budget(self):
         rate = max(self.source.bitrate_bps() / 8, 250000)
@@ -295,11 +317,19 @@ class Pusher:
 
     def _run(self):
         delay = 2
+        if self.delay:
+            self.state = 'delaying'
+            if self.stopped.wait(max(0, self.created + self.delay - 2 - time.monotonic())): self.state = 'stopped'; return
+            t = self.after.thread if self.after else None      # the last session's delayed end uses the same key: let it finish
+            until = time.monotonic() + 15
+            while t and t.is_alive() and time.monotonic() < until:
+                if self.stopped.wait(0.2): self.state = 'stopped'; return
+            self.after = None
         while not self.stopped.is_set():
             url = self.urls[self.url_index % len(self.urls)]
             self.server = url; self.state = 'connecting' if self.reconnects == 0 and self.fail_streak == 0 else 'reconnecting'
             try:
-                self._session(url)
+                if self._session(url) == 'ended': self.state = 'stopped'; self._emit('ended'); return
                 if self.stopped.is_set(): break
                 raise PushError('closed by server')
             except Exception as e:
@@ -311,7 +341,10 @@ class Pusher:
                 if len(self.urls) > 1 and self.fail_streak >= 2:
                     self.url_index += 1; self.fail_streak = 0
                     self._emit('switched', server=self.urls[self.url_index % len(self.urls)])
-                with self.cv: self.q.clear(); self.q_bytes = 0
+                with self.cv:
+                    if not self.delay: self.q.clear(); self.q_bytes = 0
+                    over = self.ending and (not self.q or time.monotonic() > self.q[-1][0] + self.delay)
+                if over: self.state = 'stopped'; self._emit('ended'); return
                 if self.stopped.wait(delay): break
                 delay = min(delay * 2, 15)
                 continue
@@ -360,28 +393,43 @@ class Pusher:
                     published = True
             sock.settimeout(self.timeout)
             # live: start from the next keyframe so the platform gets a clean picture
-            with self.cv: self.q.clear(); self.q_bytes = 0; self.dropping = False
+            with self.cv:
+                self.dropping = False
+                if not self.delay: self.q.clear(); self.q_bytes = 0
             self.base_ts = None; self.need_keyframe = True
-            meta, vseq, aseq = self.source.headers()
+            if not self.ending or self.hdr is None: self.hdr = self.source.headers()   # kept: OBS may be gone while the end is still being sent
+            meta, vseq, aseq = self.hdr
             if meta is not None: send(chunk_message(5, 18, 0, stream_id, meta, chunk))
             if vseq is not None: send(chunk_message(6, 9, 0, stream_id, vseq, chunk))
             if aseq is not None: send(chunk_message(4, 8, 0, stream_id, aseq, chunk))
-            self.state = 'live'; self.connected_at = time.time(); self.error = ''; self.fail_streak = 0
+            self.ever_live = True; self.state = 'live'; self.connected_at = time.time(); self.error = ''; self.fail_streak = 0
             self._emit('live', server=url)
             reader = threading.Thread(target=self._drain_server, args=(r, send), daemon=True); reader.start()
+            ended = False; skipping = False
             while not self.stopped.is_set():
+                late = 0
                 with self.cv:
-                    while not self.q and not self.stopped.is_set():
-                        self.cv.wait(1.0)
+                    while not self.stopped.is_set():
+                        if self.q:
+                            late = time.monotonic() - self.q[0][0] - self.delay if self.delay else 0
+                            if late >= 0: break
+                        elif self.ending: ended = True; break
+                        self.cv.wait(min(1.0, -late) if self.q else 1.0)
                         if not reader.is_alive(): raise PushError('connection lost')
-                    if self.stopped.is_set(): break
-                    m = self.q.popleft(); self.q_bytes -= len(m.body)
+                    if self.stopped.is_set() or ended: break
+                    m = self.q.popleft()[1]; self.q_bytes -= len(m.body)
                 if m.type == 18:
                     continue                              # metadata updates mid-stream are not forwarded
                 if m.type == 9 and is_video_seq_header(m.body):
                     send(chunk_message(6, 9, 0 if self.base_ts is None else max(0, m.ts - self.base_ts) & 0xFFFFFFFF, stream_id, m.body, chunk)); continue
                 if m.type == 8 and is_audio_seq_header(m.body):
                     send(chunk_message(4, 8, 0 if self.base_ts is None else max(0, m.ts - self.base_ts) & 0xFFFFFFFF, stream_id, m.body, chunk)); continue
+                if self.delay:            # too slow an upload, or back after a drop: jump to a keyframe that is on time
+                    if late > self.MAX_QUEUE_SECONDS: skipping = True
+                    if (skipping or self.need_keyframe) and not (m.type == 9 and is_video_keyframe(m.body) and late <= 1.5):
+                        if skipping and m.type == 9: self.frames_dropped += 1
+                        continue
+                    skipping = False
                 if self.need_keyframe:
                     if m.type != 9 or not is_video_keyframe(m.body): continue
                     self.need_keyframe = False; self.base_ts = m.ts
@@ -390,11 +438,12 @@ class Pusher:
                 send(chunk_message(6 if m.type == 9 else 4, m.type, ts & 0xFFFFFFFF, stream_id, m.body, chunk))
                 self.bytes_sent += len(m.body)
                 if m.type == 9: self.frames_sent += 1
-            if self.stopped.is_set():
+            if self.stopped.is_set() or ended:
                 try:
                     send(chunk_message(3, 20, 0, 0, command('FCUnpublish', 6, None, name), chunk))
                     send(chunk_message(3, 20, 0, 0, command('deleteStream', 7, None, stream_id or 1), chunk))
                 except Exception: pass
+            return 'ended' if ended else ''
         finally:
             self.sock = None
             try: sock.close()

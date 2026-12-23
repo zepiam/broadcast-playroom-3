@@ -1,4 +1,4 @@
-"""Read-only serving of v2 media IDs and explicitly registered clips."""
+"""Read-only serving of v2 media IDs."""
 import mimetypes, os, re
 from pathlib import Path
 from urllib.parse import unquote
@@ -35,13 +35,6 @@ def find_media(path,layout):
    if candidate.is_file():return candidate
   candidate=APP_ROOT/'src'/'assets'/'legacy_character.png'
   if candidate.is_file():return candidate
- if len(parts)==2 and parts[0]=='clip':
-  for trigger in layout.get('legacyPlayroomTriggers',[]):
-   for clip in trigger.get('clips',[]):
-    if clip.get('name')==parts[1] and clip.get('path'):
-     candidate=Path(clip['path'])
-     if not candidate.is_absolute():candidate=APP_ROOT/candidate
-     if candidate.suffix.lower() in ('.mp4','.webm','.mov','.ogv','.png','.jpg','.jpeg','.gif','.webp','.bmp','.svg','.mp3','.wav','.ogg') and candidate.is_file():return candidate
  return None
 def serve_media(handler,path):
  size=path.stat().st_size;start,end=0,size-1;range_header=handler.headers.get('Range')
@@ -55,6 +48,7 @@ def serve_media(handler,path):
    handler.send_response(416);handler.send_header('Content-Range',f'bytes */{size}');handler.end_headers();return
  handler.send_response(206 if range_header else 200)
  handler.send_header('Content-Type',mimetypes.guess_type(str(path))[0] or 'application/octet-stream')
+ if path.suffix.lower()=='.svg':handler.send_header('Content-Security-Policy',"sandbox; script-src 'none'")   # an .svg can hold code; the picture still shows
  handler.send_header('Accept-Ranges','bytes');handler.send_header('Content-Length',str(max(0,end-start+1)))
  if range_header:handler.send_header('Content-Range',f'bytes {start}-{end}/{size}')
  handler.send_header('Cache-Control','no-cache');handler.send_cors_headers();handler.end_headers()

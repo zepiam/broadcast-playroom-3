@@ -43,6 +43,14 @@ def _valid_url(url):
     except Exception: return False
 
 
+MAX_DELAY = 300                      # seconds a destination may run behind OBS
+
+def _delay(v, old=0):
+    try: return max(1, min(MAX_DELAY, int(float(v))))
+    except Exception: return old
+
+def _span(sec): return f'{int(sec) // 60}:{int(sec) % 60:02d}'
+
 class RelayService:
     def __init__(self, path, notify, chat_connected, obs_config, protect=None, unprotect=None, test_mode=False, chat_waiting=None):
         # chat_connected: the platform's chat counts as on (YouTube / MyLive also while waiting for the live room to open)
@@ -58,7 +66,8 @@ class RelayService:
         self.lock = threading.RLock()
         self.cfg = {'enabled': False, 'port': DEFAULT_PORT, 'targets': {}, 'customs': [], 'obs_backup': None, 'bitrate_kbps': 0}
         self._load()
-        self.ingest = None; self.pushers = {}; self.live_since = 0; self.error = ''
+        self.ingest = None; self.pushers = {}; self.draining = {}   # draining: OBS stopped, the delayed end is still being sent
+        self.live_since = 0; self.error = ''
         self.headers_lock = threading.Lock(); self._meta = None; self._vseq = None; self._aseq = None
         self._in_samples = collections.deque(maxlen=4); self._history = collections.defaultdict(lambda: collections.deque(maxlen=120))
         self._notice_at = {}; self._log = collections.deque(maxlen=200); self._stopped_here = set()
@@ -152,6 +161,8 @@ class RelayService:
                     if t['hidden']: t['enabled'] = False
                 if isinstance(v.get('key'), str) and v['key'].strip() and len(v['key']) < 512: t['key'] = v['key'].strip()
                 if v.get('clear_key'): t['key'] = ''
+                if 'delay_on' in v: t['delay_on'] = bool(v['delay_on'])
+                if 'delay' in v: t['delay'] = _delay(v['delay'], t.get('delay', 0))
                 for f in ('url', 'server', 'backup'):
                     if f in v:
                         s = str(v[f] or '').strip()
@@ -168,7 +179,8 @@ class RelayService:
                     key = c.get('key') if isinstance(c.get('key'), str) and c['key'].strip() else prev.get('key', '')
                     if c.get('clear_key'): key = ''
                     if c.get('enabled') and not prev.get('enabled'): self._stopped_here.discard('custom:' + cid)
-                    new.append({'id': cid, 'name': str(c.get('name') or '')[:40], 'url': url, 'key': (key or '').strip()[:512], 'enabled': bool(c.get('enabled'))})
+                    new.append({'id': cid, 'name': str(c.get('name') or '')[:40], 'url': url, 'key': (key or '').strip()[:512], 'enabled': bool(c.get('enabled')),
+                                'delay_on': bool(c.get('delay_on', prev.get('delay_on'))), 'delay': _delay(c.get('delay'), prev.get('delay', 0))})
                 self.cfg['customs'] = new
             self._save()
             self._reconcile()
@@ -250,8 +262,12 @@ class RelayService:
     def _start_pusher(self, tid, label, t):
         old = self.pushers.pop(tid, None)
         if old: old.stop()
-        p = Pusher(tid, label, self._urls_for(tid, t), t['key'], self, self._on_pusher_event)
+        delay = _delay(t.get('delay') or 30, 30) if t.get('delay_on') else 0
+        before = self.draining.get(tid)
+        if before and delay < before.delay: self.draining.pop(tid, None); before.stop(); before = None      # the new one would start before the old end is out
+        p = Pusher(tid, label, self._urls_for(tid, t), t['key'], self, self._on_pusher_event, delay=delay, after=before)
         self.pushers[tid] = p; p.start()
+        if delay: self._log_event(tid, 'info', f'{label}: ตั้งดีเลย์ไว้ จะเริ่มถ่ายทอดสดในอีก {_span(delay)}')
 
     def _on_media(self, m):
         if m.type == 18:
@@ -264,18 +280,32 @@ class RelayService:
             p.feed(m)
 
     def _on_unpublish(self, why):
-        self._stop_all(why); self.live_since = 0
-        self._log_event('', 'info', 'OBS หยุดสตรีมแล้ว การถ่ายทอดสดทุกปลายทางสิ้นสุดลง' if why == 'obs-stopped' else 'การเชื่อมต่อจาก OBS ขาดหาย การถ่ายทอดสดทุกปลายทางหยุดลง')
+        with self.lock:
+            tail = []
+            for tid, p in list(self.pushers.items()):
+                if not p.delay: continue
+                if p.ever_live:
+                    self.pushers.pop(tid); old = self.draining.pop(tid, None)
+                    if old: old.stop()
+                    self.draining[tid] = p; p.drain(); tail.append(p.label)
+                else: self._log_event(tid, 'info', f'{p.label}: OBS หยุดก่อนครบเวลาดีเลย์ จึงไม่ได้เริ่มถ่ายทอดสด')
+        self._stop_all(why, keep_tail=True); self.live_since = 0
+        if tail: self._log_event('', 'info', f'สัญญาณจาก OBS หยุดแล้ว กำลังส่งส่วนที่ดีเลย์ไว้จนครบ: {", ".join(tail)}')
+        else: self._log_event('', 'info', 'OBS หยุดสตรีมแล้ว การถ่ายทอดสดทุกปลายทางสิ้นสุดลง' if why == 'obs-stopped' else 'การเชื่อมต่อจาก OBS ขาดหาย การถ่ายทอดสดทุกปลายทางหยุดลง')
 
-    def _stop_all(self, why):
+    def _stop_all(self, why, keep_tail=False):
         with self.lock:
             ps = list(self.pushers.values()); self.pushers.clear()
+            if not keep_tail: ps += list(self.draining.values()); self.draining.clear()
         for p in ps: p.stop()
 
     def stop_target(self, tid):
         """Stop streaming to one target for the rest of this OBS session (chat card modal: 'stop live here')."""
         with self.lock:
-            self._stopped_here.add(tid); p = self.pushers.pop(tid, None)
+            if self.live_since: self._stopped_here.add(tid)      # with OBS stopped there is nothing to go on with
+            tail = self.draining.pop(tid, None); p = self.pushers.pop(tid, None)
+            if p and tail: tail.stop()
+            p = p or tail
         if p:
             p.stop(); self._log_event(tid, 'info', f'{p.label}: หยุดยิงสตรีมแล้ว', post=True)
         return self.public()
@@ -284,10 +314,14 @@ class RelayService:
         """While OBS is streaming in, make the running destinations match the settings, so a switch turned on,
         a key added or a chat connected mid-live starts at once (before, only OBS starting did that).
         Switch off / key removed / target deleted stops that one; a key or URL change reconnects it.
+        A changed delay waits until the user stops and starts that destination again.
         A chat that drops does NOT stop a live destination (stability; the chat modal asks the user instead)."""
         with self.lock:
-            if not (self.ingest and self.ingest.active and self.live_since): return
             rows = {tid: (label, kind, t) for tid, label, kind, t in self._all_targets()}
+            for tid, p in list(self.draining.items()):
+                if tid not in rows or self._skip_reason(tid, rows[tid][1], rows[tid][2]) in ('off', 'no_key', 'no_url'):
+                    self.draining.pop(tid, None); p.stop(); self._log_event(tid, 'info', f'{p.label}: หยุดยิงสตรีมแล้ว', post=True)
+            if not (self.ingest and self.ingest.active and self.live_since): return
             for tid, p in list(self.pushers.items()):
                 row = rows.get(tid)
                 why = self._skip_reason(tid, row[1], row[2]) if row else 'gone'
@@ -330,9 +364,20 @@ class RelayService:
         try: return split_rtmp_url(url, 'x')[1]
         except Exception: return url
 
+    def _shown(self):
+        """The sender to show for each destination: while the delayed end of the last stream is still going out, that one."""
+        return {**self.pushers, **self.draining}
+
+    @staticmethod
+    def _state(p): return 'ending' if p.ending and p.state == 'live' else p.state
+
     def _on_pusher_event(self, p, kind, kw):
         name = p.label
-        if kind == 'live':
+        if kind == 'ended':
+            with self.lock:
+                if self.draining.get(p.tid) is p: self.draining.pop(p.tid)
+            self._log_event(p.tid, 'info', f'{name}: ส่งส่วนที่ดีเลย์ไว้ครบแล้ว จบการถ่ายทอดสด')
+        elif kind == 'live':
             if p.reconnects or getattr(p, '_was_down', 0):
                 down = time.time() - p._was_down if getattr(p, '_was_down', 0) else 0
                 self._log_event(p.tid, 'ok', f'{name}: เชื่อมต่อกลับมาแล้ว' + (f' ขาดหายไป {int(down)} วินาที' if down else ''), post=True)
@@ -359,8 +404,9 @@ class RelayService:
             except Exception: pass
             bi = ing.bytes_in; self._in_samples.append(max(0, bi - last_in) * 8 if bi >= last_in else 0); last_in = bi
             now = time.time()
-            for tid, p in list(self.pushers.items()):
-                prev = last.get(tid, (p.bytes_sent, p.frames_sent, p.frames_dropped))
+            for tid, p in list(self._shown().items()):
+                prev = last.get(tid, (0, 0, 0, None))
+                if prev[3] is not p: prev = (p.bytes_sent, p.frames_sent, p.frames_dropped, p)
                 rate = max(0, p.bytes_sent - prev[0]) * 8 if p.state == 'live' else 0
                 self._history[tid].append(rate)
                 p.window.append((now, p.frames_sent - prev[1], p.frames_dropped - prev[2]))
@@ -369,33 +415,35 @@ class RelayService:
                 p.drop_rate = dropped / (sent + dropped) if sent + dropped else 0
                 if p.state == 'live' and sent + dropped > 60 and p.drop_rate > DROP_ALERT:
                     self._log_event(tid, 'warn', f'{p.label}: เฟรมตก {round(p.drop_rate * 100)}% ใน 30 วินาทีล่าสุด ความเร็วอัปโหลดอาจไม่เพียงพอ', post=True, key='drop')
-                last[tid] = (p.bytes_sent, p.frames_sent, p.frames_dropped)
+                last[tid] = (p.bytes_sent, p.frames_sent, p.frames_dropped, p)
             for tid in list(last):
-                if tid not in self.pushers: last.pop(tid, None)
+                if tid not in self.pushers and tid not in self.draining: last.pop(tid, None)
 
     def public(self):
         with self.lock:
             ing = self.ingest; obs_in = bool(ing and ing.active and self.live_since)
-            targets = []
+            targets = []; shown = self._shown()
             for tid, label, kind, t in self._all_targets():
-                p = self.pushers.get(tid)
+                p = shown.get(tid)
                 row = {'id': tid, 'label': label, 'kind': kind, 'enabled': bool(t.get('enabled')), 'has_key': bool(t.get('key')),
                        'key_tail': (t.get('key') or '')[-4:] if t.get('key') else '', 'url': t.get('url', ''),
                        'skip': self._skip_reason(tid, kind, t), 'chat_connected': bool(kind == 'chat' and self.chat_connected(tid)),
-                       'chat_waiting': bool(kind == 'chat' and self.chat_waiting(tid))}
+                       'chat_waiting': bool(kind == 'chat' and self.chat_waiting(tid)),
+                       'delay_on': bool(t.get('delay_on')), 'delay': t.get('delay') or 30}
                 if kind == 'chat': row['hidden'] = bool(t.get('hidden'))
                 if tid == 'twitch': row.update(server=t.get('server', ''), backup=t.get('backup', ''))
                 if kind == 'custom': row['name'] = t.get('name', '')
                 if p:
                     hist = list(self._history.get(tid, ()))
-                    row.update(state=p.state, server=self._short(p.server), bitrate=hist[-1] if hist else 0, history=hist[-60:],
+                    row.update(run_delay=p.delay, left=int(p.seconds_left() + 0.99) if p.delay and (p.ending or p.state == 'delaying') else 0)
+                    row.update(state=self._state(p), server=self._short(p.server), bitrate=hist[-1] if hist else 0, history=hist[-60:],
                                bytes_sent=p.bytes_sent, uptime=int(time.time() - p.connected_at) if p.state == 'live' and p.connected_at else 0,
                                reconnects=p.reconnects, drop_rate=round(getattr(p, 'drop_rate', 0), 4), error=p.error)
                 else:
                     row.update(state='stopped_here' if tid in self._stopped_here else 'idle')
                 targets.append(row)
-            live = [r for r in targets if r.get('state') == 'live']
-            total = sum(r.get('bitrate', 0) for r in targets if r.get('state') in ('live', 'reconnecting', 'connecting'))
+            live = [r for r in targets if r.get('state') in ('live', 'ending')]
+            total = sum(r.get('bitrate', 0) for r in targets if r.get('state') in ('live', 'ending', 'reconnecting', 'connecting'))
             return {'enabled': bool(self.cfg['enabled']), 'listening': bool(ing), 'ingest_url': self.ingest_url(), 'port': ing.port if ing else self.cfg.get('port'),
                     'error': self.error, 'obs_streaming_in': obs_in, 'live_since': self.live_since, 'in_bitrate': self.bitrate_bps(), 'in_info': self.in_info() if obs_in else {},
                     'out_bitrate': total, 'live_count': len(live), 'targets': targets, 'bitrate_kbps': self.cfg.get('bitrate_kbps', 0),
@@ -406,11 +454,12 @@ class RelayService:
     def compact(self):
         """Small status for the menu badge, top bar and OBS dock."""
         with self.lock:
-            states = [p.state for p in self.pushers.values()]
-            total = sum((self._history.get(t) or [0])[-1] for t, p in self.pushers.items() if p.state == 'live')
+            shown = self._shown()
+            states = [p.state for p in shown.values() if p.state != 'delaying']       # one waiting for its delay is no fault
+            total = sum((self._history.get(t) or [0])[-1] for t, p in shown.items() if p.state == 'live')
             rows = {}
-            for t, p in self.pushers.items():
-                rows[t] = {'state': p.state, 'server': self._short(p.server), 'bitrate': (self._history.get(t) or [0])[-1] if p.state == 'live' else 0,
+            for t, p in shown.items():
+                rows[t] = {'state': self._state(p), 'left': int(p.seconds_left() + 0.99) if p.delay and (p.ending or p.state == 'delaying') else 0, 'server': self._short(p.server), 'bitrate': (self._history.get(t) or [0])[-1] if p.state == 'live' else 0,
                            'uptime': int(time.time() - p.connected_at) if p.state == 'live' and p.connected_at else 0,
                            'down_for': int(time.time() - p._was_down) if getattr(p, '_was_down', 0) else 0}
             for t in self._stopped_here: rows.setdefault(t, {'state': 'stopped_here'})

@@ -50,7 +50,7 @@ logger = logging.getLogger("updater")
 
 
 
-CURRENT_VERSION = "3.179"
+CURRENT_VERSION = "3.180"
 
 REPO_OWNER = "zepiam"
 
@@ -251,6 +251,12 @@ def is_version_newer(remote: str, local: str) -> bool:
 
 
 
+def _certifi_context():
+    """A second list of trusted certificates, for a PC whose Windows list is out of date."""
+    import certifi
+    return ssl.create_default_context(cafile=certifi.where())
+
+
 def fetch_remote_manifest(timeout: int = 8) -> Optional[dict]:
 
     """ดาวน์โหลด manifest (version.json) จาก GitHub โดยมี fallback หลายช่องทาง"""
@@ -279,7 +285,7 @@ def fetch_remote_manifest(timeout: int = 8) -> Optional[dict]:
 
     for url in urls:
 
-        for ctx_mode in ("win_cert", "default", "unverified"):
+        for ctx_mode in ("win_cert", "default", "certifi"):
 
             try:
 
@@ -297,9 +303,9 @@ def fetch_remote_manifest(timeout: int = 8) -> Optional[dict]:
 
                         pass
 
-                elif ctx_mode == "unverified":
+                elif ctx_mode == "certifi":
 
-                    ctx = ssl._create_unverified_context()
+                    ctx = _certifi_context()
 
 
 
@@ -564,7 +570,7 @@ def download_update_file(
     prog = on_progress or progress_callback
     temp_path = dest_path + ".downloading"
     
-    # รองรับการเชื่อมต่อ HTTPS ทุกรูปแบบ (Windows Certs, Default, Unverified สำหรับ Antivirus SSL Inspection)
+    # รองรับการเชื่อมต่อ HTTPS ทุกรูปแบบ (Windows Certs, Default, certifi — ไม่มีแบบไม่ตรวจใบรับรอง เพราะคนในเครือข่ายเดียวกันจะปลอมไฟล์อัปเดตได้)
     ssl_contexts = []
     try:
         ctx_win = ssl.create_default_context()
@@ -577,7 +583,7 @@ def download_update_file(
     except Exception:
         pass
     try:
-        ssl_contexts.append(ssl._create_unverified_context())
+        ssl_contexts.append(_certifi_context())
     except Exception:
         pass
     if not ssl_contexts:

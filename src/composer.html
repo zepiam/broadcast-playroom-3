@@ -164,7 +164,7 @@ window.addEventListener('keydown', function (e) {
   </div>
 
   <script src="./cwc_themes_data.js"></script>
-  <script src="./game_ranks.js"></script><script src="./widget_patch.js"></script><script src="./composer_studio.js"></script>
+  <script src="./game_ranks.js"></script><script src="./speedrun.js"></script><script src="./clock_designs.js"></script><script src="./gacha_widget.js"></script><script src="./widget_patch.js"></script><script src="./composer_studio.js"></script>
   <script src="./live_overlay.js"></script><script src="./viewer_connections.js"></script>
   <script src="./legacy_emotes.js"></script>
   <script src="./event_alert.js"></script>
@@ -311,7 +311,7 @@ window.addEventListener('keydown', function (e) {
             el.innerHTML = renderer(w);
           }
         } else {
-          el.innerHTML = `<div class="composer-widget-inner">${w.title || w.type}</div>`;
+          el.innerHTML = `<div class="composer-widget-inner">${escapeHtml(String(w.title || w.type))}</div>`;
         }
 
         if(old){window.BP3PatchWidget(old,el);old._bpSignature=signature;}else stage.appendChild(el);
@@ -458,37 +458,9 @@ window.addEventListener('keydown', function (e) {
       });
     }
 
-    function handlePlayroomAction(data) {
-      document.querySelectorAll('.widget.type-playroom').forEach(widgetEl => {
-        const wid = widgetEl.dataset.id;
-        const stage = document.getElementById(`compPlayroomStage_${wid}`);
-        const idle = document.getElementById(`compPlayroomIdle_${wid}`);
-        const title = document.getElementById(`compPlayroomTitle_${wid}`);
-        const tag = document.getElementById(`compPlayroomTag_${wid}`);
-        const bar = document.getElementById(`compPlayroomBar_${wid}`);
-        if (idle) idle.style.display = 'none';
-        if (stage && title && tag && bar) {
-          title.textContent = data.name;
-          tag.textContent = `คำสั่ง ${data.trigger}`;
-          stage.style.display = 'flex';
-          bar.style.transition = 'none';
-          bar.style.width = '100%';
-          setTimeout(() => {
-            bar.style.transition = `width ${data.duration || 5}s linear`;
-            bar.style.width = '0%';
-          }, 50);
-
-          setTimeout(() => {
-            stage.style.display = 'none';
-            if (idle) idle.style.display = 'none';
-          }, (data.duration || 5) * 1000);
-        }
-      });
-    }
-
     function receiveLiveEvent(item) {
       const {event,payload} = item || {};
-      const allowed={chat:['CHAT_MESSAGE','CHAT_CLEAR'],giveaway:['GIVEAWAY_UPDATE'],playroom:['PLAYROOM_PLAY_CLIP'],viewer:['VIEWERS_UPDATE']};
+      const allowed={chat:['CHAT_MESSAGE','CHAT_CLEAR'],giveaway:['GIVEAWAY_UPDATE'],viewer:['VIEWERS_UPDATE']};
       if (legacyView!=='composer' && event!=='CANVAS_LAYOUT_SAVED' && !(allowed[legacyView] || []).includes(event)) return;
       if (event === 'CANVAS_LAYOUT_SAVED') updateLayout();
       else if (event === 'RANDOMIZER_SPIN') handleRandomizerSpin(payload);

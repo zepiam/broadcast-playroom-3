@@ -47,7 +47,7 @@ try:
  record('OBS test is not streaming or recording',not client.get_stream_status().output_active and not client.get_record_status().output_active)
  with tempfile.TemporaryDirectory(prefix='bp3-obs-') as directory:
   launch_dev.LAYOUT_FILE=str(Path(directory)/'layout.json');launch_dev._LAYOUT_CACHE=None
-  widgets=[dict(id=kind,type=kind,x=0,y=0,width=1920,height=1080) for kind in ['ask','giveaway','replie','randomizer','playroom']]
+  widgets=[dict(id=kind,type=kind,x=0,y=0,width=1920,height=1080) for kind in ['ask','giveaway','replie','randomizer']]
   widgets.append(dict(id='chat',type='chat',x=30,y=30,width=650,height=400))
   launch_dev.save_layout(dict(activePageId='obs',pages=[dict(id='obs',name='OBS',widgets=widgets)]))
   server=ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}'
@@ -87,11 +87,8 @@ try:
    replie=opened('#btnRailReplie');replie.locator('#paneReplieTab1 button').filter(has_text='DEMO').first.click();app.wait_for_timeout(1000)
    record('Replie demo renders in actual OBS',pixels(screenshot('obs-10-replie.png'))>1000)
    app.evaluate("BP3_BUS.emit('REPLIE_DISMISS',{})");app.wait_for_timeout(800);close(replie)
-   media=opened('#btnRailPlayroom');answers.extend(['OBS Actual Image',base+'/obs-audit-image.svg']);media.locator('button[onclick="addPlayroomClipRow()"]').click();media.locator('#btnPlayroomTab2').click();media.locator('#rngPlayroomImgDur').fill('3');media.locator('#btnPlayroomTab1').click();media.locator('#tbodyPlayroomClips tr').filter(has_text='OBS Actual Image').locator('button[onclick^="playroomTestClip"]').click();app.wait_for_timeout(1000)
-   image=screenshot('obs-11-playroom.png');red=sum(1 for r,g,b,a in image.getdata() if r>200 and g<30 and b<30 and a>200)
-   record('Selected real Playroom image decodes in actual OBS',red>1000)
    app.wait_for_timeout(3500);record('Actual OBS returns to fully transparent idle after all tools',pixels(screenshot('obs-12-final-idle.png'))==0)
-   close(media);record('No app JavaScript errors in actual OBS click suite',not errors,json.dumps(errors));browser.close()
+   record('No app JavaScript errors in actual OBS click suite',not errors,json.dumps(errors));browser.close()
 except Exception as error:
  import traceback
  record('Actual OBS harness completed',False,traceback.format_exc())

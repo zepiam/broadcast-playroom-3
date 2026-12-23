@@ -1,39 +1,39 @@
 {
-  "version": "3.179",
-  "latest_version": "3.179",
-  "release_date": "2026-12-22",
+  "version": "3.180",
+  "latest_version": "3.180",
+  "release_date": "2026-12-23",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.179\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.179:\n- แก้ ASK: เริ่มโพลจาก Dock ตอนเปิดหน้าต่าง Composer หรือตั้งค่าค้างไว้ แล้วมีตัวเลือกอื่นปนมา ตอนนี้ขึ้นเฉพาะตัวเลือกที่ใส่ไว้ ทั้งบนจอ OBS ใน Dock และใน Preset ที่บันทึก\n",
+  "changelog": "# Broadcast Playroom v3.180\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.180:\n- ความปลอดภัย: อุดช่องโหว่ที่เว็บอื่นในเบราว์เซอร์อ่านข้อมูลหรือสั่งงานโปรแกรมได้ และช่องที่ชื่อผู้ชมหรือข้อความรันเป็นสคริปต์ได้ แนะนำให้ทุกคนอัปเดต\n- ความปลอดภัย: ไฟล์ Layout และไฟล์โมเดลเสียงที่ได้จากคนอื่นรันโค้ดแฝงไม่ได้แล้ว และการอัปเดตตรวจใบรับรองของเว็บทุกครั้ง\n- ใหม่: Widget Gacha ผู้ชมพิมพ์คำสั่งในแชทเพื่อหมุนกาชาทำนายดวง มี 3 สไตล์ เปลี่ยนชื่อตู้ รูป และคำทำนายได้เอง\n- ใหม่: Widget จับเวลา พร้อมปุ่มลัดและแผงควบคุมใน Dock\n- ใหม่: นาฬิกาเพิ่มอีก 25 สไตล์\n- ใหม่: Relay ตั้งดีเลย์แยกแต่ละแพลตฟอร์มได้\n- เอาระบบ Playroom ออก เพราะใน Overlay มีครบแล้ว และลบวิดีโอ Fortune ที่มากับโปรแกรมให้เอง\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.179-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.179/patch-v3.179-lite.zip",
-      "sha256": "4fd279268c508f11646e5e709b31219aa6e08c7b4e873381a68b4841f02b042f",
-      "size": 37513091,
+      "file": "patch-v3.180-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.180/patch-v3.180-lite.zip",
+      "sha256": "db1b19241a64ad0d1f18745e9c59c6d0e5a3c61bb48f1de6d762d3cc29d71861",
+      "size": 37601539,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.179-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.180-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.179-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.179/patch-v3.179-full.zip",
-      "sha256": "4fd279268c508f11646e5e709b31219aa6e08c7b4e873381a68b4841f02b042f",
-      "size": 37513091,
+      "file": "patch-v3.180-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.180/patch-v3.180-full.zip",
+      "sha256": "db1b19241a64ad0d1f18745e9c59c6d0e5a3c61bb48f1de6d762d3cc29d71861",
+      "size": 37601539,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.179-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.180-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.179-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.179/patch-v3.179-lite.zip",
-    "sha256": "4fd279268c508f11646e5e709b31219aa6e08c7b4e873381a68b4841f02b042f",
-    "size": 37513091
+    "file": "patch-v3.180-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.180/patch-v3.180-lite.zip",
+    "sha256": "db1b19241a64ad0d1f18745e9c59c6d0e5a3c61bb48f1de6d762d3cc29d71861",
+    "size": 37601539
   },
   "full": {
-    "file": "patch-v3.179-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.179/patch-v3.179-full.zip",
-    "sha256": "4fd279268c508f11646e5e709b31219aa6e08c7b4e873381a68b4841f02b042f",
-    "size": 37513091
+    "file": "patch-v3.180-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.180/patch-v3.180-full.zip",
+    "sha256": "db1b19241a64ad0d1f18745e9c59c6d0e5a3c61bb48f1de6d762d3cc29d71861",
+    "size": 37601539
   }
 }

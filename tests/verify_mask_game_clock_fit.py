@@ -21,6 +21,7 @@ def check(name, ok, info=''):
     res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{info}]' if info else ''), flush=True)
 src = (ROOT / 'src/composer_studio.js').read_text(encoding='utf-8')
 i = src.index('id="compClockStyle"'); STY = [s for s in re.findall(r'<option value="([^"]+)"', src[i:src.index('</select>', i)]) if s != 'none']
+STY = [k for k in STY if '$' not in k] + re.findall(r"\['(nx-[gk]\d+)'", open('src/clock_designs.js', encoding='utf-8').read())   # the drawn designs live in their own file
 ws = [{'id': 'mk', 'type': 'mask', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'isFullScreen': True, 'maskStyle': 'techwhite', 'maskSide': 'right', 'maskGame': '16:9', 'maskCam': '1:1', 'z': 1},
       {'id': 'ck', 'type': 'clock', 'x': 1400, 'y': 880, 'width': 344, 'height': 125, 'clockMode': 'style', 'clockStyle': 'nx-ampm', 'z': 5},
       {'id': 'cc', 'type': 'clock', 'x': 300, 'y': 880, 'width': 300, 'height': 120, 'clockMode': 'style', 'clockStyle': 'cc1', 'z': 5}]

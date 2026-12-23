@@ -518,7 +518,7 @@ window.exportUserRosterCsv=function(){
 
  const rows=[['ชื่อผู้ชม','ชื่อเรียก','แพลตฟอร์ม','จำนวนข้อความ','สถานะ','ใช้งานล่าสุด'],...[...people.values()].map(person=>[person.username,getEffectiveAuthorName(person.username,person.platform),person.platform,person.count,isBlocked(person.username)?'บล็อก':person.isVip?'VIP':'คนดูทั่วไป',new Date(person.lastSeen).toLocaleString()])];
 
- const csv='\ufeff'+rows.map(row=>row.map(value=>'"'+String(value ?? '').replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ const csv='\ufeff'+rows.map(row=>row.map(value=>'"'+String(value ?? '').replace(/^(?=[=+\-\t\r]|@.*\()(?![+-]?[\d.,]+$)/,"'").replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
 
  const doc=getToolDocument('user-manager'),link=doc.createElement('a');link.href=url;link.download='viewers-'+Date.now()+'.csv';doc.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 
@@ -945,7 +945,7 @@ window.openAuthorModal=function(username,platform,avatar,nickname,isVip){
 
         const labelText = eventLabels[evKey] || item.event;
 
-        labelBox.innerHTML = `<span>${icon}</span> <span>${labelText}</span>`;
+        labelBox.innerHTML = `<span>${icon}</span> <span></span>`; labelBox.lastElementChild.textContent = labelText;
 
 
 

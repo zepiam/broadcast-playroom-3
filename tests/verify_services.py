@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory() as directory:
     launch_dev.emote_service=EmoteService(cache)
     launch_dev.LAYOUT_FILE=str(Path(directory)/'layout.json')
     launch_dev._LAYOUT_CACHE=None
-    launch_dev.save_layout({'version':3,'activePageId':'music','pages':[{'id':'music','name':'Music','widgets':[{'id':'song','type':'now_playing','width':400,'height':100,'npSource':'spotify'},{'id':'clip','type':'playroom','width':400,'height':200},{'id':'clip-other','type':'playroom','width':400,'height':200}]+[dict(id=mode,type='chat',chatMode=mode,width=600,height=200,maxMessages=2,hideTimeout=1,speed=1,balloon_hide_after=1,character_hide_after=1) for mode in ['default','balloon','character','danmaku']]+[dict(id='emotes',type='emote_party',width=600,height=200,epDuration=1)]+[dict(id='text-'+mode,type='text',text_mode=mode,text_content='First legacy line\nSecond legacy line' if mode=='schedule' else '<literal legacy text>',text_interval=1,width=400,height=80) for mode in ['static','scroll','schedule']]+[dict(id='pngtuber',type='avatar',avatar_preset='man',avatar_mode='tts',avatar_breathing=False,avatar_sway=False,avatar_blink_rate=100,width=300,height=300)]+[dict(id='donation',type='donate_goal',dg_api_key='fixture-key',dg_start_amount=100,dg_goal_amount=1000,dg_goal_title='Actual donation goal',width=500,height=130)]+[dict(id='mic-tuber',type='avatar',avatar_preset='girl',avatar_mode='mic',avatar_breathing=False,avatar_sway=False,avatar_mic_threshold=-35,avatar_blink_rate=100,width=300,height=300)]+[dict(id='clock-'+style,type='clock',clockStyle=style,clockFormat='12',showSeconds=False,showDate=True,width=400,height=200) for style in ['none','dot2','fps1','ccsec1']]}]})
+    launch_dev.save_layout({'version':3,'activePageId':'music','pages':[{'id':'music','name':'Music','widgets':[{'id':'song','type':'now_playing','width':400,'height':100,'npSource':'spotify'},{'id':'clip','type':'playroom','width':400,'height':200}]+[dict(id=mode,type='chat',chatMode=mode,width=600,height=200,maxMessages=2,hideTimeout=1,speed=1,balloon_hide_after=1,character_hide_after=1) for mode in ['default','balloon','character','danmaku']]+[dict(id='emotes',type='emote_party',width=600,height=200,epDuration=1)]+[dict(id='text-'+mode,type='text',text_mode=mode,text_content='First legacy line\nSecond legacy line' if mode=='schedule' else '<literal legacy text>',text_interval=1,width=400,height=80) for mode in ['static','scroll','schedule']]+[dict(id='pngtuber',type='avatar',avatar_preset='man',avatar_mode='tts',avatar_breathing=False,avatar_sway=False,avatar_blink_rate=100,width=300,height=300)]+[dict(id='donation',type='donate_goal',dg_api_key='fixture-key',dg_start_amount=100,dg_goal_amount=1000,dg_goal_title='Actual donation goal',width=500,height=130)]+[dict(id='mic-tuber',type='avatar',avatar_preset='girl',avatar_mode='mic',avatar_breathing=False,avatar_sway=False,avatar_mic_threshold=-35,avatar_blink_rate=100,width=300,height=300)]+[dict(id='clock-'+style,type='clock',clockStyle=style,clockFormat='12',showSeconds=False,showDate=True,width=400,height=200) for style in ['none','dot2','fps1','ccsec1']]}]})
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
     threading.Thread(target=server.serve_forever,daemon=True).start()
     base=f'http://127.0.0.1:{server.server_port}'
@@ -93,36 +93,7 @@ with tempfile.TemporaryDirectory() as directory:
             page.evaluate('BP3Live.refreshNowPlaying()')
             assert page.locator('.np-title-text').inner_text()=='<script>literal title</script>'
             assert not errors,errors
-            page.evaluate("BP3Live.receive({event:'PLAYROOM_PLAY_CLIP',payload:{type:'image',url:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2\" height=\"1\"><path fill=\"#00ff00\" d=\"M0 0h1v1H0z\"/><path fill=\"red\" d=\"M1 0h1v1H1z\"/></svg>'),ckEnabled:true,ckColor:'#00ff00',duration:.5}})")
-            page.wait_for_function("document.querySelector('canvas[data-live-media]')?.width===2")
-            pixels=page.evaluate("Array.from(document.querySelector('canvas[data-live-media]').getContext('2d').getImageData(0,0,2,1).data)")
-            assert pixels[3]==0 and pixels[7]==255,pixels
-            page.wait_for_timeout(800)
-            assert page.locator('[data-live-media]').count()==0
-            page.evaluate("""()=>{const url=color=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="'+color+'"/></svg>');for(const [color,target] of [['red','clip'],['blue','clip'],['lime','clip-other']])BP3Live.receive({event:'PLAYROOM_PLAY_CLIP',payload:{type:'image',url:url(color),duration:.4,targetWidgetIds:[target]}});}""")
-            assert 'red' in page.locator('#compPlayroomStage_clip img[data-live-media]').get_attribute('src')
-            assert 'lime' in page.locator('#compPlayroomStage_clip-other img[data-live-media]').get_attribute('src')
-            page.wait_for_function("document.querySelector('#compPlayroomStage_clip img[data-live-media]')?.src.includes('blue')")
-            page.wait_for_timeout(600)
-            assert page.locator('[data-live-media]').count()==0
-            import wave,base64
-            audio=io.BytesIO()
-            with wave.open(audio,'wb') as file:file.setnchannels(1);file.setsampwidth(2);file.setframerate(8000);file.writeframes(b'\0\0'*9600)
-            audio_url='data:audio/wav;base64,'+base64.b64encode(audio.getvalue()).decode()
-            page.evaluate("url=>BP3Live.receive({event:'PLAYROOM_PLAY_CLIP',payload:{type:'audio',url,duration:.1,vol:0,targetWidgetIds:['clip']}})",audio_url)
-            page.wait_for_timeout(350)
-            assert page.locator('audio[data-live-media]').count()==1
-            assert page.locator('audio[data-live-media]').evaluate('(audio)=>audio.volume===0 && audio.currentTime>0')
-            page.wait_for_timeout(1300)
-            assert page.locator('[data-live-media]').count()==0
-            print('PASS Playroom per-widget targets, independent ordered queues and actual audio end instead of image timeout')
-            print('PASS Playroom chroma removes selected color, keeps red and cleans idle media')
-            page.evaluate("""()=>{const widget=_overlayWidgets.find(widget=>widget.id==='clip');widget.ckEnabled=true;widget.ck_enabled=false;widget.ckColor='#00ff00';BP3Live.receive({event:'PLAYROOM_PLAY_CLIP',payload:{type:'image',url:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"><path fill="lime" d="M0 0h1v1H0z"/><path fill="red" d="M1 0h1v1H1z"/></svg>'),ckEnabled:false,duration:.5,targetWidgetIds:['clip']}});}""")
-            page.wait_for_function("document.querySelector('canvas[data-live-media]')?.width===2")
-            assert page.locator('canvas[data-live-media]').evaluate('canvas=>canvas.getContext("2d").getImageData(0,0,1,1).data[3]')==0
-            page.wait_for_timeout(800)
-            page.evaluate("()=>{const widget=_overlayWidgets.find(widget=>widget.id==='clip');delete widget.ckEnabled;delete widget.ck_enabled;delete widget.ckColor;}")
-            print('PASS edited Playroom camel-case chroma setting overrides stale imported raw value')
+            assert page.locator('.type-playroom').count()==0   # removed in v3.180: a saved one is not drawn
 
             # Chat widgets of every mode are now rendered by the legacy chat page inside an iframe (#legacyChat_<id>);
             # chatMode danmaku maps to the legacy 'slider' mode, maxMessages -> max_messages, hideTimeout/speed -> hide/slide time.

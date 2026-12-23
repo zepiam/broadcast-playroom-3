@@ -49,7 +49,7 @@ def clear_cache(data_root: Path) -> bool:
 def get_or_fetch_avatar(data_root: Path, platform: str, username: str) -> bytes | None:
     if not username:
         return None
-    platform = (platform or "twitch").lower()
+    platform = re.sub(r"[^a-z0-9_-]", "", (platform or "twitch").lower()) or "twitch"   # part of a file name
     safe_user = re.sub(r'[^a-zA-Z0-9_\u0E00-\u0E7F-]', '_', username.lower().strip())
     if not safe_user:
         return None
@@ -86,7 +86,7 @@ def get_or_fetch_avatar(data_root: Path, platform: str, username: str) -> bytes 
     try:
         img_req = urllib.request.Request(avatar_url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(img_req, timeout=3.5) as r:
-            img_data = r.read()
+            img_data = r.read(8 * 1024 * 1024)
 
         img = Image.open(io.BytesIO(img_data)).convert("RGBA")
         img.thumbnail((50, 50), Image.Resampling.LANCZOS)

@@ -7,7 +7,7 @@ from pathlib import Path
 TITLES = {
  'composer':'Overlay Composer','settings':'ตั้งค่าระบบ','user-manager':'จัดการผู้ชม',
  'voice-settings':'ตั้งค่าเสียงอ่าน','chat-settings':'ตั้งค่าแชท','chat-widget':'ปรับแต่ง Chat Widget',
- 'author-profile':'โปรไฟล์ผู้ชม','playroom':'Playroom Studio',
+ 'author-profile':'โปรไฟล์ผู้ชม',
  'giveaway':'สุ่มแจกรางวัล','ask':'ASK ตั้งคำถามโหวต',
  'replie':'Replie ข้อความตอบกลับ','randomizer':'สุ่มชื่อ',
 }

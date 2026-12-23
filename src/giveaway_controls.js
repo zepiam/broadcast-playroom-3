@@ -149,7 +149,7 @@ window.rerollGwWinner=function(){
 };
 window.exportGiveawayCsv=function(){
  const rows=[['ลำดับ','ชื่อผู้เข้าร่วม','แพลตฟอร์ม','เวลา']];participants().forEach((person,index)=>rows.push([index+1,person.username,person.platform,person.time]));if(shown().length){rows.push([],['ประวัติผู้ชนะ']);shown().forEach((person,index)=>rows.push([index+1,person.username,person.platform,person.time]));}
- const encode=value=>'"'+String(value ?? '').replace(/"/g,'""')+'"';const csv='﻿'+rows.map(row=>row.map(encode).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const d=doc(),anchor=d.createElement('a');anchor.href=url;anchor.download='giveaway-'+Date.now()+'.csv';d.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);announce('ส่งออกไฟล์ CSV แล้ว');
+ const encode=value=>'"'+String(value ?? '').replace(/^(?=[=+\-\t\r]|@.*\()(?![+-]?[\d.,]+$)/,"'").replace(/"/g,'""')+'"';/* a name starting with = is text, not a formula, in Excel */const csv='﻿'+rows.map(row=>row.map(encode).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const d=doc(),anchor=d.createElement('a');anchor.href=url;anchor.download='giveaway-'+Date.now()+'.csv';d.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);announce('ส่งออกไฟล์ CSV แล้ว');
 };
 window.BP3Giveaway={import(data){if(!data || typeof data!=='object')return;const incoming=data.settings || data;if(typeof incoming.code!=='string')return;
  Object.assign(settings,{code:incoming.code,duration:Number(incoming.duration)||0,display:incoming.display || 'banner',imageUrl:incoming.imageUrl || ''});

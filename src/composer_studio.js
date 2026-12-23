@@ -936,7 +936,6 @@
         activePageId: state.activePageId,
         canvasWidth: CANVAS_WIDTH,
         canvasHeight: CANVAS_HEIGHT,
-        legacyPlayroomTriggers: state.legacyPlayroomTriggers || [],
         legacyTools: state.legacyTools || {}, legacyChat: state.legacyChat || {},
         builtinTools: state.builtinTools || {},
         widgetMemory: state.widgetMemory || {},
@@ -1058,7 +1057,7 @@
     else if (!state.pages.some(pg => pg.id === state.activePageId)) state.activePageId = state.pages[0].id;
     if (layout.canvasWidth) CANVAS_WIDTH = layout.canvasWidth;
     if (layout.canvasHeight) CANVAS_HEIGHT = layout.canvasHeight;
-    ['legacyPlayroomTriggers', 'legacyTools', 'legacyChat', 'builtinTools', 'widgetMemory'].forEach(k => { if (layout[k] !== undefined) state[k] = layout[k]; });
+    ['legacyTools', 'legacyChat', 'builtinTools', 'widgetMemory'].forEach(k => { if (layout[k] !== undefined) state[k] = layout[k]; });
     layoutStamp = Math.max(layoutStamp, Number(layout.updatedAt) || 0);
     const sel = state.selectedWidgetId, still = sel && getActivePage()?.widgets.some(w => w.id === sel);
     if (sel && !still) state.selectedWidgetId = null;
@@ -1097,7 +1096,6 @@
         CANVAS_WIDTH=layout.canvasWidth || 1920;CANVAS_HEIGHT=layout.canvasHeight || 1080;
         state.pages=layout.pages.map(page=>({...page,widgets:page.widgets.map(normalizeWidget)}));
         state.activePageId=layout.activePageId || state.pages[0].id;layoutStamp=Number(layout.updatedAt)||0;
-        state.legacyPlayroomTriggers=layout.legacyPlayroomTriggers || [];
         state.legacyTools=layout.legacyTools || {}; state.legacyChat=layout.legacyChat || {}; state.builtinTools=layout.builtinTools || {}; state.widgetMemory=layout.widgetMemory || state.widgetMemory || {};
         if(window.applyLegacyToolData)window.applyLegacyToolData(layout);
       }
@@ -1305,7 +1303,7 @@
       tab.className = `composer-page-tab ${isActive ? 'active' : ''}`;
       tab.title = `สลับไปยัง ${page.name}`;
       const count = page.widgets ? page.widgets.length : 0;
-      tab.innerHTML = `<span>📄 ${page.name} <small style="opacity:0.75;">(${count})</small></span>`;
+      tab.innerHTML = `<span>📄 ${piEsc(page.name)} <small style="opacity:0.75;">(${count})</small></span>`;
       tab.addEventListener('click', () => switchPage(page.id));
       tabsList.appendChild(tab);
     });
@@ -1582,7 +1580,7 @@
       }
       const badge = document.createElement('div');
       badge.className = `composer-widget-badge${isAtTop ? ' badge-bottom' : ''}`;
-      badge.innerHTML = `<span>${getWidgetIcon(w.type)}</span> <span>${w.title}</span> <span style="opacity:0.75; font-size:10px;">${isFull ? 'เต็มจอ 1920×1080' : `${w.width}×${w.height}`}</span> <button type="button" class="btn-widget-gear" title="ตั้งค่าวิดเจ็ต" style="background:transparent; border:none; cursor:pointer; font-size:12px; margin-left:6px; padding:0 2px; color:#ffffff;">⚙️</button>`;
+      badge.innerHTML = `<span>${getWidgetIcon(w.type)}</span> <span>${piEsc(w.title)}</span> <span style="opacity:0.75; font-size:10px;">${isFull ? 'เต็มจอ 1920×1080' : `${w.width}×${w.height}`}</span> <button type="button" class="btn-widget-gear" title="ตั้งค่าวิดเจ็ต" style="background:transparent; border:none; cursor:pointer; font-size:12px; margin-left:6px; padding:0 2px; color:#ffffff;">⚙️</button>`;
       
       const btnGear = badge.querySelector('.btn-widget-gear');
       if (btnGear) {
@@ -1680,13 +1678,14 @@
       mask: '🎭',
       goal_bar: '🎯',
       game_result: '🏆',
+      speedrun: '⏱️',
+      gacha: '🎰',
       input_display: '⌨️',
       audio_wave: '〰️',
       emote_party: '🎉',
       event_alert: '🔔',
       ask: '🗳️',
       giveaway: '🎁',
-      playroom: '🎮',
       randomizer: '🎲'
     };
     return icons[type] || '📦';
@@ -1729,6 +1728,8 @@
     'nx-bubble': [14, 8], 'nx-gold': [16, 7], 'nx-thai': [15, 7], 'nx-ampm': [14, 6], 'nx-scoreboard': [18, 5.4],
     'nx-digital': [4, 1.3]   // its real size follows its options: dgSize()
   };
+  const CLOCK_DESIGNS = window.BP3ClockDesigns || { LIST: [], has: () => false };      // clock_designs.js: 25 drawn ones
+  CLOCK_DESIGNS.LIST.forEach(([id]) => { NX_CLOCK_SIZES[id] = CLOCK_DESIGNS.size(id); });
   let nxAnalogTicks = '';
   function nxClockData(now, lang) {
     const p2 = (n) => String(n).padStart(2, '0');
@@ -1766,7 +1767,9 @@
     ['Kanit', 'Bebas Neue', 'Itim', 'Chakra Petch'].forEach(ensureWebFont);
     const ck = (k, tag = 'span', cls = '') => `<${tag}${cls ? ` class="${cls}"` : ''} data-ck="${k}">${D[k]}</${tag}>`;
     let body = '';
-    if (style === 'nx-digital') {
+    if (CLOCK_DESIGNS.has(style)) {
+      ensureWebFont(CLOCK_DESIGNS.font(style)); body = CLOCK_DESIGNS.draw(style, D, w.id || style);
+    } else if (style === 'nx-digital') {
       body = dgMarkup(dgOpts(w), now, dgGradientId(w));
     } else if (style === 'nx-analog') {
       if (!nxAnalogTicks) {
@@ -1857,7 +1860,7 @@
     const fpx = nxClockFontPx(style, w.width, w.height, w);
     return `
         <div class="composer-widget-inner widget-type-clock clock-style-set clock-style-${style}" style="opacity:${op}; justify-content:center; align-items:center;">
-          <div class="nxc nxc-${style.slice(3)}${D.isDay ? '' : ' night'}" style="font-size:${fpx}px">${body}</div>
+          <div class="nxc nxc-${style.slice(3)}${D.isDay ? '' : ' night'}" style="${CLOCK_DESIGNS.has(style) ? `width:${NX_CLOCK_SIZES[style][0]}em;height:${NX_CLOCK_SIZES[style][1]}em;` : ''}font-size:${fpx}px">${body}</div>
         </div>
       `;
   }
@@ -5470,6 +5473,319 @@
     $('grHBgReset')?.addEventListener('click', () => { delete w.grHWB; delete w.grHLB; commit(true); });
     $('grHTxReset')?.addEventListener('click', () => { delete w.grHWT; delete w.grHLT; commit(true); });
   }
+  // ══ Speedrun timer (type speedrun) ══ drawn by speedrun.js; the run itself lives on the server (/api/speedrun)
+  const SR_UI = { open: 'data' };
+  const srTs = (w) => mkTextStyle(w, 'sr', '', '');
+  const srRender = (w) => window.BP3Speedrun.widget(w, srTs(w), ensureWebFont);
+  const SR_STATE = { idle: 'ยังไม่เริ่ม', run: 'กำลังจับเวลา', pause: 'หยุดชั่วคราว', done: 'จบแล้ว' };
+  function srSettingsHtml(w) {
+    const S = window.BP3Speedrun, st = S.M.st, E = piEsc;
+    if (!st) return '<div class="pi-hint" style="padding:12px">กำลังโหลด...</div>';
+    const o = S.opts(w, srTs(w)), g = st.game, run = g.run;
+    const chk = (id, on, label) => `<label class="mk-chk"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span>${label}</span></label>`;
+    const seg = (id, attr, list, cur) => `<div class="mk-seg" id="${id}">${list.map(([v, n]) => `<button type="button" class="mk-seg-btn${String(cur) === String(v) ? ' active' : ''}" data-${attr}="${v}">${n}</button>`).join('')}</div>`;
+    const sec = (key, title, sum, body) => `
+        <div class="comp-card-section mk-sec${SR_UI.open === key ? ' open' : ''}" data-sr-sec="${key}">
+          <button type="button" class="comp-card-header mk-acc" data-sr-acc="${key}"><span class="comp-card-title">${title}</span><span class="mk-acc-sum">${sum}</span><span class="mk-acc-arrow">▾</span></button>
+          <div class="comp-card-body">${body}</div>
+        </div>`;
+    const inp = (id, v, n, ph) => `<input type="text" class="cwc-input" id="${id}" data-i18n-own maxlength="${n}" value="${E(v)}" placeholder="${ph || ''}">`;
+    const time = (ms) => ms ? S.fmt(ms, ms % 1000 ? 1 : 0) : '';
+    const pts = g.splits.map((s, i) => `<div class="sr-set-pt" data-pt="${E(s.id)}"><span>${i + 1}</span><input type="text" class="cwc-input sr-pt-name" data-i18n-own maxlength="40" value="${E(s.name)}" aria-label="ชื่อจุด">
+              <input type="text" class="cwc-input sr-pt-time" data-i18n-own maxlength="12" value="${time(s.goal)}" placeholder="15:00" aria-label="เวลาที่ควรถึง">
+              <button type="button" class="mk-small-btn sr-pt-up" title="เลื่อนขึ้น"${i ? '' : ' disabled'}>▲</button><button type="button" class="mk-small-btn sr-pt-down" title="เลื่อนลง"${i < g.splits.length - 1 ? '' : ' disabled'}>▼</button><button type="button" class="mk-small-btn sr-pt-del" title="ลบจุดนี้">✕</button></div>`).join('');
+    const tiles = S.STYLES.map(([id, name]) => `<button type="button" class="pi-style-tile sr-style-tile${o.style === id ? ' active' : ''}" data-sr-style="${id}" title="${name}"><span class="sr-tile-stage${o.size === 'narrow' ? ' tall' : ''}"><span class="sr-host" data-sr-tile="${id}"></span></span><span class="pi-tile-name">${name}</span></button>`).join('');
+    const tone = (id, label, v) => `<label class="mk-mini"><span>${label}</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="${id}" value="${v}"></div></label>`;
+    return sec('data', '⏱ จับเวลา', SR_STATE[run.state], `
+            <div class="mk-row"><span class="mk-lab">Preset</span><select class="cwc-select" id="srGame" data-i18n-own style="flex:1;min-width:0">${st.games.map((x, i) => `<option value="${E(x.id)}"${x.id === st.cur ? ' selected' : ''}>${E(x.name || elW('เกมที่ ', 'Game ') + (i + 1))}</option>`).join('')}</select>
+              <button type="button" class="mk-small-btn" id="srGameAdd" title="Preset ว่าง">＋</button><button type="button" class="mk-small-btn" id="srGameDel" title="ลบ Preset">🗑</button></div>
+            <div class="mk-grid2"><label class="mk-mini"><span>ชื่อเกม</span>${inp('srName', g.name, 60)}</label><label class="mk-mini"><span>ข้อความใต้ชื่อเกม</span>${inp('srCat', g.cat, 60, 'Any%')}</label></div>
+            <div class="sr-set-clock" id="srClock" data-i18n-skip>${S.fmt(S.elapsed())}</div>
+            <div class="mk-row"><button type="button" class="mk-small-btn" id="srGo">${run.state === 'idle' ? '▶ เริ่ม' : run.state === 'pause' ? '▶ เดินต่อ' : '✔ ผ่านจุดนี้'}</button><button type="button" class="mk-small-btn" id="srUndo">↶ ย้อน</button><button type="button" class="mk-small-btn" id="srPause">⏸ หยุดเวลา</button><button type="button" class="mk-small-btn" id="srReset">🔄 เริ่มใหม่</button></div>
+            <div class="mk-row"><span class="mk-lab">เทียบกับ</span>${seg('srCmp', 'v', [['goal', 'เวลาที่ตั้งไว้'], ['pb', 'สถิติที่ดีที่สุด']], st.cmp)}</div>
+            <div class="mk-row"><span class="mk-lab">สถิติ</span><span style="flex:1" data-i18n-skip>${g.pbTotal ? S.fmt(g.pbTotal, 1) : '–'}</span><button type="button" class="mk-small-btn" id="srBestClear"${g.pbTotal || Object.keys(g.gold).length ? '' : ' disabled'}>ลบสถิติ</button></div>
+            <div class="pi-hint">ระหว่างเล่นกดจาก OBS Dock หรือคีย์ลัดได้ ปิดโปรแกรมแล้วเวลายังอยู่ เปิดมากดเดินต่อได้</div>`)
+      + sec('pts', '🚩 จุดที่ต้องผ่าน', String(g.splits.length), `
+            <div id="srPts">${pts}</div>
+            <div class="mk-row"><button type="button" class="mk-small-btn" id="srPtAdd"${g.splits.length >= 60 ? ' disabled' : ''}>＋ เพิ่มจุด</button></div>
+            <div class="pi-hint" id="srPtMsg">ใส่เวลาที่ควรถึงนับจากเริ่มเกม เช่น 15:00 หรือ 1:30:00 เว้นว่างได้ ไม่ใส่จุดเลยก็ใช้เป็นนาฬิกาจับเวลาธรรมดา</div>`)
+      + sec('keys', '⌨ คีย์ลัด', st.keysOn ? 'เปิดอยู่' : 'ปิดอยู่', '<div id="srKeys"></div>')
+      + sec('style', '🖼 สไตล์', (S.STYLES.find(x => x[0] === o.style) || [, ''])[1], `
+            <div class="mk-row"><span class="mk-lab">ขนาด</span>${seg('srSize', 'v', [['wide', 'แบบกว้าง'], ['narrow', 'แบบแคบ']], o.size)}</div>
+            <div class="pi-style-grid mk-style-grid" id="srStyleGrid">${tiles}</div>
+            <div class="mk-row"><span class="mk-lab">ทศนิยม</span>${seg('srDec', 'v', [[0, 'ไม่มี'], [1, '0.0'], [2, '0.00']], o.dec)}</div>
+            <div class="mk-row" style="flex-wrap:wrap">${chk('srShowTitle', o.title, 'ชื่อเกม')}${chk('srShowTries', o.tries, 'จำนวนรอบ')}${chk('srShowSeg', o.seg, 'เวลาของช่วงนี้')}${chk('srShowBest', o.best, 'สถิติ')}</div>
+            <div class="pi-hint">ย่อหรือขยายกรอบ Widget ได้ จุดที่แสดงจะเพิ่มลดตามความสูง</div>`)
+      + sec('text', '🔤 ข้อความ', E(o.ts.font || o.font), `
+            <div class="mk-grid2"><label class="mk-mini"><span>คำว่าเวลาของช่วงนี้</span>${inp('srLabSeg', o.labSeg, 20)}</label><label class="mk-mini"><span>คำว่าสถิติ</span>${inp('srLabBest', o.labBest, 20)}</label></div>
+            <div class="comp-field-row"><span class="comp-field-label">ขนาดตัวอักษร</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="srTextPct" min="70" max="130" step="5" value="${o.tsz}"><span class="cwc-slider-val" id="srTextPctVal">${o.tsz}%</span></div></div>
+            ${mkTextCtl('srT', o.ts, o.ts.color || '#ffffff', 'ตามสไตล์')}`)
+      + sec('tone', '🎨 สี', [o.ah, o.bh, o.gd].map(c => `<span class="mk-dot" style="background:${c}"></span>`).join(''), `
+            <div class="mk-row mk-colors">${tone('srAheadC', 'เร็วกว่า', o.ah)}${tone('srBehindC', 'ช้ากว่า', o.bh)}${tone('srGoldC', 'ช่วงที่เร็วที่สุด', o.gd)}
+              <button type="button" class="mk-small-btn" id="srToneReset" title="ใช้สีตั้งต้นของสไตล์"${o.ownTone ? '' : ' disabled'}>↺</button></div>`);
+  }
+  function srBindSettings(w0, redraw, save) {
+    const S = window.BP3Speedrun, $ = (id) => document.getElementById(id);
+    // the widget as it is now in the layout (another window's save can swap the object under an open panel)
+    const cur = () => { for (const pg of state.pages || []) for (const x of pg.widgets || []) if (String(x.id) === String(w0.id)) return x; return w0; };
+    const w = new Proxy({}, { get: (_, k) => cur()[k], set: (_, k, v) => { cur()[k] = v; return true; }, deleteProperty: (_, k) => { delete cur()[k]; return true; } });
+    const again = () => renderWidgetCustomizerPanel(w.id);
+    const commit = (panel) => { redraw(); save(); if (panel) again(); };
+    let raf = 0; const live = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
+    if (!S.M.st) { S.load().then(() => { if (S.M.st) again(); }); return; }
+    const shape = (st) => JSON.stringify([st.cur, st.cmp, st.game.run.state, st.game.run.i, st.game.pbTotal, st.game.splits.map(s => s.id), st.games.length]);
+    const seen = shape(S.M.st);
+    // follow the Dock and the shortcuts, but never redraw under someone who is typing
+    if (S._panelSub) S.subs.delete(S._panelSub); if (S._panelTick) S.tickers.delete(S._panelTick);
+    S._panelSub = (st) => { if (!$('srClock')) { S.subs.delete(S._panelSub); return; } if (shape(st) !== seen && !(document.activeElement && document.activeElement.matches('#srPts input, #srName, #srCat, #srLabSeg, #srLabBest')) && !document.querySelector('.sr-k-key.on')) again(); };
+    S._panelTick = (el) => { const c = $('srClock'); if (!c) { S.tickers.delete(S._panelTick); return; } c.textContent = S.fmt(el); };
+    S.subs.add(S._panelSub); S.tickers.add(S._panelTick); S.loop();
+    const tiles = () => document.querySelectorAll('[data-sr-tile]').forEach(h => { const ow = cur(), id = h.dataset.srTile; S.tile(h, { srStyle: id, srSize: ow.srSize }, {}); const f = S.STYLES.find(x => x[0] === id); ensureWebFont(f[2]); });
+    if (SR_UI.open === 'style') requestAnimationFrame(tiles);
+    document.querySelectorAll('[data-sr-acc]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.srAcc; SR_UI.open = SR_UI.open === k ? '' : k;
+      document.querySelectorAll('.mk-sec[data-sr-sec]').forEach(x => x.classList.toggle('open', x.dataset.srSec === SR_UI.open));
+      if (SR_UI.open === 'style') requestAnimationFrame(tiles);
+    }));
+    const act = (body) => S.act(body).then(d => { again(); return d; });
+    $('srGame')?.addEventListener('change', (e) => act({ action: 'game_sel', id: e.target.value }));
+    $('srGameAdd')?.addEventListener('click', () => act({ action: 'game_add' }).then(() => $('srName')?.focus()));
+    $('srGameDel')?.addEventListener('click', async () => {
+      const g = S.M.st.game; if (!await BP3Dialog.confirm(elW(`ลบเกม "${g.name}" ใช่ไหมครับ จุดที่ตั้งไว้และสถิติของเกมนี้จะหายไป`, `Delete the game "${g.name}"? Its points and best times will be gone.`), { ok: 'ลบ', danger: true })) return;
+      act({ action: 'game_del', id: g.id });
+    });
+    [['srName', 'name'], ['srCat', 'cat']].forEach(([id, k]) => $(id)?.addEventListener('change', (e) => S.act({ action: 'game_edit', [k]: e.target.value }).then(() => { const op = $('srGame')?.selectedOptions[0]; if (op && k === 'name' && e.target.value.trim()) op.textContent = e.target.value.trim(); })));
+    $('srGo')?.addEventListener('click', () => act({ action: 'split' }));
+    $('srUndo')?.addEventListener('click', () => act({ action: 'undo' }));
+    $('srPause')?.addEventListener('click', () => act({ action: 'pause' }));
+    $('srReset')?.addEventListener('click', async () => {
+      const r = S.M.st.game.run.state;
+      if ((r === 'run' || r === 'pause') && !await BP3Dialog.confirm('เริ่มใหม่ใช่ไหมครับ เวลาของรอบนี้จะกลับไปที่ 0', { ok: 'เริ่มใหม่', danger: true })) return;
+      act({ action: 'reset' });
+    });
+    document.querySelectorAll('#srCmp [data-v]').forEach(b => b.addEventListener('click', () => act({ action: 'cmp', cmp: b.dataset.v })));
+    $('srBestClear')?.addEventListener('click', async () => { if (await BP3Dialog.confirm('ลบสถิติของเกมนี้ใช่ไหมครับ', { ok: 'ลบ', danger: true })) act({ action: 'best_clear' }); });
+    // points: the whole list is sent each time; a time that can't be read is marked and not sent
+    const read = () => {
+      let ok = true;
+      const list = [...document.querySelectorAll('#srPts [data-pt]')].map(r => { const t = r.querySelector('.sr-pt-time'), v = S.parse(t.value); t.classList.toggle('bad', v === null); if (v === null) ok = false; return { id: r.dataset.pt, name: r.querySelector('.sr-pt-name').value, goal: v || null }; });
+      return ok ? list : null;
+    };
+    const msg = (t) => { const m = $('srPtMsg'); if (m) m.textContent = t; };
+    const send = (list, panel) => {
+      if (!list) { msg('อ่านเวลาในช่องสีแดงไม่ออก ใส่แบบ 15:00 หรือ 1:30:00'); return Promise.resolve(null); }
+      return S.act({ action: 'splits', game: S.M.st.game.id, list }).then(d => {
+        if (d && d.error) { again(); msg('จุดที่ผ่านแล้วแก้ลำดับหรือลบไม่ได้ กดเริ่มใหม่ก่อน'); } else if (panel) again();
+        return d;
+      });
+    };
+    document.querySelectorAll('#srPts [data-pt]').forEach((r, i) => {
+      r.querySelectorAll('input').forEach(x => x.addEventListener('change', () => send(read(), false)));
+      r.querySelector('.sr-pt-time').addEventListener('change', (e) => { const v = S.parse(e.target.value); if (v) e.target.value = S.fmt(v, v % 1000 ? 1 : 0); });
+      r.querySelectorAll('input').forEach(x => x.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); x.blur(); x.classList.contains('sr-pt-name') ? r.querySelector('.sr-pt-time').focus() : i === document.querySelectorAll('#srPts [data-pt]').length - 1 ? $('srPtAdd')?.click() : document.querySelectorAll('#srPts .sr-pt-name')[i + 1].focus(); } }));
+      const move = (d) => { const l = read(); if (!l) return send(null); const [x] = l.splice(i, 1); if (d) l.splice(i + d, 0, x); send(l, true); };
+      r.querySelector('.sr-pt-up').addEventListener('click', () => move(-1));
+      r.querySelector('.sr-pt-down').addEventListener('click', () => move(1));
+      r.querySelector('.sr-pt-del').addEventListener('click', () => move(0));
+    });
+    $('srPtAdd')?.addEventListener('click', () => { const l = read(); if (!l) return send(null); send(l.concat({ name: '', goal: null }), true).then(d => { if (d && !d.error) [...document.querySelectorAll('#srPts .sr-pt-name')].pop()?.focus(); }); });
+    if ($('srKeys')) S.keysPanel($('srKeys'));
+    document.querySelectorAll('#srSize [data-v]').forEach(b => b.addEventListener('click', () => {
+      const now = b.dataset.v, was = cur().srSize === 'narrow' ? 'narrow' : 'wide'; if (now === was) return;
+      if (now === 'narrow') w.srSize = 'narrow'; else delete w.srSize;
+      w.width = w.w = Math.round((Number(w.width) || 420) * (now === 'narrow' ? 0.5 : 2));      // keeps the text about the same size
+      if (w.x + w.width > CANVAS_WIDTH) w.x = Math.max(0, CANVAS_WIDTH - w.width);
+      commit(true); updateTransformInspector();
+    }));
+    document.querySelectorAll('#srStyleGrid [data-sr-style]').forEach(b => b.addEventListener('click', () => { if (w.srStyle !== b.dataset.srStyle) { w.srStyle = b.dataset.srStyle; delete w.srAheadC; delete w.srBehindC; delete w.srGoldC; } commit(true); }));
+    document.querySelectorAll('#srDec [data-v]').forEach(b => b.addEventListener('click', () => { w.srDec = Number(b.dataset.v); commit(true); }));
+    ['srShowTitle', 'srShowTries', 'srShowSeg', 'srShowBest'].forEach(id => $(id)?.addEventListener('change', (e) => { if (e.target.checked === (id !== 'srShowTries')) delete w[id]; else w[id] = e.target.checked; commit(false); }));
+    ['srLabSeg', 'srLabBest'].forEach(id => { $(id)?.addEventListener('input', (e) => { w[id] = e.target.value; live(); }); $(id)?.addEventListener('change', () => save()); });
+    $('srTextPct')?.addEventListener('input', (e) => { const v = Number(e.target.value); if (v === 100) delete w.srTextPct; else w.srTextPct = v; const l = $('srTextPctVal'); if (l) l.textContent = v + '%'; live(); });
+    $('srTextPct')?.addEventListener('change', () => save());
+    mkBindText(w, 'srT', 'sr', commit, live, save);
+    ['srAheadC', 'srBehindC', 'srGoldC'].forEach(id => { $(id)?.addEventListener('input', (e) => { w[id] = e.target.value; const r = $('srToneReset'); if (r) r.disabled = false; live(); }); $(id)?.addEventListener('change', () => save()); });
+    $('srToneReset')?.addEventListener('click', () => { delete w.srAheadC; delete w.srBehindC; delete w.srGoldC; commit(true); });
+  }
+  // ══ Gacha (type gacha) ══ drawn by gacha_widget.js + gacha.html; the command and the draw are on the server (gacha_widget.py)
+  const GC_UI = { open: 'cmd', tier: 0 };
+  const gcLook = (w) => mkTextStyle(w, 'gcT', '', '');
+  // own names and fortunes stay in the layout (widgetMemory), so a Gacha deleted and added again still has them
+  const GC_KEEP = ['gcTitles', 'gcTexts', 'gcImgs', 'gcOdds'];
+  function gcRemember(w) {
+    if (!w) return;
+    const m = {}; GC_KEEP.forEach(k => { if (Array.isArray(w[k])) m[k] = JSON.parse(JSON.stringify(w[k])); });
+    state.widgetMemory = state.widgetMemory || {};
+    if (Object.keys(m).length) state.widgetMemory.gacha = m; else delete state.widgetMemory.gacha;
+  }
+  const gcRemembered = () => { const m = state.widgetMemory && state.widgetMemory.gacha, o = {}; if (m) GC_KEEP.forEach(k => { if (Array.isArray(m[k])) o[k] = JSON.parse(JSON.stringify(m[k])); }); return o; };
+  const gcRender = (w) => window.BP3Gacha.render(w, gcLook(w));
+  const gcOdds = (w) => Array.from({ length: 5 }, (_, i) => { const n = Number((w.gcOdds || [])[i] ?? 20); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 20; });
+  function gcSettingsHtml(w) {
+    const G = window.BP3Gacha, E = piEsc, ts = gcLook(w), odds = gcOdds(w), sum = odds.reduce((a, b) => a + b, 0), t = GC_UI.tier;
+    const theme = w.gcTheme || 'classic', cmd = w.gcCmd ?? '!gacha', name = (i) => E((w.gcTitles || [])[i] || '') || elW(G.TIERS[i], G.TIERS_EN[i]);
+    const sec = (key, title, s, body) => `
+        <div class="comp-card-section mk-sec${GC_UI.open === key ? ' open' : ''}" data-gc-sec="${key}">
+          <button type="button" class="comp-card-header mk-acc" data-gc-acc="${key}"><span class="comp-card-title">${title}</span><span class="mk-acc-sum">${s}</span><span class="mk-acc-arrow">▾</span></button>
+          <div class="comp-card-body mk-acc-body">${body}</div>
+        </div>`;
+    const num = (id, v, lo, hi, unit) => `<input type="number" class="cwc-input" id="${id}" min="${lo}" max="${hi}" value="${v}" style="width:80px"><span class="mk-lab">${unit}</span>`;
+    const pic = (id, url) => `<button type="button" class="mk-small-btn" id="${id}Pick">🖼 เลือกรูป</button><button type="button" class="mk-small-btn" id="${id}Clear"${url ? '' : ' disabled'}>ลบรูป</button>${url ? `<img src="${E(url)}" alt="" style="height:34px;max-width:70px;object-fit:contain;border-radius:4px">` : ''}`;
+    const col = (id, label, v) => `<label class="mk-mini"><span>${label}</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="${id}" value="${v}"></div></label>`;
+    const base = { classic: ['#d75f62', '#ffca72'], gaming: ['#303a62', '#5ce8e9'], floral: ['#e9b6cd', '#e8c78d'] }[theme] || ['#d75f62', '#ffca72'];
+    return sec('cmd', '💬 คำสั่งจากแชท', E(cmd), `
+            <div class="mk-row"><span class="mk-lab">คำที่ให้พิมพ์</span><input type="text" class="cwc-input" id="gcCmd" data-i18n-own maxlength="120" value="${E(cmd)}" placeholder="!gacha" style="flex:1;min-width:0"></div>
+            <div class="pi-hint" id="gcCmdMsg">ใช้คำไหนก็ได้ ไทยหรืออังกฤษ ใส่หลายคำได้โดยคั่นด้วยเครื่องหมายจุลภาค เช่น !gacha, กาชา</div>
+            <div class="mk-row"><span class="mk-lab">คนเดิมเล่นซ้ำได้ทุก</span>${num('gcCool', w.gcCool ?? 30, 0, 86400, 'วินาที')}</div>
+            <div class="mk-row"><span class="mk-lab">แสดงผลลัพธ์ค้างไว้</span>${num('gcHold', w.gcHold ?? 5, 1, 30, 'วินาที')}</div>
+            <div class="mk-row"><button type="button" class="mk-small-btn" id="gcTest">▶ ทดสอบ</button></div>
+            <div class="pi-hint">พิมพ์พร้อมกันหลายคนจะต่อคิวเล่นทีละคน จบแล้วจอจะว่าง</div>`)
+      + sec('style', '🎰 ตู้กาชา', (G.THEMES.find(x => x[0] === theme) || G.THEMES[0])[1], `
+            <div class="mk-seg" id="gcTheme">${G.THEMES.map(([v, n]) => `<button type="button" class="mk-seg-btn${v === theme ? ' active' : ''}" data-v="${v}">${n}</button>`).join('')}</div>
+            <div class="mk-row"><span class="mk-lab">ชื่อหน้าตู้</span><input type="text" class="cwc-input" id="gcSign" data-i18n-own maxlength="60" value="${E(w.gcSign || '')}" placeholder="${elW('เสี่ยงดวงประจำวัน', 'Daily Fortune')}" style="flex:1;min-width:0"></div>
+            <div class="mk-row"><span class="mk-lab">รูปบนตู้</span>${pic('gcImg', w.gcImg)}</div>
+            <div class="pi-hint">รองรับ PNG, JPG, WebP และ GIF ขนาดไม่เกิน 5 MB</div>
+            <div class="mk-row mk-colors">${col('gcMain', 'สีตู้', w.gcMain || base[0])}${col('gcAccent', 'สีตกแต่ง', w.gcAccent || base[1])}<button type="button" class="mk-small-btn" id="gcColReset" title="ใช้สีตั้งต้นของสไตล์"${w.gcMain || w.gcAccent ? '' : ' disabled'}>↺</button></div>`)
+      + sec('fortune', '🔮 คำทำนาย', '5', `
+            <div class="mk-row" style="flex-wrap:wrap;gap:4px" id="gcTiers">${G.TIERS.map((_, i) => `<button type="button" class="mk-seg-btn${i === t ? ' active' : ''}" data-t="${i}">${name(i)} <small id="gcPct${i}">${sum ? Math.round(odds[i] / sum * 100) : 20}%</small></button>`).join('')}</div>
+            <div class="mk-row"><span class="mk-lab">ผลลัพธ์</span><input type="text" class="cwc-input" id="gcTitle" data-i18n-own maxlength="40" value="${E((w.gcTitles || [])[t] || '')}" placeholder="${elW(G.TIERS[t], G.TIERS_EN[t])}" style="flex:1;min-width:0"></div>
+            <div class="comp-field-row"><span class="comp-field-label">โอกาสออก</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="gcOdd" min="0" max="100" step="1" value="${odds[t]}"><span class="cwc-slider-val" id="gcOddVal">${odds[t]}</span></div></div>
+            <div class="mk-row"><span class="mk-lab">คำทำนาย</span><button type="button" class="mk-small-btn" id="gcEdit">✏️ แก้ไขคำทำนาย</button><span class="mk-lab" id="gcOwn">${((w.gcTexts || [])[t] || []).length ? 'แก้ไขแล้ว' : 'ใช้ชุดเดิม'}</span></div>
+            <div class="mk-row"><span class="mk-lab">รูปผลลัพธ์</span>${pic('gcRes', (w.gcImgs || [])[t])}</div>
+            <div class="mk-row"><button type="button" class="mk-small-btn" id="gcTestT">▶ ทดสอบผลลัพธ์นี้</button><button type="button" class="mk-small-btn" id="gcTierReset">↺ ใช้ชุดเดิม</button></div>`)
+      + sec('text', '🔤 ข้อความ', E(ts.font || 'Kanit'), mkTextCtl('gcT', ts, ts.color || '#694a25', 'ตามสไตล์'));
+  }
+  // ── the fortunes page: a tab for each result, one box for each text. Unchanged = nothing stored (the ready-made set); once
+  // edited, the whole list is the widget's own, so a later version of the ready-made set never replaces it
+  function gcOpenTexts({ w, cur, at, commit }) {
+    if (document.getElementById('gcDlg')) return;
+    const G = window.BP3Gacha, E = piEsc, MAX = 300, lang = elW('th', 'en');
+    const dlg = document.createElement('dialog'); dlg.id = 'gcDlg'; dlg.className = 'gc-dlg'; dlg.setAttribute('data-esc-own', ''); dlg.setAttribute('aria-labelledby', 'gcDlgT');
+    dlg.innerHTML = `
+      <div class="gc-dlg-head"><span class="gc-dlg-title" id="gcDlgT">🔮 แก้ไขคำทำนาย</span><button type="button" class="mk-small-btn" id="gcDlgX" title="ปิด">✕</button></div>
+      <div class="gc-dlg-tabs" id="gcDlgTabs">${G.TIERS.map((_, i) => `<button type="button" class="mk-seg-btn" data-t="${i}"${(w.gcTitles || [])[i] ? ' data-i18n-own' : ''}>${E((w.gcTitles || [])[i] || '') || elW(G.TIERS[i], G.TIERS_EN[i])}</button>`).join('')}</div>
+      <div class="gc-dlg-bar"><span id="gcCount" data-i18n-own></span><button type="button" class="mk-small-btn" id="gcTextsReset">↺ ใช้คำทำนายเดิม</button><button type="button" class="mk-small-btn" id="gcAdd">➕ เพิ่มข้อความ</button></div>
+      <div class="gc-list" id="gcList" data-i18n-own></div>
+      <div class="gc-dlg-foot"><span class="pi-hint">ระบบจะสุ่มมาแสดงทีละ 1 ข้อความ ยาวได้ 300 ตัวอักษร บันทึกให้เองและไม่หายเมื่ออัปเดตโปรแกรม</span><button type="button" class="mk-small-btn gc-done" id="gcDone">เสร็จแล้ว</button></div>`;
+    document.body.append(dlg);
+    const $ = (id) => dlg.querySelector('#' + id), list = $('gcList'), add = $('gcAdd'), reset = $('gcTextsReset');
+    let tier = GC_UI.tier, ready = null, timer = 0;
+    const own = () => { const l = (w.gcTexts || [])[tier]; return Array.isArray(l) && l.length ? l : null; };
+    const rows = () => [...list.querySelectorAll('textarea')].map(x => x.value.replace(/\s+/g, ' ').trim().slice(0, 300)).filter(Boolean).slice(0, MAX);
+    const count = () => {
+      const n = list.querySelectorAll('textarea').length;
+      $('gcCount').textContent = elW(`${n} ข้อความ`, `${n} texts`) + (own() ? elW(' • แก้ไขแล้ว', ' • edited') : '');
+      add.disabled = !n || n >= MAX; add.title = n >= MAX ? elW('ใส่ได้ไม่เกิน 300 ข้อความ', 'Up to 300 texts') : ''; reset.disabled = !own();
+    };
+    const row = (text) => {
+      const d = document.createElement('div'); d.className = 'gc-row';
+      const a = document.createElement('textarea'); a.className = 'cwc-input'; a.rows = 1; a.maxLength = 300; a.value = text;
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'mk-small-btn'; x.textContent = '✕'; x.title = elW('ลบข้อความนี้', 'Delete this text');
+      d.append(a, x); return d;
+    };
+    const show = () => {
+      dlg.querySelectorAll('#gcDlgTabs [data-t]').forEach(b => b.classList.toggle('active', Number(b.dataset.t) === tier));
+      const l = own() || (ready ? ready[lang][tier] : null);
+      if (l) list.replaceChildren(...l.map(row)); else list.textContent = elW('เปิดรายการคำทำนายไม่สำเร็จ ลองปิดแล้วเปิดหน้านี้ใหม่', 'Couldn\'t open the fortune list. Close this page and open it again.');
+      list.scrollTop = 0; count();
+    };
+    const store = () => {
+      clearTimeout(timer); timer = 0;
+      if (!list.querySelector('.gc-row') && !own()) return;   // the list did not open: nothing to save
+      const l = rows(), same = ready && ['th', 'en'].some(k => JSON.stringify(ready[k][tier]) === JSON.stringify(l)), v = l.length && !same ? l : null;
+      if (JSON.stringify(v) !== JSON.stringify(own())) { at('gcTexts', tier, v); gcRemember(cur()); commit(false); }
+      count();
+    };
+    const close = () => { if (!dlg.isConnected) return; if (list.querySelector('.gc-row')) store(); GC_UI.tier = tier; dlg.remove(); if (String(state.selectedWidgetId) === String(w.id)) renderWidgetCustomizerPanel(w.id); };
+    dlg.addEventListener('close', close);
+    dlg.addEventListener('keydown', (e) => e.stopPropagation());   // Delete, arrows and Ctrl+Z must not reach the canvas behind
+    dlg.addEventListener('paste', (e) => e.stopPropagation());
+    $('gcDlgX').addEventListener('click', () => dlg.close()); $('gcDone').addEventListener('click', () => dlg.close());
+    $('gcDlgTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; if (list.querySelector('.gc-row')) store(); tier = Number(b.dataset.t); show(); });
+    list.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(store, 500); });
+    list.addEventListener('change', store);
+    list.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur?.(); } });
+    list.addEventListener('paste', (e) => {   // several lines pasted = one fortune for each line
+      const l = (e.clipboardData?.getData('text') || '').split(/\r?\n/).map(x => x.trim().slice(0, 300)).filter(Boolean), d = e.target.closest?.('.gc-row');
+      if (l.length < 2 || !d) return;
+      e.preventDefault();
+      const room = Math.max(0, MAX - list.children.length), a = d.querySelector('textarea');
+      if (!a.value.trim()) a.value = l.shift();
+      d.after(...l.slice(0, room).map(row)); store();
+    });
+    list.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      b.closest('.gc-row').remove(); store();
+      if (!list.children.length) { if (own()) at('gcTexts', tier, null); commit(false); show(); }
+    });
+    add.addEventListener('click', () => { list.prepend(row('')); list.scrollTop = 0; list.querySelector('textarea').focus(); count(); });
+    reset.addEventListener('click', async () => {
+      if (!await BP3Dialog.confirm('ลบคำทำนายที่แก้ไว้ของผลลัพธ์นี้ แล้วใช้คำทำนายที่มีมาให้ใช่ไหมครับ', { ok: 'ใช้คำทำนายเดิม', danger: true })) return;
+      clearTimeout(timer); at('gcTexts', tier, null); gcRemember(cur()); commit(false); show();
+    });
+    add.disabled = reset.disabled = true;
+    dlg.showModal();
+    G.bank().then(b => { ready = b; }).catch(e => console.error('Gacha', e)).finally(() => { if (dlg.isConnected) show(); });
+  }
+  function gcBindSettings(w0, redraw, save) {
+    const $ = (id) => document.getElementById(id);
+    const cur = () => { for (const pg of state.pages || []) for (const x of pg.widgets || []) if (String(x.id) === String(w0.id)) return x; return w0; };
+    const w = new Proxy({}, { get: (_, k) => cur()[k], set: (_, k, v) => { cur()[k] = v; return true; }, deleteProperty: (_, k) => { delete cur()[k]; return true; } });
+    const commit = (panel) => { redraw(); save(); if (panel) renderWidgetCustomizerPanel(w.id); };
+    let raf = 0; const live = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
+    const at = (key, i, v) => { const a = Array.from({ length: 5 }, (_, k) => (w[key] || [])[k] ?? null); a[i] = v; if (a.some(x => x != null && x !== '' && !(Array.isArray(x) && !x.length))) w[key] = a; else delete w[key]; };
+    document.querySelectorAll('[data-gc-acc]').forEach(b => b.addEventListener('click', () => {
+      GC_UI.open = GC_UI.open === b.dataset.gcAcc ? '' : b.dataset.gcAcc;
+      document.querySelectorAll('.mk-sec[data-gc-sec]').forEach(x => x.classList.toggle('open', x.dataset.gcSec === GC_UI.open));
+    }));
+    $('gcCmd')?.addEventListener('change', (e) => { const v = e.target.value.split(',').map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean).join(', ') || '!gacha'; e.target.value = v; w.gcCmd = v; const s = document.querySelector('[data-gc-acc="cmd"] .mk-acc-sum'); if (s) s.textContent = v; commit(false); });
+    [['gcCool', 0, 86400, 30], ['gcHold', 1, 30, 5]].forEach(([id, lo, hi, d]) => $(id)?.addEventListener('change', (e) => { const v = e.target.value === '' ? d : Math.max(lo, Math.min(hi, Number(e.target.value) || 0)); e.target.value = v; w[id] = v; commit(false); }));
+    const test = async (tier) => {
+      const s = { gcOdds: tier == null ? gcOdds(cur()) : [0, 1, 2, 3, 4].map(i => i === tier ? 1 : 0), gcTitles: w.gcTitles, gcTexts: w.gcTexts, gcHold: w.gcHold };
+      try { const r = await fetch('/api/gacha', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: w.id, name: elW('ผู้ชมทดสอบ', 'Test viewer'), settings: s }) }); if (!r.ok) throw 0; } catch (_) { window.showToast?.('ทดสอบไม่สำเร็จ'); }
+    };
+    $('gcTest')?.addEventListener('click', () => test());
+    $('gcTestT')?.addEventListener('click', () => test(GC_UI.tier));
+    document.querySelectorAll('#gcTheme [data-v]').forEach(b => b.addEventListener('click', () => { if ((w.gcTheme || 'classic') !== b.dataset.v) { w.gcTheme = b.dataset.v; delete w.gcMain; delete w.gcAccent; } commit(true); }));
+    $('gcSign')?.addEventListener('input', (e) => { w.gcSign = e.target.value; live(); });
+    $('gcSign')?.addEventListener('change', () => save());
+    ['gcMain', 'gcAccent'].forEach(id => { $(id)?.addEventListener('input', (e) => { w[id] = e.target.value; const r = $('gcColReset'); if (r) r.disabled = false; live(); }); $(id)?.addEventListener('change', () => save()); });
+    $('gcColReset')?.addEventListener('click', () => { delete w.gcMain; delete w.gcAccent; commit(true); });
+    const picker = (id, gif, set) => {
+      $(id + 'Clear')?.addEventListener('click', () => { set(null); commit(true); });
+      $(id + 'Pick')?.addEventListener('click', () => {
+        const p = document.createElement('input'); p.type = 'file'; p.accept = 'image/png,image/jpeg,image/webp' + (gif ? ',image/gif' : ''); p.hidden = true; document.body.append(p);
+        p.onchange = async () => {
+          try {
+            const f = p.files[0]; if (!f) return;
+            if (!p.accept.split(',').includes(f.type)) throw Error(gif ? 'ใช้ได้เฉพาะรูป PNG, JPG, WebP และ GIF' : 'ใช้ได้เฉพาะรูป PNG, JPG และ WebP');
+            if (f.size > 5000000) throw Error('รูปต้องไม่เกิน 5 MB');
+            const r = await fetch('/api/playroom/import', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': encodeURIComponent(f.name) }, body: f });
+            const res = await r.json().catch(() => ({})); if (!r.ok || !res.url) throw Error(res.error || 'นำเข้ารูปไม่สำเร็จ');
+            set(res.url); commit(true);
+          } catch (err) { window.showToast?.(err.message); } finally { p.remove(); }
+        };
+        p.click();
+      });
+    };
+    const tier = GC_UI.tier;
+    picker('gcImg', true, (u) => { if (u) w.gcImg = u; else delete w.gcImg; });
+    picker('gcRes', false, (u) => at('gcImgs', tier, u));
+    document.querySelectorAll('#gcTiers [data-t]').forEach(b => b.addEventListener('click', () => { GC_UI.tier = Number(b.dataset.t); renderWidgetCustomizerPanel(w.id); }));
+    $('gcTitle')?.addEventListener('change', (e) => { at('gcTitles', tier, e.target.value.trim() || null); const b = document.querySelector(`#gcTiers [data-t="${tier}"]`); if (b) b.firstChild.nodeValue = (e.target.value.trim() || e.target.placeholder) + ' '; commit(false); });
+    $('gcEdit')?.addEventListener('click', () => gcOpenTexts({ w, cur, at, commit }));
+    $('gcOdd')?.addEventListener('input', (e) => {
+      const o = gcOdds(cur()); o[tier] = Number(e.target.value); w.gcOdds = o; $('gcOddVal').textContent = e.target.value;
+      const s = o.reduce((a, b) => a + b, 0); o.forEach((v, i) => { const n = $('gcPct' + i); if (n) n.textContent = (s ? Math.round(v / s * 100) : 20) + '%'; });
+    });
+    $('gcOdd')?.addEventListener('change', () => commit(false));
+    $('gcTierReset')?.addEventListener('click', async () => {
+      const own = (w.gcTitles || [])[tier] || ((w.gcTexts || [])[tier] || []).length || (w.gcImgs || [])[tier];
+      if (own && !await BP3Dialog.confirm('ลบชื่อ คำอธิบาย และรูปที่ตั้งไว้ของผลลัพธ์นี้ แล้วใช้ชุดที่มีมาให้ใช่ไหมครับ', { ok: 'ใช้ชุดเดิม', danger: true })) return;
+      at('gcTitles', tier, null); at('gcTexts', tier, null); at('gcImgs', tier, null); gcRemember(cur()); commit(true);
+    });
+    mkBindText(w, 'gcT', 'gcT', commit, live, save);
+  }
   // ══ Goal (type goal_bar, v3.124) ══
   // A bar towards a goal: donations (EasyDonate / Hiwdo) or subscribers (Twitch / Kick subs, YouTube members).
   // The server keeps running totals for each source (/api/goal-counts, goal_counts.json); each widget keeps the
@@ -8009,6 +8325,8 @@
     if (w.type === 'mask') return renderMask(w);
     if (w.type === 'goal_bar') return glRender(w);
     if (w.type === 'game_result') return grRender(w);
+    if (w.type === 'speedrun') return srRender(w);
+    if (w.type === 'gacha') return gcRender(w);
     if (w.type === 'input_display') return idRender(w);
     if (w.type === 'audio_wave') return awRender(w);
 
@@ -8150,26 +8468,6 @@
 
     if (w.type === 'giveaway') {
       return ''; // Legacy presentation mounts in the existing widget-inner.
-    }
-
-    if (w.type === 'playroom') {
-      return `
-        <div class="composer-widget-inner widget-type-playroom" id="compInnerPlayroom_${w.id}" style="background:transparent !important; border:none !important; width:100%; height:100%; overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center;">
-          <!-- Active Playroom Media Stage -->
-          <div class="playroom-stage" id="compPlayroomStage_${w.id}" style="display:none; width:100%; height:100%; position:absolute; inset:0; z-index:10; flex-direction:column; align-items:center; justify-content:center;">
-            <div class="playroom-clip-card" id="compPlayroomCard_${w.id}" style="background:rgba(15,23,42,0.95); border:2px solid #a855f7; border-radius:16px; padding:16px 22px; box-shadow:0 12px 40px rgba(0,0,0,0.8); text-align:center; max-width:92%; transition:transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);">
-              <div style="font-size:36px; margin-bottom:4px;">🎮</div>
-              <div class="playroom-clip-title" id="compPlayroomTitle_${w.id}" style="font-size:16px; font-weight:800; color:#c084fc; margin-bottom:4px;">เซียมซี: ดวงมหาเฮง</div>
-              <div id="compPlayroomTag_${w.id}" style="font-size:11px; color:#cbd5e1; background:rgba(255,255,255,0.08); padding:3px 10px; border-radius:20px; display:inline-block;">คำสั่ง !fortune</div>
-              <div style="margin-top:12px; height:4px; background:rgba(255,255,255,0.1); border-radius:2px; overflow:hidden;">
-                <div id="compPlayroomBar_${w.id}" style="height:100%; width:100%; background:linear-gradient(90deg, #a855f7, #ec4899); transition:width linear;"></div>
-              </div>
-            </div>
-          </div>
-          <!-- Idle Waiting Banner (Hidden on Standby) -->
-          <div class="playroom-idle-banner" id="compPlayroomIdle_${w.id}" style="display:none !important;"></div>
-        </div>
-      `;
     }
 
     if(w.type==='avatar' || w.type==='donate_goal')return '<div class="composer-widget-inner" style="width:100%;height:100%;position:relative;pointer-events:none"></div>';
@@ -8665,7 +8963,7 @@
       const badge = el.querySelector('.composer-widget-badge');
       if (badge) {
         badge.classList.toggle('badge-bottom', isAtTop);
-        badge.innerHTML = `<span>${getWidgetIcon(widget.type)}</span> <span>${widget.title}</span> <span style="opacity:0.75; font-size:10px;">${widget.width}×${widget.height}</span> <button type="button" class="btn-widget-gear" title="ตั้งค่าวิดเจ็ต" style="background:transparent; border:none; cursor:pointer; font-size:12px; margin-left:6px; padding:0 2px; color:#ffffff;">⚙️</button>`;
+        badge.innerHTML = `<span>${getWidgetIcon(widget.type)}</span> <span>${piEsc(widget.title)}</span> <span style="opacity:0.75; font-size:10px;">${widget.width}×${widget.height}</span> <button type="button" class="btn-widget-gear" title="ตั้งค่าวิดเจ็ต" style="background:transparent; border:none; cursor:pointer; font-size:12px; margin-left:6px; padding:0 2px; color:#ffffff;">⚙️</button>`;
         const btnGear = badge.querySelector('.btn-widget-gear');
         if (btnGear) {
           btnGear.addEventListener('mousedown', (ev) => ev.stopPropagation());
@@ -8853,6 +9151,8 @@
         mask: 'MASK',
         goal_bar: 'Goal',
         game_result: 'Game Result',
+        speedrun: 'จับเวลา',
+        gacha: 'Gacha',
         input_display: 'Input Display',
         audio_wave: 'Waveform',
         emote_party: 'ปาร์ตี้อีโมทลอย',
@@ -8957,6 +9257,8 @@
       input_display: { title: 'Input Display', width: 640, height: 240, idLayout: 'fps', idStyle: 'dark' },
       audio_wave: { title: 'Waveform', width: 640, height: 240, awStyle: 'bars', awSrc: '*' },
       game_result: { title: 'Game Result', width: 520, height: 300, grStyle: 'glass' },
+      gacha: { title: 'Gacha', width: 800, height: 736, gcCmd: '!gacha' },
+      speedrun: { title: 'จับเวลา', width: 420, height: 560, srStyle: 'classic' },
       goal_bar: { title: 'Goal', width: 640, height: 120, goalKind: 'donate', goalStyle: 'neon', goalShadow: true, goalShadowB: 4 },
       event_list: { title: 'Event List', width: 520, height: 320, elMode: 'recent', elCount: 5, elStyle: 'glass', elLayout: 'vertical', elShow: 'always', elTitleOn: true, elTitle: 'ขอบคุณผู้สนับสนุน' },
       popup_info: { title: 'Popup Info', width: 1100, height: 64, piMessages: PI_DEFAULT_MESSAGES(), piStyle: 'pop', piLabelMode: 'text', piClock: 'time', piDuration: 15, piAnimIn: 'slide-up', piAnimOut: 'slide-down', piAlign: 'left', piStartAll: true, piProgress: true },
@@ -8966,11 +9268,11 @@
       giveaway: { title: 'สุ่มแจกรางวัล (Giveaway)', width: CANVAS_WIDTH, height: CANVAS_HEIGHT, isFullScreen: true, noDrag: true, noResize: true, code: '#join' },
       replie: { title: 'Replie ข้อความ / ภาพ / Combo', width: CANVAS_WIDTH, height: CANVAS_HEIGHT, isFullScreen: true, noDrag: true, noResize: true, characterName: 'Replie', imageUrl: './assets/dock_offline_character.png' },
       randomizer: { title: 'สุ่มด่วน (Quick Randomizer)', width: CANVAS_WIDTH, height: CANVAS_HEIGHT, isFullScreen: true, noDrag: true, noResize: true },
-      playroom: { title: 'Playroom Studio มินิเกม', width: 480, height: 320 }
     };
 
     const preset = { ...(presets[type] || { title: 'วิดเจ็ตใหม่', width: 300, height: 200 }), ...(extra || {}) };
     if (type === 'popup_info') { const kept = piRemembered(); if (kept) preset.piMessages = kept; }
+    if (type === 'gacha') Object.assign(preset, gcRemembered());
 
     if (type === 'chat') {
       const mode = chatMode || 'default';
@@ -9122,6 +9424,7 @@
     ['glStyle', (w, v) => { if (w.goalStyle !== v) { w.goalStyle = v; delete w.goalA1; delete w.goalA2; delete w.goalTrack; delete w.goalColor; } }],
     ['awStyle', (w, v) => { w.awStyle = v; }],
     ['grStyle', (w, v) => { if (w.grStyle !== v) { w.grStyle = v; delete w.grWinC; delete w.grLossC; } }],
+    ['srStyle', (w, v) => { if (w.srStyle !== v) { w.srStyle = v; delete w.srAheadC; delete w.srBehindC; delete w.srGoldC; } }],
     ['vwTheme', (w, v) => { w.viewerTheme = w.viewer_theme = v; }],
     ['idTheme', (w, v) => { if (w.idStyle !== v) { w.idStyle = v; delete w.idVar; ID_COLS.forEach(([, k]) => delete w[k]); const t = ID_THEME[v] || {}; if (t.font) delete w.idFont; if (t.shape) delete w.idShape; } }],
     ['chatTheme', (w, v) => { w.chatTheme = w.chat_theme = v; w.chatMode = v === 'default' ? 'default' : 'theme'; w.customBoxStyle = false; }]
@@ -9203,6 +9506,7 @@
     if (idx !== -1) {
       const removed = page.widgets.splice(idx, 1)[0];
       if (removed && removed.type === 'popup_info') piRemember(removed);
+      if (removed && removed.type === 'gacha' && GC_KEEP.some(k => removed[k])) gcRemember(removed);
       const body = document.getElementById('composerCustomizerBody');
       const showingIt = body && body.dataset.widgetId === String(id);
       if (state.selectedWidgetId === id) state.selectedWidgetId = null;
@@ -9823,6 +10127,8 @@
         mask: 'วิดเจ็ต MASK หน้ากากจอ',
         goal_bar: 'วิดเจ็ต Goal เป้าหมาย',
         game_result: 'วิดเจ็ต Game Result',
+        speedrun: 'วิดเจ็ตจับเวลา',
+        gacha: 'วิดเจ็ต Gacha',
         input_display: 'วิดเจ็ต Input Display',
         audio_wave: 'วิดเจ็ต Waveform คลื่นเสียง',
         emote_party: 'วิดเจ็ตปาร์ตี้อีโมทลอย',
@@ -10038,32 +10344,6 @@
           </div>
         </div>
       `;
-    } else if (w.type === 'playroom') {
-      specificHtml = `
-        <div class="comp-card-section">
-          <div class="comp-card-header"><span class="comp-card-title">🎮 การตั้งค่า Playroom Interactive</span></div>
-          <div class="comp-card-body">
-            <div class="comp-field-row" style="flex-direction:column; align-items:flex-start;">
-              <span class="comp-field-label" style="margin-bottom:4px;">URL ของ Playroom</span>
-              <input type="text" class="cwc-input" id="compPlayroomUrl" value="${w.playroomUrl || 'http://127.0.0.1:8080/playroom-widget'}" style="width:100%;">
-            </div>
-            <div class="comp-field-row">
-              <span class="comp-field-label">เปิดใช้งาน Chroma Key</span>
-              <label class="cwc-switch">
-                <input type="checkbox" id="compPlayroomCkEnabled" ${w.ckEnabled ? 'checked' : ''}>
-                <span class="cwc-switch-slider"></span>
-              </label>
-            </div>
-            <div class="comp-field-row">
-              <span class="comp-field-label">สีฉากเขียวที่ตัดออก (Chroma)</span>
-              <div class="cwc-color-wrap">
-                <input type="color" class="cwc-color-pick" id="compPlayroomCkColor" value="${w.ckColor || '#00ff00'}">
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-
     } else if (w.type === 'emote_party') {
       demoHtml = `
         <div class="comp-demo-section">
@@ -10865,6 +11145,7 @@
                     <option value="nx-ampm" ${curStyle === 'nx-ampm' ? 'selected' : ''}>12 ชั่วโมง AM/PM</option>
                     <option value="nx-scoreboard" ${curStyle === 'nx-scoreboard' ? 'selected' : ''}>ป้ายคะแนนสนาม</option>
                   </optgroup>
+                  ${[['nx-g', '🎮 แนวเกม'], ['nx-k', '🧸 แนวน่ารัก']].map(([k, lab]) => `<optgroup label="${lab}">${CLOCK_DESIGNS.LIST.filter(x => x[0].startsWith(k)).map(x => `<option value="${x[0]}"${curStyle === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</optgroup>`).join('')}
                   <optgroup label="⏱ Dot Clock (ตัวเลข + จุดนับวินาที)">
                     <option value="dot1" ${curStyle === 'dot1' ? 'selected' : ''}>Dot 1 — HH:MM + ◯</option>
                     <option value="dot2" ${curStyle === 'dot2' ? 'selected' : ''}>Dot 2 — YYYY.MM.DD HH:MM + ◯</option>
@@ -11024,6 +11305,10 @@
       specificHtml = glSettingsHtml(w);
     } else if (w.type === 'game_result') {
       specificHtml = grSettingsHtml(w);
+    } else if (w.type === 'speedrun') {
+      specificHtml = srSettingsHtml(w);
+    } else if (w.type === 'gacha') {
+      specificHtml = gcSettingsHtml(w);
     } else if (w.type === 'input_display') {
       specificHtml = idSettingsHtml(w);
     } else if (w.type === 'audio_wave') {
@@ -11194,32 +11479,6 @@
           </div>
         </div>
       `;
-    } else if (w.type === 'playroom') {
-      specificHtml = `
-        <div class="comp-card-section">
-          <div class="comp-card-header"><span class="comp-card-title">🎮 การตั้งค่า Playroom Interactive</span></div>
-          <div class="comp-card-body">
-            <div class="comp-field-row" style="flex-direction:column; align-items:flex-start;">
-              <span class="comp-field-label" style="margin-bottom:4px;">URL ของ Playroom</span>
-              <input type="text" class="cwc-input" id="compPlayroomUrl" value="${w.playroomUrl || 'http://127.0.0.1:8080/playroom-widget'}" style="width:100%;">
-            </div>
-            <div class="comp-field-row">
-              <span class="comp-field-label">เปิดใช้งาน Chroma Key</span>
-              <label class="cwc-switch">
-                <input type="checkbox" id="compPlayroomCkEnabled" ${w.ckEnabled ? 'checked' : ''}>
-                <span class="cwc-switch-slider"></span>
-              </label>
-            </div>
-            <div class="comp-field-row">
-              <span class="comp-field-label">สีฉากเขียวที่ตัดออก (Chroma)</span>
-              <div class="cwc-color-wrap">
-                <input type="color" class="cwc-color-pick" id="compPlayroomCkColor" value="${w.ckColor || '#00ff00'}">
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-
     } else if (w.type === 'emote_party') {
       specificHtml = `
         <div class="comp-card-section">
@@ -11878,6 +12137,10 @@
       glBindSettings(w, renderCanvasWidgets, saveState);
     } else if (w.type === 'game_result') {
       grBindSettings(w, renderCanvasWidgets, saveState);
+    } else if (w.type === 'speedrun') {
+      srBindSettings(w, renderCanvasWidgets, saveState);
+    } else if (w.type === 'gacha') {
+      gcBindSettings(w, renderCanvasWidgets, saveState);
     } else if (w.type === 'input_display') {
       idBindSettings(w, renderCanvasWidgets, saveState);
     } else if (w.type === 'audio_wave') {
@@ -12042,32 +12305,6 @@
           </div>
         </div>
       `;
-    } else if (w.type === 'playroom') {
-      specificHtml = `
-        <div class="comp-card-section">
-          <div class="comp-card-header"><span class="comp-card-title">🎮 การตั้งค่า Playroom Interactive</span></div>
-          <div class="comp-card-body">
-            <div class="comp-field-row" style="flex-direction:column; align-items:flex-start;">
-              <span class="comp-field-label" style="margin-bottom:4px;">URL ของ Playroom</span>
-              <input type="text" class="cwc-input" id="compPlayroomUrl" value="${w.playroomUrl || 'http://127.0.0.1:8080/playroom-widget'}" style="width:100%;">
-            </div>
-            <div class="comp-field-row">
-              <span class="comp-field-label">เปิดใช้งาน Chroma Key</span>
-              <label class="cwc-switch">
-                <input type="checkbox" id="compPlayroomCkEnabled" ${w.ckEnabled ? 'checked' : ''}>
-                <span class="cwc-switch-slider"></span>
-              </label>
-            </div>
-            <div class="comp-field-row">
-              <span class="comp-field-label">สีฉากเขียวที่ตัดออก (Chroma)</span>
-              <div class="cwc-color-wrap">
-                <input type="color" class="cwc-color-pick" id="compPlayroomCkColor" value="${w.ckColor || '#00ff00'}">
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-
     } else if (w.type === 'event_alert') {
       // tests from this widget play its own alert page (only widgets on that page show them)
       document.querySelectorAll('[data-ea-test]').forEach(b => b.addEventListener('click', () => window.BP3EventAlert?.test(b.dataset.eaTest, window.BP3EventAlert.pageOf(w))));
@@ -12095,7 +12332,7 @@
         pages: state.pages,
         activePageId: state.activePageId,
         canvasWidth: CANVAS_WIDTH, canvasHeight: CANVAS_HEIGHT,
-        legacyPlayroomTriggers: state.legacyPlayroomTriggers || [], legacyTools: state.legacyTools || {}, legacyChat: state.legacyChat || {}
+        legacyTools: state.legacyTools || {}, legacyChat: state.legacyChat || {}
       };
       const jsonStr = JSON.stringify(data, null, 2);
       const blob = new Blob([jsonStr], { type: 'application/json' });
@@ -12116,14 +12353,16 @@
   // Import Profile (Parse JSON & Auto-Migrate)
   async function importProfile(jsonStr) {
     try {
-      const source = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+      // a layout file can come from someone else: anything in it that could run as code becomes plain text
+      const plain = (k, v) => typeof v !== 'string' || /^data:[\w/+.-]+;base64,[A-Za-z0-9+/=]*$/.test(v) ? v
+        : v.replace(/<(?=[a-z/!?])/gi, '< ').replace(/\bon([a-z]{3,})\s*=/gi, 'on$1 ').replace(/javascript:/gi, '');
+      const source = JSON.parse(typeof jsonStr === 'string' ? jsonStr : JSON.stringify(jsonStr), plain);
       const response = await fetch('/api/composer/normalize', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(source)});
       if(!response.ok) throw new Error('ไฟล์นี้ไม่ใช่ Profile ของ Composer');
       const parsed = await response.json();
       CANVAS_WIDTH = parsed.canvasWidth || 1920;CANVAS_HEIGHT = parsed.canvasHeight || 1080;
       state.pages=parsed.pages.map(page=>({...page,widgets:page.widgets.map(normalizeWidget)}));
       state.activePageId=parsed.activePageId;
-      state.legacyPlayroomTriggers=parsed.legacyPlayroomTriggers || [];
       state.legacyTools=parsed.legacyTools || {}; state.legacyChat=parsed.legacyChat || {};
       if(window.applyLegacyToolData)window.applyLegacyToolData(parsed);
       if(source && source.eventAlerts && source.eventAlerts.alerts){
@@ -12560,44 +12799,6 @@ function initStudioBusListener() {
               bubble.style.opacity = '0';
               setTimeout(() => { bubble.style.display = 'none'; }, 300);
             }, 5000);
-          }
-        }
-      });
-    }
-  });
-
-  bus.on('PLAYROOM_PLAY_CLIP', (data) => {
-    const curPage = window.ComposerStudio?.getActivePage?.() || window.ComposerStudio?.state?.pages?.[window.ComposerStudio?.state?.activePageIndex];
-    if (curPage) {
-      curPage.widgets.forEach(w => {
-        if (w.type === 'playroom') {
-          const stage = document.getElementById(`compPlayroomStage_${w.id}`);
-          const idle = document.getElementById(`compPlayroomIdle_${w.id}`);
-          const title = document.getElementById(`compPlayroomTitle_${w.id}`);
-          const tag = document.getElementById(`compPlayroomTag_${w.id}`);
-          const bar = document.getElementById(`compPlayroomBar_${w.id}`);
-          if (stage && idle && title && tag && bar) {
-            title.textContent = data.name;
-            tag.textContent = `คำสั่ง ${data.trigger}`;
-            idle.style.display = 'none';
-            stage.style.display = 'flex';
-            bar.style.transition = 'none';
-            bar.style.width = '100%';
-            setTimeout(() => {
-              bar.style.transition = `width ${data.duration || 5}s linear`;
-              bar.style.width = '0%';
-            }, 50);
-
-            try {
-              const audio = new Audio(data.url);
-              audio.volume = (data.vol || 80) / 100;
-              audio.play().catch(() => {});
-            } catch (e) {}
-
-            setTimeout(() => {
-              stage.style.display = 'none';
-              idle.style.display = 'flex';
-            }, (data.duration || 5) * 1000);
           }
         }
       });

@@ -10,7 +10,7 @@ def check(name,ok):
  print(name,ok,flush=True);results.append({'test':name,'status':'PASS' if ok else 'FAIL'});assert ok,name
 original=Path(launch_dev.LAYOUT_FILE);digest=hashlib.sha256(original.read_bytes()).hexdigest()
 with tempfile.TemporaryDirectory(prefix='bp3-guides-') as folder:
- launch_dev.LAYOUT_FILE=str(Path(folder)/'layout.json');launch_dev._LAYOUT_CACHE=None;launch_dev.save_layout({'pages':[{'id':'guides','widgets':[{'id':'idle','type':'playroom','title':'Standby','x':100,'y':400,'width':320,'height':90},{'id':'empty','type':'image','title':'Empty image','x':600,'y':400,'width':320,'height':90},{'id':'viewers','type':'viewer','title':'Viewer','x':50,'y':50,'width':500,'height':70,'viewerMode':'per_platform','viewerPlatforms':['mylive'],'showIcon':True}]}],'activePageId':'guides'})
+ launch_dev.LAYOUT_FILE=str(Path(folder)/'layout.json');launch_dev._LAYOUT_CACHE=None;launch_dev.save_layout({'pages':[{'id':'guides','widgets':[{'id':'idle','type':'gacha','title':'Standby','x':100,'y':400,'width':320,'height':90},{'id':'empty','type':'image','title':'Empty image','x':600,'y':400,'width':320,'height':90},{'id':'viewers','type':'viewer','title':'Viewer','x':50,'y':50,'width':500,'height':70,'viewerMode':'per_platform','viewerPlatforms':['mylive'],'showIcon':True}]}],'activePageId':'guides'})
  server=ThreadingHTTPServer(('127.0.0.1',0),launch_dev.QuietHandler);threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}'
  try:
   with sync_playwright() as play:
