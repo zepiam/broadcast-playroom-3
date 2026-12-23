@@ -8365,3 +8365,10 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Guide:** `docs/PLUGIN_GUIDE_FOR_AI.md` and the copy in the app, section 6.1 (says 3.183 or newer). English added.
 - **Tests:** build passes; new `tests/verify_plugin_dock.py` 24 checks; built-in plugin test, Dock themes 60, Dock English, ASK from the Dock 25, OBS scene Dock, web safety, i18n coverage and compatibility pass. Not tested: inside real OBS.
 - **Release v3.183:** version bumped, patches built; the five test sets above pass again on the 3.183 build.
+
+## 2026-12-24 | v3.183 released and verified
+- Published to GitHub Releases and Hugging Face: the 4 patch files have the same SHA-256 as `version.json`; GitHub, Hugging Face and jsDelivr all answer 3.183.
+- **Before release:** the built patch laid over a real install (C:\p3u99) starts as 3.183, and a test plugin gets its Dock section only after it is switched on. Both patches were searched for private data: none.
+- **Real update** in C:\p3v00 through the in-app updater, v3.179 to v3.183: all checks pass. The owner's data folders were not touched.
+- **Test fixed:** `tests/verify_compatibility.py` starts a second Python that was not isolated and rewrote `platform_settings.json` of the dev copy (its values match the installed copy's). It is isolated now. Its viewer list check failed in 2 of 4 runs because it waited a fixed 0.9 s; it now waits until the row shows.
+- **Not tested:** the Dock inside real OBS; the packaged Full app (its patch has the same contents as Lite).

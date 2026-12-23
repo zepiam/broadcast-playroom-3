@@ -1,4 +1,5 @@
 import re
+import os; os.environ['BP3_TEST_ISOLATE'] = '1'   # also for the 'python -c' it starts: that one wrote the owner's settings file
 import sys; sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 import json, threading, functools, time, traceback, urllib.parse, hashlib, os, shutil
 from pathlib import Path
@@ -474,6 +475,9 @@ try:
 
   roster=opened('#btnRailUserManager');incoming('Roster Auditor','ROSTER FIRST MESSAGE');roster.wait_for_timeout(900)
   roster_row=roster.locator('#userRosterBody tr').filter(has_text='Roster Auditor')
+  for _ in range(40):   # the list refreshes on its own timer
+   if roster_row.count(): break
+   roster.wait_for_timeout(150)
   record('Actual messages update the detached viewer roster',roster_row.count()==1 and roster_row.locator('td').nth(3).inner_text()=='1')
   answers.append('Roster Alias');roster_row.locator('td').nth(1).click();roster.wait_for_timeout(600)
   record('Viewer nickname edits persist in the real roster',app.evaluate("JSON.parse(localStorage.getItem('bp3_custom_nicknames'))['Roster Auditor']==='Roster Alias'") and 'Roster Alias' in roster.locator('#userRosterBody').inner_text())
