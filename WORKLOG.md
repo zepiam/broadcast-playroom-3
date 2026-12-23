@@ -8379,3 +8379,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **New:** the Dock sends its colours to the page (`bp3-theme`: theme, dark or light, six colours) on load, on every theme change and when the page asks. The page is not reloaded. In the plugin guide, section 6.1, for 3.184 or newer.
 - **Tests:** build passes; `tests/verify_plugin_dock.py` 27 checks (all 8 themes), Dock themes 60, Dock English and built-in plugin test pass. Not tested: inside real OBS.
 - A real page that uses the colours was checked in all 8 themes in a headless browser: the background matches and the text is readable.
+
+## 2026-12-24 | v3.184 released
+- Published to GitHub Releases and Hugging Face: the 4 patch files have the same SHA-256 as `version.json`; GitHub, Hugging Face and jsDelivr all answer 3.184. Both patches were searched for private data: none.
+- **Before release:** Dock plugin test 27, Dock themes 60, compatibility 128, web safety and i18n coverage pass. The Lite install with the patch laid over it (C:\p3v01), started from its .py files on a free port, answers 3.184 with the new Dock page and guide.
+- **Still to do:** the real update test through the in-app updater (`tests/update_check_v3184.py`, folder C:\p3v02). It needs port 8801, and the owner's app was open. v3.183 passed the same test, and the updater changed only its version number.
+- **Not tested:** the Dock inside real OBS; the packaged Full app.
