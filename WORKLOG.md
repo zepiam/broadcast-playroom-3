@@ -8329,3 +8329,8 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **All four were in the test, not the app** (`tests/verify_compatibility.py`): it counted the app's own silent voice check (once a minute) as a spoken command; it waited for a window's close event that could already be over; it gave the giveaway overlay only 0.25 s to disappear; and the long-known red "Lite does not import the heavy inference engine" looked at the test's own process, where the saved Full model is loaded. That check now starts a separate Lite app.
 - **Result:** 128 of 128. Also passing on the final code: broken models (34), web safety, voice profiles, voice save, replacements, tool windows, connection budget, no browser prompts, services, dialogs, dictionary preview, voice test queue, event chat and voice, RVC start, i18n.
 - **Before publishing v3.181:** the packaged Full app with the patch (C:\p3u94) finds, explains and deletes broken models, loads and speaks with a good one, and downloaded a real one from the catalog (Hatsune Miku); packaged Lite (C:\p3u95) 89 checks pass. Not tested: which other catalog models are broken.
+
+## 2026-12-23 | v3.181 released and verified
+- Published to GitHub Releases and Hugging Face: the 4 patch files have the same SHA-256 as `version.json`; GitHub, Hugging Face and jsDelivr all answer 3.181.
+- **Real update** in C:\p3u96 through the in-app updater, v3.179 to v3.181: 93 checks pass. The owner's data folders were not touched.
+- **Not tested:** catalog models other than Hatsune Miku; the Lite/Full/Setup files are still v3.179 and update themselves.
