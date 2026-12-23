@@ -8344,3 +8344,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Tests:** build passes; `verify_gacha.py` server 40, page 17, composer 28 checks; gacha injection 10, web safety 35, bot runtime and i18n coverage pass.
 - **Not tested:** the message on a real Twitch channel (a stand-in connection was used), packaged builds.
 - **Release v3.182:** `bot_runtime.py` added to the files in the patch (it was not in the list before). Full `verify_compatibility` 128 of 128. The built patch laid over a real install (C:\p3u97): 92 checks pass, and the installed app stopped one viewer after 3 plays.
+
+## 2026-12-23 | v3.182 released and verified
+- Published to GitHub Releases and Hugging Face: the 4 patch files have the same SHA-256 as `version.json`; GitHub, Hugging Face and jsDelivr all answer 3.182.
+- **Real update** in C:\p3u98 through the in-app updater, v3.179 to v3.182: 95 checks pass, including one viewer stopped after 3 Gacha plays. The owner's data folders were not touched.
+- **Website:** the owner does not want this feature on the landing page.
+- **Not tested:** the bot message on a real Twitch channel; the packaged Full app (its patch has the same contents as Lite). The Lite/Full/Setup files are still v3.179 and update themselves.
