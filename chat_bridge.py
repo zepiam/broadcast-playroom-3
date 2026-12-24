@@ -712,6 +712,27 @@ class ChatBridge:
 
 
 
+    def _on_tiktok_lost(self, kind, text):
+        """TikTok refuses some connections and drops others for no reason of ours: keep trying until the user stops it.
+        A room that is not live is only waited for (10 tries) when its chat was connected before."""
+        platform = 'tiktok'
+        with self._lock:
+            state, status = self._reconnect.get(platform), self._statuses.get(platform)
+            if not state or not status:
+                return
+            status['connected'] = False
+            if state.get('timer'): state['timer'].cancel(); state['timer'] = None   # the "no answer" timer of this try
+            state['offline'] = state.get('offline', 0) + 1 if kind == 'offline' else 0
+            if kind == 'offline' and (not state.get('ever_connected') or state['offline'] > 10):
+                status['status'] = text
+            else:
+                wait = self._reconnect_interval * (6 if kind == 'rate' else 3 if kind == 'offline' or state['attempts'] >= 5 else 1)
+                why = 'TikTok ยังไม่เปิดไลฟ์' if kind == 'offline' else text or 'แชท TikTok หลุด'
+                status['status'] = f'🔄 ลองใหม่ใน {max(1, int(wait))} วินาที · {why}'   # the card cuts long text: the wait first
+                timer = threading.Timer(wait, self._retry_connection, args=(platform, state['token']))
+                timer.daemon = True; state['timer'] = timer; timer.start()
+        self._publish_viewers()
+
     def _retry_connection(self, platform, token):
 
         with self._lock:
@@ -976,6 +997,7 @@ class ChatBridge:
                     on_status=lambda s: self._on_status('tiktok', s) if current() else None,
 
                     on_error=lambda e: self._on_error('tiktok', e) if current() else None,
+                    on_lost=lambda k, t: self._on_tiktok_lost(k, t) if current() else None,
 
                     on_viewer_count=lambda p, c: self._on_viewer_count('tiktok', c)
 

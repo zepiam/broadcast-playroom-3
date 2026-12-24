@@ -126,6 +126,8 @@ except Exception as exc:  # noqa: BLE001
 
 _CONNECT_TIMEOUT = 20.0
 
+TT_BUSY = "เซิร์ฟเวอร์ TikTok ยังไม่ส่งแชทให้"
+
 
 # ---------------------------------------------------------------------- #
 
@@ -248,6 +250,8 @@ class TikTokChat:
 
         on_viewer_count: Optional[Callable[[str, int], None]] = None,
 
+        on_lost: Optional[Callable[[str, str], None]] = None,
+
     ) -> None:
 
         self.on_message = on_message
@@ -257,6 +261,11 @@ class TikTokChat:
         self.on_error = on_error or (lambda msg: None)
 
         self.on_viewer_count = on_viewer_count or (lambda plat, cnt: None)
+
+        # on_lost(kind, text): the chat ended or was refused and the user did not ask for it; the bridge decides when to
+        # try again. kind = 'busy' (refused, empty answer, dropped), 'rate' (told to wait) or 'offline'.
+        self.on_lost = on_lost
+        self._final = False   # an error that trying again cannot fix was already reported
 
 
         self._client: Optional["TikTokLiveClient"] = None
@@ -373,6 +382,7 @@ class TikTokChat:
 
         self._should_stop = False
 
+        self._final = False; self._lost = ('busy', TT_BUSY)   # the text is emptied once connected ("dropped" then)
         self._is_connecting = True
 
 
@@ -473,11 +483,15 @@ class TikTokChat:
 
         except Exception as exc:  # noqa: BLE001
 
-            if not self._should_stop:
-
-                self.on_error(f"TikTok connection error: {exc}")
+            self._note(exc)
 
         finally:
+
+            # retries can go on for hours: always close this try's web client and socket
+            try: loop.run_until_complete(asyncio.wait_for(self._stop_async(), 5))
+            except BaseException:   # noqa: BLE001  (a cancelled reader ends here too)
+                try: loop.run_until_complete(asyncio.wait_for(self._client.close(), 5))
+                except BaseException: pass   # noqa: BLE001
 
             self._is_connected = False
 
@@ -490,6 +504,24 @@ class TikTokChat:
             except Exception:  # noqa: BLE001
 
                 pass
+
+            if not self._should_stop and not self._final:
+                kind, text = self._lost
+                if self.on_lost: self.on_lost(kind, text)
+                else: self.on_error(text or TT_BUSY)
+
+    def _note(self, exc) -> None:
+        """Remember why the chat ended, in words the streamer can read; the raw error goes to the log."""
+        name, raw = type(exc).__name__, str(exc)
+        print(f"[TikTok] {name}: {raw[:300]}", flush=True)
+        if name == "UserOfflineError":
+            self._lost = ("offline", f"TikTok: @{self._unique_id} ไม่ได้ไลฟ์อยู่ (offline)")
+        elif name == "UserNotFoundError":
+            self._final = True
+            if not self._should_stop:
+                self.on_error(f"TikTok: ไม่พบ user @{self._unique_id}")
+        else:
+            self._lost = ("rate" if "rate_limit" in raw.lower() else "busy", self._lost[1])
 
 
     async def _connect_and_listen(self) -> None:
@@ -505,6 +537,7 @@ class TikTokChat:
 
         except Exception as exc:  # noqa: BLE001
 
+            self._final = True
             self.on_error(f"สร้าง TikTok client ไม่ได้: {exc}")
 
             self._is_connecting = False
@@ -519,6 +552,7 @@ class TikTokChat:
         async def on_connect(event):  # noqa: ANN001
 
             self._is_connected = True
+            self._lost = ('busy', '')
 
             self._is_connecting = False
 
@@ -861,81 +895,28 @@ class TikTokChat:
 
             )
 
-        except asyncio.TimeoutError:
-
-            if not self._should_stop:
-
-                self.on_error(
-
-                    f"TikTok: เชื่อมต่อไม่สำเร็จภายใน {int(_CONNECT_TIMEOUT)} วิ "
-
-                    "(เซิร์ฟเวอร์ไม่ตอบสนอง) — ลองใหม่อีกครั้ง"
-
-                )
-
+        except Exception as exc:  # noqa: BLE001  (no answer in time, refused, empty answer, not live...)
+            self._note(exc)
             self._is_connecting = False
-
             return
 
-        except Exception as exc:  # noqa: BLE001
-
-            err_msg = str(exc)
-
-            if not self._should_stop:
-
-                # แยก error ที่พบบ่อย
-
-                if "live" in err_msg.lower() and (
-
-                    "not" in err_msg.lower() or "offline" in err_msg.lower()
-
-                ):
-
-                    self.on_error(
-
-                        f"TikTok: @{self._unique_id} ไม่ได้ไลฟ์อยู่ (offline)"
-
-                    )
-
-                elif "user" in err_msg.lower() and "not found" in err_msg.lower():
-
-                    self.on_error(f"TikTok: ไม่พบ user @{self._unique_id}")
-
-                else:
-
-                    self.on_error(f"TikTok connect error: {err_msg}")
-
-            self._is_connecting = False
-
-            return
-
-
-        # รัน WebSocket loop จนกว่าจะ disconnect หรือ task จบ
-
+        # read until the chat ends or the user disconnects
         try:
-
-            if asyncio.iscoroutine(ws_task) or isinstance(ws_task, asyncio.Future):
-
-                await ws_task
-
-            elif hasattr(self._client, "_event_loop_task") and self._client._event_loop_task:
-
-                await self._client._event_loop_task
-
+            task = ws_task if (asyncio.iscoroutine(ws_task) or isinstance(ws_task, asyncio.Future)) else getattr(self._client, "_event_loop_task", None)
+            if task is not None:
+                task = asyncio.ensure_future(task)
+                await asyncio.wait({task}, timeout=_CONNECT_TIMEOUT)
+                if not task.done() and not self._is_connected:   # the socket never opened: give up on this try
+                    task.cancel()
+                    await asyncio.wait({task}, timeout=5)
+                    return
+                await task
         except asyncio.CancelledError:
-
             pass
-
         except Exception as exc:  # noqa: BLE001
-
-            if not self._should_stop:
-
-                self.on_error(f"TikTok WS error: {exc}")
-
+            self._note(exc)
         finally:
-
             self._is_connected = False
-
             self._is_connecting = False
 
 
