@@ -8390,3 +8390,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Request (owner):** while streaming there is no time to watch the overlay, so a follow must show in the app's own live chat.
 - **How:** `src/user_controls.js`: a follow from Streamlabs (Twitch, Kick, YouTube) adds a small row, "⭐ logo name กดติดตาม", to the live chat, and a line to the home page's activity list. Only the streamer sees them; the chat box on stream is unchanged. The row itself is not read aloud, the follow alert already does that. Test presses in Streamlabs still show on OBS only. English is in place.
 - **Tests:** build passes; new `tests/verify_follow_chat_row.py` 10 checks (all three platforms, no double rows, names shown as text, English); event rows and TTS, blacklist and i18n coverage tests pass. Not tested: a real follow from Streamlabs.
+
+## 2026-12-24 | v3.185 released
+- Published to GitHub Releases and Hugging Face: the 4 patch files have the same SHA-256 as `version.json`; GitHub, Hugging Face and jsDelivr all answer 3.185. Both patches were searched for private data: none.
+- **Before release:** follow row test 10, event rows and TTS 12, compatibility 128, blacklist, web safety and i18n coverage pass. The Lite install with the patch laid over it (C:\p3v03), started from its .py files on a free port, answers 3.185 with the new row.
+- **v3.184:** the owner's own installed app now answers 3.184 (Full).
+- **Still to do:** the real update test through the in-app updater (`tests/update_check_v3185.py`); port 8801 was in use by the owner's app. **Not tested:** a real follow from Streamlabs.
