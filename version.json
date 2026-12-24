@@ -1,39 +1,39 @@
 {
-  "version": "3.185",
-  "latest_version": "3.185",
-  "release_date": "2026-12-24",
+  "version": "3.186",
+  "latest_version": "3.186",
+  "release_date": "2026-12-25",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.185\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.185:\n- คนกดติดตามจาก Twitch, Kick และ YouTube ขึ้นในช่องแชทสดและรายการกิจกรรมหน้าแรกของโปรแกรมแล้ว เห็นเฉพาะสตรีมเมอร์ ใช้ได้เมื่อเชื่อมต่อ Streamlabs\n",
+  "changelog": "# Broadcast Playroom v3.186\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.186:\n- แชท TikTok เชื่อมต่อใหม่เองเมื่อเซิร์ฟเวอร์ TikTok ไม่ส่งแชทให้ หรือแชทหลุดกลางไลฟ์ ไม่ต้องกดเชื่อมต่อใหม่\n- ข้อความสถานะของ TikTok อ่านเข้าใจง่ายขึ้น และมีคำอธิบายใต้ช่อง TikTok ในหน้าตั้งค่า\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.185-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.185/patch-v3.185-lite.zip",
-      "sha256": "fae60474e48db25aa34bb153165b6ef97686646938ad318f683c87539d65bb10",
-      "size": 37618321,
+      "file": "patch-v3.186-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.186/patch-v3.186-lite.zip",
+      "sha256": "e374c453a7d86924e0c5b2ede03db117600b91e9da51bcdca693b075515b7ccc",
+      "size": 37620729,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.185-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.186-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.185-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.185/patch-v3.185-full.zip",
-      "sha256": "fae60474e48db25aa34bb153165b6ef97686646938ad318f683c87539d65bb10",
-      "size": 37618321,
+      "file": "patch-v3.186-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.186/patch-v3.186-full.zip",
+      "sha256": "e374c453a7d86924e0c5b2ede03db117600b91e9da51bcdca693b075515b7ccc",
+      "size": 37620729,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.185-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.186-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.185-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.185/patch-v3.185-lite.zip",
-    "sha256": "fae60474e48db25aa34bb153165b6ef97686646938ad318f683c87539d65bb10",
-    "size": 37618321
+    "file": "patch-v3.186-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.186/patch-v3.186-lite.zip",
+    "sha256": "e374c453a7d86924e0c5b2ede03db117600b91e9da51bcdca693b075515b7ccc",
+    "size": 37620729
   },
   "full": {
-    "file": "patch-v3.185-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.185/patch-v3.185-full.zip",
-    "sha256": "fae60474e48db25aa34bb153165b6ef97686646938ad318f683c87539d65bb10",
-    "size": 37618321
+    "file": "patch-v3.186-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.186/patch-v3.186-full.zip",
+    "sha256": "e374c453a7d86924e0c5b2ede03db117600b91e9da51bcdca693b075515b7ccc",
+    "size": 37620729
   }
 }
