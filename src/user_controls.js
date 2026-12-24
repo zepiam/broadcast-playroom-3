@@ -1124,6 +1124,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (!test) row.querySelector('.chat-event-username')?.addEventListener('click', () => window.openAuthorModal?.(String(p.username), svc));
     window.appendLiveChatRow(list, row);
   }
+  // A new follower from Streamlabs in the live chat: the same row as a follow the chat itself reports (TikTok)
+  function followChatRow(platform, p) {
+    const list = document.getElementById('chatList');
+    if (!list || typeof window.appendLiveChatRow !== 'function') return;
+    const row = document.createElement('div');
+    row.className = 'chat-row chat-event-item chat-follow-item';
+    row.dataset.messageId = String(p.id || ''); row.dataset.username = String(p.username); row.dataset.platform = platform;
+    row.style.cssText = 'padding:3px 10px; margin:2px 0; display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; font-size:11px; color:var(--dc-text-muted,#94a3b8); background:rgba(255,255,255,0.02); border-radius:6px; min-height:24px; border-left:2px solid #38bdf8;';
+    row.innerHTML = `
+      <span style="font-size:12px; display:inline-flex; align-items:center;">⭐</span>
+      <img src="/logo/${encodeURIComponent(p.platform)}" alt="${platform}" title="${platform}" style="width:12px; height:12px; border-radius:2px; opacity:0.75;" onerror="this.style.display='none'">
+      <span style="display:inline-flex; align-items:center; gap:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;">
+        <strong class="chat-event-username" style="color:#cbd5e1; font-weight:500; cursor:pointer;">${esc(p.username)}</strong>
+        <span class="chat-event-action" style="color:#94a3b8;">กดติดตาม</span>
+      </span>
+      <span class="chat-timestamp" style="margin-left:auto; font-size:10px; color:#64748b; white-space:nowrap;">${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</span>`;
+    row.querySelector('.chat-event-username').addEventListener('click', () => window.openAuthorModal?.(String(p.username), platform));
+    window.appendLiveChatRow(list, row);
+  }
   window.addEventListener('bp3:remote-event', (e) => {
     const d = e.detail || {};
     if (d.event !== 'EVENT_ALERT') return;
@@ -1146,7 +1165,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // follows / YouTube subscribers relayed by Streamlabs (our chat readers cannot see them)
       seen.add(p.id);
       const platform = { twitch: 'Twitch', kick: 'Kick', youtube: 'Youtube' }[p.platform];
-      if (platform) window.BP3RegisterUserToRoster?.({ username: String(p.username), platform, event: 'follow', text: '' });
+      if (!platform) return;
+      window.BP3RegisterUserToRoster?.({ username: String(p.username), platform, event: 'follow', text: '' });
+      // the home page's activity list and the live chat (only the streamer sees these; the follow alert does the sound)
+      try { window.appendActivityEvent?.({ event: 'follow', platform, platform_key: p.platform, username: String(p.username), text: '', timestamp: Date.now() }); } catch (_) {}
+      try { followChatRow(platform, p); } catch (_) {}
     }
   });
 })();

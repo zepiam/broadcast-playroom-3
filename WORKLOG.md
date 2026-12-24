@@ -8385,3 +8385,8 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Before release:** Dock plugin test 27, Dock themes 60, compatibility 128, web safety and i18n coverage pass. The Lite install with the patch laid over it (C:\p3v01), started from its .py files on a free port, answers 3.184 with the new Dock page and guide.
 - **Still to do:** the real update test through the in-app updater (`tests/update_check_v3184.py`, folder C:\p3v02). It needs port 8801, and the owner's app was open. v3.183 passed the same test, and the updater changed only its version number.
 - **Not tested:** the Dock inside real OBS; the packaged Full app.
+
+## 2026-12-24 | New followers show in the live chat (not released)
+- **Request (owner):** while streaming there is no time to watch the overlay, so a follow must show in the app's own live chat.
+- **How:** `src/user_controls.js`: a follow from Streamlabs (Twitch, Kick, YouTube) adds a small row, "⭐ logo name กดติดตาม", to the live chat, and a line to the home page's activity list. Only the streamer sees them; the chat box on stream is unchanged. The row itself is not read aloud, the follow alert already does that. Test presses in Streamlabs still show on OBS only. English is in place.
+- **Tests:** build passes; new `tests/verify_follow_chat_row.py` 10 checks (all three platforms, no double rows, names shown as text, English); event rows and TTS, blacklist and i18n coverage tests pass. Not tested: a real follow from Streamlabs.
