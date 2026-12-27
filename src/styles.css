@@ -4186,7 +4186,6 @@ html.popout-standalone-window .settings-sidebar, #win-settings .settings-sidebar
 .chr-head input { position: absolute; top: 0; height: 18px; margin: 0; opacity: 0; cursor: ew-resize; }
 .chr-mark { position: absolute; top: 0; width: 20px; margin-left: -10px; font-size: 14px; line-height: 18px; text-align: center; color: #fee75c; pointer-events: none; }
 .chr-head:hover .chr-mark, .chr-head input:focus-visible + .chr-mark { color: #fff; }
-.chr-default > .chr-pic { margin-top: 18px; }
 .chr-pic:hover { background: rgba(255, 255, 255, .06); }
 .chr-pic img, .chr-pic video { width: 100%; height: 100%; object-fit: contain; }
 .chr-card small { font-size: 11.5px; line-height: 1.4; color: #b5bac1; }
@@ -4212,6 +4211,8 @@ html.popout-standalone-window .settings-sidebar, #win-settings .settings-sidebar
 .chr-sub { display: block; margin: 14px 0 8px; font-size: 13px; color: var(--dc-text-primary); }
 .chr-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .chr-look { padding: 0 0 8px; border: 2px solid transparent; border-radius: 8px; background: rgba(0, 0, 0, .28); color: var(--dc-text-primary); font: inherit; font-size: 13px; cursor: pointer; }
+.chr-bases { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chr-bases .chr-card { min-height: 0; }
 .chr-modes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .chr-mode { flex: 1 1 auto; padding: 7px 10px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .28); color: var(--dc-text-primary); font: inherit; font-size: 13px; cursor: pointer; }
 .chr-mode:hover { background: rgba(255, 255, 255, .1); }

@@ -31,7 +31,7 @@ with sync_playwright() as p:
     def shown(user):
         obs.wait_for_timeout(350)
         return frame.locator('#chat').evaluate("(c,u)=>{const s=[...c.querySelectorAll('.char-slot')].filter(x=>x._message?.username===u).pop(),i=s?.querySelector('.char-img');return i?new URL(i.src).pathname:''}", user)
-    st.evaluate("(()=>{const r=document.querySelectorAll('.chr-head input')[0];r.value=30;r.dispatchEvent(new Event('input'));r.dispatchEvent(new Event('change'))})()"); check('the head marker is saved', until(pg, "[...BP3ChatCharacters.entries()].some(e=>e.head===.3)"))
+    st.evaluate("(()=>{const r=document.querySelector('.chr-card:not(.chr-default) .chr-head input');r.value=30;r.dispatchEvent(new Event('input'));r.dispatchEvent(new Event('change'))})()"); check('the head marker is saved', until(pg, "[...BP3ChatCharacters.entries()].some(e=>e.head===.3)"))
     # speech bubble: looks, and the pointer over the head
     POINT = """c=>{const s=[...c.querySelectorAll('.char-slot')].filter(x=>x._message?.username==='Look').pop(),i=s.querySelector('.char-img'),b=s.querySelector('.char-bubble'),r=i.getBoundingClientRect(),q=b.getBoundingClientRect(),g=getComputedStyle(b);
       return {off:Math.abs(q.left+parseFloat(b.style.getPropertyValue('--arrow-left'))-(r.left+r.width*Number(i.dataset.head))),look:b.dataset.look,bg:g.backgroundImage,colour:getComputedStyle(b.querySelector('.bubble-text')).color,paper:getComputedStyle(b,'::before').borderImageSource}}"""

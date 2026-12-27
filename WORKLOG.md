@@ -8560,3 +8560,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Tests:** `verify_chat_characters` 39 and new `verify_chat_bubbles` 23 ALL PASS; game overlay settings, i18n coverage, widget parity, Composer demos, event chat and TTS, chat replay layout, Replie path pass; build gates pass; pictures of all three styles looked at.
 - **Not tested:** real live chat, real OBS, the game overlay on the desktop.
 - **Next:** the owner is making new default job pictures; put them in when they come, then website pictures in Thai and English with the how-to. Goes out with v3.189 when the owner says so.
+
+## 2026-12-28 | Character Chat: random default pictures that stay with the viewer (not released)
+- **Owner:** gave `novice.webp` and `novice2.webp`: both are the default; a viewer gets one at random and keeps it until a job change; at most 3 default pictures.
+- **Change:** `src/chat_characters.js` keeps a list of 1 to 3 default pictures and which one each viewer and platform got (saved in the app, at most once a second). `{jobchange:reset}` gives the viewer the same default again. The last default picture can only be replaced. The program's old default picture is no longer used in Character Chat unless a picture fails to load. In the game overlay its own default picture still comes first.
+- **Tests:** `verify_chat_characters` 46 and `verify_chat_bubbles` 23 ALL PASS; i18n coverage, game overlay settings, chat replay layout, event chat and TTS, Composer demos, Replie path, widget parity pass; build gates pass; settings looked at.
+- **Next:** website pictures in Thai and English and the how-to. Goes out with v3.189 when the owner says so.

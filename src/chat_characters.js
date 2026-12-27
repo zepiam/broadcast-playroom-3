@@ -3,21 +3,24 @@
    The pictures are set in the Character Chat widget; the main window reads the commands and puts the picture on each message. */
 (() => {
  'use strict';
- const SET='bp3_chat_characters_v1',PICK='bp3_chat_character_picks_v1',MAX=60,MAX_PICKS=5000,NAME_MAX=24;
+ const SET='bp3_chat_characters_v1',PICK='bp3_chat_character_picks_v1',GIVEN='bp3_chat_character_given_v1',MAX_DEFAULTS=3,MAX=60,MAX_PICKS=5000,NAME_MAX=24;
  const COMMAND=/^!char(?:\s+(.+))?$/iu,OLD=/^\{jobchange:([^{}]+)\}$/iu;
- const picture=url=>typeof url==='string' && /^\/(?:assets\/jobs\/[a-z-]+\.png|playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp|mp4|webm))$/.test(url)?url:'';
+ const picture=url=>typeof url==='string' && /^\/(?:assets\/jobs\/[a-z0-9-]+\.(?:png|webp)|playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp|mp4|webm))$/.test(url)?url:'';
  const headAt=v=>{v=Number(v);return v>=.02 && v<=.98?Math.round(v*100)/100:.5;};   // the head, from the left edge of the picture: the speech bubble points there
  const LOOKS=[['white','ขาวเรียบ','#0f172a'],['retro','เกมเรโทร','#ffffff'],['scroll','ม้วนคัมภีร์','#3b2412']],lookOf=v=>LOOKS.some(([id])=>id===v)?v:'white';   // the speech bubble
  const JOBS=Object.entries({knight:[.54,'retro'],'black-mage':[.59,'scroll'],whitemage:[.61,'white'],ranger:[.6,'white'],thief:[.51,'retro'],summoner:[.56,'scroll']}).map(([name,[head,look]])=>({id:'job-'+name,name,url:`/assets/jobs/${name}.png`,head,look}));
+ // viewers without a job get one of these at random the first time, and keep it
+ const NOVICES=[{id:'def-novice',url:'/assets/jobs/novice.webp',head:.51,look:'white'},{id:'def-novice2',url:'/assets/jobs/novice2.webp',head:.63,look:'white'}];
  const isClip=url=>/\.(?:mp4|webm)$/.test(url), command=name=>`{jobchange:${name}}`;
  const clean=value=>String(value ?? '').replace(/[{}<>\s]+/g,' ').trim().slice(0,NAME_MAX).trim();
  // viewers type names loosely: "Black Mage", "blackmage" and "black-mage" are the same one
  const plain=v=>v.normalize('NFC').toLowerCase().replace(/[\s_-]+/g,''), same=(a,b)=>plain(a)===plain(b);
  const load=key=>{try{return JSON.parse(localStorage.getItem(key)||'null') || {};}catch(_){return {};}};
  const readSet=()=>{const raw=load(SET);if(!Array.isArray(raw.entries))raw.entries=JOBS.map(j=>({...j}));   // never changed yet: the six jobs
-  return {fallback:picture(raw.fallback),fallbackHead:headAt(raw.fallbackHead),fallbackLook:lookOf(raw.fallbackLook),entries:raw.entries.filter(e=>e && typeof e.id==='string' && plain(clean(e.name)) && picture(e.url)).slice(0,MAX).map(e=>({...e,head:headAt(e.head),look:lookOf(e.look || JOBS.find(j=>j.id===e.id)?.look)}))};};
- const readPicks=()=>{const raw=load(PICK);return new Map(Object.entries(raw).filter(([,id])=>typeof id==='string'));};
- let set=readSet(),picks=readPicks();const mounted=new Set();
+  let defaults=(Array.isArray(raw.defaults)?raw.defaults:picture(raw.fallback)?[{id:'def-own',url:raw.fallback,head:raw.fallbackHead}]:NOVICES).filter(e=>e && typeof e.id==='string' && picture(e.url)).slice(0,MAX_DEFAULTS);if(!defaults.length)defaults=NOVICES;
+  return {defaults:defaults.map(e=>({...e,head:headAt(e.head),look:lookOf(e.look)})),entries:raw.entries.filter(e=>e && typeof e.id==='string' && plain(clean(e.name)) && picture(e.url)).slice(0,MAX).map(e=>({...e,head:headAt(e.head),look:lookOf(e.look || JOBS.find(j=>j.id===e.id)?.look)}))};};
+ const readPicks=(key=PICK)=>{const raw=load(key);return new Map(Object.entries(raw).filter(([,id])=>typeof id==='string'));};
+ let set=readSet(),picks=readPicks(),given=readPicks(GIVEN),givenTimer=0;const mounted=new Set();
  const keyOf=(username,platform)=>String(platform||'').trim().toLowerCase()+':'+String(username||'').replace(/^[@#]/,'').trim().toLowerCase();
  const byName=name=>set.entries.find(e=>same(e.name,name)) || null;
  const byId=id=>set.entries.find(e=>e.id===id) || null;
@@ -25,12 +28,21 @@
  function saveSet(){localStorage.setItem(SET,JSON.stringify(set));redraw();}
  // another window may have saved a pick since: start from what is stored now
  function savePick(key,id){picks=readPicks();picks.delete(key);if(id)picks.set(key,id);while(picks.size>MAX_PICKS)picks.delete(picks.keys().next().value);try{localStorage.setItem(PICK,JSON.stringify(Object.fromEntries(picks)));}catch(_){}redraw();}
+ const defaultById=id=>set.defaults.find(e=>e.id===id) || null, givenOf=key=>defaultById(given.get(key));
+ function saveGiven(){clearTimeout(givenTimer);givenTimer=0;while(given.size>MAX_PICKS)given.delete(given.keys().next().value);try{localStorage.setItem(GIVEN,JSON.stringify(Object.fromEntries(given)));}catch(_){}}
+ /** The default picture of one viewer: random the first time, then always the same one. */
+ function giveDefault(key){
+  let e=givenOf(key);if(!e){e=set.defaults[Math.floor(Math.random()*set.defaults.length)];given.delete(key);given.set(key,e.id);givenTimer ||= setTimeout(saveGiven,1000);}   // many new viewers at once: one save
+  return e;
+ }
+ window.addEventListener('pagehide',()=>{if(givenTimer)saveGiven();});
  function parse(text){const t=String(text||'').trim(),m=t.match(COMMAND) || t.match(OLD);return m?{name:clean(m[1])}:null;}
 
  window.BP3ChatCharacters={
   isCommand:text=>!!parse(text),
   entries:()=>set.entries.map(e=>({...e})),
-  fallback:()=>set.fallback,
+  defaults:()=>set.defaults.map(e=>({...e})),
+  defaultOf:(username,platform)=>givenOf(keyOf(username,platform)),
   pickOf:(username,platform)=>byId(picks.get(keyOf(username,platform))),
   choose(username,platform,id){savePick(keyOf(username,platform),byId(id)?id:'');},
   /** A chat line in the main window. An unknown name changes nothing. */
@@ -41,13 +53,14 @@
   },
   /** What the overlay needs for one message; test messages show the added characters in turn. */
   pictures(msg){
-   let entry=this.pickOf(msg.username,msg.platform_key || msg.platform);
-   if(!entry && msg.demo && set.entries.length){let n=0;for(const c of String(msg.username||''))n=(n*31+c.codePointAt(0))>>>0;entry=set.entries[n%set.entries.length];}
-   return {character_look:entry?entry.look:set.fallbackLook,...(entry?{character_image:entry.url,character_head:entry.head}:{}),...(set.fallback?{character_default_image:set.fallback,character_default_head:set.fallbackHead}:{})};
+   const key=keyOf(msg.username,msg.platform_key || msg.platform);let entry=byId(picks.get(key)),base;
+   if(msg.demo){let n=0;for(const c of String(msg.username||''))n=(n*31+c.codePointAt(0))>>>0;if(!entry && set.entries.length)entry=set.entries[n%set.entries.length];base=set.defaults[n%set.defaults.length];}
+   else base=giveDefault(key);
+   return {character_look:(entry || base).look,...(entry?{character_image:entry.url,character_head:entry.head}:{}),character_default_image:base.url,character_default_head:base.head};
   },
   mount,fillProfile
  };
- window.addEventListener('storage',e=>{if(e.key===SET || e.key===null)set=readSet();if(e.key===PICK || e.key===null)picks=readPicks();if([SET,PICK,'bp3_lang',null].includes(e.key))redraw();});
+ window.addEventListener('storage',e=>{if(e.key===SET || e.key===null)set=readSet();if(e.key===PICK || e.key===null)picks=readPicks();if((e.key===GIVEN && !givenTimer) || e.key===null)given=readPicks(GIVEN);if([SET,PICK,'bp3_lang',null].includes(e.key))redraw();});
 
  async function upload(file){
   if(!/\.(png|jpe?g|webp|gif|bmp|mp4|webm)$/i.test(file.name))throw Error('รองรับภาพ PNG, JPG, WebP, GIF, BMP และคลิป MP4, WebM');
@@ -77,7 +90,7 @@
    input.addEventListener('change',async()=>{const files=[...input.files];if(!files.length)return;say('กำลังเพิ่มไฟล์...');try{await done(files);}catch(e){say(e.message || 'เพิ่มไฟล์ไม่สำเร็จ ลองอีกครั้ง',true);}});input.click();}
   const add=()=>choose(true,async files=>{for(const file of files){if(set.entries.length>=MAX)throw Error('ใส่ตัวละครได้ไม่เกิน 60 ตัว');const url=await upload(file);set.entries.push({id:crypto.randomUUID(),name:freeName(file.name.replace(/\.[^.]+$/,'')),url,head:.5,look:'white'});saveSet();}
    say('เพิ่มแล้ว ตั้งชื่อสั้น ๆ ให้พิมพ์ง่ายได้เลย');});
-  const change=entry=>choose(false,async files=>{const url=await upload(files[0]);if(entry){entry.url=url;entry.head=.5;}else{set.fallback=url;set.fallbackHead=.5;}saveSet();say('เปลี่ยนภาพแล้ว');});
+  const change=entry=>choose(false,async files=>{const url=await upload(files[0]);entry.url=url;entry.head=.5;saveSet();say('เปลี่ยนภาพแล้ว');});
   async function copy(text){
    try{await d.defaultView.navigator.clipboard.writeText(text);}catch(_){const t=make('textarea');t.value=text;card.append(t);t.select();d.execCommand('copy');t.remove();}
    say('คัดลอกแล้ว');
@@ -125,9 +138,17 @@
    const body=make('div','comp-card-body');card.append(head,body);
    const steps=make('ol','chr-steps');for(const s of ['มีให้แล้ว 6 อาชีพ เพิ่มภาพหรือคลิปของคุณเองได้','ตั้งชื่อสั้น ๆ ใต้ภาพ ผู้ชมจะพิมพ์ชื่อนี้','เลื่อน ▼ เหนือภาพให้ตรงหัว กล่องคำพูดจะชี้ตรงนั้น','กดที่คำสั่งเพื่อคัดลอก แล้วบอกผู้ชมให้พิมพ์ในแชท โปรแกรมจะจำไว้ให้'])steps.append(make('li','',s));body.append(steps);
    const grid=make('div','chr-grid');
-   const first=make('div','chr-card chr-default');first.append(set.fallback?framed(set.fallback,'เปลี่ยนภาพเริ่มต้น',()=>change(null),set.fallbackHead,v=>{set.fallbackHead=v;}):tile('/character/default','เปลี่ยนภาพเริ่มต้น',()=>change(null)),make('b','','ภาพเริ่มต้น'),make('small','','สำหรับคนที่ยังไม่เลือก'));
-   const byJob=w?.character_bubble_mode==='job';if(byJob)first.append(lookPick(set.fallbackLook,v=>{set.fallbackLook=v;}));
-   if(set.fallback)first.append(button('chr-x','✕','กลับไปใช้ภาพของโปรแกรม',()=>{set.fallback='';saveSet();say('กลับไปใช้ภาพของโปรแกรมแล้ว');}));grid.append(first);
+   const byJob=w?.character_bubble_mode==='job',base=make('div','chr-grid chr-bases');
+   for(const entry of set.defaults){
+    const box=make('div','chr-card chr-default');box.append(framed(entry.url,'เปลี่ยนภาพเริ่มต้น',()=>change(entry),entry.head,v=>{entry.head=v;}));
+    if(byJob)box.append(lookPick(entry.look,v=>{entry.look=v;}));
+    if(set.defaults.length>1)box.append(button('chr-x','✕','ลบภาพเริ่มต้นนี้',()=>{set.defaults=set.defaults.filter(e=>e!==entry);saveSet();say('ลบภาพเริ่มต้นแล้ว');}));base.append(box);
+   }
+   if(set.defaults.length<MAX_DEFAULTS){const more=button('chr-card chr-add chr-add-default','','เพิ่มภาพเริ่มต้น',()=>choose(false,async files=>{const url=await upload(files[0]);if(set.defaults.length<MAX_DEFAULTS)set.defaults.push({id:'def-'+Date.now().toString(36),url,head:.5,look:'white'});saveSet();say('เพิ่มภาพเริ่มต้นแล้ว');}));more.append(make('span','chr-plus','＋'),make('b','','เพิ่มภาพเริ่มต้น'));base.append(more);}
+   const lost=NOVICES.filter(n=>!defaultById(n.id) || defaultById(n.id).url!==n.url);
+   body.append(make('b','chr-sub','ภาพเริ่มต้น'),make('p','chr-tip','คนที่ยังไม่เลือกอาชีพจะได้สุ่มหนึ่งภาพตอนแชทครั้งแรก แล้วใช้ภาพนั้นตลอดจนกว่าจะเปลี่ยนอาชีพ ใส่ได้สูงสุด 3 ภาพ'),base);
+   if(lost.length)body.append(button('btn-comp-demo-action chr-novice','กลับไปใช้ภาพเริ่มต้นของโปรแกรม','',()=>{set.defaults=NOVICES.map(e=>({...e}));saveSet();say('กลับไปใช้ภาพของโปรแกรมแล้ว');}));
+   body.append(make('b','chr-sub','อาชีพ'));
    for(const entry of set.entries){
     const box=make('div','chr-card'),input=own(make('input','cwc-input chr-name'));input.type='text';input.maxLength=NAME_MAX;input.value=typing===entry.id?text:entry.name;input.dataset.chr=entry.id;input.setAttribute('aria-label','ชื่อตัวละคร');input.spellcheck=false;input.autocomplete='off';
     input.addEventListener('change',()=>rename(entry,input));input.addEventListener('keydown',e=>{if(e.key==='Enter')input.blur();});
@@ -168,7 +189,7 @@
  function fillProfile(d,username,platform){
   const row=d.getElementById('profCharacterRow'),select=d.getElementById('profCharacter'),box=d.getElementById('profCharacterImg');if(!row || !select)return;
   row.hidden=!set.entries.length;if(row.hidden)return;
-  const show=()=>{const e=picked();const m=media(d,e?e.url:(set.fallback || '/character/default'));if(isClip(m.src)){m.loop=true;m.autoplay=true;}box.replaceChildren(m);},picked=()=>byId(picks.get(keyOf(username,platform)));
+  const show=()=>{const e=picked();const m=media(d,e?e.url:(givenOf(keyOf(username,platform)) || set.defaults[0]).url);if(isClip(m.src)){m.loop=true;m.autoplay=true;}box.replaceChildren(m);},picked=()=>byId(picks.get(keyOf(username,platform)));
   const first=d.createElement('option');first.value='';first.textContent='ภาพเริ่มต้น';
   select.replaceChildren(first,...set.entries.map(e=>{const o=d.createElement('option');o.value=e.id;o.textContent=e.name;o.setAttribute('data-i18n-skip','');return o;}));
   select.value=picked()?.id || '';show();

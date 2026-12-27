@@ -22,6 +22,7 @@ def figure(name, color):
 RECORD = """async type=>{if(!MediaRecorder.isTypeSupported(type))return '';const c=document.createElement('canvas');c.width=200;c.height=300;const x=c.getContext('2d'),r=new MediaRecorder(c.captureStream(25),{mimeType:type}),d=[];r.ondataavailable=e=>d.push(e.data);
  const end=new Promise(k=>r.onstop=k);r.start();for(let i=0;i<25;i++){x.clearRect(0,0,200,300);x.fillStyle='#e0b030';x.fillRect(50+i,40,80,240);await new Promise(k=>setTimeout(k,40))}r.stop();await end;const b=new Uint8Array(await new Blob(d).arrayBuffer());let s='';b.forEach(v=>s+=String.fromCharCode(v));return btoa(s)}"""
 JOBS = ['knight', 'black-mage', 'whitemage', 'ranger', 'thief', 'summoner']
+JOB = '.chr-card:not(.chr-default):not(.chr-add)'; NOVICE = ['/assets/jobs/novice.webp', '/assets/jobs/novice2.webp']
 with sync_playwright() as p:
     b = p.chromium.launch(channel='msedge'); ctx = b.new_context(viewport={'width': 1500, 'height': 950}, locale='th-TH')
     ctx.on('page', lambda q: q.on('pageerror', lambda e: errs.append(str(e))))
@@ -43,17 +44,22 @@ with sync_playwright() as p:
     check('their pictures load', until(st, "[...document.querySelectorAll('.chr-pic img')].every(i=>i.naturalWidth>0)"))
     if SHOTS: card.screenshot(path=str(SHOTS / 'jobs1.png'))
     pg.bring_to_front(); say('J', '{jobchange:knight}'); check('{jobchange:knight} works at once, nothing set up', shown('J') == '/assets/jobs/knight.png', shown('J'))
-    say('J', '{jobchange: Black Mage }'); check('the name may be typed loosely', shown('J') == '/assets/jobs/black-mage.png', shown('J')); say('J', '{jobchange:reset}'); check('{jobchange:reset}', shown('J') == '/character/default')
+    say('J', '{jobchange: Black Mage }'); check('the name may be typed loosely', shown('J') == '/assets/jobs/black-mage.png', shown('J')); say('J', '{jobchange:reset}'); own = shown('J'); check('{jobchange:reset}: back to a default picture', own in NOVICE, own); say('J', '{jobchange:thief}'); say('J', '{jobchange:reset}'); check('and it is the same one again', shown('J') == own)
     if SHOTS:
         for k in JOBS: say('v_' + k, '{jobchange:%s}' % k)
         obs.wait_for_timeout(900); obs.screenshot(path=str(SHOTS / 'jobs_obs.png'))
-    for n in range(6): card.locator('.chr-card').nth(1).locator('.chr-x').click(); (st.get_by_role('button', name='ตกลง').last.click() if SHOTS or n < 0 else None); st.wait_for_timeout(120)
-    check('all jobs can be deleted, and brought back', card.locator('.chr-card').count() == 2 and card.locator('.chr-restore').is_visible())
+    for n in range(6): card.locator(JOB).first.locator('.chr-x').click(); (st.get_by_role('button', name='ตกลง').last.click() if SHOTS or n < 0 else None); st.wait_for_timeout(120)
+    check('all jobs can be deleted, and brought back', card.locator(JOB).count() == 0 and card.locator('.chr-restore').is_visible())
     card.locator('.chr-restore').click(); check('jobs are back', until(st, "document.querySelectorAll('.chr-name').length===6") and card.locator('.chr-restore').count() == 0)
-    for n in range(6): card.locator('.chr-card').nth(1).locator('.chr-x').click(); st.wait_for_timeout(120)
-    say('Early', 'hello'); check('no pick, no default: the program picture as before', shown('Early') == '/character/default', shown('Early'))
+    for n in range(6): card.locator(JOB).first.locator('.chr-x').click(); st.wait_for_timeout(120)
+    say('Early', 'hello'); early = shown('Early'); check('no job: one of the two novices', early in NOVICE, early)
+    for n in range(30): say(f'N{n}', 'hi')
+    got = pg.evaluate("[...Array(30).keys()].map(n=>BP3ChatCharacters.defaultOf('N'+n,'twitch').url)"); check('random: both novices are handed out', set(got) == set(NOVICE), got)
+    for n in range(30): say(f'N{n}', 'hi again')
+    check('everybody keeps the same one', got == pg.evaluate("[...Array(30).keys()].map(n=>BP3ChatCharacters.defaultOf('N'+n,'twitch').url)"))
+    pg.wait_for_timeout(1300); check('and it is saved for next time', len(pg.evaluate("JSON.parse(localStorage.getItem('bp3_chat_character_given_v1'))")) >= 31)
     if SHOTS: st.wait_for_timeout(300); card.screenshot(path=str(SHOTS / 'chr0.png'))
-    with st.expect_file_chooser() as fc: card.locator('.chr-add').click()
+    with st.expect_file_chooser() as fc: card.locator('.chr-add:not(.chr-add-default)').click()
     check('several pictures at once', fc.value.is_multiple()); fc.value.set_files([figure('knight.png', '#5865f2'), figure('cute_mage.png', '#c03fa0'), figure('แมวส้ม.png', '#e08a1e')])
     check('names come from the files', until(st, "document.querySelectorAll('.chr-name').length===3") and st.evaluate(names) == ['knight', 'cute-mage', 'แมวส้ม'], st.evaluate(names))
     url = {e['name']: e['url'] for e in st.evaluate('BP3ChatCharacters.entries()')}
@@ -75,8 +81,11 @@ with sync_playwright() as p:
     check('look-alikes, old messages after a restart and test messages save nothing', pg.evaluate("['Cat','Old','Demo'].map(u=>BP3ChatCharacters.pickOf(u,'twitch'))") == [None] * 3)
     check('test messages show the added characters', shown('Demo') in url.values())
     check('the settings count follows', until(st, "document.querySelector('.chr-count b')?.textContent==='2'"))
-    with st.expect_file_chooser() as fc: card.locator('.chr-default .chr-pic').click()
-    fc.value.set_files(figure('d.png', '#23a55a')); until(pg, "BP3ChatCharacters.fallback()!==''"); say('New', 'hey'); base = pg.evaluate('BP3ChatCharacters.fallback()')
+    with st.expect_file_chooser() as fc: card.locator('.chr-add-default').click()
+    fc.value.set_files(figure('d.png', '#23a55a')); until(pg, "BP3ChatCharacters.defaults().length===3"); check('three default pictures at most', until(st, "document.querySelectorAll('.chr-default').length===3") and card.locator('.chr-add-default').count() == 0)
+    for n in range(2): card.locator('.chr-default .chr-x').first.click(); st.wait_for_timeout(250)
+    check('the last default picture cannot be deleted', card.locator('.chr-default').count() == 1 and card.locator('.chr-default .chr-x').count() == 0)
+    until(pg, "BP3ChatCharacters.defaults().length===1"); say('New', 'hey'); base = pg.evaluate('BP3ChatCharacters.defaults()[0].url')
     check('own default picture for viewers without a pick', base and shown('New') == base)
     say('Ann', '!char reset'); check('!char reset: back to the default picture', shown('Ann') == base); say('Ann', '!char knight')
     if SHOTS:
@@ -88,13 +97,13 @@ with sync_playwright() as p:
     who.select_option('#profCharacter', label='mage'); until(pg, "BP3ChatCharacters.pickOf('New','twitch')?.name==='mage'"); say('New', 'yo'); check('chosen by the streamer: shown in chat', shown('New') == url['mage']); who.close()
     pg.reload(); pg.wait_for_timeout(1000); say('Bob', 'back', 'YouTube'); check('remembered after a restart', shown('Bob') == url['mage'])
     st, card = studio()   # reloading the main window closes its tool windows
-    card.locator('.chr-card').nth(2).locator('.chr-x').click(); st.get_by_role('button', name='ตกลง').last.click()
+    card.locator(JOB).nth(1).locator('.chr-x').click(); st.get_by_role('button', name='ตกลง').last.click()
     check('delete a character that is in use: asks first, viewers go back to the default', until(pg, 'BP3ChatCharacters.entries().length===2') and pg.evaluate("BP3ChatCharacters.pickOf('Bob','youtube')") is None)
     clips = [('dance.webm', 'video/webm;codecs=vp9'), ('walk.mp4', 'video/mp4')]
     for name, kind in clips:
         data = base64.b64decode(pg.evaluate(RECORD, kind))
         if not data: print('SKIP', name, 'this browser cannot record it'); continue
-        with st.expect_file_chooser() as fc: card.locator('.chr-add').click()
+        with st.expect_file_chooser() as fc: card.locator('.chr-add:not(.chr-add-default)').click()
         fc.value.set_files({'name': name, 'mimeType': kind.split(';')[0], 'buffer': data}); stem = name.split('.')[0]
         until(pg, 'n=>BP3ChatCharacters.entries().some(e=>e.name===n)', stem); say('V' + stem, '{jobchange:%s}' % stem); shown('V' + stem); obs.wait_for_timeout(900)
         got = frame.locator('#chat').evaluate("(c,u)=>{const v=[...c.querySelectorAll('.char-slot')].filter(x=>x._message?.username===u).pop()?.querySelector('.char-img');return [v?.tagName,v?.muted,v?.loop,!v?.paused&&v?.currentTime>0,Math.round(v?.getBoundingClientRect().height||0)]}", 'V' + stem)
@@ -108,8 +117,8 @@ with sync_playwright() as p:
     # desktop game overlay page: the same pick
     game = ctx.new_page(); game.goto(B + '/legacy_game_chat.html'); game.wait_for_timeout(700)
     got = game.evaluate("""u=>{config.character_mode=true;BP3LegacyChatReceive({event:'CHAT_MESSAGE',payload:{id:1,username:'G',text:'hi',character_image:u}});const a=new URL(charSlots.at(-1).el.querySelector('.char-img').src).pathname;
-      BP3LegacyChatReceive({event:'CHAT_MESSAGE',payload:{id:2,username:'H',text:'hi',character_image:'https://x.test/a.png'}});return [a,new URL(charSlots.at(-1).el.querySelector('.char-img').src).pathname]}""", url['knight'])
-    check('game overlay uses the pick; addresses from elsewhere are refused', got[0] == url['knight'] and got[1] == '/character/default', got); game.close()
+      BP3LegacyChatReceive({event:'CHAT_MESSAGE',payload:{id:2,username:'H',text:'hi',character_image:'https://x.test/a.png'}});const b=new URL(charSlots.at(-1).el.querySelector('.char-img').src).pathname;const N={character_default_image:'/assets/jobs/novice2.webp',character_default_head:.63};BP3LegacyChatReceive({event:'CHAT_MESSAGE',payload:{id:3,username:'I',text:'hi',...N}});const c=new URL(charSlots.at(-1).el.querySelector('.char-img').src).pathname;config.game_character_image_url='/playroom-media/'+'a'.repeat(64)+'.png';BP3LegacyChatReceive({event:'CHAT_MESSAGE',payload:{id:4,username:'K',text:'hi',...N}});return [a,b,c,charPicture(N,'')]}""", url['knight'])
+    check('game overlay uses the pick; addresses from elsewhere are refused', got[0] == url['knight'] and got[1] == '/character/default', got); check('game overlay: default picture, but its own picture comes first', got[2] == NOVICE[1] and got[3].startswith('/playroom-media/aaa'), got); game.close()
     st.evaluate("localStorage.setItem('bp3_lang','en')"); st.reload(); st.wait_for_load_state(); st.wait_for_timeout(800); st.locator('.composer-layer-item[data-id="cc"] .btn-layer-setting').click(); card.wait_for(); st.wait_for_timeout(400)
     text = card.inner_text().replace('แมวส้ม', ''); check('English: no Thai left', not any('\u0e00' <= c <= '\u0e7f' for c in text), [x for x in text.splitlines() if any('\u0e00' <= c <= '\u0e7f' for c in x)])
     if SHOTS: card.screenshot(path=str(SHOTS / 'chr_en.png'))

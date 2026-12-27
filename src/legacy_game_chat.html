@@ -1355,7 +1355,7 @@ function applyConfig(c) {
     charSlots.forEach(slot => {
       if (!slot.job || slot.job === 'default') {
         const img = slot.el.querySelector('.char-img');
-        if (img && !img.dataset.picked) img.src = config.game_character_image_url || '/character/default?t=' + Date.now();
+        if (img && (!img.dataset.picked || (img.dataset.byDefault && config.game_character_image_url))) img.replaceWith(charMedia({}, ''));
       }
     });
   }
@@ -2082,7 +2082,7 @@ function addCharacterMessage(msg) {
     // คนเดิมโพสซ้ำขณะยังแสดงอยู่ → เปลี่ยนแค่ balloon (อย่าย้ายตำแหน่ง)
 
     const shown = slot.el.querySelector('.char-img');
-    if (shown && shown.dataset.picked !== (msg.character_image || '')) shown.replaceWith(charMedia(msg, job));
+    if (shown && shown.dataset.picked !== pickedPicture(msg)) shown.replaceWith(charMedia(msg, job));
 
     updateCharBubble(slot.el, text, author, msg);
 
@@ -2204,16 +2204,23 @@ function randomizeCharPosition(slot) {
 
 
 // this viewer's own pick from the program's character list, else the game overlay's own default picture
+// from the program: this viewer's job, else their default picture unless this overlay has its own
+function pickedPicture(msg) {
+  const ok = u => /^\/(?:assets\/jobs\/[a-z0-9-]+\.(?:png|webp)|playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp|mp4|webm))$/.test(u || '') ? u : '';
+  return ok(msg?.character_image) || (config.game_character_image_url ? '' : ok(msg?.character_default_image));
+}
 function charPicture(msg, job) {
-  if (/^\/(?:assets\/jobs\/[a-z-]+\.png|playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp|mp4|webm))$/.test(msg?.character_image || '')) return msg.character_image;
+  const own = pickedPicture(msg);
+  if (own) return own;
   return ((!job || job === 'default') && config.game_character_image_url) ? config.game_character_image_url : '/character/' + encodeURIComponent(job || 'default') + '?t=' + Date.now();
 }
 
 function charMedia(msg, job) {
   const url = charPicture(msg, job), clip = /\.(?:mp4|webm)$/.test(url), el = document.createElement(clip ? 'video' : 'img');
   el.className = 'char-img';
-  el.dataset.picked = msg?.character_image || '';
-  el.dataset.head = (url === msg?.character_image && msg.character_head) || 0.5;
+  el.dataset.picked = pickedPicture(msg);
+  if (url === msg?.character_default_image && url !== msg.character_image) el.dataset.byDefault = '1';
+  el.dataset.head = (url === msg?.character_image ? msg.character_head : url === msg?.character_default_image ? msg.character_default_head : 0) || 0.5;
   if (clip) { el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; }
   // a file that cannot be shown here (this window may lack a clip format): the default picture instead
   el.onerror = () => { if (el.dataset.picked) { const d = charMedia({}, ''); d.dataset.picked = el.dataset.picked; el.replaceWith(d); } else el.style.opacity = '0.3'; };

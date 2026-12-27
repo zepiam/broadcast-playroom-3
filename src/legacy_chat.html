@@ -1458,7 +1458,7 @@ function addCharacterMessage(msg) {
 }
 
 // a picture the streamer added in the program: this viewer's own pick, else the default picture
-const CHAR_PICTURE = /^\/(?:assets\/jobs\/[a-z-]+\.png|playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp|mp4|webm))$/;
+const CHAR_PICTURE = /^\/(?:assets\/jobs\/[a-z0-9-]+\.(?:png|webp)|playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp|mp4|webm))$/;
 function charPicture(msg, job) {
   const url = [msg.character_image, msg.character_default_image].find(u => CHAR_PICTURE.test(u || ''));
   return url || '/character/' + encodeURIComponent(job || 'default');
