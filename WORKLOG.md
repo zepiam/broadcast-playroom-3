@@ -8498,3 +8498,8 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Files:** `package.json`, `updater.py`, `version.json`, new `publish_release_v3187.py` (CORE_FILES gains `tutorial_service.py`, `obs_connection.py`, `obs_scene_info.py`).
 - **Tests before publishing:** both build gates; compatibility 128/128; Popup Info, Popup commands, Replie, OBS, English coverage, web safety, browser prompts, Tutorial window and widget parity suites all pass; the patch laid over a real installed v3.179 in C:\p3v06: 101 pass, 0 fail, owner's data folders untouched.
 - **Not tested:** a real OBS, a real live chat.
+
+## 2026-12-27 | v3.187 released and verified
+- **Published** on GitHub Releases and Hugging Face: both patches on both hosts have the same SHA-256 (850fdbbb...), and both `version.json` files say 3.187.
+- **Real update** in C:\p3v07 through the in-app updater, v3.179 to v3.187: 105 pass, 0 fail. The owner's data folders were not touched.
+- **Next:** v3.188. The Tutorial entry button and Hint places wait for the owner; test the window with real topics once they are published.
