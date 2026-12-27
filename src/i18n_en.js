@@ -5773,5 +5773,16 @@ window.BP3_I18N_EN = {
 "เต็มจอ 1920×1080": "Full screen 1920×1080",
 "เก็บไว้ {0} รายการ": "{0} items kept",
 "คือคำสั่งที่ขึ้นเป็นแถบหรือรูปแบบ Popup Info": "is a command shown as a Popup Info bar or picture",
-"หัวข้อถัดไป": "Next topic"
+"หัวข้อถัดไป": "Next topic",
+"ยังไม่ได้เพิ่มข้อยกเว้น Windows Defender ให้โฟลเดอร์นี้ จึงยังไม่เช็คอัปเดตให้ กดเพื่อจัดการ": "This folder is not excluded in Windows Defender yet, so updates are not checked. Click to fix it",
+"ยังไม่ได้เพิ่มข้อยกเว้น Windows Defender ให้โฟลเดอร์นี้ จึงยังไม่เช็คอัปเดตให้": "This folder is not excluded in Windows Defender yet, so updates are not checked",
+"โฟลเดอร์โปรแกรมถูกย้ายที่ ต้องเพิ่มข้อยกเว้น Windows Defender ใหม่ก่อน จึงจะเช็คอัปเดตให้ กดเพื่อจัดการ": "The program folder was moved. Add the Windows Defender exclusion again to get updates. Click to fix it",
+"โปรแกรมจะเช็คและติดตั้งอัปเดตให้เฉพาะตอนที่โฟลเดอร์นี้ได้รับการยกเว้นแล้ว ถ้าย้ายโฟลเดอร์ต้องเพิ่มข้อยกเว้นใหม่": "Updates are checked and installed only while this folder is excluded. If you move the folder, add the exclusion again",
+"ยังไม่เช็คอัปเดต": "Updates not checked",
+"ต้องเพิ่มข้อยกเว้น Windows Defender ให้โฟลเดอร์นี้ก่อน จึงจะเช็คอัปเดตให้": "Exclude this folder in Windows Defender first to get updates",
+"เปิดหน้า Windows Defender": "Open the Windows Defender page",
+"ไม่ต้องยกเว้น Windows Defender ปิดอยู่": "Not needed, Windows Defender is off",
+"กรุณากด Yes บนหน้าต่างของ Windows": "Please press Yes in the Windows prompt",
+"เพิ่มข้อยกเว้นเรียบร้อยแล้ว": "Exclusion added",
+"ยังไม่ได้เพิ่มข้อยกเว้น กรุณาลองใหม่แล้วกด Yes": "The exclusion was not added. Try again and press Yes"
 };

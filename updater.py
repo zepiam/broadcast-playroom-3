@@ -50,7 +50,7 @@ logger = logging.getLogger("updater")
 
 
 
-CURRENT_VERSION = "3.187"
+CURRENT_VERSION = "3.188"
 
 REPO_OWNER = "zepiam"
 
@@ -1042,8 +1042,35 @@ def restart_application():
 
 
 
+def updates_allowed() -> bool:
+    """Only a folder that is excluded in Windows Defender may be updated: without it Defender can stop the new files
+    half way and leave a mixed, broken install. A moved folder counts as not excluded until it is added again."""
+    try:
+        from defender_helper import DefenderExclusionManager
+        return DefenderExclusionManager.updates_allowed()
+    except Exception as e:
+        logger.error(f"Exclusion check failed: {e}")
+        return False
+
+
+NEEDS_EXCLUSION_MESSAGE = "ยังไม่ได้เพิ่มข้อยกเว้น Windows Defender ให้โฟลเดอร์นี้ จึงยังไม่เช็คอัปเดตให้"
+
+
+def check_for_update_if_allowed() -> dict:
+    """What the app itself uses. Without the exclusion nothing is asked from the internet."""
+    if updates_allowed():
+        return check_for_update()
+    return {"has_update": False, "status": "needs_exclusion", "current_version": get_current_version(), "message": NEEDS_EXCLUSION_MESSAGE}
+
+
+def _refused() -> dict:
+    return {"success": False, "status": "needs_exclusion", "message": NEEDS_EXCLUSION_MESSAGE, "restarting": False}
+
+
 def perform_update_and_restart(build_type: Optional[str] = None) -> dict:
     """ดาวน์โหลด ติดตั้งแพตช์อัปเดต และรีสตาร์ทโปรแกรมอัตโนมัติ"""
+    if not updates_allowed():
+        return _refused()
     info = check_for_update(build_type)
 
     if not info.get("has_update"):
@@ -1102,6 +1129,9 @@ def perform_update_and_restart(build_type: Optional[str] = None) -> dict:
 def get_update_runtime_status() -> dict:
 
     """คืนค่าสถานะการอัปเดต ณ ปัจจุบัน (idle, downloading, ready_to_install, error)"""
+    if not updates_allowed():
+        return {"status": "needs_exclusion", "percent": 0.0, "version": None, "message": NEEDS_EXCLUSION_MESSAGE}
+
 
     with _update_lock:
 
@@ -1150,6 +1180,9 @@ def get_update_runtime_status() -> dict:
 def start_background_download(info: dict) -> dict:
 
     """เริ่มดาวน์โหลดไฟล์อัปเดตใหม่ในเบื้องหลังทันทีโดยไม่ขัดขวางการทำงานของผู้ใช้"""
+    if not updates_allowed():
+        return get_update_runtime_status()
+
 
     global _download_thread
 
@@ -1359,6 +1392,11 @@ def apply_pending_update_on_startup() -> bool:
             return False
 
 
+
+        if not updates_allowed():
+            # kept on disk: used once this folder is excluded (again); until then the installed version opens as it is
+            logger.warning(f"Pending update v{pending_ver} not installed: this folder is not excluded in Windows Defender")
+            return False
 
         logger.info(f"Found pending update v{pending_ver} (current: v{current_ver}). Applying update...")
 
@@ -1575,6 +1613,9 @@ exit /b 1
 def restart_and_apply_update() -> dict:
 
     """สั่งติดตั้งและรีสตาร์ทโปรแกรมทันที (เมื่อผู้ใช้กดปุ่ม OK ในกล่องข้อความอัปเดต)"""
+    if not updates_allowed():
+        return _refused()
+
 
     if PENDING_UPDATE_ZIP.is_file():
 

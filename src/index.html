@@ -887,6 +887,8 @@ SOFTWARE.
         <span class="rail-upd-pct" id="railUpdPct" data-i18n-skip>0%</span>
         <span class="rail-upd-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>ติดตั้ง</b></span>
       </button>
+      <!-- แทนปุ่มอัปเดต เมื่อโฟลเดอร์นี้ยังไม่ได้ยกเว้นใน Windows Defender -->
+      <button class="rail-icon-btn rail-exclusion-warn" id="btnRailExclusion" type="button" title="ยังไม่ได้เพิ่มข้อยกเว้น Windows Defender ให้โฟลเดอร์นี้ จึงยังไม่เช็คอัปเดตให้ กดเพื่อจัดการ" onclick="openToolWindow('settings', 'defender')" style="display: none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.500 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.720a1.17 1.17 0 0 1 1.52 0C14.51 3.810 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></button>
       <!-- เฟือง Setting โปรแกรมหลัก ชิดซ้ายล่างสุดของโปรแกรม -->
       <button class="rail-icon-btn" id="btnRailSettings" title="การตั้งค่าระบบหลัก" onclick="openToolWindow('settings')" style="margin-bottom: 6px;"><svg class="lci" aria-hidden="true"><use href="#lci-cog"/></svg></button>
 
@@ -3376,6 +3378,7 @@ SOFTWARE.
             </div>
 
             <div id="lblDefenderHelpText" style="font-size:12px; color:#cbd5e1; background:rgba(56, 189, 248, 0.08); border-left:3px solid #0284c7; padding:10px 14px; border-radius:4px; margin-bottom: 14px; line-height:1.5;">
+              <div id="lblDefenderUpdateNote" style="margin-bottom:6px;">โปรแกรมจะเช็คและติดตั้งอัปเดตให้เฉพาะตอนที่โฟลเดอร์นี้ได้รับการยกเว้นแล้ว ถ้าย้ายโฟลเดอร์ต้องเพิ่มข้อยกเว้นใหม่</div>
               💡 <strong>คำแนะนำ:</strong> เมื่อกดปุ่มระบบจะเปิดหน้าต่าง <strong>User Account Control (UAC)</strong> ให้กด <strong>"Yes"</strong> เพื่อยืนยันการเพิ่มโฟลเดอร์เข้าข้อยกเว้นของ Windows Defender อัตโนมัติ
             </div>
 
@@ -15030,6 +15033,34 @@ savedOrder.forEach(id => {
 
     let _latestUpdateInfo = null;
 
+    // No exclusion for this folder (never added, or the folder was moved): the app does not look for updates and this
+    // button stands in for the update button until it is fixed. It watches by itself, so a fix made in the pop-out
+    // settings window clears it too.
+    let _exclusionWatchTimer = null;
+    async function showExclusionWarning() {
+      const warn = document.getElementById('btnRailExclusion'), upd = document.getElementById('btnRailUpdate');
+      if (upd) upd.style.display = 'none';
+      if (warn) warn.style.display = 'flex';
+      _latestUpdateInfo = null;
+      if (_exclusionWatchTimer) return;
+      const look = async () => {
+        try {
+          const d = await (await fetch('/api/defender/status')).json();
+          if (d.is_excluded) { hideExclusionWarning(); checkAppUpdate(false); return; }
+          if (warn) warn.title = d.status === 'relocated'
+            ? 'โฟลเดอร์โปรแกรมถูกย้ายที่ ต้องเพิ่มข้อยกเว้น Windows Defender ใหม่ก่อน จึงจะเช็คอัปเดตให้ กดเพื่อจัดการ'
+            : 'ยังไม่ได้เพิ่มข้อยกเว้น Windows Defender ให้โฟลเดอร์นี้ จึงยังไม่เช็คอัปเดตให้ กดเพื่อจัดการ';
+        } catch (_) {}
+        _exclusionWatchTimer = setTimeout(look, 4000);
+      };
+      _exclusionWatchTimer = setTimeout(look, 0);
+    }
+    function hideExclusionWarning() {
+      const warn = document.getElementById('btnRailExclusion');
+      if (warn) warn.style.display = 'none';
+      clearTimeout(_exclusionWatchTimer); _exclusionWatchTimer = null;
+    }
+
     function handleRailUpdateClick() {
       // เมื่อคลิกปุ่มอัปเดตที่แถบซ้ายสุด: เปิดหน้าต่างถามว่าจะอัปเดตทันทีหรือไม่ (ไม่มี changelog ให้อ่าน)
       showFastUpdateModal();
@@ -15095,13 +15126,8 @@ savedOrder.forEach(id => {
         }
       } catch (err) {
         if (boxChecking) boxChecking.style.display = 'none';
-        // Fallback: If status API is unavailable, allow proceeding with a warning
-        if (btnConfirm) {
-          btnConfirm.disabled = false;
-          btnConfirm.style.opacity = '1';
-          btnConfirm.style.cursor = 'pointer';
-          btnConfirm.innerHTML = '⚡ อัปเดตทันที';
-        }
+        _defenderExclusionVerified = false;
+        if (btnConfirm) btnConfirm.innerHTML = '⚠️ ตรวจสอบไม่สำเร็จ';
       }
     }
 
@@ -15140,7 +15166,7 @@ savedOrder.forEach(id => {
           }
           if (statusEl) {
             if (data.is_excluded) {
-              statusEl.textContent = '✅ ยกเว้นเรียบร้อย';
+              statusEl.textContent = data.status === 'defender_off' ? '✅ ไม่ต้องยกเว้น Windows Defender ปิดอยู่' : '✅ ยกเว้นเรียบร้อย';
               statusEl.style.color = '#10b981';
               statusEl.style.background = 'rgba(16,185,129,0.15)';
               statusEl.style.borderColor = 'rgba(16,185,129,0.3)';
@@ -15179,15 +15205,16 @@ savedOrder.forEach(id => {
         btn.textContent = '⏳ กำลังส่งคำสั่ง...';
       }
       try {
-        await fetch('/api/defender/apply', { method: 'POST' });
-        showToast('🛡️ ส่งคำสั่งเรียบร้อย กรุณากด Yes บนหน้าต่าง UAC');
+        showToast('🛡️ กรุณากด Yes บนหน้าต่างของ Windows');
+        const done = await (await fetch('/api/defender/apply', { method: 'POST' })).json();   // answers after the Windows prompt
+        showToast(done.success ? '✅ เพิ่มข้อยกเว้นเรียบร้อยแล้ว' : '⚠️ ยังไม่ได้เพิ่มข้อยกเว้น กรุณาลองใหม่แล้วกด Yes');
         setTimeout(() => {
           if (btn) {
             btn.disabled = false;
             btn.textContent = '⚡ เพิ่มข้อยกเว้นอัตโนมัติ (1-Click Exclusion)';
           }
           checkDefenderSettingsPane();
-        }, 2000);
+        }, 300);
       } catch (err) {
         if (btn) {
           btn.disabled = false;
@@ -15464,13 +15491,16 @@ savedOrder.forEach(id => {
 
         const data = await res.json();
 
+        if (data.status === 'needs_exclusion') { showExclusionWarning(); return; }
+
         const stateText = document.getElementById('fastUpdateDownloadStateText');
 
         const stateIcon = document.getElementById('fastUpdateDownloadStateIcon');
 
         const promptText = document.getElementById('fastUpdatePromptText');
 
-        const btnOk = document.getElementById('btnConfirmFastUpdate');
+        // locked until the exclusion check has passed: this poll must not open the button again
+        const btnOk = _defenderExclusionVerified ? document.getElementById('btnConfirmFastUpdate') : null;
 
         const pctEl = document.getElementById('fastUpdateDownloadStatePercent');
         const trackEl = document.getElementById('fastUpdateDownloadStateProgressTrack');
@@ -15607,7 +15637,7 @@ savedOrder.forEach(id => {
       }
       // ถ้ากด Later หรือปิด ให้ค้างปุ่มอัปเดตทิ้งไว้ที่แถบซ้ายสุด
       const railBtn = document.getElementById('btnRailUpdate');
-      if (railBtn) {
+      if (railBtn && !_exclusionWatchTimer) {
         railBtn.style.display = 'flex';
       }
     }
@@ -15694,6 +15724,20 @@ savedOrder.forEach(id => {
           btn.disabled = false;
           btn.textContent = '🔄 ตรวจสอบการอัปเดต';
         }
+
+        if (data.status === 'needs_exclusion') {
+          showExclusionWarning();
+          if (badge) {
+            badge.textContent = '⚠️ ยังไม่เช็คอัปเดต';
+            badge.style.color = '#f59e0b';
+            badge.style.background = 'rgba(245,158,11,0.15)';
+            badge.style.borderColor = 'rgba(245,158,11,0.3)';
+          }
+          if (detail) detail.innerHTML = '<div style="margin-bottom:8px;">ต้องเพิ่มข้อยกเว้น Windows Defender ให้โฟลเดอร์นี้ก่อน จึงจะเช็คอัปเดตให้</div><button type="button" class="btn btn-secondary btn-sm" onclick="openToolWindow(\'settings\', \'defender\')">เปิดหน้า Windows Defender</button>';
+          if (manual) showToast('⚠️ ต้องเพิ่มข้อยกเว้น Windows Defender ให้โฟลเดอร์นี้ก่อน จึงจะเช็คอัปเดตให้');
+          return;
+        }
+        hideExclusionWarning();
 
         if (data.has_update) {
           _latestUpdateInfo = data;

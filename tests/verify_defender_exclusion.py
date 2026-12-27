@@ -18,6 +18,7 @@ def clear():
     for f in (lad_state, data_state):
         try: f.unlink()
         except FileNotFoundError: pass
+M.defender_active = classmethod(lambda cls: True)
 check('fresh install without the exclusion: app asks', M.get_status_info()['is_excluded'] is False)
 seen = []
 for code, want, label in [(dh.DECLINED, False, 'permission prompt declined'), (dh.FAILED, False, 'Defender refused'),
@@ -25,8 +26,10 @@ for code, want, label in [(dh.DECLINED, False, 'permission prompt declined'), (d
                           (dh.DEFENDER_OFF, True, 'Defender is not the active antivirus')]:
     clear()
     got = M.apply_for(inst, [data_state], runner=lambda cmd, c=code: (seen.append(cmd), c)[1])
+    M.defender_active = classmethod(lambda cls, c=code: c != dh.DEFENDER_OFF)   # the app asks Windows live whether Defender runs
     info = M.get_status_info()
     check(f'{label}: recorded as excluded = {want}', got == code and info['is_excluded'] is want and (lad_state.is_file() is want) and (data_state.is_file() is want), str(info['status']))
+M.defender_active = classmethod(lambda cls: True)
 cmd = seen[-1]
 check('the elevated step asks Windows for permission and waits for it', '-Verb RunAs' in cmd[-1] and '-Wait' in cmd[-1] and '-PassThru' in cmd[-1])
 # record only in the install's data folder (e.g. installer ran under another Windows account): still found

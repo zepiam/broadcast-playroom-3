@@ -191,7 +191,7 @@ _force_disk_module('updater')
 from tts_service import tts_service
 
 
-from updater import check_for_update, get_current_version, get_build_type, perform_update_and_restart, get_update_runtime_status, start_background_download, apply_pending_update_on_startup, restart_and_apply_update
+from updater import check_for_update, check_for_update_if_allowed, get_current_version, get_build_type, perform_update_and_restart, get_update_runtime_status, start_background_download, apply_pending_update_on_startup, restart_and_apply_update
 
 
 from defender_helper import DefenderExclusionManager
@@ -2640,7 +2640,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
             return
         if path in ['/api/updater/start-download']:
             try:
-                up_info = check_for_update()
+                up_info = check_for_update_if_allowed()
                 if up_info.get('has_update'):
                     start_background_download(up_info)
                 self.send_json({'success': True, 'update_info': up_info})
@@ -3858,7 +3858,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
             response_data = {'version': get_current_version(), 'product': 'broadcast-playroom-3', 'build_type': get_build_type()}
 
         elif path == '/api/check-update':
-            up_info = check_for_update()
+            up_info = check_for_update_if_allowed()
             if up_info.get('has_update'):
                 try:
                     start_background_download(up_info)

@@ -2433,6 +2433,15 @@ select option {
   animation: none; /* Zero GPU lockup */
 }
 .rail-icon-btn.update-glow:hover { transform: translateY(-2px); box-shadow: 0 0 16px rgba(16, 185, 129, 0.6) !important; }
+/* stands in for the update button while the program folder is not excluded in Windows Defender */
+.rail-icon-btn.rail-exclusion-warn {
+  background-color: rgba(38, 26, 6, 0.9) !important;
+  color: #fbbf24 !important;
+  border: 1.5px solid rgba(251, 191, 36, 0.75) !important;
+  border-radius: 14px !important;
+  margin-bottom: 8px;
+}
+.rail-exclusion-warn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* the glass and the water that rises in it */
 .rail-upd-glass { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; pointer-events: none; }
 .rail-upd-water { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(180deg, #34d399, #059669); transition: height 0.6s cubic-bezier(.3, .7, .3, 1), background 0.4s ease; }

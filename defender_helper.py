@@ -8,6 +8,8 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Iterable, Optional, Tuple
@@ -34,8 +36,36 @@ try {
 """
 
 
+# read-only, needs no admin rights: is Defender the working antivirus on this PC right now?
+_PS_ACTIVE = "try { $s = Get-MpComputerStatus -ErrorAction Stop; if ($s.AntivirusEnabled) { exit 10 } else { exit 4 } } catch { exit 4 }"
+
+
 class DefenderExclusionManager:
     """Exclusion state and the one-click elevated step."""
+
+    _active_lock = threading.Lock()
+    _active = (0.0, None)   # (valid until, answer)
+
+    @classmethod
+    def defender_active(cls) -> Optional[bool]:
+        """True / False, or None when Windows did not answer. Remembered for 10 minutes (1 minute for no answer)."""
+        with cls._active_lock:
+            until, answer = cls._active
+            if time.monotonic() < until:
+                return answer
+            try:
+                code = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _PS_ACTIVE], capture_output=True,
+                                      timeout=15, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)).returncode
+                answer = {10: True, DEFENDER_OFF: False}.get(code)
+            except Exception:
+                answer = None
+            cls._active = (time.monotonic() + (60 if answer is None else 600), answer)
+            return answer
+
+    @classmethod
+    def updates_allowed(cls) -> bool:
+        """The app looks for, downloads and installs updates only while this folder is safe from Defender."""
+        return bool(cls.get_status_info()['is_excluded'])
 
     @staticmethod
     def get_app_info() -> Tuple[Path, str]:
@@ -76,7 +106,7 @@ class DefenderExclusionManager:
         """Current exclusion status for the running folder."""
         app_dir, exe_name = cls.get_app_info()
         saved_path = applied_at = None
-        best = 'not_configured'
+        best, was_off = 'not_configured', False
         for f in cls.state_files():
             try:
                 if not f.is_file():
@@ -88,11 +118,20 @@ class DefenderExclusionManager:
                 if st == 'active' or (best == 'not_configured' and st == 'relocated'):
                     best, saved_path, applied_at = st, data.get('excluded_path'), data.get('applied_at')
                 if st == 'active':
-                    break
+                    was_off = data.get('status') == 'defender_off'
+                    if not was_off:
+                        break
             except Exception:
                 continue
+        if best != 'active' or was_off:
+            # no exclusion here: fine only while Defender is not the antivirus on this PC
+            running = cls.defender_active()
+            if running is False or (running is None and was_off):
+                best = 'defender_off'
+            elif was_off:
+                best, saved_path, applied_at = 'not_configured', None, None
         return {
-            'is_excluded': best == 'active',
+            'is_excluded': best in ('active', 'defender_off'),
             'status': best,
             'current_dir': str(app_dir),
             'saved_path': str(saved_path) if saved_path else None,
