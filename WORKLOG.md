@@ -8578,3 +8578,12 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Next:** goes out with v3.189 when the owner says so. v3.188 shows the marks as typed.
 
 - **Later the same day:** list numbers in the Tutorial window are pink like the bullets, to match the site; `verify_tutorial_window` 56 checks ALL PASS.
+
+## 2026-12-28 | Tutorial content written as a draft on men9ch.com (not published, no app code changed)
+- **Owner:** asked for the whole tutorial to be written in the Editor: short, very easy words, button icons as in the app, extra pages for tools with many settings, cropped pictures of the real UI with circles; publish only after the owner has checked it.
+- **Done:** draft rev 397, 34 topics, 112 pages, Thai and English, 224 WebP pictures. 100 pages are new. The owner's 12 pages keep their Thai text; they got English text and pictures in the same style as the rest.
+- **How:** pictures from an isolated copy of the app with made-up names; button names in the text checked against the app's own Thai and English labels. The draft before the change is kept in the Editor browser's localStorage, `bp3_tutorial_backup_396`.
+- **Checked:** the Editor's own check finds 0 problems; all 112 pages opened in its preview in both languages: pictures load, no raw marks, no Thai in the English text. Viewer list files unchanged.
+- **Not checked:** the steps were not followed one by one with real OBS, live channels or donation services; not seen in the app's Tutorial window. Character Chat jobs and bubble styles need v3.189.
+- **Seen in the app, not changed:** some labels stay partly Thai in English mode: Chat test buttons, Viewers +50 / -30, Clock seconds button, Event alerts picker, RVC voice list.
+- **Next:** the owner checks the draft and publishes.
