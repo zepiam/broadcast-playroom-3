@@ -8425,3 +8425,6 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 
 ## 2026-12-27 | Scene list title reworded (not released)
 - Owner asked for "กรุณาเลือกว่าจะนำไปใส่ใน Scene ไหนบน OBS ของคุณ" as the title of the Add to OBS scene list; English "Choose which scene in your OBS to add it to". `tests/verify_obs_add_overlay.py` and i18n coverage pass.
+
+## 2026-12-27 | Scene list title shortened (not released)
+- The owner shortened the title to "กรุณาเลือกว่าจะใส่บน Scene ไหน"; English "Choose which scene to add it to". Add to OBS test 33 and i18n coverage pass.

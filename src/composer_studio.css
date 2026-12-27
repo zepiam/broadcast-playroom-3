@@ -116,7 +116,7 @@
 
 /* Add to OBS: resting state while the live OBS scene already holds this page, and the scene list */
 .composer-btn-tool.primary.is-in-obs, .composer-btn-tool.primary.is-in-obs:hover { background: rgba(35,165,90,.16); border-color: rgba(35,165,90,.55); color: #7ee2a8; cursor: default; transform: none; }
-.comp-obs-card { width: min(460px, 92%); max-height: 80%; display: flex; flex-direction: column; gap: 10px; padding: 18px; box-sizing: border-box;
+.comp-obs-card { width: min(380px, 92%); max-height: 80%; display: flex; flex-direction: column; gap: 10px; padding: 18px; box-sizing: border-box;
   background: #1e1f22; color: #f2f3f5; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; }
 .comp-obs-title { font-size: 16px; font-weight: 700; line-height: 1.5; }
 .comp-obs-page { font-size: 12.5px; color: #b5bac1; overflow-wrap: anywhere; }
