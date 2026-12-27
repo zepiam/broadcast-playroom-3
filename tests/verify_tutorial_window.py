@@ -138,6 +138,19 @@ with sync_playwright() as p:
     check('in styled text ** and HTML are only letters; odd values are dropped; icons grow with the text', f['text'] == 'ธรรมดา หนา เอียง ใหญ่\nเล็ก **a*b** <i> จบ' and 2.5 <= f['icon'] <= 2.7, f)
     check('a language without pieces keeps its plain text', 'en' not in L.tutorial.doc['sections'][1]['topics'][2]['pages'][0]['blocks'][2]['runs'])
     if SHOTS: pg.evaluate("document.querySelector('.tu-page').scrollTop=99999;0"); pg.wait_for_timeout(300); pg.screenshot(path=str(SHOTS / 'fancy.png'))
+    # list lines: drawn by the page itself, from a saved copy with this one topic
+    LIST = {'th': 'ก่อนเริ่ม\n\n- เปิดโปรแกรม\n-กด **ปุ่ม** แล้วรอ' + 'ข้อความยาวมาก ' * 30 + '\n• จบ\n\n1. หนึ่ง\n3.สาม\n-5 องศา\n--\n1.5 เท่า\n-\n**- เน้น**'}
+    RUNS = [{'t': '-', 'b': 1}, {'t': ' หนา', 'b': 1}, {'t': ' ต่อ\n2'}, {'t': '. ใหญ่', 'size': 'l'}, {'t': '\n<b>- ไม่ใช่'}]
+    kept = L.tutorial.doc; L.tutorial.doc = clean({'schema': 1, 'sections': [{'id': 's', 'title': {'th': 'ส'}, 'topics': [{'id': 'li', 'title': {'th': 'รายการ'}, 'pages': [{'id': 'p', 'blocks': [{'id': 'a', 'type': 'text', 'text': LIST}, {'id': 'b', 'type': 'text', 'text': {'th': ''.join(x['t'] for x in RUNS)}, 'runs': {'th': RUNS}}]}]}]}]}, SITE)
+    lp = pg.context.new_page(); lp.route('**/api/tutorial*', lambda r: r.fulfill(json={'doc': L.tutorial.doc, 'online': True})); lp.goto(B + '/index.html?popout=tutorial'); lp.wait_for_selector('.tu-item', timeout=8000)
+    got = lp.evaluate("""[...document.querySelectorAll('.tu-text')].map(t=>[...t.children].map(x=>x.className==='tu-item'?[x.children[0].textContent,x.children[1].textContent.slice(0,14)]:x.textContent))""")
+    check('list lines: bullets and numbers as typed; -5, --, 1.5 and a lone - stay as they are', got[0] == ['ก่อนเริ่ม', '', ['•', 'เปิดโปรแกรม'], ['•', 'กด ปุ่ม แล้วรอ'], ['•', 'จบ'], '', ['1.', 'หนึ่ง'], ['3.', 'สาม'], '-5 องศา', '--', '1.5 เท่า', '-', ['•', 'เน้น']], got[0])
+    check('styled pieces: the marker may be split between two', got[1] == [['•', 'หนา ต่อ'], ['2.', 'ใหญ่'], '<b>- ไม่ใช่'], got[1])
+    g = lp.evaluate("""(()=>{const t=document.querySelector('.tu-text'),i=t.querySelectorAll('.tu-item')[1],m=i.children[0].getBoundingClientRect(),s=i.children[1],r=document.createRange();r.selectNodeContents(s);const q=[...r.getClientRects()],b=t.getBoundingClientRect(),p=t.parentElement.getBoundingClientRect();
+      return {rows:new Set(q.map(x=>Math.round(x.top/8))).size,hang:q.every(x=>x.left>=m.right),left:getComputedStyle(t).textAlign,blank:t.children[1].getBoundingClientRect().height>20,mid:Math.abs((b.left+b.right)/2-(p.left+p.right)/2)<9,hl:!!t.querySelectorAll('.tu-item')[5].querySelector('.tu-said b')}})()""")
+    check('long items wrap beside the marker; left in a centred box; blank lines kept; highlight kept', g['rows'] > 1 and g['hang'] and g['left'] == 'left' and g['blank'] and g['mid'] and g['hl'], g)
+    if SHOTS: lp.screenshot(path=str(SHOTS / 'list.png'))
+    lp.close(); L.tutorial.doc = kept
     many = clean({'schema': 1, 'sections': [{'id': 's', 'topics': [{'id': 't', 'pages': [{'id': 'p', 'blocks': [dict(T('x'), glyphs={f'lucide:i{n}': shapes['lucide:cog'] for n in range(130)})]}]}]}]}, SITE)
     check('up to 120 icons in one text, both languages together', len(many['sections'][0]['topics'][0]['pages'][0]['blocks'][0]['glyphs']) == 120)
     if SHOTS: pg.wait_for_timeout(300); pg.screenshot(path=str(SHOTS / 'tu8.png'))

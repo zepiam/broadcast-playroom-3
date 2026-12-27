@@ -40,6 +40,11 @@
 .tu-text { width: min(100%, 820px); box-sizing: border-box; padding: 14px 20px; border-radius: 16px; background: var(--dc-bg-card); font-size: 16px; line-height: 1.8; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tu-page.long .tu-text { text-align: left; }
 .tu-text b { font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--dc-blurple); color: var(--tu-on, #fff); }
+.tu-text.has-list { text-align: left; }
+.tu-line { min-height: 1.8em; }
+.tu-item { display: flex; align-items: baseline; gap: .55em; }
+.tu-mark { flex: none; font-weight: 700; } .tu-mark.dot { color: #ff399d; }
+.tu-said { flex: 1; min-width: 0; }
 .tu-text .tu-bold { font-weight: 700; }
 .tu-text .tu-italic { font-style: italic; }
 .tu-text .tu-size-s { font-size: .85em; } .tu-text .tu-size-l { font-size: 1.35em; } .tu-text .tu-size-x { font-size: 1.75em; }

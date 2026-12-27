@@ -1,6 +1,6 @@
 /* Tutorial window: main headings > topics on the left, a page of text, pictures and clips in any order on the right.
    The owner writes everything on men9ch.com; the app's server fetches, checks and keeps it (tutorial_service.py).
-   Text is always put in as text, never as HTML; only **word** (highlight) and line breaks mean something.
+   Text is always put in as text, never as HTML; only **word** (highlight), line breaks and list lines ("- a", "1. a") mean something.
    A block with runs says bold, italic, highlight and size piece by piece; ** means nothing in those. */
 (function () {
   'use strict';
@@ -38,12 +38,22 @@
       if (to !== host && to.hasChildNodes()) host.append(to);
     });
   }
-  function words(host, text, block) {
-    text.split(/\*\*([^*\n]+)\*\*/).forEach((part, i) => {
-      if (!part) return;
-      const to = i % 2 ? make('b') : host;
-      marks(to, part, block);
-      if (to !== host && to.hasChildNodes()) host.append(to);
+  const pieces = (text) => text.split(/\*\*([^*\n]+)\*\*/).map((x, i) => ({ t: x, e: i % 2 })).filter(r => r.t);
+  // a line starting with "- " or "1. " is a list item; the same rule as on men9ch.com. Not one: -5, --, 1.5
+  const ITEM = /^(?:([-•])(?: +|(?![\d\s-]))|(\d{1,3}\.)(?: +|(?![\d.\s])))(?=\S)/;
+  function write(host, runs, block) {
+    const lines = [[]];
+    runs.forEach(r => r.t.split('\n').forEach((x, i) => { if (i) lines.push([]); if (x) lines[lines.length - 1].push({ ...r, t: x }); }));
+    const items = lines.map(line => line.map(r => r.t).join('').match(ITEM));
+    if (!items.some(Boolean)) return styled(host, runs, block);
+    host.classList.add('has-list');
+    lines.forEach((line, i) => {
+      const m = items[i], row = make('div', m ? 'tu-item' : 'tu-line'); host.append(row);
+      if (!m) return styled(row, line, block);
+      const size = line[0].size; let cut = m[0].length;   // the marker may be split across pieces
+      const rest = line.map(r => { const n = Math.min(cut, r.t.length); cut -= n; return { ...r, t: r.t.slice(n) }; }).filter(r => r.t);
+      const said = make('div', 'tu-said'); styled(said, rest, block);
+      row.append(make('span', 'tu-mark' + (m[1] ? ' dot' : '') + (size ? ' tu-size-' + size : ''), m[1] ? '•' : m[2]), said);
     });
   }
 
@@ -137,7 +147,7 @@
     p.blocks.forEach(b => {
       if (b.type === 'media') { page.append(mediaBox(b.media[lang()] || b.media.th || b.media.en)); return; }
       const text = pick(b.text), n = own(make('div', 'tu-text')), runs = b.runs && b.runs[b.text[lang()] ? lang() : b.text.th ? 'th' : 'en'];
-      if (runs) styled(n, runs, b); else words(n, text, b);
+      write(n, runs || pieces(text), b);
       if (plain(text).length > 160) long = true; page.append(n);
     });
     page.classList.toggle('long', long);   // reading text starts at the left; a short caption sits in the middle

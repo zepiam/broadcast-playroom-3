@@ -8570,3 +8570,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-28 | Character Chat: website material
 - **Made** from the real OBS page and settings, Thai and English, made-up names: main picture, tile, three bubble styles, job sheet, three settings pictures; how-to in both languages. In `assets/website/` (not in git). Handed to the men9ch.com session; it was asked not to publish before v3.189 is out unless the owner says so.
 - **Fixed:** the style menu in the narrow default picture cards cut off its English names.
+
+## 2026-12-28 | Tutorial window draws bullets and numbered lines (not released)
+- **Why:** the men9ch.com session reports that the owner asked for bullets and numbers in the content. The JSON is unchanged; the site draws lines starting with "- " or "1. " as list items, not uploaded yet.
+- **Change:** `src/tutorial.js` uses the same rule as the site: pink bullet, numbers as typed, text wraps beside the marker, a box with a list is left-aligned. Text without list lines is drawn as before. `src/tutorial.css` styles.
+- **Tests:** `verify_tutorial_window` 55 checks ALL PASS (3 new), i18n coverage ALL PASS, build gates pass, screenshot looked at. Not tested with real published pages.
+- **Next:** goes out with v3.189 when the owner says so. v3.188 shows the marks as typed.
