@@ -8661,3 +8661,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Character Talk:** the six job pictures are now moving clips from the owner (src/assets/jobs/*.webm); a list saved with the old pictures is moved to the clips by itself. Nine new bubble looks as calm game dialogue boxes: fantasy, novel, pocket, lcd, scifi, farm, stone, manga, pastel. Drawn with CSS, nothing moves.
 - **Fixed:** the pointer of the bubble was cut off in the Game Overlay page.
 - **Checked:** compatibility, tutorial window and hints, first setup, language switch, i18n coverage, chat characters, chat bubbles (43), banned words, avatar default: all pass. The patch laid over a real v3.188 Lite in C:\p3v13: 107 checks, 0 fail, owner's data untouched.
+
+## 2026-12-28 | v3.189 released and verified
+- GitHub Releases and Hugging Face hold the same patches (all four files compared by SHA-256).
+- Real update over the internet from an installed v3.188 Lite in C:\p3v14: 110 checks, 0 fail, owner's data untouched. Not tried: Full edition on a real PC. Setup, Lite and Full packs are still v3.188 and update themselves.
