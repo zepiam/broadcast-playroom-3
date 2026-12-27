@@ -5620,7 +5620,7 @@ window.BP3_I18N_EN = {
 "ใส่ลง OBS": "Add to OBS",
 "นำเข้า OBS แล้ว": "In OBS",
 "ใส่หน้านี้ลงใน Scene ของ OBS": "Add this page to a scene in OBS",
-"เลือก Scene ใน OBS": "Choose a scene in OBS",
+"กรุณาเลือกว่าจะนำไปใส่ใน Scene ไหนบน OBS ของคุณ": "Choose which scene in your OBS to add it to",
 "หน้า Overlay": "Overlay page",
 "นำเข้าแล้ว": "Added",
 "ใส่ลง OBS แล้ว": "Added to OBS",

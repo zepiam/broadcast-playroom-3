@@ -12621,7 +12621,7 @@
     document.getElementById('compObsAdd')?.remove();
     const ov = document.createElement('div'); ov.id = 'compObsAdd'; ov.dataset.escOwn = '1'; ov.className = 'composer-confirm-overlay'; ov.style.display = 'flex';
     ov.innerHTML = `<div class="comp-obs-card" role="dialog" aria-modal="true">
-      <div class="comp-obs-title">เลือก Scene ใน OBS</div>
+      <div class="comp-obs-title">กรุณาเลือกว่าจะนำไปใส่ใน Scene ไหนบน OBS ของคุณ</div>
       <div class="comp-obs-page"><span>หน้า Overlay</span> <b data-i18n-skip></b></div>
       <div class="comp-obs-list"></div>
       <div class="comp-obs-foot"><button type="button" class="composer-btn-confirm-cancel" data-close>ยกเลิก</button></div></div>`;
