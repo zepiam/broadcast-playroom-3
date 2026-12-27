@@ -1646,5 +1646,507 @@
     }
    ]
   }
+ ],
+ "emoji_groups": [
+  {
+   "title": {
+    "th": "หน้าหลัก",
+    "en": "Home"
+   },
+   "emoji": [
+    {
+     "char": "🔊",
+     "th": "อ่านแชท เปิดหรือปิด",
+     "en": "Read chat, on or off"
+    },
+    {
+     "char": "🎁",
+     "th": "Giveaway",
+     "en": "Giveaway"
+    },
+    {
+     "char": "⚙️",
+     "th": "ตั้งค่าช่องทางแพลตฟอร์ม",
+     "en": "Platform settings"
+    },
+    {
+     "char": "📺",
+     "th": "เปิดดูไลฟ์บนเว็บ",
+     "en": "Open the live page"
+    },
+    {
+     "char": "⚡",
+     "th": "กิจกรรมสด",
+     "en": "Live events"
+    }
+   ]
+  },
+  {
+   "title": {
+    "th": "ปุ่มที่ใช้ซ้ำหลายหน้า",
+    "en": "Buttons used on many pages"
+   },
+   "emoji": [
+    {
+     "char": "💾",
+     "th": "บันทึก",
+     "en": "Save"
+    },
+    {
+     "char": "▶️",
+     "th": "ทดสอบ หรือฟังเสียง",
+     "en": "Test or listen"
+    },
+    {
+     "char": "🔄",
+     "th": "รีเฟรช คืนค่า หรือโหลดใหม่",
+     "en": "Refresh, reset or reload"
+    },
+    {
+     "char": "📋",
+     "th": "คัดลอก วาง หรือทำสำเนา",
+     "en": "Copy, paste or duplicate"
+    },
+    {
+     "char": "➕",
+     "th": "เพิ่ม",
+     "en": "Add"
+    },
+    {
+     "char": "✏️",
+     "th": "แก้ไข",
+     "en": "Edit"
+    },
+    {
+     "char": "🗑️",
+     "th": "ลบหรือล้าง",
+     "en": "Delete or clear"
+    },
+    {
+     "char": "📁",
+     "th": "เลือกไฟล์ หรือส่งออก",
+     "en": "Choose a file or export"
+    },
+    {
+     "char": "📂",
+     "th": "เปิดโฟลเดอร์",
+     "en": "Open folder"
+    },
+    {
+     "char": "📥",
+     "th": "นำเข้า ดาวน์โหลด หรือ Export CSV",
+     "en": "Import, download or export CSV"
+    },
+    {
+     "char": "🎨",
+     "th": "หน้าตา",
+     "en": "Look"
+    },
+    {
+     "char": "🚀",
+     "th": "เริ่ม หรือเปิด Overlay",
+     "en": "Start or open an overlay"
+    }
+   ]
+  },
+  {
+   "title": {
+    "th": "Overlay Composer แถบบน",
+    "en": "Overlay Composer top bar"
+   },
+   "emoji": [
+    {
+     "char": "👁️",
+     "th": "พรีวิว",
+     "en": "Preview"
+    },
+    {
+     "char": "🔗",
+     "th": "ลิงก์ OBS",
+     "en": "OBS link"
+    },
+    {
+     "char": "🧪",
+     "th": "ทดสอบในเบราว์เซอร์",
+     "en": "Test in browser"
+    },
+    {
+     "char": "📄",
+     "th": "หน้า Overlay",
+     "en": "Overlay page"
+    },
+    {
+     "char": "🔀",
+     "th": "เรียงหน้าใหม่",
+     "en": "Reorder pages"
+    },
+    {
+     "char": "🧲",
+     "th": "Smart Grid",
+     "en": "Smart Grid"
+    }
+   ]
+  },
+  {
+   "title": {
+    "th": "ปุ่มเพิ่มวิดเจ็ต",
+    "en": "Add widget buttons"
+   },
+   "emoji": [
+    {
+     "char": "💬",
+     "th": "แชท",
+     "en": "Chat"
+    },
+    {
+     "char": "🔤",
+     "th": "ข้อความ",
+     "en": "Text"
+    },
+    {
+     "char": "📢",
+     "th": "Popup Info",
+     "en": "Popup Info"
+    },
+    {
+     "char": "📋",
+     "th": "Event List",
+     "en": "Event List"
+    },
+    {
+     "char": "🔔",
+     "th": "แจ้งเตือน",
+     "en": "Alerts"
+    },
+    {
+     "char": "🎯",
+     "th": "Goal",
+     "en": "Goal"
+    },
+    {
+     "char": "🎉",
+     "th": "อีโมท",
+     "en": "Emotes"
+    },
+    {
+     "char": "👥",
+     "th": "ผู้ชม",
+     "en": "Viewers"
+    },
+    {
+     "char": "🎵",
+     "th": "กำลังเล่น",
+     "en": "Now Playing"
+    },
+    {
+     "char": "🎁",
+     "th": "Giveaway",
+     "en": "Giveaway"
+    },
+    {
+     "char": "📊",
+     "th": "โพล ASK",
+     "en": "ASK polls"
+    },
+    {
+     "char": "🎲",
+     "th": "สุ่มด่วน",
+     "en": "Quick Randomizer"
+    },
+    {
+     "char": "🎭",
+     "th": "Replie และ MASK",
+     "en": "Replie and MASK"
+    },
+    {
+     "char": "🖼️",
+     "th": "รูปภาพ",
+     "en": "Picture"
+    },
+    {
+     "char": "🎬",
+     "th": "วิดีโอ",
+     "en": "Video"
+    },
+    {
+     "char": "📹",
+     "th": "เว็บแคม",
+     "en": "Webcam"
+    },
+    {
+     "char": "😊",
+     "th": "PNG Avatar",
+     "en": "PNG Avatar"
+    },
+    {
+     "char": "🌐",
+     "th": "เว็บ URL",
+     "en": "Web URL"
+    },
+    {
+     "char": "⌨️",
+     "th": "Input Display",
+     "en": "Input Display"
+    },
+    {
+     "char": "🏆",
+     "th": "Game Result",
+     "en": "Game Result"
+    },
+    {
+     "char": "⏱️",
+     "th": "จับเวลา",
+     "en": "Timer"
+    },
+    {
+     "char": "🎰",
+     "th": "Gacha",
+     "en": "Gacha"
+    },
+    {
+     "char": "〰️",
+     "th": "Waveform",
+     "en": "Waveform"
+    },
+    {
+     "char": "🕒",
+     "th": "นาฬิกา",
+     "en": "Clock"
+    }
+   ]
+  },
+  {
+   "title": {
+    "th": "Text to Speech",
+    "en": "Text to Speech"
+   },
+   "emoji": [
+    {
+     "char": "👩",
+     "th": "เสียงผู้หญิง",
+     "en": "Female voice"
+    },
+    {
+     "char": "👨",
+     "th": "เสียงผู้ชาย",
+     "en": "Male voice"
+    },
+    {
+     "char": "🔀",
+     "th": "สุ่มเพศเสียงอ่าน",
+     "en": "Mixed voice"
+    },
+    {
+     "char": "📢",
+     "th": "อ่านชื่อคนดูก่อนข้อความ",
+     "en": "Read the viewer's name first"
+    },
+    {
+     "char": "🎵",
+     "th": "ทดสอบฟัง",
+     "en": "Test the voice"
+    },
+    {
+     "char": "🔔",
+     "th": "แจ้งเตือนเมื่อข้อความยาวเกินกำหนด",
+     "en": "Alert for messages that are too long"
+    },
+    {
+     "char": "🔊",
+     "th": "ทดลองอ่าน",
+     "en": "Try reading"
+    }
+   ]
+  },
+  {
+   "title": {
+    "th": "แจ้งเตือนและ OBS",
+    "en": "Alerts and OBS"
+   },
+   "emoji": [
+    {
+     "char": "🔌",
+     "th": "เชื่อมต่อ EasyDonate หรือ Hiwdo",
+     "en": "Connect EasyDonate or Hiwdo"
+    },
+    {
+     "char": "📋",
+     "th": "วางและเชื่อมต่อ",
+     "en": "Paste and connect"
+    },
+    {
+     "char": "🧲",
+     "th": "ดูดตำแหน่ง",
+     "en": "Snap position"
+    },
+    {
+     "char": "⚡",
+     "th": "เชื่อมต่อ หรือทดสอบการเชื่อมต่อ",
+     "en": "Connect or test the connection"
+    },
+    {
+     "char": "🛡️",
+     "th": "เพิ่มข้อยกเว้น Windows Defender",
+     "en": "Add a Windows Defender exclusion"
+    }
+   ]
+  },
+  {
+   "title": {
+    "th": "Giveaway และสุ่มด่วน",
+    "en": "Giveaway and Quick Randomizer"
+   },
+   "emoji": [
+    {
+     "char": "🎰",
+     "th": "สล็อต",
+     "en": "Slot"
+    },
+    {
+     "char": "🃏",
+     "th": "การ์ด",
+     "en": "Cards"
+    },
+    {
+     "char": "🎡",
+     "th": "วงล้อ",
+     "en": "Wheel"
+    },
+    {
+     "char": "❌",
+     "th": "คัดออก",
+     "en": "Elimination"
+    },
+    {
+     "char": "🔦",
+     "th": "Spotlight",
+     "en": "Spotlight"
+    }
+   ]
+  },
+  {
+   "title": {
+    "th": "โพล ASK",
+    "en": "ASK polls"
+   },
+   "emoji": [
+    {
+     "char": "🗳️",
+     "th": "คำถามและโหวตสด",
+     "en": "Question and live vote"
+    },
+    {
+     "char": "🗂️",
+     "th": "ผลโหวตที่เก็บไว้",
+     "en": "Saved results"
+    },
+    {
+     "char": "⏸️",
+     "th": "พักโหวต",
+     "en": "Pause voting"
+    },
+    {
+     "char": "⏹️",
+     "th": "จบโหวต",
+     "en": "End voting"
+    },
+    {
+     "char": "🔒",
+     "th": "ซ่อนผลไว้เปิดตอนสรุป",
+     "en": "Hide results until the end"
+    }
+   ]
+  },
+  {
+   "title": {
+    "th": "คนดู",
+    "en": "Viewers"
+   },
+   "emoji": [
+    {
+     "char": "🌟",
+     "th": "VIP หรือผู้สนับสนุน",
+     "en": "VIP or supporter"
+    },
+    {
+     "char": "🛑",
+     "th": "บล็อก",
+     "en": "Block"
+    },
+    {
+     "char": "🟢",
+     "th": "ออนไลน์",
+     "en": "Online"
+    },
+    {
+     "char": "🔇",
+     "th": "ปิดเสียงอ่าน",
+     "en": "Mute voice"
+    },
+    {
+     "char": "💬",
+     "th": "ประวัติแชท",
+     "en": "Chat history"
+    },
+    {
+     "char": "📝",
+     "th": "โน้ต",
+     "en": "Notes"
+    },
+    {
+     "char": "📷",
+     "th": "อัปโหลดรูป",
+     "en": "Upload picture"
+    },
+    {
+     "char": "🖥️",
+     "th": "ซ่อนจาก OBS",
+     "en": "Hide from OBS"
+    },
+    {
+     "char": "🤖",
+     "th": "ปิดบอท Replie",
+     "en": "Turn off Replie bot"
+    }
+   ]
+  },
+  {
+   "title": {
+    "th": "Game Overlay",
+    "en": "Game Overlay"
+   },
+   "emoji": [
+    {
+     "char": "🎮",
+     "th": "Game Overlay",
+     "en": "Game Overlay"
+    },
+    {
+     "char": "👥",
+     "th": "Viewer Overlay",
+     "en": "Viewer Overlay"
+    },
+    {
+     "char": "📐",
+     "th": "สลับโหมดปรับตำแหน่ง",
+     "en": "Position edit mode"
+    },
+    {
+     "char": "🔤",
+     "th": "ฟอนต์และสี",
+     "en": "Font and colour"
+    },
+    {
+     "char": "🎬",
+     "th": "การเคลื่อนไหว",
+     "en": "Motion"
+    },
+    {
+     "char": "📦",
+     "th": "กล่องข้อความ",
+     "en": "Message box"
+    }
+   ]
+  }
  ]
 }

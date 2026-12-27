@@ -8460,3 +8460,6 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - Text blocks accept `[[lucide:name]]`, `[[bp3:name]]` and `[[icon:<sha256>]]`. Line icons come as shapes in the block's `glyphs`, checked in `tutorial_service.py` (plain shapes and number attributes only), and are drawn in the text colour. Own pictures come in `icons` with the usual size and SHA-256 check. Unknown marks are left out.
 - **Tests:** `tests/verify_tutorial_window.py` 35 pass; i18n coverage pass.
 - **Not tested:** real content from men9ch.com; the `glyphs` field is this side's proposal, waiting for the site to agree.
+
+## 2026-12-27 | Emoji list for the tutorial editor
+- `docs/tutorial_icons.json` also has `emoji_groups`: the emojis on the app's buttons with Thai and English labels, for the men9ch.com editor (owner's request). Theme choice lists and hidden buttons are left out. They are normal characters in the text, so the app needs no change. No program code changed.
