@@ -149,6 +149,7 @@ with sync_playwright() as p:
     g = lp.evaluate("""(()=>{const t=document.querySelector('.tu-text'),i=t.querySelectorAll('.tu-item')[1],m=i.children[0].getBoundingClientRect(),s=i.children[1],r=document.createRange();r.selectNodeContents(s);const q=[...r.getClientRects()],b=t.getBoundingClientRect(),p=t.parentElement.getBoundingClientRect();
       return {rows:new Set(q.map(x=>Math.round(x.top/8))).size,hang:q.every(x=>x.left>=m.right),left:getComputedStyle(t).textAlign,blank:t.children[1].getBoundingClientRect().height>20,mid:Math.abs((b.left+b.right)/2-(p.left+p.right)/2)<9,hl:!!t.querySelectorAll('.tu-item')[5].querySelector('.tu-said b')}})()""")
     check('long items wrap beside the marker; left in a centred box; blank lines kept; highlight kept', g['rows'] > 1 and g['hang'] and g['left'] == 'left' and g['blank'] and g['mid'] and g['hl'], g)
+    check('bullets and numbers are pink', lp.evaluate("[...document.querySelectorAll('.tu-mark')].every(x=>getComputedStyle(x).color==='rgb(255, 57, 157)')"))
     if SHOTS: lp.screenshot(path=str(SHOTS / 'list.png'))
     lp.close(); L.tutorial.doc = kept
     many = clean({'schema': 1, 'sections': [{'id': 's', 'topics': [{'id': 't', 'pages': [{'id': 'p', 'blocks': [dict(T('x'), glyphs={f'lucide:i{n}': shapes['lucide:cog'] for n in range(130)})]}]}]}]}, SITE)

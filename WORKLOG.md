@@ -8576,3 +8576,5 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Change:** `src/tutorial.js` uses the same rule as the site: pink bullet, numbers as typed, text wraps beside the marker, a box with a list is left-aligned. Text without list lines is drawn as before. `src/tutorial.css` styles.
 - **Tests:** `verify_tutorial_window` 55 checks ALL PASS (3 new), i18n coverage ALL PASS, build gates pass, screenshot looked at. Not tested with real published pages.
 - **Next:** goes out with v3.189 when the owner says so. v3.188 shows the marks as typed.
+
+- **Later the same day:** list numbers in the Tutorial window are pink like the bullets, to match the site; `verify_tutorial_window` 56 checks ALL PASS.

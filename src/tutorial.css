@@ -43,7 +43,7 @@
 .tu-text.has-list { text-align: left; }
 .tu-line { min-height: 1.8em; }
 .tu-item { display: flex; align-items: baseline; gap: .55em; }
-.tu-mark { flex: none; font-weight: 700; } .tu-mark.dot { color: #ff399d; }
+.tu-mark { flex: none; font-weight: 700; color: #ff399d; }
 .tu-said { flex: 1; min-width: 0; }
 .tu-text .tu-bold { font-weight: 700; }
 .tu-text .tu-italic { font-style: italic; }

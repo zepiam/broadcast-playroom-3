@@ -53,7 +53,7 @@
       const size = line[0].size; let cut = m[0].length;   // the marker may be split across pieces
       const rest = line.map(r => { const n = Math.min(cut, r.t.length); cut -= n; return { ...r, t: r.t.slice(n) }; }).filter(r => r.t);
       const said = make('div', 'tu-said'); styled(said, rest, block);
-      row.append(make('span', 'tu-mark' + (m[1] ? ' dot' : '') + (size ? ' tu-size-' + size : ''), m[1] ? '•' : m[2]), said);
+      row.append(make('span', 'tu-mark' + (size ? ' tu-size-' + size : ''), m[1] ? '•' : m[2]), said);
     });
   }
 
