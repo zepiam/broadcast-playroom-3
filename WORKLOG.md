@@ -8428,3 +8428,10 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 
 ## 2026-12-27 | Scene list title shortened (not released)
 - The owner shortened the title to "กรุณาเลือกว่าจะใส่บน Scene ไหน"; English "Choose which scene to add it to". Add to OBS test 33 and i18n coverage pass.
+
+## 2026-12-27 | Tutorial window: agreed design, nothing built in the app yet
+- The owner writes the tutorial on a new men9ch.com admin page; BP3 will read the published version and show it as a game-style window (topics on the left, one picture or WebM and a short text on the right). Later, Hint buttons in the app open the matching page.
+- **Owner's choices (2026-12-27):** editor in the style of the existing admin pages; the content is readable in the app and on the website; the app window follows the BP3 theme.
+- **Data:** `GET https://www.men9ch.com/api/bp3/tutorial` (JSON with ETag), files under `/api/bp3/tutorial-media/`. Text is plain with `**word**` for emphasis, never HTML. Pictures up to 5 MB, WebM up to 20 MB. Text, media and poster can differ per language; empty English shows Thai. Topic and page ids never change. A Hint spot belongs to one page; a page can have several spots.
+- **For the app:** send `BroadcastPlayroom3/<version>` as User-Agent, keep a local copy for offline use, accept media only from www.men9ch.com, check size and SHA-256, hide a Hint whose spot is missing, skip unknown fields, fetch at start and when the window opens.
+- `docs/tutorial_spots.json`: the list of places a Hint can go, for the editor.
