@@ -48,5 +48,12 @@
 {"id": "widget.emote_party", "th": "อีโมท", "en": "Emotes", "group": {"th": "วิดเจ็ต", "en": "Widgets"}},
 {"id": "widget.now_playing", "th": "กำลังเล่น", "en": "Now Playing", "group": {"th": "วิดเจ็ต", "en": "Widgets"}},
 {"id": "widget.chat.character", "th": "แชทตัวละคร", "en": "Character chat", "group": {"th": "วิดเจ็ต", "en": "Widgets"}},
-{"id": "widget.clock", "th": "นาฬิกา", "en": "Clock", "group": {"th": "วิดเจ็ต", "en": "Widgets"}}
+{"id": "widget.clock", "th": "นาฬิกา", "en": "Clock", "group": {"th": "วิดเจ็ต", "en": "Widgets"}},
+{"id": "win.replie", "th": "Replie", "en": "Replie", "group": {"th": "หน้าต่างเครื่องมือ", "en": "Tool windows"}},
+{"id": "win.game-overlay", "th": "Game Overlay", "en": "Game Overlay", "group": {"th": "หน้าต่างเครื่องมือ", "en": "Tool windows"}},
+{"id": "win.tts-recorder", "th": "TTS Recorder", "en": "TTS Recorder", "group": {"th": "หน้าต่างเครื่องมือ", "en": "Tool windows"}},
+{"id": "alerts.followers", "th": "แจ้งเตือน ผู้ติดตามใหม่", "en": "Alerts, new followers", "group": {"th": "หน้าต่างเครื่องมือ", "en": "Tool windows"}},
+{"id": "settings.ng", "th": "กรองคำหยาบ", "en": "Bad word filter", "group": {"th": "ตั้งค่า", "en": "Settings"}},
+{"id": "settings.block", "th": "บล็อกคนดู", "en": "Block viewers", "group": {"th": "ตั้งค่า", "en": "Settings"}},
+{"id": "settings.networking", "th": "Network และ DNS", "en": "Network and DNS", "group": {"th": "ตั้งค่า", "en": "Settings"}}
 ]}

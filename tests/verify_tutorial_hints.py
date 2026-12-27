@@ -64,12 +64,14 @@ with sync_playwright() as p:
     def tool(name, section=None):
         with c.expect_page() as i: main.evaluate('([n,s])=>{openToolWindow(n,s)}', [name, section])
         i.value.wait_for_load_state(); i.value.wait_for_timeout(1300); return i.value
-    for name in ('voice-settings', 'relay', 'author-profile', 'user-manager', 'randomizer', 'alerts', 'ask'):
+    for name in ('voice-settings', 'relay', 'author-profile', 'user-manager', 'randomizer', 'replie', 'game-overlay', 'alerts', 'ask'):
         x = tool(name); every(x, name)
         if name == 'ask':
             for n in (2, 3): x.click(f'#btnAskTab{n}'); x.wait_for_timeout(200); every(x, f'ask tab {n}')
         if SHOTS: x.screenshot(path=str(SHOTS / f'h_{name}.png'))
         x.close()
+    with c.expect_page() as i: main.evaluate('openVoiceSaveTool()')
+    i.value.wait_for_load_state(); i.value.wait_for_timeout(900); every(i.value, 'tts-recorder'); i.value.close()
     check('closing a tool window leaves the Tutorial open', not tu.is_closed())
     x = tool('settings', 'platforms')
     for s in [k[9:] for k in LINKS if k.startswith('settings.')]:

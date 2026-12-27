@@ -65,7 +65,7 @@ svg.tu-icon { width: 1.5em; }
 
 /* The ? buttons that open the Tutorial at the page about the thing beside them (tutorial_hints.js shows the ones that have a page) */
 [data-tu-hint] { display: none; }
-button.tu-hint { width: 22px; height: 22px; min-width: 22px; padding: 0; margin: 0; box-sizing: border-box; flex: 0 0 auto; align-items: center; justify-content: center; vertical-align: middle; border: 1px solid var(--dc-blurple); border-radius: 50%; background: transparent; color: var(--dc-text-primary); font: 700 13px/1 'Kanit', sans-serif; cursor: pointer; }
+button.tu-hint { width: 22px !important; height: 22px !important; min-width: 22px !important; min-height: 22px !important; padding: 0; margin: 0; box-sizing: border-box; flex: 0 0 auto; align-items: center; justify-content: center; vertical-align: middle; border: 1px solid var(--dc-blurple); border-radius: 50%; background: transparent; color: var(--dc-text-primary); font: 700 13px/1 'Kanit', sans-serif; cursor: pointer; }
 button.tu-hint:hover { background: var(--dc-blurple); color: #fff; }
 button.tu-hint:focus-visible { outline: 2px solid var(--dc-blurple); outline-offset: 2px; }
 .settings-section-title .tu-hint { margin-left: 8px; }

@@ -1458,7 +1458,7 @@ function addCharacterMessage(msg) {
 }
 
 // a picture the streamer added in the program: this viewer's own pick, else the default picture
-const CHAR_PICTURE = /^\/(?:assets\/jobs\/[a-z0-9-]+\.(?:png|webp)|playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp|mp4|webm))$/;
+const CHAR_PICTURE = /^\/(?:assets\/jobs\/[a-z0-9-]+\.(?:png|webp|webm)|playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp|mp4|webm))$/;
 function charPicture(msg, job) {
   const url = [msg.character_image, msg.character_default_image].find(u => CHAR_PICTURE.test(u || ''));
   return url || '/character/' + encodeURIComponent(job || 'default');
@@ -1544,11 +1544,12 @@ function updateCharBubble(slotEl, text, author, msg) {
 // จัดตำแหน่ง bubble เหนือตัวละคร — center ตรงหัว + ▼ ชี้กลางหัวเสมอ
 // กันล้นขอบจอซ้าย/ขวา แต่ถ้า bubble ถูกดัน, ▼ ยังคงชี้กลางหัวตัวละคร (ไม่ใช่มุม bubble)
 // the look of one bubble: the same for all, by the character's own setting, or random for each figure that comes up
-const BUBBLE_TEXT = { white: '#0f172a', retro: '#ffffff', scroll: '#3b2412' };
+const BUBBLE_TEXT = { white: '#0f172a', retro: '#ffffff', scroll: '#3b2412',
+  fantasy: '#f6efdc', novel: '#f4f5fb', pocket: '#30363d', lcd: '#26361f', scifi: '#e3edf5', farm: '#4b2f17', stone: '#ffffff', manga: '#1b1b1f', pastel: '#6b4350' };
 function dressCharBubble(slotEl, bubble) {
   const mode = config.character_bubble_mode, base = BUBBLE_TEXT[config.character_bubble_style] ? config.character_bubble_style : 'white';
   let look = base;
-  if (mode === 'random') look = slotEl.dataset.randomLook ||= Object.keys(BUBBLE_TEXT)[Math.floor(Math.random() * 3)];
+  if (mode === 'random') look = slotEl.dataset.randomLook ||= Object.keys(BUBBLE_TEXT)[Math.floor(Math.random() * Object.keys(BUBBLE_TEXT).length)];
   else if (mode === 'job' && BUBBLE_TEXT[slotEl.dataset.jobLook]) look = slotEl.dataset.jobLook;
   bubble.dataset.look = look;
   // the chosen text colour belongs to the shared look; the others use their own readable one
@@ -1561,7 +1562,7 @@ function positionCharBubble(slotEl, bubble) {
   const pic = slotEl.querySelector('.char-img'), head = Number(pic?.dataset.head) || 0.5;   // where the head is, from the left edge of the picture
   const slotLeft = base + slotEl.offsetLeft, centre = slotLeft + (pic?.offsetWidth ? pic.offsetLeft + pic.offsetWidth * head : slotEl.offsetWidth / 2);
   const bw = bubble.offsetWidth, margin = 12;
-  const edge = Math.min(bw / 2, { retro: 18, scroll: 36 }[bubble.dataset.look] || 14);   // the pointer keeps off the corners
+  const edge = Math.min(bw / 2, { retro: 18, scroll: 36, fantasy: 16, novel: 22, pocket: 18, lcd: 16, scifi: 22, farm: 18, stone: 16, manga: 30, pastel: 22 }[bubble.dataset.look] || 14);   // the pointer keeps off the corners
   let left = Math.max(margin, Math.min(window.innerWidth - bw - margin, centre - bw / 2));   // stays inside the screen
   left = Math.max(centre - bw + edge, Math.min(centre - edge, left));   // but the head comes first
   bubble.style.left = (left - slotLeft) + 'px';

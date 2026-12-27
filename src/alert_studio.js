@@ -378,7 +378,7 @@
     for (const [p, keys] of Object.entries(byPlat)) {
       const plat = EA().PLATFORM[p];
       const h = el(doc, 'div', 'ast-plat'); const dot = el(doc, 'span', 'ast-dot'); dot.style.background = plat.color; h.append(dot, plat.name); list.append(h);
-      if (p === 'easydonate') { const q = el(doc, 'button', 'tu-hint', '?'); q.type = 'button'; q.title = 'อธิบายส่วนนี้'; q.setAttribute('aria-label', q.title); q.dataset.tuHint = 'alerts.donations'; h.append(q); }
+      if (p === 'easydonate') h.append(hint(doc, 'alerts.donations'));
       for (const k of keys) {
         const a = AL()[k], meta = EA().KEYS[k];
         const it = el(doc, 'div', 'ast-item' + (k === selected ? ' sel' : '') + (a.enabled ? '' : ' off')); it.dataset.key = k;
@@ -396,7 +396,7 @@
       if (p === 'easydonate') list.append(renderConn(doc, 'easydonate'), renderHiwdo(doc));   // both donation services, one alert
       if (p === 'easydonate' && conns.men9ch && conns.men9ch.enabled) list.append(renderConn(doc, 'men9ch'));   // the owner's own site: only on the PC that has men9ch.enable
     }
-    const h = el(doc, 'div', 'ast-plat'); const dot = el(doc, 'span', 'ast-dot'); dot.style.background = '#80f5d2'; h.append(dot, 'Streamlabs'); list.append(h);
+    const h = el(doc, 'div', 'ast-plat'); const dot = el(doc, 'span', 'ast-dot'); dot.style.background = '#80f5d2'; h.append(dot, 'Streamlabs', hint(doc, 'alerts.followers')); list.append(h);
     list.append(renderConn(doc, 'streamlabs'));
   }
 
@@ -457,6 +457,7 @@
     return wrap;
   }
 
+  function hint(doc, spot) { const q = el(doc, 'button', 'tu-hint', '?'); q.type = 'button'; q.title = 'อธิบายส่วนนี้'; q.setAttribute('aria-label', q.title); q.dataset.tuHint = spot; return q; }
   function renderConn(doc, kind) {
     const C = CONN[kind], st = conns[kind] || {};
     const box = el(doc, 'div', 'ast-card-b'); box.id = 'astConn-' + kind; box.style.margin = '2px 8px 6px'; box.style.padding = '8px 10px';

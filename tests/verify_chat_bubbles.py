@@ -1,4 +1,4 @@
-"""Speech bubbles of Character Chat: three looks; same for all, by character or random; the pointer over the head.
+"""Speech bubbles of Character Chat: twelve looks; same for all, by character or random; the pointer over the head.
 usage: python tests/verify_chat_bubbles.py [picture folder] (after npm run build)"""
 import os, sys, tempfile, threading
 from http.server import ThreadingHTTPServer
@@ -37,12 +37,19 @@ with sync_playwright() as p:
       return {off:Math.abs(q.left+parseFloat(b.style.getPropertyValue('--arrow-left'))-(r.left+r.width*Number(i.dataset.head))),look:b.dataset.look,bg:g.backgroundImage,colour:getComputedStyle(b.querySelector('.bubble-text')).color,paper:getComputedStyle(b,'::before').borderImageSource}}"""
     look = lambda: (obs.wait_for_timeout(900), frame.locator('#chat').evaluate(POINT))[1]
     st.locator('.chr-look').first.wait_for()
-    check('three looks, white first', st.evaluate("[...document.querySelectorAll('.chr-look')].map(b=>b.dataset.bubble+b.getAttribute('aria-pressed'))") == ['whitetrue', 'retrofalse', 'scrollfalse'])
+    LOOKS = {'white': (15, 23, 42), 'retro': (255, 255, 255), 'scroll': (59, 36, 18), 'fantasy': (246, 239, 220), 'novel': (244, 245, 251), 'pocket': (48, 54, 61), 'lcd': (38, 54, 31), 'scifi': (227, 237, 245), 'farm': (75, 47, 23), 'stone': (255, 255, 255), 'manga': (27, 27, 31), 'pastel': (107, 67, 80)}
+    check('twelve looks, white first', st.evaluate("[...document.querySelectorAll('.chr-look')].map(b=>b.dataset.bubble+b.getAttribute('aria-pressed'))") == [k + str(k == 'white').lower() for k in LOOKS])
+    TAIL = "()=>{const b=[...document.querySelectorAll('.char-bubble')].pop(),g=getComputedStyle(b),a=getComputedStyle(b,'::after');return [g.overflow,parseFloat(a.bottom)<0]}"
     for k, colour in (('retro', 'rgb(255, 255, 255)'), ('scroll', 'rgb(59, 36, 18)'), ('white', 'rgb(15, 23, 42)')):
         st.locator(f'.chr-look[data-bubble={k}]').click(); obs.wait_for_timeout(2500)
         for text in ('hi', 'a long message that goes on and on so that the bubble is wide and has to wrap onto another line'):
             say('Look', text); shown('Look'); got = look(); check(f'{k}: the pointer is over the head', got['look'] == k and got['off'] <= 1.5, got)
         check(f'{k}: own background and readable text', got['colour'] == colour and ('gradient' in got['bg']) == (k == 'retro') and ('scroll.png' in got['paper']) == (k == 'scroll'), got)
+    say('Look', 'hello')
+    for k in list(LOOKS)[3:]:
+        st.locator(f'.chr-look[data-bubble={k}]').click(); obs.wait_for_timeout(1300); got = look()
+        check(f'{k}: shown, pointer over the head, readable text', got['look'] == k and got['off'] <= 1.5 and got['colour'] == 'rgb(%d, %d, %d)' % LOOKS[k], got)
+        tail = obs.query_selector('#legacyChat_cc').content_frame().evaluate(TAIL); check(f'{k}: the pointer is not cut off', tail == ['visible', True], tail)
     st.locator('.chr-look[data-bubble=scroll]').click(); st.wait_for_timeout(500)
     check('the look is saved', until(st, "document.querySelector('.chr-look.on').dataset.bubble==='scroll'") and [w for w in L.get_layout()['pages'][0]['widgets'] if w['id'] == 'cc'][0].get('character_bubble_style') == 'scroll')
     st.locator('.chr-mode[data-mode=job]').click(); st.wait_for_timeout(500)
@@ -63,10 +70,12 @@ with sync_playwright() as p:
     # desktop game overlay page: the same looks, by character and all alike
     game = ctx.new_page(); game.goto(B + '/legacy_game_chat.html'); game.wait_for_timeout(700)
     got = game.evaluate("""async()=>{applyConfig({...config,character_mode:true,character_bubble_mode:'job',character_bubble_style:'white'});const out=[];
-      for(const [i,l] of ['retro','scroll','nonsense'].entries()){BP3LegacyChatReceive({event:'CHAT_MESSAGE',payload:{id:i+1,username:'G'+i,text:'hello there',character_image:'/assets/jobs/ranger.png',character_head:.6,character_look:l}});await new Promise(r=>setTimeout(r,900));
+      for(const [i,l] of ['retro','scroll','nonsense'].entries()){BP3LegacyChatReceive({event:'CHAT_MESSAGE',payload:{id:i+1,username:'G'+i,text:'hello there',character_image:'/assets/jobs/ranger.webm',character_head:.6,character_look:l}});await new Promise(r=>setTimeout(r,900));
        const s=charSlots.at(-1).el,m=s.querySelector('.char-img').getBoundingClientRect(),b=s.querySelector('.char-bubble');out.push([b.dataset.look,Math.abs(b.getBoundingClientRect().left+parseFloat(b.style.getPropertyValue('--arrow-left'))-m.left-m.width*.6)<1.5]);}return out}""")
     check('game overlay: look by character, pointer over the head', got == [['retro', True], ['scroll', True], ['white', True]], got)
+    tail = game.evaluate(TAIL); check('game overlay: the pointer is not cut off', tail == ['visible', True], tail)
     import game_chat_settings as G
+    allowed = [G.update({}, 'character', 'character_bubble_style', k) for k in LOOKS]; check('game overlay settings accept every look', all(k in str(a) for k, a in zip(LOOKS, allowed)))
     s = G.update(G.update({}, 'character', 'character_bubble_style', 'scroll'), 'character', 'character_bubble_mode', 'random'); s = G.update(s, 'character', 'mode', None); c = G.snapshot(s)['config']
     check('game overlay settings reach its page', (c.get('character_bubble_style'), c.get('character_bubble_mode')) == ('scroll', 'random'), c.get('character_bubble_style'))
     check('no page errors', not errs, errs[:3]); b.close()

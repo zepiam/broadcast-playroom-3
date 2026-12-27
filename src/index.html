@@ -902,7 +902,8 @@ SOFTWARE.
         <div class="plat-section-header">
           <div class="plat-section-title" onclick="togglePlatformsSection()">
             <span class="plat-collapse-arrow" id="platCollapseArrow">▼</span>
-            <span>📡 แพลตฟอร์ม</span>
+            <span aria-hidden="true">📡</span>
+            <span class="plat-title-word">แพลตฟอร์ม</span>
           </div>
           <div class="plat-section-actions">
             <span class="plat-counter" id="platCounter" onclick="toggleSidebarCompact()" title="คลิกเพื่อสลับโหมดไอคอนกะทัดรัด / การ์ดเต็ม">0/7</span>
@@ -1965,7 +1966,7 @@ SOFTWARE.
   </div>
   <div class="floating-footer">
     <div class="rp-foot-status" id="rpSaveStatus">การตั้งค่าบันทึกให้อัตโนมัติ</div>
-    <div class="floating-footer-right">
+    <div class="floating-footer-right"><button type="button" class="tu-hint" data-tu-hint="win.replie" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button>
       <button type="button" class="btn-topbar-action" title="ปิดหน้าต่าง" onclick="closeToolWindow('replie')">ปิดหน้าต่าง</button>
     </div>
   </div>
@@ -4502,7 +4503,7 @@ SOFTWARE.
       <div class="floating-footer-left" style="font-size: 12px; color: #94a3b8;">
         💡 กด <strong>Ctrl+Shift+H</strong> หรือคลิก "สลับโหมดปรับตำแหน่ง" เพื่อลากย้ายกรอบบนจอ
       </div>
-      <div class="floating-footer-right" style="display: flex; gap: 8px;">
+      <div class="floating-footer-right" style="display: flex; gap: 8px;"><button type="button" class="tu-hint" data-tu-hint="win.game-overlay" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button>
         <button type="button" class="btn-topbar-action primary" title="ปิดหน้าต่าง" onclick="closeToolWindow('game-overlay')">ปิดหน้าต่าง</button>
       </div>
     </div>

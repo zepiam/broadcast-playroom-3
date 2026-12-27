@@ -8654,3 +8654,10 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Asked** through the men9ch.com session, with the owner's words. New page `p_bbvt69st` in the polls topic, after "Start and end the vote": the result card that appears in the app's live chat, with Thai and English pictures of the real card and made-up votes. It says only the streamer sees this card.
 - **State:** draft rev 404, 118 pages, all earlier pages and ids unchanged, the Editor's check finds 0 problems. The website still shows edition 1.
 - **Review of the whole tutorial:** proposed to the owner, waiting for an answer: Replie, basic troubleshooting, banned words and blocking, Game Overlay, Streamlabs followers, TTS Recorder, and some spelling fixes.
+
+## 2026-12-28 | v3.189: Tutorial edition 2, moving job characters, 12 speech bubbles, narrow platform bar
+- **Platform bar:** when the word "แพลตฟอร์ม" does not fit, it disappears as a whole and only the satellite icon stays, at any text size. The ? is always round, and hidden in the icon-only bar.
+- **Tutorial:** six new topics (Replie, Game Overlay, TTS Recorder, bad words and blocking, quick fixes, Streamlabs followers), 14 pages with Thai and English pictures of the real app, spelling fixes. Published as edition 2 on the owner's order: 42 topics, 132 pages. Seven new ? places, 57 in all.
+- **Character Talk:** the six job pictures are now moving clips from the owner (src/assets/jobs/*.webm); a list saved with the old pictures is moved to the clips by itself. Nine new bubble looks as calm game dialogue boxes: fantasy, novel, pocket, lcd, scifi, farm, stone, manga, pastel. Drawn with CSS, nothing moves.
+- **Fixed:** the pointer of the bubble was cut off in the Game Overlay page.
+- **Checked:** compatibility, tutorial window and hints, first setup, language switch, i18n coverage, chat characters, chat bubbles (43), banned words, avatar default: all pass. The patch laid over a real v3.188 Lite in C:\p3v13: 107 checks, 0 fail, owner's data untouched.

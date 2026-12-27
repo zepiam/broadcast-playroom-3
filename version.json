@@ -1,39 +1,39 @@
 {
-  "version": "3.188",
-  "latest_version": "3.188",
-  "release_date": "2026-12-27",
+  "version": "3.189",
+  "latest_version": "3.189",
+  "release_date": "2026-12-28",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.188\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.188:\n- โปรแกรมจะเช็ค โหลด และติดตั้งอัปเดตเฉพาะตอนที่โฟลเดอร์โปรแกรมได้รับการยกเว้นใน Windows Defender แล้ว เพื่อไม่ให้ไฟล์เสียระหว่างอัปเดต\n- ถ้ายังไม่ได้ยกเว้น หรือย้ายโฟลเดอร์โปรแกรมไปที่อื่น จะมีปุ่มเตือนขึ้นแทนปุ่มอัปเดต กดแล้วเปิดหน้า Windows Defender ให้จัดการได้ทันที\n- อัปเดตที่โหลดไว้แล้วจะรอไว้ก่อน ไม่ติดตั้งจนกว่าจะเพิ่มข้อยกเว้นให้โฟลเดอร์ปัจจุบัน\n",
+  "changelog": "# Broadcast Playroom v3.189\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.189:\n- หน้าต่างใหม่ \"อธิบายโปรแกรม\" สอนใช้งานทีละหน้าพร้อมภาพ มีทั้งภาษาไทยและอังกฤษ เปิดได้จากปุ่ม ? ที่แถบซ้าย หรือปุ่มอธิบายโปรแกรมที่มุมขวาล่าง\n- มีปุ่ม ? ตามหน้าต่างต่างๆ กดแล้วเปิดไปหน้าที่อธิบายเรื่องนั้นเลย\n- Character Talk มีตัวละครอาชีพ 6 ตัวที่ขยับได้ คนดูพิมพ์คำสั่งเลือกอาชีพเองได้\n- กรอบคำพูดของ Character Talk มีให้เลือก 12 แบบ\n- แก้ปลายแหลมของกรอบคำพูดที่หายไปใน Game Overlay\n- PNG Avatar มีตัวละครใบเตยพร้อมใช้\n- ปุ่มเปลี่ยนภาษาย้ายไปอยู่ใน ตั้งค่า > ธีม & การแสดงผล\n- แถบแพลตฟอร์มตอนย่อให้แคบ เหลือแค่ไอคอน ไม่ล้นบรรทัดแล้ว\n- แก้ข้อความที่ยังเป็นภาษาไทยในโหมดภาษาอังกฤษ\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.188-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.188/patch-v3.188-lite.zip",
-      "sha256": "ce69afe9a70014eeaf30f9269294ae5d060fb69ccd86b3c38072d9747313d486",
-      "size": 37685966,
+      "file": "patch-v3.189-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.189/patch-v3.189-lite.zip",
+      "sha256": "dfbbe89037ed286cd9fc0be324ae65627fe4eda7e60ca2012f9eaf57d6738364",
+      "size": 38251254,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.188-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.189-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.188-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.188/patch-v3.188-full.zip",
-      "sha256": "ce69afe9a70014eeaf30f9269294ae5d060fb69ccd86b3c38072d9747313d486",
-      "size": 37685966,
+      "file": "patch-v3.189-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.189/patch-v3.189-full.zip",
+      "sha256": "dfbbe89037ed286cd9fc0be324ae65627fe4eda7e60ca2012f9eaf57d6738364",
+      "size": 38251254,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.188-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.189-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.188-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.188/patch-v3.188-lite.zip",
-    "sha256": "ce69afe9a70014eeaf30f9269294ae5d060fb69ccd86b3c38072d9747313d486",
-    "size": 37685966
+    "file": "patch-v3.189-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.189/patch-v3.189-lite.zip",
+    "sha256": "dfbbe89037ed286cd9fc0be324ae65627fe4eda7e60ca2012f9eaf57d6738364",
+    "size": 38251254
   },
   "full": {
-    "file": "patch-v3.188-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.188/patch-v3.188-full.zip",
-    "sha256": "ce69afe9a70014eeaf30f9269294ae5d060fb69ccd86b3c38072d9747313d486",
-    "size": 37685966
+    "file": "patch-v3.189-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.189/patch-v3.189-full.zip",
+    "sha256": "dfbbe89037ed286cd9fc0be324ae65627fe4eda7e60ca2012f9eaf57d6738364",
+    "size": 38251254
   }
 }

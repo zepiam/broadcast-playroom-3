@@ -5,10 +5,12 @@
  'use strict';
  const SET='bp3_chat_characters_v1',PICK='bp3_chat_character_picks_v1',GIVEN='bp3_chat_character_given_v1',MAX_DEFAULTS=3,MAX=60,MAX_PICKS=5000,NAME_MAX=24;
  const COMMAND=/^!char(?:\s+(.+))?$/iu,OLD=/^\{jobchange:([^{}]+)\}$/iu;
- const picture=url=>typeof url==='string' && /^\/(?:assets\/jobs\/[a-z0-9-]+\.(?:png|webp)|playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp|mp4|webm))$/.test(url)?url:'';
+ const picture=url=>typeof url==='string' && /^\/(?:assets\/jobs\/[a-z0-9-]+\.(?:png|webp|webm)|playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp|mp4|webm))$/.test(url)?url:'';
  const headAt=v=>{v=Number(v);return v>=.02 && v<=.98?Math.round(v*100)/100:.5;};   // the head, from the left edge of the picture: the speech bubble points there
- const LOOKS=[['white','ขาวเรียบ','#0f172a'],['retro','เกมเรโทร','#ffffff'],['scroll','ม้วนคัมภีร์','#3b2412']],lookOf=v=>LOOKS.some(([id])=>id===v)?v:'white';   // the speech bubble
- const JOBS=Object.entries({knight:[.54,'retro'],'black-mage':[.59,'scroll'],whitemage:[.61,'white'],ranger:[.6,'white'],thief:[.51,'retro'],summoner:[.56,'scroll']}).map(([name,[head,look]])=>({id:'job-'+name,name,url:`/assets/jobs/${name}.png`,head,look}));
+ const LOOKS=[['white','ขาวเรียบ','#0f172a'],['retro','เกมเรโทร','#ffffff'],['scroll','ม้วนคัมภีร์','#3b2412'],
+  ['fantasy','แฟนตาซี','#f6efdc'],['novel','นิยายภาพ','#f4f5fb'],['pocket','เกมพกพา','#30363d'],['lcd','จอเขียว','#26361f'],['scifi','ไซไฟ','#e3edf5'],['farm','บ้านไร่','#4b2f17'],['stone','แผ่นหิน','#ffffff'],['manga','มังงะ','#1b1b1f'],['pastel','พาสเทล','#6b4350']],lookOf=v=>LOOKS.some(([id])=>id===v)?v:'white';   // the speech bubble
+ const JOBS=Object.entries({knight:[.53,'retro'],'black-mage':[.56,'scroll'],whitemage:[.57,'white'],ranger:[.57,'white'],thief:[.51,'retro'],summoner:[.54,'scroll']}).map(([name,[head,look]])=>({id:'job-'+name,name,url:`/assets/jobs/${name}.webm`,head,look}));
+ const moving=e=>{const j=JOBS.find(j=>e && e.url===j.url.replace('.webm','.png'));return j?{...e,url:j.url,head:j.head}:e;};   // a list saved while the jobs were still pictures
  // viewers without a job get one of these at random the first time, and keep it
  const NOVICES=[{id:'def-novice',url:'/assets/jobs/novice.webp',head:.51,look:'white'},{id:'def-novice2',url:'/assets/jobs/novice2.webp',head:.63,look:'white'}];
  const isClip=url=>/\.(?:mp4|webm)$/.test(url), command=name=>`{jobchange:${name}}`;
@@ -18,7 +20,7 @@
  const load=key=>{try{return JSON.parse(localStorage.getItem(key)||'null') || {};}catch(_){return {};}};
  const readSet=()=>{const raw=load(SET);if(!Array.isArray(raw.entries))raw.entries=JOBS.map(j=>({...j}));   // never changed yet: the six jobs
   let defaults=(Array.isArray(raw.defaults)?raw.defaults:picture(raw.fallback)?[{id:'def-own',url:raw.fallback,head:raw.fallbackHead}]:NOVICES).filter(e=>e && typeof e.id==='string' && picture(e.url)).slice(0,MAX_DEFAULTS);if(!defaults.length)defaults=NOVICES;
-  return {defaults:defaults.map(e=>({...e,head:headAt(e.head),look:lookOf(e.look)})),entries:raw.entries.filter(e=>e && typeof e.id==='string' && plain(clean(e.name)) && picture(e.url)).slice(0,MAX).map(e=>({...e,head:headAt(e.head),look:lookOf(e.look || JOBS.find(j=>j.id===e.id)?.look)}))};};
+  return {defaults:defaults.map(e=>({...e,head:headAt(e.head),look:lookOf(e.look)})),entries:raw.entries.map(moving).filter(e=>e && typeof e.id==='string' && plain(clean(e.name)) && picture(e.url)).slice(0,MAX).map(e=>({...e,head:headAt(e.head),look:lookOf(e.look || JOBS.find(j=>j.id===e.id)?.look)}))};};
  const readPicks=(key=PICK)=>{const raw=load(key);return new Map(Object.entries(raw).filter(([,id])=>typeof id==='string'));};
  let set=readSet(),picks=readPicks(),given=readPicks(GIVEN),givenTimer=0;const mounted=new Set();
  const keyOf=(username,platform)=>String(platform||'').trim().toLowerCase()+':'+String(username||'').replace(/^[@#]/,'').trim().toLowerCase();

@@ -41,10 +41,11 @@ with sync_playwright() as p:
         return frame.locator('#chat').evaluate("(c,u)=>{const s=[...c.querySelectorAll('.char-slot')].filter(x=>x._message?.username===u).pop(),i=s?.querySelector('.char-img');return i?new URL(i.src).pathname:''}", user)
     names = "[...document.querySelectorAll('.chr-name')].map(x=>x.value)"
     check('the six jobs are there from the start, under their file names', st.evaluate(names) == JOBS, st.evaluate(names))
-    check('their pictures load', until(st, "[...document.querySelectorAll('.chr-pic img')].every(i=>i.naturalWidth>0)"))
+    check('their pictures load', until(st, "[...document.querySelectorAll('.chr-pic img,.chr-pic video')].every(i=>i.naturalWidth>0||i.readyState>1)"))
     if SHOTS: card.screenshot(path=str(SHOTS / 'jobs1.png'))
-    pg.bring_to_front(); say('J', '{jobchange:knight}'); check('{jobchange:knight} works at once, nothing set up', shown('J') == '/assets/jobs/knight.png', shown('J'))
-    say('J', '{jobchange: Black Mage }'); check('the name may be typed loosely', shown('J') == '/assets/jobs/black-mage.png', shown('J')); say('J', '{jobchange:reset}'); own = shown('J'); check('{jobchange:reset}: back to a default picture', own in NOVICE, own); say('J', '{jobchange:thief}'); say('J', '{jobchange:reset}'); check('and it is the same one again', shown('J') == own)
+    pg.bring_to_front(); say('J', '{jobchange:knight}'); check('{jobchange:knight} works at once, nothing set up', shown('J') == '/assets/jobs/knight.webm', shown('J'))
+    check('  and it moves on the stream', until(obs, "(()=>{const v=document.getElementById('legacyChat_cc').contentDocument.querySelector('video.char-img');return v&&!v.paused&&v.currentTime>.3})()"))
+    say('J', '{jobchange: Black Mage }'); check('the name may be typed loosely', shown('J') == '/assets/jobs/black-mage.webm', shown('J')); say('J', '{jobchange:reset}'); own = shown('J'); check('{jobchange:reset}: back to a default picture', own in NOVICE, own); say('J', '{jobchange:thief}'); say('J', '{jobchange:reset}'); check('and it is the same one again', shown('J') == own)
     if SHOTS:
         for k in JOBS: say('v_' + k, '{jobchange:%s}' % k)
         obs.wait_for_timeout(900); obs.screenshot(path=str(SHOTS / 'jobs_obs.png'))

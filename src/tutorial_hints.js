@@ -12,10 +12,12 @@
     'home.platforms': 't_xk2uwbak/p_gyry0moa', 'home.rail': 't_asdx0b6t/p_7qeyohap',
     'win.voice-settings': 't_8nf4ed2e/p_ekmzgi0b', 'voice.rvc': 't_8nf4ed2e/p_vsji2e52', 'voice.pitch': 't_8nf4ed2e/p_ok5zq0ej', 'voice.position': 't_8nf4ed2e/p_04o4b4k2',
     'win.relay': 't_68vfpfa5/p_s110x0go', 'win.user-manager': 't_5u9ug7xr/p_6v77isgj', 'win.author-profile': 't_5u9ug7xr/p_diu86isr', 'win.randomizer': 't_z5fhamsa/p_qkxrl9ct',
+    'win.replie': 't_k4hde6ww/p_4k83trhx', 'win.game-overlay': 't_i16kd0jr/p_zpyivbvp', 'win.tts-recorder': 't_1obmcubz/p_s4okpxhb',
     'win.ask': 't_w5561xaj/p_cc5vrimk', 'ask.look': 't_w5561xaj/p_37ozfxcq', 'ask.history': 't_w5561xaj/p_fr4pejxx',
-    'win.alerts': 't_o7b77b29/p_yesmhd9u', 'alerts.donations': 't_4shdu26r/p_pz0kyrw5',
+    'win.alerts': 't_o7b77b29/p_yesmhd9u', 'alerts.donations': 't_4shdu26r/p_pz0kyrw5', 'alerts.followers': 't_vf6yv7v4/p_4xya0rrz',
     'win.composer': 't_v29sdfnj/p_x5ntvng7', 'composer.pages': 't_v29sdfnj/p_m42gm9wd', 'composer.layers': 't_v29sdfnj/p_9kpsatcm',
     'settings.platforms': 't_xk2uwbak/p_gyry0moa', 'settings.tts': 't_8nf4ed2e/p_ekmzgi0b', 'settings.obs': 't_li33w9bk/p_ig31lsjd', 'settings.docks': 't_nkyhi033/p_drewglv9', 'settings.chatbot': 't_85vpiq48/p_pxm9v4sm',
+    'settings.ng': 't_k6mw2lwx/p_9e5jl6zj', 'settings.block': 't_k6mw2lwx/p_q9jwx831', 'settings.networking': 't_o5us5a4u/p_dn31jyhz',
     'settings.replace': 't_cmgpecgk/p_u4rdm7jj', 'settings.secret': 't_odjn12sj/p_ttyfytqd', 'settings.defender': 't_2qsovznk/p_9m1qgdr0',
     ...Object.fromEntries(Object.entries(W).map(([k, v]) => ['widget.' + k, v])) };
   const WANT = 'bp3_tutorial_want', REV = 'bp3_tutorial_rev', LABEL = 'อธิบายส่วนนี้';
@@ -48,7 +50,7 @@
     }
     // from a tool window: let the main window open it, or closing that tool would close the Tutorial too
     let host = window; try { if (window.opener && !window.opener.closed && window.opener.openToolWindow) host = window.opener; } catch (_) {}
-    host.openToolWindow('tutorial');
+    if (host.openToolWindow) host.openToolWindow('tutorial');
   }
   window.BP3Tutorial = { open, where: () => ({ ...where }) };
 
