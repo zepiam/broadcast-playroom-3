@@ -1,6 +1,7 @@
 /* Tutorial window: main headings > topics on the left, a page of text, pictures and clips in any order on the right.
    The owner writes everything on men9ch.com; the app's server fetches, checks and keeps it (tutorial_service.py).
-   Text is always put in as text, never as HTML; only **word** (highlight) and line breaks mean something. */
+   Text is always put in as text, never as HTML; only **word** (highlight) and line breaks mean something.
+   A block with runs says bold, italic, highlight and size piece by piece; ** means nothing in those. */
 (function () {
   'use strict';
   const SEEN = 'bp3_tutorial_last';
@@ -28,11 +29,20 @@
     shapes.forEach(([tag, attrs]) => { const x = document.createElementNS(SVG, tag); Object.entries(attrs).forEach(([k, v]) => x.setAttribute(k, v)); n.append(x); });
     return n;
   }
+  const marks = (to, text, block) => text.split(MARK).forEach((x, k) => { if (x) to.append(k % 2 ? icon(x, block) : x); });
+  function styled(host, runs, block) {
+    runs.forEach(r => {
+      const cls = [r.b && 'tu-bold', r.i && 'tu-italic', r.size && 'tu-size-' + r.size].filter(Boolean).join(' ');
+      const to = r.e ? make('b', cls) : cls ? make('span', cls) : host;
+      marks(to, r.t, block);
+      if (to !== host && to.hasChildNodes()) host.append(to);
+    });
+  }
   function words(host, text, block) {
     text.split(/\*\*([^*\n]+)\*\*/).forEach((part, i) => {
       if (!part) return;
       const to = i % 2 ? make('b') : host;
-      part.split(MARK).forEach((x, k) => { if (x) to.append(k % 2 ? icon(x, block) : x); });
+      marks(to, part, block);
       if (to !== host && to.hasChildNodes()) host.append(to);
     });
   }
@@ -126,7 +136,9 @@
     const name = pick(p.title); if (name) page.append(own(make('h3', 'tu-name', name)));   // a page may have its own heading
     p.blocks.forEach(b => {
       if (b.type === 'media') { page.append(mediaBox(b.media[lang()] || b.media.th || b.media.en)); return; }
-      const text = pick(b.text), n = own(make('div', 'tu-text')); words(n, text, b); if (plain(text).length > 160) long = true; page.append(n);
+      const text = pick(b.text), n = own(make('div', 'tu-text')), runs = b.runs && b.runs[b.text[lang()] ? lang() : b.text.th ? 'th' : 'en'];
+      if (runs) styled(n, runs, b); else words(n, text, b);
+      if (plain(text).length > 160) long = true; page.append(n);
     });
     page.classList.toggle('long', long);   // reading text starts at the left; a short caption sits in the middle
     const dots = make('div', 'tu-dots');

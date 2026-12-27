@@ -60,6 +60,8 @@ with sync_playwright() as p:
     ico = picture('#23a55a'); mark = '[[icon:%s]]' % ico['sha256']; shapes = {i['token']: i['nodes'] for g in json.loads((ROOT / 'docs/tutorial_icons.json').read_text(encoding='utf-8'))['groups'] for i in g['icons']}
     signs = {'type': 'text', 'text': {'th': f'หลังจากเปิดหน้า [[lucide:cog]] ให้กดที่ปุ่ม **[[lucide:plug-zap]] OBS WebSocket** จากนั้นกด {mark} แล้วดูที่ [[bp3:relay]][[lucide:nothing]][[later:x]] ได้เลย', 'en': ''},
              'icons': {ico['sha256']: ico, 'f' * 64: ico}, 'glyphs': dict({k: shapes[k] for k in ('lucide:cog', 'lucide:plug-zap', 'bp3:relay')}, **{'lucide:bad': [['script', {}]], 'lucide:odd': [['path', {'d': 'M0 0', 'onload': 'x', 'fill': 'url(http://x)'}]]})}
+    fancy = {'type': 'text', 'text': {'th': 'ธรรมดา หนา **เอียง** [[lucide:cog]]ใหญ่\nเล็ก a*b จบ', 'en': 'Only **plain** here'}, 'icons': {}, 'glyphs': {'lucide:cog': shapes['lucide:cog']},
+             'runs': {'th': [{'t': 'ธรรมดา '}, {'t': 'หนา', 'b': 1}, {'t': ' '}, {'t': 'เอียง', 'i': 1, 'e': 1}, {'t': ' '}, {'t': '[[lucide:cog]]ใหญ่\n', 'b': 1, 'size': 'x'}, {'t': 'เล็ก', 'size': 's'}, {'t': ' **a*b** <i>', 'size': 'huge', 'onclick': 'x'}, {'t': 7}, 'x', {'t': ' จบ', 'size': 'l', 'b': 'yes'}], 'en': []}}
     every = {'type': 'text', 'text': {'th': ' '.join(f'[[{k}]]' for k in shapes), 'en': ''}, 'icons': {}, 'glyphs': shapes}
     long['title'] = {'th': 'ขั้นแรก <b>', 'en': ''}
     Site.doc = {'schema': 1, 'revision': 3, 'later': {'x': 1}, 'sections': [
@@ -67,7 +69,7 @@ with sync_playwright() as p:
             topic('t1', 'เชื่อมต่อ OBS', 'Connect OBS', page('p1', 'เปิด WebSocket ใน OBS แล้วนำรหัสผ่านมาใส่ที่หน้า **OBS WebSocket**\nทำครั้งแรกครั้งเดียว', a, en, 'Turn on WebSocket in OBS, then paste the password in **OBS WebSocket**'),
                   page('p2', 'เลือก Scene แล้วโปรแกรมจะใส่ Overlay ให้เอง', c), page('p3', 'ภาพขยับช่วยอธิบายขั้นตอนที่**ต้องทำต่อเนื่อง**', v)),
             topic('t2', 'รวมแชทหลายช่อง', '', page('p4', '<img src=x onerror=window.__bad=1><b>ข้อความ</b>'))]},
-        {'id': 's2', 'title': {'th': 'Overlay', 'en': 'Overlay'}, 'topics': [topic('t3', 'แจ้งเตือน', 'Alerts', page('p5', 'ภาพเสีย', bad)), topic('t4', 'วิดเจ็ตแชท', 'Chat widget', page('p6', 'ไม่มีภาพ')), topic('t9', 'ว่าง', ''), topic('t8', 'ไอคอนในประโยค', '', {'id': 'pa', 'blocks': [signs, every], 'spots': []}), topic('t7', 'จัดหน้า Overlay', '', long)]},
+        {'id': 's2', 'title': {'th': 'Overlay', 'en': 'Overlay'}, 'topics': [topic('t3', 'แจ้งเตือน', 'Alerts', page('p5', 'ภาพเสีย', bad)), topic('t4', 'วิดเจ็ตแชท', 'Chat widget', page('p6', 'ไม่มีภาพ')), topic('t9', 'ว่าง', ''), topic('t8', 'ไอคอนในประโยค', '', {'id': 'pa', 'blocks': [signs, every, fancy], 'spots': []}), topic('t7', 'จัดหน้า Overlay', '', long)]},
         {'id': 's3', 'title': {'th': 'Text to Speech', 'en': 'Text to Speech'}, 'topics': [topic('t5', 'เลือกเสียงอ่าน', 'Choose a voice', page('p7', 'เลือกเสียงและความเร็ว')), topic('t6', 'คำแทนที่', 'Word replacement', page('p8', 'ตั้งคำที่อยากให้อ่านแบบอื่น'))]}]}
     L.tutorial.asked = None; pg.reload(); pg.wait_for_selector('.tu-topic')
     side = pg.evaluate("[...document.querySelectorAll('.tu-side button')].map(x=>x.textContent)")
@@ -130,6 +132,12 @@ with sync_playwright() as p:
     k = L.tutorial.doc['sections'][1]['topics'][2]['pages'][0]['blocks'][0]
     check('icon shapes are checked: no other tags or attributes, picture key must match', 'lucide:bad' not in k['glyphs'] and k['glyphs']['lucide:odd'] == [['path', {'d': 'M0 0'}]] and list(k['icons']) == [ico['sha256']] and k['glyphs']['lucide:plug-zap'] == shapes['lucide:plug-zap'], k['glyphs'].get('lucide:odd'))
     check('line icons take the colour of the text around them', pg.evaluate("[...document.querySelectorAll('svg.tu-icon')].every(s=>getComputedStyle(s).stroke===getComputedStyle(s.parentElement).color)"))
+    f = pg.evaluate("""(()=>{const t=[...document.querySelectorAll('.tu-text')].pop(),n=[...t.children].filter(x=>x.tagName!=='svg'),s=e=>getComputedStyle(e),z=e=>+(parseFloat(s(e).fontSize)/parseFloat(s(t).fontSize)).toFixed(2);
+      return {text:t.textContent,kids:n.map(e=>[e.tagName,s(e).fontWeight,s(e).fontStyle,z(e),e.textContent]),icon:Math.round(t.querySelector('svg').getBoundingClientRect().height/parseFloat(s(t).fontSize)*100)/100,plainBold:s(n[0]).color===s(t).color&&s(n[0]).backgroundColor==='rgba(0, 0, 0, 0)',pill:s(n[1]).backgroundColor!=='rgba(0, 0, 0, 0)'}})()""")
+    check('bold, italic, highlight and sizes, piece by piece', f['kids'] == [['SPAN', '700', 'normal', 1, 'หนา'], ['B', '700', 'italic', 1, 'เอียง'], ['SPAN', '700', 'normal', 1.75, 'ใหญ่\n'], ['SPAN', '400', 'normal', .85, 'เล็ก'], ['SPAN', '400', 'normal', 1.35, ' จบ']] and f['plainBold'] and f['pill'], f)
+    check('in styled text ** and HTML are only letters; odd values are dropped; icons grow with the text', f['text'] == 'ธรรมดา หนา เอียง ใหญ่\nเล็ก **a*b** <i> จบ' and 2.5 <= f['icon'] <= 2.7, f)
+    check('a language without pieces keeps its plain text', 'en' not in L.tutorial.doc['sections'][1]['topics'][2]['pages'][0]['blocks'][2]['runs'])
+    if SHOTS: pg.evaluate("document.querySelector('.tu-page').scrollTop=99999;0"); pg.wait_for_timeout(300); pg.screenshot(path=str(SHOTS / 'fancy.png'))
     many = clean({'schema': 1, 'sections': [{'id': 's', 'topics': [{'id': 't', 'pages': [{'id': 'p', 'blocks': [dict(T('x'), glyphs={f'lucide:i{n}': shapes['lucide:cog'] for n in range(130)})]}]}]}]}, SITE)
     check('up to 120 icons in one text, both languages together', len(many['sections'][0]['topics'][0]['pages'][0]['blocks'][0]['glyphs']) == 120)
     if SHOTS: pg.wait_for_timeout(300); pg.screenshot(path=str(SHOTS / 'tu8.png'))
@@ -150,6 +158,7 @@ with sync_playwright() as p:
     if pg.evaluate("window.BP3I18N.lang") != 'en': pg.evaluate("localStorage.setItem('bp3_lang','en');0"); pg.reload(); pg.wait_for_selector('.tu-topic')
     pg.click('[data-topic="t1"]'); pg.wait_for_timeout(500)
     check('English title, text and picture', pg.inner_text('.tu-title') == 'Connect OBS' and pg.inner_text('.tu-text').startswith('Turn on') and en['sha256'] in pg.get_attribute('.tu-media img', 'src'), pg.inner_text('.tu-title'))
+    pg.click('[data-topic="t8"]'); check('English without pieces: its own plain text with the highlight', pg.evaluate("(()=>{const t=[...document.querySelectorAll('.tu-text')].pop();return t.textContent==='Only plain here'&&t.querySelector('b').textContent==='plain'})()")); pg.click('[data-topic="t1"]')
     check('no English written: Thai is shown', pg.inner_text('[data-topic="t2"]') == 'รวมแชทหลายช่อง')
 
     Site.down = True; L.tutorial = Tutorial(L.tutorial.folder, 'x'); pg.reload(); pg.wait_for_selector('.tu-topic'); pg.click('[data-topic="t1"]')

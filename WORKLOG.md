@@ -8527,3 +8527,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Not tested:** starting the rebuilt Setup.exe, the real Windows permission prompt. Repairing Full still downloads the older Full from Google Drive first.
 - **Not uploaded yet** at the time of writing: Hugging Face has the Setup without repair.
 - **Uploaded** 2026-12-27 after the owner allowed it (replaces the "Not uploaded yet" line above): Setup.exe with repair is on Hugging Face; the public download equals the local file (8fe894e3...). SHA256.txt updated.
+
+## 2026-12-27 | Tutorial window shows bold, italic and text size (not released)
+- **Why:** the men9ch.com session reports that the owner asked for these buttons in the Editor. The site will send an optional `runs` list next to `text`; schema stays 1. The site side is not live yet.
+- **Change:** `tutorial_service.py` checks and keeps `runs` (b, i, e, size s/l/x; anything else is dropped); `src/tutorial.js` draws the pieces as text, never HTML, and ** means nothing in them; `src/tutorial.css` sizes 0.85, 1.35 and 1.75 em, icons grow with the text. A language without pieces keeps its plain `text`. The saved copy holds the site's raw answer, so an updated app shows styling without a new download.
+- **Tests:** `verify_tutorial_window` 52 checks ALL PASS (4 new), `verify_i18n_coverage` ALL PASS, build gates pass, screenshot looked at. Tested with a pretend site only, not with real styled pages.
+- **Next:** goes out with v3.189 when the owner says so. v3.188 shows the same words without the styling.

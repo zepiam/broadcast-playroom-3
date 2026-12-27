@@ -90,6 +90,26 @@ def _glyphs(value):
     return out
 
 
+def _runs(value, limit):
+    """The same words cut into styled pieces (bold, italic, highlight, size). A language without usable pieces is left out: its plain text is shown."""
+    out = {}
+    for lang in ('th', 'en'):
+        pieces, room = [], limit
+        items = value.get(lang) if isinstance(value, dict) else None
+        for r in _list(items, 2000):
+            text = r['t'].replace('\r\n', '\n')[:room] if isinstance(r.get('t'), str) else ''
+            if not text:
+                continue
+            room -= len(text)
+            piece = {'t': text, **{k: 1 for k in ('b', 'i', 'e') if r.get(k) in (1, True)}}
+            if r.get('size') in ('s', 'l', 'x'):
+                piece['size'] = r['size']
+            pieces.append(piece)
+        if any(p['t'].strip() for p in pieces):
+            out[lang] = pieces
+    return out
+
+
 def _blocks(value, base):
     """Text and media of one page, top to bottom; empty blocks and kinds this version does not know are left out."""
     out = []
@@ -97,7 +117,11 @@ def _blocks(value, base):
         if b.get('type') == 'text':
             text = _words(b.get('text'), 12000)   # icon marks make it longer than the 4000 letters the editor allows
             if any(text.values()):
-                out.append({'type': 'text', 'text': text, 'icons': _icons(b.get('icons'), base), 'glyphs': _glyphs(b.get('glyphs'))})
+                block = {'type': 'text', 'text': text, 'icons': _icons(b.get('icons'), base), 'glyphs': _glyphs(b.get('glyphs'))}
+                runs = {lang: r for lang, r in _runs(b.get('runs'), 12000).items() if text[lang]}
+                if runs:
+                    block['runs'] = runs
+                out.append(block)
         elif b.get('type') == 'media':
             media = b.get('media') if isinstance(b.get('media'), dict) else {}
             media = {lang: _file(media.get(lang), base) for lang in ('th', 'en')}
