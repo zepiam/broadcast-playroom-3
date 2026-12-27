@@ -8665,3 +8665,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-28 | v3.189 released and verified
 - GitHub Releases and Hugging Face hold the same patches (all four files compared by SHA-256).
 - Real update over the internet from an installed v3.188 Lite in C:\p3v14: 110 checks, 0 fail, owner's data untouched. Not tried: Full edition on a real PC. Setup, Lite and Full packs are still v3.188 and update themselves.
+
+## 2026-12-28 | Tutorial edition 3: Character Chat with 12 bubble styles
+- Published on the owner's order: new page "กล่องคำพูด 12 สไตล์" in the Chat topic, new pictures (Thai and English) for the job page and the viewer page, text says the 6 jobs move. 42 topics, 133 pages, check found 0 problems, no page lost.
+- Website set for Character Chat captured again from v3.189 in both languages and handed to the men9ch.com session (assets/website, not in git).
