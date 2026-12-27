@@ -91,6 +91,17 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500); pg.screenshot(path=str(SHOTS / 'tu4.png')); pg.set_viewport_size({'width': 620, 'height': 640}); pg.wait_for_timeout(300); pg.screenshot(path=str(SHOTS / 'tu5.png')); pg.set_viewport_size({'width': 1120, 'height': 800})
     pg.evaluate("window.__a=getComputedStyle(document.documentElement).getPropertyValue('--dc-blurple');document.documentElement.style.setProperty('--dc-blurple','#f0b232');0"); pg.wait_for_timeout(100)
     check('follows the app colour, with dark letters on a light one', pg.evaluate("(()=>{const c=getComputedStyle(document.querySelector('.tu-title'));return [c.backgroundColor,c.color]})()") == ['rgb(240, 178, 50)', 'rgb(20, 22, 26)']); pg.evaluate("document.documentElement.style.setProperty('--dc-blurple',window.__a);0")
+    pg.evaluate("""window.__L=(a,b)=>{const l=c=>{const[r,g,b]=c.match(/[\\d.]+/g).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b},x=l(a),y=l(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};0""")
+    pg.click('.tu-dot >> nth=0')
+    low = pg.evaluate("""async()=>{const v=id=>[...document.querySelectorAll('#'+id+' option')].map(o=>o.value),low=[99,''],c=(q,p)=>getComputedStyle(document.querySelector(q))[p],B='backgroundColor',n=[v('selAppTheme').length,v('selAppAccent').length];
+      for(const t of v('selAppTheme'))for(const a of v('selAppAccent')){applyAppTheme(t,a);await 0;await new Promise(r=>setTimeout(r));
+        for(const [q,bg] of [['.tu-title','.tu-title'],['.tu-text b','.tu-text b'],['.tu-topic[aria-current]','.tu-topic[aria-current]'],['.tu-topic:not([aria-current])','.tu-topic:not([aria-current])'],['.tu-sec','.tu-body'],['.tu-text','.tu-text']]){const x=__L(c(q,'color'),c(bg,B));if(x<low[0]){low[0]=x;low[1]=t+' '+a+' '+q}}}
+      applyAppTheme('discord','blurple');return [...n,...low]}""")
+    check('every theme with every accent colour: all text is easy to read', low[0] >= 15 and low[1] >= 15 and low[2] >= 4, low)
+    p2 = ctx.new_page(); p2.goto(B + '/index.html'); p2.wait_for_timeout(800)
+    p2.evaluate("document.getElementById('selAppTheme').value='forest';document.getElementById('selAppAccent').value='green';onAppThemeChange()")
+    check('theme changed in another window: this one follows at once', until("getComputedStyle(document.querySelector('.tu-main')).backgroundColor==='rgb(20, 40, 30)' && getComputedStyle(document.querySelector('.tu-title')).backgroundColor==='rgb(35, 165, 90)'"))
+    p2.evaluate("document.getElementById('selAppTheme').value='discord';document.getElementById('selAppAccent').value='blurple';onAppThemeChange()"); pg.wait_for_timeout(200); p2.close()
     check('nothing sticks out sideways in a narrow window', pg.evaluate("(()=>{const m=document.querySelector('.tu-page');return m.scrollWidth<=m.clientWidth})()"))
     pg.click('[data-topic="t2"]'); check('another topic: right side changes, first page', pg.inner_text('.tu-title') == 'รวมแชทหลายช่อง' and pg.is_hidden('.tu-arrow.next') and pg.locator('.tu-dot').count() == 0)
     check('HTML in the text stays text', pg.evaluate("!window.__bad && !document.querySelector('.tu-text img') && document.querySelector('.tu-text').textContent.startsWith('<img')"))

@@ -151,7 +151,7 @@
     const c = getComputedStyle(document.documentElement).getPropertyValue('--dc-blurple').trim(), m = /^#([0-9a-f]{6})$/i.exec(c), win = document.getElementById('win-tutorial');
     if (!m || !win) return;
     const [r, g, bl] = [0, 2, 4].map(i => { const v = parseInt(m[1].slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-    const on = 0.2126 * r + 0.7152 * g + 0.0722 * bl > 0.3 ? '#14161a' : '#ffffff';
+    const on = 0.2126 * r + 0.7152 * g + 0.0722 * bl > 0.21 ? '#14161a' : '#ffffff';
     if (win.style.getPropertyValue('--tu-on') !== on) win.style.setProperty('--tu-on', on);
   }
 

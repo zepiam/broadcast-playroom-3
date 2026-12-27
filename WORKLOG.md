@@ -8471,3 +8471,8 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-27 | Tutorial pages can have their own heading (not released)
 - The owner asked for an optional heading on each page of a topic. men9ch.com sends `page.title`; the window shows it above the first block, smaller than the topic name, and shows nothing when it is empty. It does not count towards the "more than 2 blocks" rule.
 - **Tests:** `tests/verify_tutorial_window.py` 39 pass. **Not tested:** real content, nothing is published yet.
+
+## 2026-12-27 | Tutorial window checked with every app theme (not released)
+- Checked all 15 themes with all 15 accent colours. Letters on green, red and pink accents were hard to read in white, so they are dark now. Tabs and text cards got a thin edge, because some themes (Slate, Tokyo) use nearly the same colour for card and page. A theme changed in Settings shows at once in an open Tutorial window.
+- **Tests:** `tests/verify_tutorial_window.py` 41 pass, now with the theme sweep.
+- Also fixed: a picture as wide as the page stuck out by a few pixels.
