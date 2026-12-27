@@ -9516,7 +9516,7 @@
       text: { title: 'แถบข้อความประกาศ', width: 800, height: 50, text: 'ข้อความสตรีมสดใหม่ ยินดีต้อนรับทุกคนครับ!', textMode: 'ticker', fontSize: 18, fontColor: '#ffffff' },
       character: { title: 'ตัวละครพูด Replie', width: 340, height: 420, characterName: 'Replie', imageUrl: './assets/dock_offline_character.png' },
       webcam: { title: 'กรอบกล้องเว็บแคม', width: 480, height: 270, ratio: '16:9', borderColor: '#5865f2', borderWidth: 4, borderRadius: 8, glow: true, showStreamerName: true, streamerName: 'Streamer LIVE' },
-      avatar: {title:'PNG Avatar',width:320,height:400,avatar_preset:'man',avatar_mode:'tts'},
+      avatar: {title:'PNG Avatar',width:320,height:400,avatar_preset:'girl',avatar_mode:'tts'},
       donate_goal: {title:'เป้าหมายโดเนต',width:420,height:120,dg_goal_amount:1000,dg_goal_title:'เป้าหมายโดเนต',dg_theme:'neon'},
       goal: { title: 'เป้าหมายผู้ติดตาม', width: 420, height: 80, goalTitle: 'เป้าหมายผู้ติดตาม', goalCurrent: 0, goalTarget: 1000, goalUnit: 'คน' },
       viewer: { title: 'ตัวนับยอดผู้ชมสด', width: 240, height: 55, viewerTheme: 'pill', mockViewerCount: 0 },

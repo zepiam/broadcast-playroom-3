@@ -8608,3 +8608,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Connect donations:** new topic under More, 4 pages: where to connect, EasyDonate, Hiwdo, test. Steps follow the app's own instructions; pictures use a made-up link. The Alerts page had the wrong steps for Hiwdo and now points here.
 - **PNG Avatar:** 6 pictures retaken with the new character.
 - **State:** draft rev 401, 35 topics became 36, 117 pages, the Editor's check finds 0 problems. The steps inside the EasyDonate and Hiwdo sites were not tried there.
+
+## 2026-12-28 | PNG Avatar: the new pictures are the female character (local, not released)
+- **Owner:** change the female character now; new male pictures will come later.
+- **Done:** the list is now รูปภาพของฉัน, หญิง, ชาย. หญิง shows the new pictures for everyone, both layouts saved with `girl` and those saved with the old default `man`. New widgets start with `girl`. ชาย (`boy`) shows the earlier male pictures until the new ones arrive.
+- **For the new male pictures:** add them as new files (updates do not replace `src/assets` of old installs, so do not reuse the names man1-4.png) and point `boy` at them in `legacy_media.py`.
+- **Tests:** build and smoke test, avatar_default, widget_additions, settings_restoration, i18n_coverage PASS. Tutorial picture of the character list retaken in both languages, draft rev 402, not published.
