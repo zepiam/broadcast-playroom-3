@@ -9,9 +9,9 @@ def find_media(path,layout):
  parts=[unquote(p) for p in path.strip('/').split('/')]
  if len(parts)==3 and parts[0]=='avatar-preset':
   roles={'idle':'1','talk':'2','blink_idle':'3','blink_talk':'4'}
-  # 'man' (the old default) and 'girl' are what layouts already store, so both now mean the new female set and old users
-  # get it without touching their layout; the earlier male pictures are 'boy'
-  sets={'man':('default','.webp'),'boy':('man','.png'),'girl':('default','.webp')}
+  # 'man' (the old default) and 'girl' are what layouts already store, so both now mean Baitoei and old users
+  # get her without touching their layout
+  sets={'man':('default','.webp'),'girl':('default','.webp')}
   if parts[1] in sets and parts[2] in roles:
    name,ext=sets[parts[1]]
    # an update brings new pictures only in dist/, src/assets is what the first install came with

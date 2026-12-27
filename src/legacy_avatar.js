@@ -12,7 +12,7 @@ function setupAvatarWidget(inner, w) {
   // ★ resolve URLs — ถ้า avatar_preset != "" ใช้ URL จาก preset แทน (man/girl default)
   const preset = w.avatar_preset || '';
   let idleUrl, talkUrl, blinkIdleUrl, blinkTalkUrl;
-  if (preset && (preset === 'man' || preset === 'boy' || preset === 'girl')) {
+  if (preset && (preset === 'man' || preset === 'girl')) {
     idleUrl = `/avatar-preset/${preset}/idle`;
     talkUrl = `/avatar-preset/${preset}/talk`;
     blinkIdleUrl = `/avatar-preset/${preset}/blink_idle`;

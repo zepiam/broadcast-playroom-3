@@ -8614,3 +8614,8 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Done:** the list is now รูปภาพของฉัน, หญิง, ชาย. หญิง shows the new pictures for everyone, both layouts saved with `girl` and those saved with the old default `man`. New widgets start with `girl`. ชาย (`boy`) shows the earlier male pictures until the new ones arrive.
 - **For the new male pictures:** add them as new files (updates do not replace `src/assets` of old installs, so do not reuse the names man1-4.png) and point `boy` at them in `legacy_media.py`.
 - **Tests:** build and smoke test, avatar_default, widget_additions, settings_restoration, i18n_coverage PASS. Tutorial picture of the character list retaken in both languages, draft rev 402, not published.
+
+## 2026-12-28 | PNG Avatar: male character removed, female renamed Baitoei (local, not released)
+- **Owner:** remove the male character, keep only the female one and call it Baitoei. This replaces the plan for new male pictures.
+- **Done:** the list is now รูปภาพของฉัน, Baitoei. `man1-4.png` and the `boy` set are removed. Layouts saved with `man` or `girl` show Baitoei; people's own pictures stay. The earlier `girl1-4.png` files are no longer shown anywhere but are still in the folder.
+- **Tests:** build and smoke test, avatar_default, widget_additions, settings_restoration, i18n_coverage PASS. Tutorial picture of the character list retaken in both languages (draft, not published).
