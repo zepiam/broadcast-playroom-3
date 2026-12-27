@@ -9,7 +9,7 @@ src_dir = str(project_dir / 'src')
 dist_dir = str(project_dir / 'dist')
 
 files_to_copy = [
-    'game_overlay_chat_controls.js','supporters_ui.js','dns_controls.js','banned_words.js','blacklist.js','secret_codes.js','secret_sounds.js','randomizer_visual.js','obs_links.js','bot_settings.js','chat_content.js','app_presence.js','replie_command_editor.js','dock_controls.js','widget_patch.js','chat_widget_controls.js','viewer_connections.js','live_chat_scroll.js','relay_panel.js',
+    'game_overlay_chat_controls.js','supporters_ui.js','dns_controls.js','banned_words.js','blacklist.js','secret_codes.js','secret_sounds.js','randomizer_visual.js','obs_links.js','bot_settings.js','chat_content.js','app_presence.js','replie_command_editor.js','dock_controls.js','widget_patch.js','chat_widget_controls.js','viewer_connections.js','live_chat_scroll.js','relay_panel.js','tutorial.js',
     'i18n.js', 'i18n_en.js', 'ask_live_panel.js', 'ask_history.js',
     'composer_studio.js', 'composer_legacy_controls.js', 'game_ranks.js', 'speedrun.js', 'clock_designs.js', 'gacha_widget.js', 'gacha.html',
     'overlay_transport.js',
@@ -39,7 +39,7 @@ files_to_copy = [
     'composer_studio.css',
     'composer_widget_themes.css',
     'viewer_styles.css',
-    'relay_panel.css',
+    'relay_panel.css', 'tutorial.css',
     'styles.css',
     'modal.css',
     'widget_customizer.css',
@@ -118,7 +118,8 @@ if os.path.exists(dist_index):
         'composer_studio.css',
         'composer_widget_themes.css',
         'viewer_styles.css',
-        'relay_panel.css'
+        'relay_panel.css',
+        'tutorial.css'
     ]
 
     for css in required_css_files:

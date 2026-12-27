@@ -352,6 +352,7 @@ button.plat-edit-link:hover {
   <link rel="stylesheet" href="./composer_widget_themes.css?v=3.178">
   <link rel="stylesheet" href="./viewer_styles.css?v=3.178">
   <link rel="stylesheet" href="./relay_panel.css?v=3.178">
+  <link rel="stylesheet" href="./tutorial.css?v=3.186">
 
   <style id="rvc-badge-and-progress-styles">
     @keyframes bp3-rvc-lp-boil {
@@ -460,7 +461,7 @@ button.plat-edit-link:hover {
       // 1. Update UI titlebar and badges (existing behavior preserved 100%)
       // a tool pop-out gets its own title, so the app can find it and make the main window its owner (see popoutToolWindow)
       const _popName = new URLSearchParams(location.search).get('popout') || '';
-      const _popTitles = {'relay':'ยิงสตรีมพร้อมกันหลายเว็บไซต์','composer':'Overlay Composer','settings':'ตั้งค่าระบบ','user-manager':'จัดการผู้ชม','voice-settings':'ตั้งค่าเสียงอ่าน','chat-settings':'ตั้งค่าแชท','chat-widget':'ปรับแต่ง Chat Widget','author-profile':'โปรไฟล์ผู้ชม','giveaway':'สุ่มแจกรางวัล','ask':'ASK ตั้งคำถามโหวต','replie':'Replie ข้อความตอบกลับ','randomizer':'สุ่มชื่อ'};
+      const _popTitles = {'tutorial':'Tutorial','relay':'ยิงสตรีมพร้อมกันหลายเว็บไซต์','composer':'Overlay Composer','settings':'ตั้งค่าระบบ','user-manager':'จัดการผู้ชม','voice-settings':'ตั้งค่าเสียงอ่าน','chat-settings':'ตั้งค่าแชท','chat-widget':'ปรับแต่ง Chat Widget','author-profile':'โปรไฟล์ผู้ชม','giveaway':'สุ่มแจกรางวัล','ask':'ASK ตั้งคำถามโหวต','replie':'Replie ข้อความตอบกลับ','randomizer':'สุ่มชื่อ'};
       document.title = (_popName && _popTitles[_popName] ? _popTitles[_popName] + ' - ' : '') + 'Broadcast Playroom v' + info.version;
 
       document.querySelectorAll('.desktop-titlebar-tag, #appVersionBadge').forEach(node => {
@@ -1881,6 +1882,18 @@ SOFTWARE.
     </div>
   </div>
   <div class="floating-body rl-body" id="relayBody"></div>
+</div>
+<div class="floating-window" id="win-tutorial" role="dialog" aria-labelledby="tuWinTitle" style="width: min(1120px, calc(100vw - 24px)); height: min(780px, calc(100vh - 24px)); top: 12px; left: max(12px, calc((100vw - 1120px) / 2));">
+  <div class="floating-header" id="drag-tutorial" ondblclick="toggleMaximizeWindow('tutorial')">
+    <div class="floating-title-box">
+      <div><div id="tuWinTitle" style="font-size: 14.5px; font-weight: 700; color: #f2f3f5;">Tutorial</div></div>
+    </div>
+    <div class="floating-actions-right">
+      <button type="button" class="btn-win-action" title="ย่อหน้าต่าง" aria-label="ย่อหน้าต่าง" onclick="minimizeWindow('tutorial')">—</button>
+      <button type="button" class="btn-win-action close-red" title="ปิดหน้าต่าง" aria-label="ปิดหน้าต่าง" onclick="closeToolWindow('tutorial')">✕</button>
+    </div>
+  </div>
+  <div class="floating-body tu-body" id="tutorialBody"></div>
 </div>
 <div class="floating-window" id="win-replie" role="dialog" aria-labelledby="rpWinTitle" style="width: min(1020px, calc(100vw - 24px)); max-width: calc(100vw - 24px); top: 12px; left: max(12px, calc((100vw - 1020px) / 2));">
   <div class="floating-header" id="drag-replie">
@@ -5811,7 +5824,8 @@ const _origGetElementById = document.getElementById.bind(document);
         'game-overlay': { w: 760, h: 620 },
         'overlay-plus-settings': { w: 700, h: 480 },
         'alerts': { w: 1360, h: 860 },
-        'relay': { w: 880, h: 860 }
+        'relay': { w: 880, h: 860 },
+        'tutorial': { w: 1120, h: 800 }
       };
       const sz = defaultSizes[name] || { w: 800, h: 600 };
       const left = Math.max(10, (window.screenX || 100) + 60);
@@ -15828,6 +15842,7 @@ savedOrder.forEach(id => {
   <script src="./event_alert.js"></script>
 <script src="./alert_studio.js"></script>
 <script src="./relay_panel.js"></script>
+<script src="./tutorial.js"></script>
 
   <script src="./keyboard_controls.js"></script><script src="./ui_readability.js"></script><script src="./viewer_preview.js"></script><script src="./viewer_connections.js"></script><script src="./live_chat_scroll.js"></script>
   <script src="./giveaway_controls.js"></script>

@@ -1052,6 +1052,12 @@ try:
 except Exception:  # missing module must never stop the app
     hiwdo_alerts = None
 try:
+    from tutorial_service import Tutorial
+    from updater import CURRENT_VERSION as _tutorial_version
+    tutorial = Tutorial((_BP3_TEST_DATA if _BP3_TEST_DATA is not None else DATA_ROOT) / 'tutorial', _tutorial_version)
+except Exception:  # missing module must never stop the app
+    tutorial = None
+try:
     from men9ch_alerts import Men9chAlerts
     men9ch_alerts = Men9chAlerts(_alerts_dir / 'men9ch_alerts.dat', overlay_events.publish)
 except Exception:  # missing module must never stop the app
@@ -1888,6 +1894,15 @@ class QuietHandler(SimpleHTTPRequestHandler):
                 if parsed_origin.scheme!='http' or parsed_origin.hostname not in ('localhost','127.0.0.1') or parsed_origin.port!=self.server.server_port:
                     self.send_json({'error':'Invalid origin'},403);return
             self.send_json({'active':False,'suspended':True});return
+
+        # Tutorial window (tutorial_service.py): the owner's pages from men9ch.com, kept on this PC
+        if path == '/api/tutorial':
+            if tutorial is None: self.send_json({'doc': None, 'online': False}); return
+            self.send_json(tutorial.refresh() if 'refresh=1' in parsed.query.split('&') else tutorial.public()); return
+        if path.startswith('/api/tutorial/media/'):
+            found = tutorial.media(path.rsplit('/', 1)[1]) if tutorial is not None else None
+            if not found: self.send_json({'error': 'not found'}, 404); return
+            self.send_tutorial_file(*found); return
 
         if path == '/api/obs/status':
             origin=self.headers.get('Origin')
@@ -3685,6 +3700,25 @@ class QuietHandler(SimpleHTTPRequestHandler):
         self.send_cors_headers()
         self.end_headers()
         self.wfile.write(body)
+
+    def send_tutorial_file(self, path, mime):
+        # the name is the file's SHA-256, so the page may keep it; clips loop by asking for a part of the file again
+        try: data = path.read_bytes()
+        except OSError: self.send_json({'error': 'not found'}, 404); return
+        total = len(data); start, end, part = 0, total - 1, False
+        m = _id_re.fullmatch(r'bytes=(\d*)-(\d*)', self.headers.get('Range', '').strip())
+        if m and (m[1] or m[2]):
+            if m[1]: start = int(m[1]); end = min(int(m[2]), total - 1) if m[2] else total - 1
+            else: start = max(0, total - int(m[2]))
+            if start > end:
+                self.send_response(416); self.send_header('Content-Range', f'bytes */{total}'); self.send_header('Content-Length', '0'); self.end_headers(); return
+            part = True
+        self.send_response(206 if part else 200)
+        self.send_header('Content-Type', mime); self.send_header('Content-Length', str(end - start + 1)); self.send_header('Accept-Ranges', 'bytes')
+        if part: self.send_header('Content-Range', f'bytes {start}-{end}/{total}')
+        self.send_header('X-Content-Type-Options', 'nosniff'); self.send_header('Cache-Control', 'private, max-age=31536000, immutable'); self.end_headers()
+        try: self.wfile.write(data[start:end + 1])
+        except OSError: pass   # the window moved on to another page
 
     def serve_custom_file(self, filepath, mime_type):
         try:

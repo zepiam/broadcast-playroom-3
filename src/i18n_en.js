@@ -5650,5 +5650,13 @@ window.BP3_I18N_EN = {
 "วิธีเชื่อมต่อครั้งแรก": "Connecting for the first time",
 "ใน OBS เปิดเมนู Tools แล้วเลือก WebSocket Server Settings": "In OBS, open the Tools menu and choose WebSocket Server Settings",
 "ติ๊ก Enable WebSocket server แล้วกด Show Connect Info เพื่อคัดลอกรหัสผ่าน": "Tick Enable WebSocket server, then press Show Connect Info and copy the password",
-"กลับมาหน้านี้ ติ๊กเปิดใช้งาน วางรหัสผ่าน แล้วกดบันทึกการเชื่อมต่อ OBS": "Back on this page, tick the turn-on box, paste the password and press Save OBS connection"
+"กลับมาหน้านี้ ติ๊กเปิดใช้งาน วางรหัสผ่าน แล้วกดบันทึกการเชื่อมต่อ OBS": "Back on this page, tick the turn-on box, paste the password and press Save OBS connection",
+"โหลด Tutorial ไม่ได้": "The tutorial could not be loaded",
+"ยังไม่มีเนื้อหา": "Nothing here yet",
+"ตรวจอินเทอร์เน็ต แล้วลองใหม่": "Check your internet, then try again",
+"ลองใหม่": "Try again",
+"หัวข้อ": "Topics",
+"โหลดวิดีโอไม่ได้": "The video could not be loaded",
+"โหลดภาพไม่ได้": "The picture could not be loaded",
+"ออฟไลน์ กำลังแสดงเนื้อหาที่เคยโหลดไว้": "Offline, showing what was loaded before"
 };

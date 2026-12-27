@@ -8439,3 +8439,11 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-27 | Tutorial design: main headings added
 - The owner asked for main headings on the left (for example เกี่ยวกับสตรีม, Overlay, Text to Speech) with topics inside. Headings and topics can be reordered, and a topic can move to another heading without changing its id. The JSON is now sections > topics > pages. The final spec went to the men9ch.com session.
 - The public web page for reading waits for the owner's layout; the editor and the JSON come first.
+
+## 2026-12-27 | Tutorial window in the app (not released, no button opens it yet)
+- **Window** `tutorial` (`src/tutorial.js`, `src/tutorial.css`): main headings that fold, topics, a picture or silent looping WebM, arrows, dots, arrow keys, short text with `**highlight**`. It follows the app theme, with dark letters on light accent colours, and opens at the topic read last.
+- **Server** `tutorial_service.py` (new) with `/api/tutorial` and `/api/tutorial/media/<file>`: reads men9ch.com only when the window opens, at most every 20 s, with ETag. It rebuilds the JSON (unknown fields dropped, text stays text), accepts files only from the site's media path after a size and SHA-256 check, and keeps them in the data folder `tutorial` for offline reading. Unused files are removed.
+- The owner decides later where Hint buttons go and what opens the window; nothing in the app links to it now. The site's editor and address do not exist yet.
+- **Release note:** `tutorial_service.py` must be added to CORE_FILES in the next publish script.
+- **Tests:** new `tests/verify_tutorial_window.py` 29 pass against a pretend site; i18n coverage, no browser prompts, web safety and Add to OBS pass.
+- **Not tested:** the real men9ch.com address.

@@ -1,0 +1,44 @@
+/* Tutorial window. Colours come from the app theme (--dc-*), so it follows whatever theme the user picked. */
+#win-tutorial .floating-body.tu-body { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; min-height: 0; background: var(--dc-bg-rail); color: var(--dc-text-primary); contain: layout style paint; isolation: isolate; }
+.tu-side { min-height: 0; overflow-y: auto; padding: 16px 0 16px 14px; display: flex; flex-direction: column; gap: 6px; }
+.tu-side button { flex-shrink: 0; font: inherit; text-align: left; cursor: pointer; border: 0; color: var(--dc-text-primary); overflow-wrap: anywhere; }
+.tu-sec { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 6px 14px 6px 6px; background: none; font-size: 12.5px !important; font-weight: 700 !important; color: #b5bac1 !important; }
+.tu-sec:first-child { margin-top: 0; }
+.tu-sec:hover { color: var(--dc-text-primary) !important; }
+.tu-caret { width: 7px; height: 7px; flex-shrink: 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.tu-sec[aria-expanded="true"] .tu-caret { transform: rotate(45deg) translate(-2px, -2px); }
+.tu-topic { min-height: 46px; padding: 10px 14px; border-radius: 16px 0 0 16px; background: var(--dc-bg-sidebar); font-size: 14px !important; font-weight: 600 !important; line-height: 1.45; }
+.tu-topic:hover { background: var(--dc-bg-card-hover); box-shadow: inset 4px 0 0 var(--dc-blurple); }
+.tu-topic[aria-current="true"] { background: var(--dc-blurple); color: var(--tu-on, #fff); margin-left: -6px; padding-left: 20px; box-shadow: none; }
+.tu-main { min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 14px 24px; background: var(--dc-bg-main); border-radius: 24px 0 0 0; }
+.tu-title { flex-shrink: 0; max-width: 100%; margin: 0; padding: 7px 34px; box-sizing: border-box; border-radius: 999px; background: var(--dc-blurple); color: var(--tu-on, #fff); font-size: 17px; font-weight: 700; line-height: 1.45; text-align: center; overflow-wrap: anywhere; }
+.tu-stage { width: 100%; display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 8px; align-items: center; justify-items: center; }
+.tu-media { grid-column: 2; position: relative; width: min(100%, calc(56vh * 16 / 9)); aspect-ratio: 16 / 9; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; overflow: hidden; border-radius: 18px; background: var(--dc-bg-rail); border: 3px solid var(--dc-bg-card-hover); box-sizing: border-box; }
+.tu-media.none { display: none; }
+.tu-media img, .tu-media video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.tu-miss { font-size: 13.5px; color: #b5bac1; }
+.tu-arrow { width: 42px; height: 58px; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; display: grid; place-items: center; color: var(--dc-text-primary); }
+.tu-arrow[hidden] { display: none; }
+.tu-arrow.prev { grid-column: 1; } .tu-arrow.next { grid-column: 3; }
+.tu-arrow::before { content: ''; width: 15px; height: 15px; border: solid currentColor; border-width: 0 5px 5px 0; border-radius: 3px; transform: translateX(-4px) rotate(-45deg); }
+.tu-arrow.prev::before { transform: translateX(4px) rotate(135deg); }
+.tu-arrow:hover:not(:disabled) { background: var(--dc-bg-card-hover); }
+.tu-arrow:disabled { opacity: .18; cursor: default; }
+.tu-dots { display: flex; flex-wrap: wrap; justify-content: center; }
+.tu-dot { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.tu-dot::before { content: ''; width: 10px; height: 10px; border-radius: 99px; background: var(--dc-text-dim); }
+.tu-dot[aria-current="true"]::before { width: 20px; background: var(--dc-blurple); }
+.tu-text { width: min(100%, 820px); box-sizing: border-box; padding: 14px 20px; border-radius: 16px; background: var(--dc-bg-card); font-size: 16px; line-height: 1.8; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tu-text:empty { display: none; }
+.tu-text b { font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--dc-blurple); color: var(--tu-on, #fff); }
+.tu-offline { font-size: 12px; color: #b5bac1; }
+.tu-empty { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; padding: 40px; text-align: center; background: var(--dc-bg-main); }
+.tu-empty b { font-size: 17px; } .tu-empty span { font-size: 13.5px; color: #b5bac1; }
+.tu-retry { min-height: 34px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--dc-blurple); color: var(--tu-on, #fff); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.tu-retry:hover { background: var(--dc-blurple-hover); }
+.tu-body button:focus-visible { outline: 2px solid var(--dc-text-primary); outline-offset: -2px; }
+@media (max-width: 700px) {
+  #win-tutorial .floating-body.tu-body { grid-template-columns: 158px minmax(0, 1fr); }
+  .tu-side { padding-left: 10px; } .tu-topic { font-size: 13px !important; }
+  .tu-stage { grid-template-columns: 30px minmax(0, 1fr) 30px; gap: 4px; } .tu-arrow { width: 30px; } .tu-main { padding: 14px 8px 18px; } .tu-text { font-size: 14.5px; }
+}
