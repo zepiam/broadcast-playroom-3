@@ -1,6 +1,7 @@
 /* Legacy per-mode controls; default/theme keeps the new Chat Widget Customizer. */
 (()=>{'use strict';window.BP3ChatControls={mount(body,w,save){if(w.type!=='chat')return;const mode=w.chatMode || 'default',doc=body.ownerDocument;
 if(mode==='character')for(const id of ['cwcCharName','cwcCharAlign','cwcCharAvatar'])body.querySelector('#'+id)?.closest('.cwc-row')?.remove();
+if(mode==='character')window.BP3ChatCharacters?.mount(body);
 const card=doc.createElement('section');card.className='comp-card-section';card.innerHTML='<div class="comp-card-header"><span class="comp-card-title">การตั้งค่าเพิ่มเติมจากรุ่นเดิม</span></div>';const panel=doc.createElement('div');panel.className='comp-card-body';card.append(panel);body.append(card);
 function field(key,label,type,value,options,alias){const row=doc.createElement('div');row.className='comp-field-row';const title=doc.createElement('label');title.className='comp-field-label';title.textContent=label;const input=doc.createElement(options?'select':'input');input.id='compChatLegacy_'+key;title.htmlFor=input.id;input.className=options?'cwc-select':'cwc-input';if(options)for(const option of options){const o=doc.createElement('option');o.value=Array.isArray(option)?option[0]:option;o.textContent=Array.isArray(option)?option[1]:option;input.append(o);}else input.type=type;
 if(type==='checkbox')input.checked=w[key] ?? value;else input.value=w[key] ?? (alias?w[alias]:undefined) ?? value;

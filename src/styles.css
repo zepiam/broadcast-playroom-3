@@ -4175,3 +4175,28 @@ html.popout-standalone-window .settings-sidebar, #win-settings .settings-sidebar
 .ng-choice b { font-size: 14px; font-weight: 600; }
 .ng-choice small { font-size: 12.5px; line-height: 1.5; color: #b5bac1; }
 .ng-sub { margin-left: 28px; }
+
+/* Character chat: pictures the viewers can pick */
+.chr-steps { margin: 0 0 12px; padding-left: 22px; font-size: 13px; line-height: 1.7; color: #dbdee1; }
+.chr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 8px; }
+.chr-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; min-height: 178px; padding: 10px 8px; border-radius: 10px; background: var(--dc-bg-rail); border: 1px solid rgba(255, 255, 255, .08); color: var(--dc-text-primary); font-size: 12.5px; text-align: center; }
+.chr-pic { width: 100%; height: 96px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.chr-pic:hover { background: rgba(255, 255, 255, .06); }
+.chr-pic img { width: 100%; height: 100%; object-fit: contain; }
+.chr-card small { font-size: 11.5px; line-height: 1.4; color: #b5bac1; }
+.chr-card .chr-name { width: 100%; box-sizing: border-box; text-align: center; font-size: 13px; }
+.chr-code { width: 100%; padding: 4px 6px; border: 0; border-radius: 6px; background: rgba(88, 101, 242, .28); color: #fff; font: 600 12px/1.4 inherit; font-family: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.chr-code:hover { background: rgba(88, 101, 242, .5); }
+.chr-x { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; cursor: pointer; }
+.chr-x:hover { background: #da373c; }
+.chr-add { justify-content: center; border: 2px dashed rgba(255, 255, 255, .28); background: none; cursor: pointer; font-family: inherit; }
+.chr-add:hover { border-color: var(--dc-blurple); background: rgba(88, 101, 242, .12); }
+.chr-plus { font-size: 30px; line-height: 1; }
+.chr-note { margin: 10px 0 0; font-size: 12.5px; color: #57f287; } .chr-note.bad { color: #ffb4b6; }
+.chr-tip, .chr-count { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: #b5bac1; } .chr-count b { color: #fff; }
+.chr-tell { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--dc-bg-rail); font-size: 12.5px; color: var(--dc-text-primary); }
+.chr-tell p { margin: 6px 0 8px; line-height: 1.6; color: #dbdee1; overflow-wrap: anywhere; user-select: text; }
+.prof-character { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .06); font-size: 12.5px; color: var(--dc-text-primary); }
+.prof-character[hidden] { display: none; }
+.prof-character img { width: 40px; height: 40px; object-fit: contain; }
+.prof-character select { flex: 1; min-width: 0; }

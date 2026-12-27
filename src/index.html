@@ -3788,6 +3788,12 @@ SOFTWARE.
           </div>
         </div>
 
+        <div class="prof-character" id="profCharacterRow" hidden>
+          <img id="profCharacterImg" alt="">
+          <label for="profCharacter">ตัวละครในแชท</label>
+          <select id="profCharacter" class="cwc-select"></select>
+        </div>
+
         <!-- Meta Tiles Grid -->
         <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-top:8px; padding-top:8px; border-top: 1px solid rgba(255,255,255,0.06);">
           <div style="background:#16171a; padding:6px 8px; border-radius:6px; text-align:center;">
@@ -7198,6 +7204,7 @@ try {
         'Hiwdo': './assets/hiwdo.svg'
       };
       document.getElementById('profPlatIcon').src = platIcons[platform] || './assets/youtube.png';
+      window.BP3ChatCharacters?.fillProfile(document, username, platform);
 
       const vipBadge = document.getElementById('profVipBadge');
       if (vipBadge) vipBadge.style.display = _activeUserRecord.isVip ? 'inline-block' : 'none';
@@ -11799,6 +11806,7 @@ savedOrder.forEach(id => {
       if (poll && ['voting','paused'].includes(poll.phase) && (poll.choices || []).some(c=>String(c.key || c.label).toLowerCase() === lower)) return true;
       if (matchesGiveawayCode(clean)) return true;
       if (window.BP3Gacha?.isCommand(clean)) return true;
+      if (window.BP3ChatCharacters?.isCommand(clean)) return true;
       if (Object.keys(window._replieCommands || {}).some(command=>lower===command.toLowerCase() || lower.startsWith(command.toLowerCase()+' '))) return true;
       return getConfiguredBotCommands().some(command=>command.toLowerCase()===first);
     }
@@ -12170,7 +12178,8 @@ savedOrder.forEach(id => {
 
       if (window.BP3_BUS && !moderation.hide && !msg._bp3Backlog) {
 
-        const visibleMessage=moderation.display;
+        if (!isMockOrTest && !isEvent) window.BP3ChatCharacters?.handle(msg);   // "!char name": the new picture shows on this very message
+        const visibleMessage={...moderation.display,...(window.BP3ChatCharacters?.pictures(msg) || {})};
 
         window.BP3_BUS.emit('CHAT_MESSAGE', block.hideOverlay ? {...visibleMessage, bp_at: Date.now(), hide_from_overlay:true} : {...visibleMessage, bp_at: Date.now()});
 
@@ -15863,7 +15872,7 @@ savedOrder.forEach(id => {
   <link rel="stylesheet" href="./legacy_avatar.css"><link rel="stylesheet" href="./legacy_goal.css">
   <script src="./legacy_avatar.js"></script><script src="./legacy_goal.js"></script><script src="./composer_legacy_controls.js"></script>
   <link rel="stylesheet" href="./legacy_giveaway.css"><script src="./legacy_giveaway.js"></script>
-  <script src="./legacy_replie.js"></script><link rel="stylesheet" href="./legacy_replie.css"><script src="./chat_widget_controls.js"></script>
+  <script src="./legacy_replie.js"></script><link rel="stylesheet" href="./legacy_replie.css"><script src="./chat_characters.js"></script><script src="./chat_widget_controls.js"></script>
   <script src="./legacy_video.js"></script>
   <script src="./now_playing_renderer.js"></script>
   <script src="./game_overlay_chat_controls.js"></script>

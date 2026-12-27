@@ -1429,10 +1429,11 @@ function addCharacterMessage(msg) {
   if (slot) {
     // คนเดิมโพสซ้ำขณะยังแสดงอยู่ → เปลี่ยนแค่ balloon (อย่าย้ายตำแหน่ง)
     slot.el._message=msg;slot.el.dataset.messageId=String(msg.id || '');
+    setCharPicture(slot.el.querySelector('.char-img'), charPicture(msg, job));   // picked another one while still on screen
     updateCharBubble(slot.el, text, author, msg);
   } else {
     // คนใหม่ หรือคนเดิมที่หมดเวลาไปแล้ว → สร้าง slot ใหม่ + สุ่มตำแหน่งใหม่เสมอ
-    slot = createCharSlot(author, job, platform);
+    slot = createCharSlot(author, job, platform, msg);
     slot.el._message=msg;slot.el.dataset.messageId=String(msg.id || '');
     updateCharBubble(slot.el, text, author, msg);
     chatEl.appendChild(slot.el);
@@ -1452,14 +1453,27 @@ function addCharacterMessage(msg) {
   slot.timer = setTimeout(() => removeCharSlot(slot), hideMs);
 }
 
-function createCharSlot(author, job, platform) {
+// a picture the streamer added in the program: this viewer's own pick, else the default picture
+const CHAR_PICTURE = /^\/playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp)$/;
+function charPicture(msg, job) {
+  const url = [msg.character_image, msg.character_default_image].find(u => CHAR_PICTURE.test(u || ''));
+  return url || '/character/' + encodeURIComponent(job || 'default');
+}
+function setCharPicture(img, url) {
+  if (img.dataset.picture === url) return;
+  img.dataset.picture = url;
+  img.style.opacity = '';
+  img.onerror = () => { if (!url.startsWith('/character/')) setCharPicture(img, '/character/default'); else img.style.opacity = '0.3'; };
+  img.src = url + (url.startsWith('/character/') ? '?t=' + Date.now() : '');
+}
+
+function createCharSlot(author, job, platform, msg) {
   const el = document.createElement('div');
   el.className = 'char-slot';
   // รูปตัวละคร — ใช้ "default" ถ้าไม่มี job
   const img = document.createElement('img');
   img.className = 'char-img';
-  img.src = '/character/' + encodeURIComponent(job || 'default') + '?t=' + Date.now();
-  img.onerror = () => { img.style.opacity = '0.3'; };
+  setCharPicture(img, charPicture(msg || {}, job));
   el.appendChild(img);
   // ★ name + logo container — แสดงเฉพาะเมื่อ character_show_name = true
   const showName = config.character_show_name !== false;

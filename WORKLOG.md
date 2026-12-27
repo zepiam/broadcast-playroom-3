@@ -8540,3 +8540,12 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Change:** `src/index.html`, `src/banned_words.js`, `src/styles.css`, English in `src/i18n_en.js`. Two round choices: show with *** (with a tick for not reading the whole message aloud) or neither show nor read. The tick is there only for the first. Saved settings and filtering are unchanged.
 - **Tests:** `verify_banned_words` updated for the new controls and now isolated, passes 3 times; `verify_i18n_coverage` ALL PASS; build gates pass; all four saved combinations behave as before (app chat, overlay event, speech); Thai and English screenshots looked at.
 - **Next:** goes out with v3.189 when the owner says so.
+
+## 2026-12-28 | Character Chat: viewers pick their own character (not released)
+- **Owner:** asked how viewers register a picture; v2 had `{jobchange:name}`, BP3 never got it. "ทำหน่อย" with a page streamers understand easily.
+- **New** `src/chat_characters.js`: in the Character Chat widget settings, on top: 3 steps, picture cards with a short name and the command to copy, own default picture, ready text for viewers, how many picked. Several pictures can be added at once; names come from the file names.
+- **Viewers:** `!char name`, `!char reset`; the old `{jobchange:name}` works too. Kept per viewer and platform in the app's saved data. Commands are not read aloud. An unknown name changes nothing.
+- **Shown** by `src/legacy_chat.html` (OBS and Composer) and `src/legacy_game_chat.html` (game overlay); only pictures added in the app are accepted. The viewer window has a character list once one is added. Test messages show the added characters.
+- **Tests:** new `tests/verify_chat_characters.py` 28 checks ALL PASS; i18n coverage, banned words, event chat and TTS, Composer demos, Replie path, chat replay layout pass; build gates pass. Widget parity passes.
+- **Not tested:** real live chat, real OBS, the game overlay on the desktop.
+- **Next:** goes out with v3.189 when the owner says so; ask whether it goes on the website.

@@ -2078,13 +2078,16 @@ function addCharacterMessage(msg) {
 
     // คนเดิมโพสซ้ำขณะยังแสดงอยู่ → เปลี่ยนแค่ balloon (อย่าย้ายตำแหน่ง)
 
+    const shown = slot.el.querySelector('.char-img');
+    if (shown && shown.dataset.picked !== (msg.character_image || '')) { shown.dataset.picked = msg.character_image || ''; shown.style.opacity = ''; shown.src = charPicture(msg, job); }
+
     updateCharBubble(slot.el, text, author);
 
   } else {
 
     // คนใหม่ หรือคนเดิมที่หมดเวลาไปแล้ว → สร้าง slot ใหม่ + สุ่มตำแหน่งใหม่เสมอ
 
-    slot = createCharSlot(author, job);
+    slot = createCharSlot(author, job, msg);
 
     updateCharBubble(slot.el, text, author);
 
@@ -2196,7 +2199,13 @@ function randomizeCharPosition(slot) {
 
 
 
-function createCharSlot(author, job) {
+// this viewer's own pick from the program's character list, else the game overlay's own default picture
+function charPicture(msg, job) {
+  if (/^\/playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp)$/.test(msg?.character_image || '')) return msg.character_image;
+  return ((!job || job === 'default') && config.game_character_image_url) ? config.game_character_image_url : '/character/' + encodeURIComponent(job || 'default') + '?t=' + Date.now();
+}
+
+function createCharSlot(author, job, msg) {
 
   const el = document.createElement('div');
 
@@ -2206,7 +2215,8 @@ function createCharSlot(author, job) {
 
   img.className = 'char-img';
 
-  img.src = ((!job || job === 'default') && config.game_character_image_url) ? config.game_character_image_url : '/character/' + encodeURIComponent(job || 'default') + '?t=' + Date.now();
+  img.src = charPicture(msg, job);
+  img.dataset.picked = msg?.character_image || '';
 
   img.onerror = () => { img.style.opacity = '0.3'; };
 
