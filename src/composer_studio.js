@@ -9576,6 +9576,7 @@
         preset.fontSize = 15;
       } else if (mode === 'character') {
         preset.title = 'แชทตัวละคร';
+        preset.character_size = 200;
         preset.width = 480;
         preset.height = 480;
         preset.characterName = 'Replie';

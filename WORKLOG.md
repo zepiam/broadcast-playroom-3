@@ -8549,3 +8549,14 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Tests:** new `tests/verify_chat_characters.py` 28 checks ALL PASS; i18n coverage, banned words, event chat and TTS, Composer demos, Replie path, chat replay layout pass; build gates pass. Widget parity passes.
 - **Not tested:** real live chat, real OBS, the game overlay on the desktop.
 - **Next:** goes out with v3.189 when the owner says so; ask whether it goes on the website.
+
+## 2026-12-28 | Character Chat: six jobs, clips, height, speech bubble styles (not released)
+- **Owner:** gave six still pictures; clips allowed too; 200 px high by default; `{jobchange:knight}`; the pointer must be at the head; three bubble styles, the same for all, by job or random.
+- **Jobs:** `src/assets/jobs/` (knight, black-mage, whitemage, ranger, thief, summoner) are there from the start; can be renamed, deleted and brought back. Names are matched without regard to case, spaces, - and _. `!char` still works.
+- **Clips:** MP4 and WebM next to pictures and GIF, silent and looping, up to 30 MB. MP4 has no transparent background; the settings say so.
+- **Height:** new Character Chat widgets start at 200 px; ones made before without a set height stay at 120. Slider in the character card.
+- **Pointer (fixed):** the position was measured while the figure was still growing in, so it was 10 to 20 px to the left. Now measured at full size and aimed at the head, not the middle of the picture; each picture has a ▼ to slide to its head. The newest bubble is in front. With random position off, figures stand side by side; before they were piled up vertically.
+- **Styles:** `src/char_bubbles.css` with `src/assets/chat_bubbles/`: plain white, retro game, old scroll. `character_bubble_mode` same, job or random (a new one each time a figure comes up). Also in the game overlay settings. The chosen bubble colour now colours the pointer too.
+- **Tests:** `verify_chat_characters` 39 and new `verify_chat_bubbles` 23 ALL PASS; game overlay settings, i18n coverage, widget parity, Composer demos, event chat and TTS, chat replay layout, Replie path pass; build gates pass; pictures of all three styles looked at.
+- **Not tested:** real live chat, real OBS, the game overlay on the desktop.
+- **Next:** the owner is making new default job pictures; put them in when they come, then website pictures in Thai and English with the how-to. Goes out with v3.189 when the owner says so.

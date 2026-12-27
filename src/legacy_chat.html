@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<script src="./i18n.js"></script><script src="/app_presence.js"></script>
+<link rel="stylesheet" href="/char_bubbles.css"><script src="./i18n.js"></script><script src="/app_presence.js"></script>
 <script>window._legacyChatBacklog=[];window.addEventListener('bp3:remote-event',event=>{if(window.BP3LegacyChatReceive)window.BP3LegacyChatReceive(event.detail);else{window._legacyChatBacklog.push(event.detail);if(window._legacyChatBacklog.length>1000)window._legacyChatBacklog.shift();}});</script>
 <script src="/overlay_transport.js"></script>
 <style>.msg-bg{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}#chat{contain:layout style paint;isolation:isolate;}</style>
@@ -323,6 +323,8 @@ body.overlay-hidden .char-slot {
 }
 
 /* แต่ละตัวละคร slot */
+/* random position off: side by side on the ground */
+#chat.mode-character.char-row { display: flex; flex-direction: row; align-items: flex-end !important; justify-content: safe center; gap: 24px; }
 #chat.mode-character .char-slot {
   display: flex;
   flex-direction: column;
@@ -388,7 +390,7 @@ body.overlay-hidden .char-slot {
   position: absolute;
   bottom: calc(var(--char-size, 120px) + 20px);
   /* left/transform จะถูก override โดย JS เพื่อกันล้นขอบจอ */
-  background: rgba(255,255,255,0.95);
+  background: var(--bubble-color, rgba(255,255,255,0.95));
   color: #1a1a2e;
   border-radius: 12px;
   padding: 8px 14px;
@@ -419,7 +421,7 @@ body.overlay-hidden .char-slot {
   width: 0; height: 0;
   border-left: 7px solid transparent;
   border-right: 7px solid transparent;
-  border-top: 9px solid rgba(255,255,255,0.95);
+  border-top: 9px solid var(--bubble-color, rgba(255,255,255,0.95));
 }
 @keyframes bubble-pop {
   0%   { opacity: 0; transform: scale(0.5); }
@@ -808,7 +810,7 @@ function applyConfig(c) {
   document.body.style.fontFamily = `"${config.font_family}","Leelawadee UI","Segoe UI",Tahoma,sans-serif`;
   let custom=document.getElementById('bp3-chat-overrides');if(!custom){custom=document.createElement('style');custom.id='bp3-chat-overrides';document.head.append(custom);}
   const container=config.containerBgEnabled?`background:color-mix(in srgb, ${config.containerBgColor || '#0a0e1a'} ${Math.round((config.containerBgOpacity ?? .75)*100)}%, transparent);border-radius:${config.containerRadius ?? 8}px;border:${config.containerBorder?`${config.containerBorderWidth ?? 1}px solid ${config.containerBorderColor || '#fff'}`:'none'};`:'background:transparent;border:none;';
-  custom.textContent=`#chat{${container}} #chat [hidden]{display:none!important;} #chat:not(.mode-balloon):not(.mode-character) .text{font-family:inherit!important;font-size:var(--font-size)!important;font-weight:var(--font-weight)!important;color:var(--text-color)!important;} #chat.mode-balloon .msg{border-radius:${config.balloonRadius ?? 14}px!important;} #chat.mode-balloon .msg-bg{background:${config.balloonBg || '#fff'}!important;opacity:${config.balloon_bg_opacity ?? .95}!important;} .char-bubble{background:${config.charBubbleBg || '#fff'}!important;}`;
+  custom.textContent=`#chat{${container}} #chat [hidden]{display:none!important;} #chat:not(.mode-balloon):not(.mode-character) .text{font-family:inherit!important;font-size:var(--font-size)!important;font-weight:var(--font-weight)!important;color:var(--text-color)!important;} #chat.mode-balloon .msg{border-radius:${config.balloonRadius ?? 14}px!important;} #chat.mode-balloon .msg-bg{background:${config.balloonBg || '#fff'}!important;opacity:${config.balloon_bg_opacity ?? .95}!important;}`;
   if(config.custom_box_style)custom.textContent+=`.msg-bg{background:var(--box-bg)!important;border:var(--box-border)!important;border-radius:var(--box-radius)!important;box-shadow:var(--box-shadow)!important;} .msg{border-radius:var(--box-radius)!important;padding:${config.box_padding ?? 8}px!important;}`;
   chatEl.querySelectorAll(':scope > .msg').forEach(syncMessageOptions);
   capMessages();
@@ -828,6 +830,7 @@ function applyConfig(c) {
   }
   // character mode toggle
   chatEl.classList.toggle('mode-character', config.character_mode === true);
+  chatEl.classList.toggle('char-row', config.character_mode === true && config.character_random_pos === false);
   // ★ เปลี่ยนออกจาก character mode → เคลียร์ char-slots ทั้งหมดทันที (กันตัวละครค้างจนกว่าจะหมดเวลา)
   if (oldCharacterMode === true && config.character_mode !== true) {
     clearAllCharSlots();
@@ -858,7 +861,7 @@ function applyConfig(c) {
     ? `${config.character_name_stroke_width || 1}px ${config.character_name_stroke_color || '#000000'}` : '0 transparent');
   root.setProperty('--char-name-shadow', config.character_name_shadow
     ? `0 1px ${config.character_name_shadow_blur || 2}px ${config.character_name_shadow_color || '#000000'}` : 'none');
-  root.setProperty('--bubble-width', (config.character_bubble_width || 500) + 'px');
+  root.setProperty('--bubble-width', (config.character_bubble_width || 500) + 'px'); charSlots.forEach(s => { const b = s.el.querySelector('.char-bubble'); if (b) dressCharBubble(s.el, b); }); repositionCharBubbles(); root.setProperty('--bubble-color', config.charBubbleBg || '#fff');
   // balloon opacity (แยกจาก Default mode — set ใคร set มัน)
   root.setProperty('--balloon-bg-opacity', config.balloon_bg_opacity ?? 0.95);
   // auto-hide retroactive: ถ้า auto_hide/hide_after/balloon_hide_after เปลี่ยน → re-schedule
@@ -1429,7 +1432,7 @@ function addCharacterMessage(msg) {
   if (slot) {
     // คนเดิมโพสซ้ำขณะยังแสดงอยู่ → เปลี่ยนแค่ balloon (อย่าย้ายตำแหน่ง)
     slot.el._message=msg;slot.el.dataset.messageId=String(msg.id || '');
-    setCharPicture(slot.el.querySelector('.char-img'), charPicture(msg, job));   // picked another one while still on screen
+    setCharPicture(slot.el, charPicture(msg, job), msg);   // picked another one while still on screen
     updateCharBubble(slot.el, text, author, msg);
   } else {
     // คนใหม่ หรือคนเดิมที่หมดเวลาไปแล้ว → สร้าง slot ใหม่ + สุ่มตำแหน่งใหม่เสมอ
@@ -1442,6 +1445,7 @@ function addCharacterMessage(msg) {
     if (config.character_random_pos) {
       randomizeCharPosition(slot);
     }
+    else repositionCharBubbles();
   }
 
   // cap — ถ้าเกิน max ให้เอาเก่าสุดออก
@@ -1454,27 +1458,33 @@ function addCharacterMessage(msg) {
 }
 
 // a picture the streamer added in the program: this viewer's own pick, else the default picture
-const CHAR_PICTURE = /^\/playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp)$/;
+const CHAR_PICTURE = /^\/(?:assets\/jobs\/[a-z-]+\.png|playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp|mp4|webm))$/;
 function charPicture(msg, job) {
   const url = [msg.character_image, msg.character_default_image].find(u => CHAR_PICTURE.test(u || ''));
   return url || '/character/' + encodeURIComponent(job || 'default');
 }
-function setCharPicture(img, url) {
-  if (img.dataset.picture === url) return;
-  img.dataset.picture = url;
-  img.style.opacity = '';
-  img.onerror = () => { if (!url.startsWith('/character/')) setCharPicture(img, '/character/default'); else img.style.opacity = '0.3'; };
-  img.src = url + (url.startsWith('/character/') ? '?t=' + Date.now() : '');
+// puts the picture (or a silent, looping clip) into the slot; the same one stays as it is
+function setCharPicture(slotEl, url, msg) {
+  const old = slotEl.querySelector('.char-img');
+  const head = url === msg?.character_image ? msg.character_head : url === msg?.character_default_image ? msg.character_default_head : 0.5;
+  if (old && old.dataset.picture === url) { old.dataset.head = head || 0.5; return; }
+  const clip = /\.(?:mp4|webm)$/.test(url), el = document.createElement(clip ? 'video' : 'img');
+  el.className = 'char-img';
+  el.dataset.picture = url;
+  el.dataset.head = head || 0.5;
+  if (clip) { el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; }
+  el.onerror = () => { if (!url.startsWith('/character/')) setCharPicture(slotEl, '/character/default'); else el.style.opacity = '0.3'; };
+  // the width is known only now: put the bubble over the head again
+  el.addEventListener(clip ? 'loadedmetadata' : 'load', repositionCharBubbles);
+  el.src = url + (url.startsWith('/character/') ? '?t=' + Date.now() : '');
+  if (old) old.replaceWith(el); else slotEl.appendChild(el);
 }
 
 function createCharSlot(author, job, platform, msg) {
   const el = document.createElement('div');
   el.className = 'char-slot';
   // รูปตัวละคร — ใช้ "default" ถ้าไม่มี job
-  const img = document.createElement('img');
-  img.className = 'char-img';
-  setCharPicture(img, charPicture(msg || {}, job));
-  el.appendChild(img);
+  setCharPicture(el, charPicture(msg || {}, job), msg);
   // ★ name + logo container — แสดงเฉพาะเมื่อ character_show_name = true
   const showName = config.character_show_name !== false;
   if (showName) {
@@ -1501,6 +1511,7 @@ function createCharSlot(author, job, platform, msg) {
 }
 
 function updateCharBubble(slotEl, text, author, msg) {
+  slotEl.dataset.jobLook = msg?.character_look || '';
   const old = slotEl.querySelector('.char-bubble');
   if (old) old.remove();
   const bubble = document.createElement('div');
@@ -1512,6 +1523,8 @@ function updateCharBubble(slotEl, text, author, msg) {
   renderContent(textEl, msg);
   bubble.appendChild(textEl);
   slotEl.insertBefore(bubble, slotEl.firstChild);
+  dressCharBubble(slotEl, bubble);
+  bubble.style.zIndex = ++_charBubbleTop;   // the newest words are never behind an older bubble
   // ★ จัดตำแหน่งกันล้นจอ: วัดหลัง render, ปรับ left ให้ bubble อยู่ในจอ + ▼ กลางหัว
   //    ข้อความยาวเกิน 3 บรรทัด → CSS line-clamp ตัดด้วย ... อัตโนมัติ (ไม่ต้อง scroll)
   //    double rAF: รอ 2 frames เพื่อให้ layout + font พร้อม (width: max-content ต้องวัดหลัง paint)
@@ -1530,26 +1543,34 @@ function updateCharBubble(slotEl, text, author, msg) {
 
 // จัดตำแหน่ง bubble เหนือตัวละคร — center ตรงหัว + ▼ ชี้กลางหัวเสมอ
 // กันล้นขอบจอซ้าย/ขวา แต่ถ้า bubble ถูกดัน, ▼ ยังคงชี้กลางหัวตัวละคร (ไม่ใช่มุม bubble)
+// the look of one bubble: the same for all, by the character's own setting, or random for each figure that comes up
+const BUBBLE_TEXT = { white: '#0f172a', retro: '#ffffff', scroll: '#3b2412' };
+function dressCharBubble(slotEl, bubble) {
+  const mode = config.character_bubble_mode, base = BUBBLE_TEXT[config.character_bubble_style] ? config.character_bubble_style : 'white';
+  let look = base;
+  if (mode === 'random') look = slotEl.dataset.randomLook ||= Object.keys(BUBBLE_TEXT)[Math.floor(Math.random() * 3)];
+  else if (mode === 'job' && BUBBLE_TEXT[slotEl.dataset.jobLook]) look = slotEl.dataset.jobLook;
+  bubble.dataset.look = look;
+  // the chosen text colour belongs to the shared look; the others use their own readable one
+  if (mode === 'random' || mode === 'job') bubble.style.setProperty('--char-text-color', BUBBLE_TEXT[look]); else bubble.style.removeProperty('--char-text-color');
+}
+let _charBubbleTop = 10;
 function positionCharBubble(slotEl, bubble) {
-  const slotRect = slotEl.getBoundingClientRect();
-  const bw = bubble.offsetWidth;
-  const vw = window.innerWidth;
-  const margin = 12;
-  const charCenterX = slotRect.left + slotRect.width / 2;
-  // ★ bubble พยายามอยู่กลางหัวตัวละครเสมอ (ideal = centered)
-  let bubbleLeft = charCenterX - bw / 2;
-  // ★ กันล้นขอบ: ถ้า center ทำให้ล้น → ดันให้ใกล้ขอบที่สุด แต่ยังอยู่ในจอ
-  if (bubbleLeft < margin) bubbleLeft = margin;
-  if (bubbleLeft + bw > vw - margin) bubbleLeft = vw - bw - margin;
-  const slotLeft = slotRect.left;
-  bubble.style.left = (bubbleLeft - slotLeft) + 'px';
+  // offset sizes, not getBoundingClientRect: the figure grows in while this is measured, which put the arrow beside the head
+  const base = chatEl.getBoundingClientRect().left + chatEl.clientLeft;
+  const pic = slotEl.querySelector('.char-img'), head = Number(pic?.dataset.head) || 0.5;   // where the head is, from the left edge of the picture
+  const slotLeft = base + slotEl.offsetLeft, centre = slotLeft + (pic?.offsetWidth ? pic.offsetLeft + pic.offsetWidth * head : slotEl.offsetWidth / 2);
+  const bw = bubble.offsetWidth, margin = 12;
+  const edge = Math.min(bw / 2, { retro: 18, scroll: 36 }[bubble.dataset.look] || 14);   // the pointer keeps off the corners
+  let left = Math.max(margin, Math.min(window.innerWidth - bw - margin, centre - bw / 2));   // stays inside the screen
+  left = Math.max(centre - bw + edge, Math.min(centre - edge, left));   // but the head comes first
+  bubble.style.left = (left - slotLeft) + 'px';
   bubble.style.transform = 'none';
-  // ★ ▼ ต้องชี้กลางหัวตัวละครเสมอ = ตำแหน่งสัมพัทธ์จาก bubble left ไปหา charCenterX
-  //    (ถ้า bubble อยู่กลางหัวอยู่แล้ว → arrow = กลาง bubble; ถ้า bubble ถูกดัน → arrow เลื่อนไปทางตัวละคร)
-  const arrowOffset = charCenterX - bubbleLeft;
-  // ★ clamp เพื่อกัน ▼ ออกนอกขอบ bubble (ขั้นต่ำ 14px จากขอบซ้าย/ขวา)
-  const arrowClamped = Math.max(14, Math.min(bw - 14, arrowOffset));
-  bubble.style.setProperty('--arrow-left', arrowClamped + 'px');
+  bubble.style.setProperty('--arrow-left', (centre - left) + 'px');   // always points at the head
+}
+// standing in a row (random position off): one more or one less moves the others
+function repositionCharBubbles() {
+  requestAnimationFrame(() => charSlots.forEach(s => { const b = s.el.querySelector('.char-bubble'); if (b && s.el.isConnected) positionCharBubble(s.el, b); }));
 }
 
 function capCharacterSlots() {
@@ -1566,6 +1587,7 @@ function removeCharSlot(slot) {
   slot.el.classList.add('exiting');
   setTimeout(() => {
     if (slot.el.parentNode) slot.el.remove();
+    if (config.character_random_pos === false) repositionCharBubbles();
   }, 300);
   charSlots = charSlots.filter(s => s !== slot);
 }

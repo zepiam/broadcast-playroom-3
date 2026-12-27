@@ -19,7 +19,7 @@ files_to_copy = [
     'user_controls.js', 'desktop_overlay_controls.js',
     'rvc_controls.js',
     'legacy_ask.js',
-    'legacy_chat.html', 'legacy_viewer.html', 'legacy_game_chat.html',
+    'legacy_chat.html', 'char_bubbles.css', 'legacy_viewer.html', 'legacy_game_chat.html',
     'legacy_ask.css',
     'legacy_giveaway.js',
     'legacy_giveaway.css',

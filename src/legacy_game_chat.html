@@ -3,7 +3,7 @@
 <html lang="th">
 
 <head>
-<script src="./i18n.js"></script><script src="/app_presence.js"></script><script>window._legacyChatBacklog=[];window.addEventListener('bp3:remote-event',event=>{if(window.BP3LegacyChatReceive)window.BP3LegacyChatReceive(event.detail);else{window._legacyChatBacklog.push(event.detail);if(window._legacyChatBacklog.length>1000)window._legacyChatBacklog.shift();}});</script><script src="/overlay_transport.js"></script>
+<link rel="stylesheet" href="/char_bubbles.css"><script src="./i18n.js"></script><script src="/app_presence.js"></script><script>window._legacyChatBacklog=[];window.addEventListener('bp3:remote-event',event=>{if(window.BP3LegacyChatReceive)window.BP3LegacyChatReceive(event.detail);else{window._legacyChatBacklog.push(event.detail);if(window._legacyChatBacklog.length>1000)window._legacyChatBacklog.shift();}});</script><script src="/overlay_transport.js"></script>
 
 <meta charset="utf-8">
 
@@ -434,6 +434,8 @@ html, body {
 
 }
 
+/* random position off: side by side on the ground */
+#chat.mode-character.char-row { display: flex; flex-direction: row; align-items: flex-end !important; justify-content: safe center; gap: 24px; }
 #chat.mode-character .char-slot {
 
   display: flex;
@@ -520,7 +522,7 @@ html, body {
 
   /* left/transform จะถูก override โดย JS เพื่อกันล้นขอบจอ */
 
-  background: rgba(255,255,255,0.95);
+  background: var(--bubble-color, rgba(255,255,255,0.95));
 
   color: #1a1a2e;
 
@@ -576,7 +578,7 @@ html, body {
 
   border-right: 7px solid transparent;
 
-  border-top: 9px solid rgba(255,255,255,0.95);
+  border-top: 9px solid var(--bubble-color, rgba(255,255,255,0.95));
 
 }
 
@@ -1276,6 +1278,7 @@ function applyConfig(c) {
   chatEl.classList.toggle('mode-balloon', config.balloon_mode === true);
 
   chatEl.classList.toggle('mode-character', config.character_mode === true);
+  chatEl.classList.toggle('char-row', config.character_mode === true && config.character_random_pos === false);
 
   // Preserve messages when changing display modes.
   const modeChanged = oldCharacterMode !== config.character_mode || oldBalloonMode !== config.balloon_mode;
@@ -1304,7 +1307,7 @@ function applyConfig(c) {
 
     ? `0 1px ${config.character_name_shadow_blur || 2}px ${config.character_name_shadow_color || '#000000'}` : 'none');
 
-  root.setProperty('--bubble-width', (config.character_bubble_width || 500) + 'px');
+  root.setProperty('--bubble-width', (config.character_bubble_width || 500) + 'px'); charSlots.forEach(s => { const b = s.el.querySelector('.char-bubble'); if (b) dressCharBubble(s.el, b); }); repositionCharBubbles();
 
   // balloon opacity (แยกจาก Default mode — set ใคร set มัน)
 
@@ -1352,7 +1355,7 @@ function applyConfig(c) {
     charSlots.forEach(slot => {
       if (!slot.job || slot.job === 'default') {
         const img = slot.el.querySelector('.char-img');
-        if (img) img.src = config.game_character_image_url || '/character/default?t=' + Date.now();
+        if (img && !img.dataset.picked) img.src = config.game_character_image_url || '/character/default?t=' + Date.now();
       }
     });
   }
@@ -2079,9 +2082,9 @@ function addCharacterMessage(msg) {
     // คนเดิมโพสซ้ำขณะยังแสดงอยู่ → เปลี่ยนแค่ balloon (อย่าย้ายตำแหน่ง)
 
     const shown = slot.el.querySelector('.char-img');
-    if (shown && shown.dataset.picked !== (msg.character_image || '')) { shown.dataset.picked = msg.character_image || ''; shown.style.opacity = ''; shown.src = charPicture(msg, job); }
+    if (shown && shown.dataset.picked !== (msg.character_image || '')) shown.replaceWith(charMedia(msg, job));
 
-    updateCharBubble(slot.el, text, author);
+    updateCharBubble(slot.el, text, author, msg);
 
   } else {
 
@@ -2089,7 +2092,7 @@ function addCharacterMessage(msg) {
 
     slot = createCharSlot(author, job, msg);
 
-    updateCharBubble(slot.el, text, author);
+    updateCharBubble(slot.el, text, author, msg);
 
     chatEl.appendChild(slot.el);
 
@@ -2102,6 +2105,7 @@ function addCharacterMessage(msg) {
       randomizeCharPosition(slot);
 
     }
+    else repositionCharBubbles();
 
   }
 
@@ -2201,8 +2205,21 @@ function randomizeCharPosition(slot) {
 
 // this viewer's own pick from the program's character list, else the game overlay's own default picture
 function charPicture(msg, job) {
-  if (/^\/playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp)$/.test(msg?.character_image || '')) return msg.character_image;
+  if (/^\/(?:assets\/jobs\/[a-z-]+\.png|playroom-media\/[a-f0-9]{64}\.(?:png|jpe?g|webp|gif|bmp|mp4|webm))$/.test(msg?.character_image || '')) return msg.character_image;
   return ((!job || job === 'default') && config.game_character_image_url) ? config.game_character_image_url : '/character/' + encodeURIComponent(job || 'default') + '?t=' + Date.now();
+}
+
+function charMedia(msg, job) {
+  const url = charPicture(msg, job), clip = /\.(?:mp4|webm)$/.test(url), el = document.createElement(clip ? 'video' : 'img');
+  el.className = 'char-img';
+  el.dataset.picked = msg?.character_image || '';
+  el.dataset.head = (url === msg?.character_image && msg.character_head) || 0.5;
+  if (clip) { el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; }
+  // a file that cannot be shown here (this window may lack a clip format): the default picture instead
+  el.onerror = () => { if (el.dataset.picked) { const d = charMedia({}, ''); d.dataset.picked = el.dataset.picked; el.replaceWith(d); } else el.style.opacity = '0.3'; };
+  el.addEventListener(clip ? 'loadedmetadata' : 'load', repositionCharBubbles);   // the width is known only now
+  el.src = url;
+  return el;
 }
 
 function createCharSlot(author, job, msg) {
@@ -2211,16 +2228,7 @@ function createCharSlot(author, job, msg) {
 
   el.className = 'char-slot';
 
-  const img = document.createElement('img');
-
-  img.className = 'char-img';
-
-  img.src = charPicture(msg, job);
-  img.dataset.picked = msg?.character_image || '';
-
-  img.onerror = () => { img.style.opacity = '0.3'; };
-
-  el.appendChild(img);
+  el.appendChild(charMedia(msg, job));
 
   const nameEl = document.createElement('div');
 
@@ -2236,7 +2244,8 @@ function createCharSlot(author, job, msg) {
 
 
 
-function updateCharBubble(slotEl, text, author) {
+function updateCharBubble(slotEl, text, author, msg) {
+  slotEl.dataset.jobLook = msg?.character_look || '';
 
   const old = slotEl.querySelector('.char-bubble');
 
@@ -2255,6 +2264,8 @@ function updateCharBubble(slotEl, text, author) {
   bubble.appendChild(textEl);
 
   slotEl.insertBefore(bubble, slotEl.firstChild);
+  dressCharBubble(slotEl, bubble);
+  bubble.style.zIndex = ++_charBubbleTop;   // the newest words are never behind an older bubble
 
   // ★ จัดตำแหน่งกันล้นจอ: วัดหลัง render, ปรับ left ให้ bubble อยู่ในจอ
 
@@ -2274,49 +2285,35 @@ function updateCharBubble(slotEl, text, author) {
 
 // slotEl อาจเป็น absolute (random pos) หรือ relative (เรียงแนวนอน)
 
-function positionCharBubble(slotEl, bubble) {
-
-  const slotRect = slotEl.getBoundingClientRect();
-
-  const bw = bubble.offsetWidth;
-
-  const vw = window.innerWidth;
-
-  const margin = 12;
-
-  // จุดศูนย์กลางของตัวละคร (สัมพัทธ์กับ viewport)
-
-  const charCenterX = slotRect.left + slotRect.width / 2;
-
-  // ฝั่งซ้ายของ bubble ถ้าวางตรงกลางเหนือตัวละคร
-
-  let bubbleLeft = charCenterX - bw / 2;
-
-  // clamp กันล้นซ้าย/ขวา
-
-  if (bubbleLeft < margin) bubbleLeft = margin;
-
-  if (bubbleLeft + bw > vw - margin) bubbleLeft = vw - bw - margin;
-
-  // แปลงเป็นพิกัดสัมพัทธ์กับ slotEl (เพราะ bubble เป็น child ของ slotEl)
-
-  const slotLeft = slotRect.left;
-
-  bubble.style.left = (bubbleLeft - slotLeft) + 'px';
-
-  bubble.style.transform = 'none';
-
-  // ปรับหาง bubble ให้ตามตำแหน่งจริง (ชี้ลงมาที่ตัวละคร)
-
-  const arrowOffset = charCenterX - bubbleLeft; // ระยะจากขอบซ้าย bubble ถึงตัวละคร
-
-  const arrowClamped = Math.max(14, Math.min(bw - 14, arrowOffset));
-
-  bubble.style.setProperty('--arrow-left', arrowClamped + 'px');
-
+// the look of one bubble: the same for all, by the character's own setting, or random for each figure that comes up
+const BUBBLE_TEXT = { white: '#0f172a', retro: '#ffffff', scroll: '#3b2412' };
+function dressCharBubble(slotEl, bubble) {
+  const mode = config.character_bubble_mode, base = BUBBLE_TEXT[config.character_bubble_style] ? config.character_bubble_style : 'white';
+  let look = base;
+  if (mode === 'random') look = slotEl.dataset.randomLook ||= Object.keys(BUBBLE_TEXT)[Math.floor(Math.random() * 3)];
+  else if (mode === 'job' && BUBBLE_TEXT[slotEl.dataset.jobLook]) look = slotEl.dataset.jobLook;
+  bubble.dataset.look = look;
+  // the chosen text colour belongs to the shared look; the others use their own readable one
+  if (mode === 'random' || mode === 'job') bubble.style.setProperty('--char-text-color', BUBBLE_TEXT[look]); else bubble.style.removeProperty('--char-text-color');
 }
-
-
+let _charBubbleTop = 10;
+function positionCharBubble(slotEl, bubble) {
+  // offset sizes, not getBoundingClientRect: the figure grows in while this is measured, which put the arrow beside the head
+  const base = chatEl.getBoundingClientRect().left + chatEl.clientLeft;
+  const pic = slotEl.querySelector('.char-img'), head = Number(pic?.dataset.head) || 0.5;   // where the head is, from the left edge of the picture
+  const slotLeft = base + slotEl.offsetLeft, centre = slotLeft + (pic?.offsetWidth ? pic.offsetLeft + pic.offsetWidth * head : slotEl.offsetWidth / 2);
+  const bw = bubble.offsetWidth, margin = 12;
+  const edge = Math.min(bw / 2, { retro: 18, scroll: 36 }[bubble.dataset.look] || 14);   // the pointer keeps off the corners
+  let left = Math.max(margin, Math.min(window.innerWidth - bw - margin, centre - bw / 2));   // stays inside the screen
+  left = Math.max(centre - bw + edge, Math.min(centre - edge, left));   // but the head comes first
+  bubble.style.left = (left - slotLeft) + 'px';
+  bubble.style.transform = 'none';
+  bubble.style.setProperty('--arrow-left', (centre - left) + 'px');   // always points at the head
+}
+// standing in a row (random position off): one more or one less moves the others
+function repositionCharBubbles() {
+  requestAnimationFrame(() => charSlots.forEach(s => { const b = s.el.querySelector('.char-bubble'); if (b && s.el.isConnected) positionCharBubble(s.el, b); }));
+}
 
 function capCharacterSlots() {
 
@@ -2342,7 +2339,7 @@ function removeCharSlot(slot) {
 
   slot.el.classList.add('exiting');
 
-  setTimeout(() => { if (slot.el.parentNode) slot.el.remove(); }, 300);
+  setTimeout(() => { if (slot.el.parentNode) slot.el.remove(); if (config.character_random_pos === false) repositionCharBubbles(); }, 300);
 
   charSlots = charSlots.filter(s => s !== slot);
 

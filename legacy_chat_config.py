@@ -323,7 +323,7 @@ def build_chat_config(w: dict, settings=None) -> dict:
 
                 "character_show_logo": w.get("character_show_logo", True),
 
-                "character_bubble_width": w.get("character_bubble_width", 500),
+                "character_bubble_width": w.get("character_bubble_width", 500), "character_bubble_style": w.get("character_bubble_style", "white"), "character_bubble_mode": w.get("character_bubble_mode", "same"),
 
             })
 
@@ -425,7 +425,7 @@ def build_global_chat_config(settings=None) -> dict:
         "character_name_shadow_color": getattr(s, "character_name_shadow_color", "#000000"),
         "character_name_shadow_blur": getattr(s, "character_name_shadow_blur", 2),
         "character_random_pos": getattr(s, "character_random_pos", True),
-        "character_bubble_width": getattr(s, "character_bubble_width", 500),
+        "character_bubble_width": getattr(s, "character_bubble_width", 500), "character_bubble_style": getattr(s, "character_bubble_style", "white"), "character_bubble_mode": getattr(s, "character_bubble_mode", "same"),
         "character_jobs": [cj.get("name", "") for cj in getattr(s, "character_jobs", [])],
         # theme + custom CSS (3-mode restructure)
         "theme": theme,
@@ -536,7 +536,7 @@ def build_game_chat_config(settings=None) -> dict:
         "character_name_shadow_color": getattr(s, "character_name_shadow_color", "#000000"),
         "character_name_shadow_blur": getattr(s, "character_name_shadow_blur", 2),
         "character_random_pos": getattr(s, "character_random_pos", True),
-        "character_bubble_width": getattr(s, "character_bubble_width", 500),
+        "character_bubble_width": getattr(s, "character_bubble_width", 500), "character_bubble_style": getattr(s, "character_bubble_style", "white"), "character_bubble_mode": getattr(s, "character_bubble_mode", "same"),
         "character_jobs": [cj.get("name", "") for cj in getattr(s, "character_jobs", [])],
         "scrollbar": getattr(s, "game_overlay_scrollbar", "none"),
         "max_msg_length": getattr(s, "game_overlay_max_msg_length", 0),

@@ -30,7 +30,7 @@ FIELDS = {
  'box_shadow':('bool',False), 'box_glow':('bool',False), 'box_glow_color':('color','#7c3aed'),
  'balloon_hide_after':('number',5,2,30), 'balloon_bg_opacity':('number',0.95,0.1,1),
  'character_hide_after':('number',6,2,60), 'character_size':('number',120,40,400),
- 'character_max_on_screen':('number',8,1,30), 'character_bubble_width':('number',500,200,800),
+ 'character_max_on_screen':('number',8,1,30), 'character_bubble_width':('number',500,200,800), 'character_bubble_style':('enum','white',['white','retro','scroll']), 'character_bubble_mode':('enum','same',['same','job','random']),
  'character_name_size':('number',11,8,24), 'character_name_stroke':('bool',True),
  'character_name_stroke_color':('color','#000000'), 'character_name_stroke_width':('number',1,1,4),
  'character_name_shadow':('bool',True), 'character_name_shadow_color':('color','#000000'),
