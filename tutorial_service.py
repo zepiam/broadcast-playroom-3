@@ -57,6 +57,22 @@ def _file(value, base, poster=False):
     return out
 
 
+def _blocks(value, base):
+    """Text and media of one page, top to bottom; empty blocks and kinds this version does not know are left out."""
+    out = []
+    for b in _list(value, 30):
+        if b.get('type') == 'text':
+            text = _words(b.get('text'), 4000)
+            if any(text.values()):
+                out.append({'type': 'text', 'text': text})
+        elif b.get('type') == 'media':
+            media = b.get('media') if isinstance(b.get('media'), dict) else {}
+            media = {lang: _file(media.get(lang), base) for lang in ('th', 'en')}
+            if any(media.values()):
+                out.append({'type': 'media', 'media': media})
+    return out
+
+
 def _list(value, limit):
     return [x for x in value if isinstance(x, dict)][:limit] if isinstance(value, list) else []
 
@@ -82,9 +98,9 @@ def clean(raw, base=BASE_URL):
             pages = []
             for p in _list(t.get('pages'), 60) if tid else []:
                 pid = ident(p)
-                if pid:
-                    media = p.get('media') if isinstance(p.get('media'), dict) else {}
-                    pages.append({'id': pid, 'text': _words(p.get('text'), 4000), 'media': {lang: _file(media.get(lang), base) for lang in ('th', 'en')}})
+                blocks = _blocks(p.get('blocks'), base) if pid else []
+                if blocks:
+                    pages.append({'id': pid, 'blocks': blocks})
             if pages:
                 topics.append({'id': tid, 'title': _words(t.get('title'), 120), 'pages': pages})
         if topics:
@@ -169,7 +185,7 @@ class Tutorial:
         for s in (self.doc or {}).get('sections', []):
             for t in s['topics']:
                 for p in t['pages']:
-                    for f in p['media'].values():
+                    for f in (f for b in p['blocks'] if b['type'] == 'media' for f in b['media'].values()):
                         for x in (f, (f or {}).get('poster')):
                             if x:
                                 out[x['file']] = x

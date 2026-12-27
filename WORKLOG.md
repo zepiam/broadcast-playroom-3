@@ -8447,3 +8447,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Release note:** `tutorial_service.py` must be added to CORE_FILES in the next publish script.
 - **Tests:** new `tests/verify_tutorial_window.py` 29 pass against a pretend site; i18n coverage, no browser prompts, web safety and Add to OBS pass.
 - **Not tested:** the real men9ch.com address.
+
+## 2026-12-27 | Tutorial pages: text and pictures in any order (not released)
+- **Why:** the owner wants pages that are text only, or that mix text and pictures, and that need not open with a large picture. men9ch.com changed the JSON: a page now has `blocks` (text or media, 1 to 30) in place of one `media` and one `text`.
+- `tutorial_service.py` reads blocks and leaves out empty ones and kinds it does not know. `src/tutorial.js/.css`: long pages scroll while title, arrows and dots stay; pictures keep their own shape; only clips on screen play; long text starts at the left, a short caption is centred.
+- **Tests:** `tests/verify_tutorial_window.py` 33 pass against a pretend site; i18n coverage pass.
+- **Not tested:** the real men9ch.com address, which is not online yet.
