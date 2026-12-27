@@ -8526,3 +8526,4 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Tests:** new `tests/verify_setup_repair.py`, 12 checks, all pass (window clicks, repair with data kept, app still open). Setup.exe is rebuilt and holds the change.
 - **Not tested:** starting the rebuilt Setup.exe, the real Windows permission prompt. Repairing Full still downloads the older Full from Google Drive first.
 - **Not uploaded yet** at the time of writing: Hugging Face has the Setup without repair.
+- **Uploaded** 2026-12-27 after the owner allowed it (replaces the "Not uploaded yet" line above): Setup.exe with repair is on Hugging Face; the public download equals the local file (8fe894e3...). SHA256.txt updated.
