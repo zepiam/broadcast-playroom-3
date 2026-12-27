@@ -8566,3 +8566,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Change:** `src/chat_characters.js` keeps a list of 1 to 3 default pictures and which one each viewer and platform got (saved in the app, at most once a second). `{jobchange:reset}` gives the viewer the same default again. The last default picture can only be replaced. The program's old default picture is no longer used in Character Chat unless a picture fails to load. In the game overlay its own default picture still comes first.
 - **Tests:** `verify_chat_characters` 46 and `verify_chat_bubbles` 23 ALL PASS; i18n coverage, game overlay settings, chat replay layout, event chat and TTS, Composer demos, Replie path, widget parity pass; build gates pass; settings looked at.
 - **Next:** website pictures in Thai and English and the how-to. Goes out with v3.189 when the owner says so.
+
+## 2026-12-28 | Character Chat: website material
+- **Made** from the real OBS page and settings, Thai and English, made-up names: main picture, tile, three bubble styles, job sheet, three settings pictures; how-to in both languages. In `assets/website/` (not in git). Handed to the men9ch.com session; it was asked not to publish before v3.189 is out unless the owner says so.
+- **Fixed:** the style menu in the narrow default picture cards cut off its English names.
