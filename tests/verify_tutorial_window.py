@@ -104,6 +104,9 @@ with sync_playwright() as p:
     check('icons inside a sentence: line icons, own picture, in a highlight; unknown marks leave no text', got == ['หลังจากเปิดหน้า  ให้กดที่ปุ่ม  OBS WebSocket จากนั้นกด  แล้วดูที่  ได้เลย', 3, 1, True, 24, len(shapes)], got)
     k = L.tutorial.doc['sections'][1]['topics'][2]['pages'][0]['blocks'][0]
     check('icon shapes are checked: no other tags or attributes, picture key must match', 'lucide:bad' not in k['glyphs'] and k['glyphs']['lucide:odd'] == [['path', {'d': 'M0 0'}]] and list(k['icons']) == [ico['sha256']] and k['glyphs']['lucide:plug-zap'] == shapes['lucide:plug-zap'], k['glyphs'].get('lucide:odd'))
+    check('line icons take the colour of the text around them', pg.evaluate("[...document.querySelectorAll('svg.tu-icon')].every(s=>getComputedStyle(s).stroke===getComputedStyle(s.parentElement).color)"))
+    many = clean({'schema': 1, 'sections': [{'id': 's', 'topics': [{'id': 't', 'pages': [{'id': 'p', 'blocks': [dict(T('x'), glyphs={f'lucide:i{n}': shapes['lucide:cog'] for n in range(130)})]}]}]}]}, SITE)
+    check('up to 120 icons in one text, both languages together', len(many['sections'][0]['topics'][0]['pages'][0]['blocks'][0]['glyphs']) == 120)
     if SHOTS: pg.wait_for_timeout(300); pg.screenshot(path=str(SHOTS / 'tu8.png'))
     pg.click('[data-topic="t3"]'); check('a file that fails its checksum is not shown or kept', until("document.querySelector('.tu-miss')?.textContent==='โหลดภาพไม่ได้'") and not (L.tutorial.media_dir / bad['url'].rsplit('/', 1)[1]).exists())
     pg.click('.tu-sec >> nth=2'); check('a heading folds its topics', pg.locator('.tu-topic').count() == 6); pg.click('.tu-sec >> nth=2')

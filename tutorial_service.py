@@ -64,7 +64,7 @@ def _file(value, base, poster=False):
 def _icons(value, base):
     """Pictures the owner put inside a sentence: {sha256: file}."""
     out = {}
-    for key, item in list(value.items())[:60] if isinstance(value, dict) else []:
+    for key, item in list(value.items())[:120] if isinstance(value, dict) else []:
         f = _file(item, base, True)
         if f and f['file'].startswith(f'{key}.'):
             out[key] = f
@@ -74,7 +74,7 @@ def _icons(value, base):
 def _glyphs(value):
     """Line icons as shapes, {'lucide:settings': [['path', {'d': '...'}], ...]}: only plain shapes, never markup."""
     out = {}
-    for key, nodes in list(value.items())[:60] if isinstance(value, dict) else []:
+    for key, nodes in list(value.items())[:120] if isinstance(value, dict) else []:
         if not _GLYPH.fullmatch(key) or not isinstance(nodes, list) or not 0 < len(nodes) <= 40:
             continue
         shapes = []

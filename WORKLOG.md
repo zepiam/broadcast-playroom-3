@@ -8463,3 +8463,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 
 ## 2026-12-27 | Emoji list for the tutorial editor
 - `docs/tutorial_icons.json` also has `emoji_groups`: the emojis on the app's buttons with Thai and English labels, for the men9ch.com editor (owner's request). Theme choice lists and hidden buttons are left out. They are normal characters in the text, so the app needs no change. No program code changed.
+
+## 2026-12-27 | Tutorial icons agreed with men9ch.com
+- The site uses `glyphs` as proposed, and up to 60 icons per language in one text, so `tutorial_service.py` accepts 120 per text. Line icons follow the text colour (now tested).
+- **Tests:** `tests/verify_tutorial_window.py` 37 pass. **Not tested:** the site's real output, not online yet.
