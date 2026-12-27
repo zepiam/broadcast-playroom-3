@@ -8467,3 +8467,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-27 | Tutorial icons agreed with men9ch.com
 - The site uses `glyphs` as proposed, and up to 60 icons per language in one text, so `tutorial_service.py` accepts 120 per text. Line icons follow the text colour (now tested).
 - **Tests:** `tests/verify_tutorial_window.py` 37 pass. **Not tested:** the site's real output, not online yet.
+
+## 2026-12-27 | Tutorial pages can have their own heading (not released)
+- The owner asked for an optional heading on each page of a topic. men9ch.com sends `page.title`; the window shows it above the first block, smaller than the topic name, and shows nothing when it is empty. It does not count towards the "more than 2 blocks" rule.
+- **Tests:** `tests/verify_tutorial_window.py` 39 pass. **Not tested:** real content, nothing is published yet.

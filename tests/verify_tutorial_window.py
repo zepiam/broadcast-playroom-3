@@ -61,6 +61,7 @@ with sync_playwright() as p:
     signs = {'type': 'text', 'text': {'th': f'หลังจากเปิดหน้า [[lucide:cog]] ให้กดที่ปุ่ม **[[lucide:plug-zap]] OBS WebSocket** จากนั้นกด {mark} แล้วดูที่ [[bp3:relay]][[lucide:nothing]][[later:x]] ได้เลย', 'en': ''},
              'icons': {ico['sha256']: ico, 'f' * 64: ico}, 'glyphs': dict({k: shapes[k] for k in ('lucide:cog', 'lucide:plug-zap', 'bp3:relay')}, **{'lucide:bad': [['script', {}]], 'lucide:odd': [['path', {'d': 'M0 0', 'onload': 'x', 'fill': 'url(http://x)'}]]})}
     every = {'type': 'text', 'text': {'th': ' '.join(f'[[{k}]]' for k in shapes), 'en': ''}, 'icons': {}, 'glyphs': shapes}
+    long['title'] = {'th': 'ขั้นแรก <b>', 'en': ''}
     Site.doc = {'schema': 1, 'revision': 3, 'later': {'x': 1}, 'sections': [
         {'id': 's1', 'title': {'th': 'เกี่ยวกับสตรีม', 'en': 'Streaming'}, 'topics': [
             topic('t1', 'เชื่อมต่อ OBS', 'Connect OBS', page('p1', 'เปิด WebSocket ใน OBS แล้วนำรหัสผ่านมาใส่ที่หน้า **OBS WebSocket**\nทำครั้งแรกครั้งเดียว', a, en, 'Turn on WebSocket in OBS, then paste the password in **OBS WebSocket**'),
@@ -73,6 +74,7 @@ with sync_playwright() as p:
     check('left side: main headings with their topics, in the site order, empty topic left out', side == ['เกี่ยวกับสตรีม', 'เชื่อมต่อ OBS', 'รวมแชทหลายช่อง', 'Overlay', 'แจ้งเตือน', 'วิดเจ็ตแชท', 'ไอคอนในประโยค', 'จัดหน้า Overlay', 'Text to Speech', 'เลือกเสียงอ่าน', 'คำแทนที่'], side)
     check('picture shown', until("document.querySelector('.tu-media img')?.naturalWidth>0"))
     check('text: line break and highlighted word', pg.evaluate("document.querySelector('.tu-text').textContent.includes('\\n') && document.querySelector('.tu-text b').textContent==='OBS WebSocket'"))
+    check('no page heading written: nothing shown, no space kept', pg.evaluate("!document.querySelector('.tu-name') && document.querySelector('.tu-page').firstChild.className==='tu-media'"))
     check('three dots, back arrow off on page 1', pg.locator('.tu-dot').count() == 3 and pg.is_disabled('.tu-arrow.prev'))
     if SHOTS: pg.wait_for_timeout(400); pg.screenshot(path=str(SHOTS / 'tu1.png'))
     top = pg.evaluate("document.querySelector('.tu-dots').getBoundingClientRect().top")
@@ -93,7 +95,8 @@ with sync_playwright() as p:
     pg.click('[data-topic="t2"]'); check('another topic: right side changes, first page', pg.inner_text('.tu-title') == 'รวมแชทหลายช่อง' and pg.is_hidden('.tu-arrow.next') and pg.locator('.tu-dot').count() == 0)
     check('HTML in the text stays text', pg.evaluate("!window.__bad && !document.querySelector('.tu-text img') && document.querySelector('.tu-text').textContent.startsWith('<img')"))
     pg.click('[data-topic="t7"]'); kinds = pg.evaluate("[...document.querySelector('.tu-page').children].map(x=>x.className)")
-    check('text and media in any order, starting with text; unknown and empty blocks left out', kinds == ['tu-text', 'tu-media', 'tu-text', 'tu-media', 'tu-text', 'tu-media', 'tu-text'], kinds)
+    check('text and media in any order, starting with text; unknown and empty blocks left out', kinds == ['tu-name', 'tu-text', 'tu-media', 'tu-text', 'tu-media', 'tu-text', 'tu-media', 'tu-text'], kinds)
+    check('the page heading: plain text, smaller than the topic name', pg.evaluate("(()=>{const n=document.querySelector('.tu-name'),f=e=>parseFloat(getComputedStyle(e).fontSize);return n.textContent==='ขั้นแรก <b>'&&f(n)<f(document.querySelector('.tu-title'))})()"))
     check('a long page scrolls, title and dots stay', pg.evaluate("(()=>{const p=document.querySelector('.tu-page'),m=document.querySelector('.tu-main');return p.scrollHeight>p.clientHeight+50&&m.scrollHeight<=m.clientHeight+1})()"))
     check('a clip below the screen does not play yet', pg.evaluate("document.querySelector('.tu-page video').paused")); pg.wait_for_timeout(300)
     if SHOTS: pg.screenshot(path=str(SHOTS / 'tu6.png'))

@@ -123,6 +123,7 @@
     };
     const page = make('div', 'tu-page'); page.tabIndex = 0;   // Up / Down scroll a long page
     let long = p.blocks.length > 2;
+    const name = pick(p.title); if (name) page.append(own(make('h3', 'tu-name', name)));   // a page may have its own heading
     p.blocks.forEach(b => {
       if (b.type === 'media') { page.append(mediaBox(b.media[lang()] || b.media.th || b.media.en)); return; }
       const text = pick(b.text), n = own(make('div', 'tu-text')); words(n, text, b); if (plain(text).length > 160) long = true; page.append(n);

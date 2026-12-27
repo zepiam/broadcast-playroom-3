@@ -133,7 +133,7 @@ def clean(raw, base=BASE_URL):
                 pid = ident(p)
                 blocks = _blocks(p.get('blocks'), base) if pid else []
                 if blocks:
-                    pages.append({'id': pid, 'blocks': blocks})
+                    pages.append({'id': pid, 'title': _words(p.get('title'), 120), 'blocks': blocks})
             if pages:
                 topics.append({'id': tid, 'title': _words(t.get('title'), 120), 'pages': pages})
         if topics:

@@ -14,6 +14,8 @@
 .tu-title { grid-column: 1 / -1; max-width: 100%; margin: 0; padding: 7px 34px; box-sizing: border-box; border-radius: 999px; background: var(--dc-blurple); color: var(--tu-on, #fff); font-size: 17px; font-weight: 700; line-height: 1.45; text-align: center; overflow-wrap: anywhere; }
 .tu-page { grid-column: 2; grid-row: 2; align-self: stretch; width: 100%; box-sizing: border-box; padding: 0 6px; overflow-y: auto; scrollbar-gutter: stable both-edges; display: flex; flex-direction: column; align-items: center; gap: 14px; outline: none; }
 .tu-page > * { flex-shrink: 0; }
+.tu-name { width: min(100%, 820px); box-sizing: border-box; margin: 2px 0 -4px; padding: 0 20px; font-size: 16px; font-weight: 700; line-height: 1.45; color: var(--dc-text-primary); text-align: center; overflow-wrap: anywhere; }
+.tu-page.long .tu-name { text-align: left; }
 .tu-media { position: relative; width: min(100%, var(--w) * 1px, 54vh * var(--w) / var(--h)); aspect-ratio: var(--w) / var(--h); display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; overflow: hidden; border-radius: 16px; background: var(--dc-bg-rail); box-shadow: 0 0 0 3px var(--dc-bg-card-hover); margin: 3px; }
 .tu-media.bad { width: min(100%, 420px); aspect-ratio: auto; min-height: 150px; }
 .tu-media img, .tu-media video { width: 100%; height: 100%; object-fit: contain; display: block; }
