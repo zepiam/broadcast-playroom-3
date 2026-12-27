@@ -15,8 +15,26 @@
   const make = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const own = (n) => { n.setAttribute('data-i18n-skip', ''); return n; };   // the owner's words, already in the right language
 
-  function words(host, text) {
-    text.split(/\*\*([^*\n]+)\*\*/).forEach((part, i) => { if (part) host.append(i % 2 ? make('b', '', part) : part); });
+  // [[icon:<sha256>]], [[lucide:<name>]] and [[bp3:<name>]] stand for a small picture inside the sentence; any other [[x:y]] is left out
+  const MARK = /\[\[([a-z0-9]+:[^\[\]\n]*)\]\]/g;
+  const plain = (text) => text.replace(MARK, '');
+  const SVG = 'http://www.w3.org/2000/svg';
+  function icon(name, block) {
+    const f = name.startsWith('icon:') && block.icons[name.slice(5)], shapes = block.glyphs[name];
+    if (f) { const n = make('img', 'tu-icon'); n.alt = ''; n.addEventListener('error', () => n.remove(), { once: true }); n.src = fileUrl(f); return n; }
+    if (!shapes) return '';
+    const n = document.createElementNS(SVG, 'svg');
+    Object.entries({ class: 'tu-icon', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', role: 'img', 'aria-label': name.split(':')[1].replace(/-/g, ' ') }).forEach(([k, v]) => n.setAttribute(k, v));
+    shapes.forEach(([tag, attrs]) => { const x = document.createElementNS(SVG, tag); Object.entries(attrs).forEach(([k, v]) => x.setAttribute(k, v)); n.append(x); });
+    return n;
+  }
+  function words(host, text, block) {
+    text.split(/\*\*([^*\n]+)\*\*/).forEach((part, i) => {
+      if (!part) return;
+      const to = i % 2 ? make('b') : host;
+      part.split(MARK).forEach((x, k) => { if (x) to.append(k % 2 ? icon(x, block) : x); });
+      if (to !== host && to.hasChildNodes()) host.append(to);
+    });
   }
 
   async function load() {
@@ -107,7 +125,7 @@
     let long = p.blocks.length > 2;
     p.blocks.forEach(b => {
       if (b.type === 'media') { page.append(mediaBox(b.media[lang()] || b.media.th || b.media.en)); return; }
-      const text = pick(b.text), n = own(make('div', 'tu-text')); words(n, text); if (text.length > 160) long = true; page.append(n);
+      const text = pick(b.text), n = own(make('div', 'tu-text')); words(n, text, b); if (plain(text).length > 160) long = true; page.append(n);
     });
     page.classList.toggle('long', long);   // reading text starts at the left; a short caption sits in the middle
     const dots = make('div', 'tu-dots');

@@ -8453,3 +8453,10 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - `tutorial_service.py` reads blocks and leaves out empty ones and kinds it does not know. `src/tutorial.js/.css`: long pages scroll while title, arrows and dots stay; pictures keep their own shape; only clips on screen play; long text starts at the left, a short caption is centred.
 - **Tests:** `tests/verify_tutorial_window.py` 33 pass against a pretend site; i18n coverage pass.
 - **Not tested:** the real men9ch.com address, which is not online yet.
+
+## 2026-12-27 | Icons inside tutorial sentences (not released)
+- **Why:** the owner wants to write "open [icon], then press [icon]" in the tutorial editor, with the icons the app really uses.
+- `docs/tutorial_icons.json` (new): the app's button icons with Thai and English labels and their shapes, for the men9ch.com editor. Mostly Lucide; relay, TTS Recorder and update are own drawings (`bp3:`).
+- Text blocks accept `[[lucide:name]]`, `[[bp3:name]]` and `[[icon:<sha256>]]`. Line icons come as shapes in the block's `glyphs`, checked in `tutorial_service.py` (plain shapes and number attributes only), and are drawn in the text colour. Own pictures come in `icons` with the usual size and SHA-256 check. Unknown marks are left out.
+- **Tests:** `tests/verify_tutorial_window.py` 35 pass; i18n coverage pass.
+- **Not tested:** real content from men9ch.com; the `glyphs` field is this side's proposal, waiting for the site to agree.

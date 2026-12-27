@@ -57,16 +57,20 @@ with sync_playwright() as p:
     a, c, en = picture('#7a4b9e', 's3.png'), picture('#2f7d6b', 'comp_list_th.png'), picture('#b5563c'); v = media(clip, 'webm', 640, 360, poster=picture('#20406b'))
     bad = dict(a, sha256='0' * 64, url=f"{SITE}/api/bp3/tutorial-media/{'0' * 64}.png"); Site.files['0' * 64 + '.png'] = b'x' * a['bytes']
     long = {'id': 'p9', 'spots': [], 'blocks': [T('หน้านี้เริ่มด้วยข้อความ เล่าว่า Overlay คืออะไรและใช้ทำอะไรได้บ้าง แล้วค่อยมีภาพประกอบทีหลัง\nข้อความยาวได้หลายบรรทัด'), M(a), T('จากนั้นกดปุ่ม **ใส่ลง OBS** แล้วเลือก Scene'), {'type': 'quiz', 'x': 1}, M(c), T('  '), T('ดูตัวอย่างการเคลื่อนไหวได้ด้านล่าง'), M(v), T('จบแล้ว')]}
+    ico = picture('#23a55a'); mark = '[[icon:%s]]' % ico['sha256']; shapes = {i['token']: i['nodes'] for g in json.loads((ROOT / 'docs/tutorial_icons.json').read_text(encoding='utf-8'))['groups'] for i in g['icons']}
+    signs = {'type': 'text', 'text': {'th': f'หลังจากเปิดหน้า [[lucide:cog]] ให้กดที่ปุ่ม **[[lucide:plug-zap]] OBS WebSocket** จากนั้นกด {mark} แล้วดูที่ [[bp3:relay]][[lucide:nothing]][[later:x]] ได้เลย', 'en': ''},
+             'icons': {ico['sha256']: ico, 'f' * 64: ico}, 'glyphs': dict({k: shapes[k] for k in ('lucide:cog', 'lucide:plug-zap', 'bp3:relay')}, **{'lucide:bad': [['script', {}]], 'lucide:odd': [['path', {'d': 'M0 0', 'onload': 'x', 'fill': 'url(http://x)'}]]})}
+    every = {'type': 'text', 'text': {'th': ' '.join(f'[[{k}]]' for k in shapes), 'en': ''}, 'icons': {}, 'glyphs': shapes}
     Site.doc = {'schema': 1, 'revision': 3, 'later': {'x': 1}, 'sections': [
         {'id': 's1', 'title': {'th': 'เกี่ยวกับสตรีม', 'en': 'Streaming'}, 'topics': [
             topic('t1', 'เชื่อมต่อ OBS', 'Connect OBS', page('p1', 'เปิด WebSocket ใน OBS แล้วนำรหัสผ่านมาใส่ที่หน้า **OBS WebSocket**\nทำครั้งแรกครั้งเดียว', a, en, 'Turn on WebSocket in OBS, then paste the password in **OBS WebSocket**'),
                   page('p2', 'เลือก Scene แล้วโปรแกรมจะใส่ Overlay ให้เอง', c), page('p3', 'ภาพขยับช่วยอธิบายขั้นตอนที่**ต้องทำต่อเนื่อง**', v)),
             topic('t2', 'รวมแชทหลายช่อง', '', page('p4', '<img src=x onerror=window.__bad=1><b>ข้อความ</b>'))]},
-        {'id': 's2', 'title': {'th': 'Overlay', 'en': 'Overlay'}, 'topics': [topic('t3', 'แจ้งเตือน', 'Alerts', page('p5', 'ภาพเสีย', bad)), topic('t4', 'วิดเจ็ตแชท', 'Chat widget', page('p6', 'ไม่มีภาพ')), topic('t9', 'ว่าง', ''), topic('t7', 'จัดหน้า Overlay', '', long)]},
+        {'id': 's2', 'title': {'th': 'Overlay', 'en': 'Overlay'}, 'topics': [topic('t3', 'แจ้งเตือน', 'Alerts', page('p5', 'ภาพเสีย', bad)), topic('t4', 'วิดเจ็ตแชท', 'Chat widget', page('p6', 'ไม่มีภาพ')), topic('t9', 'ว่าง', ''), topic('t8', 'ไอคอนในประโยค', '', {'id': 'pa', 'blocks': [signs, every], 'spots': []}), topic('t7', 'จัดหน้า Overlay', '', long)]},
         {'id': 's3', 'title': {'th': 'Text to Speech', 'en': 'Text to Speech'}, 'topics': [topic('t5', 'เลือกเสียงอ่าน', 'Choose a voice', page('p7', 'เลือกเสียงและความเร็ว')), topic('t6', 'คำแทนที่', 'Word replacement', page('p8', 'ตั้งคำที่อยากให้อ่านแบบอื่น'))]}]}
     L.tutorial.asked = None; pg.reload(); pg.wait_for_selector('.tu-topic')
     side = pg.evaluate("[...document.querySelectorAll('.tu-side button')].map(x=>x.textContent)")
-    check('left side: main headings with their topics, in the site order, empty topic left out', side == ['เกี่ยวกับสตรีม', 'เชื่อมต่อ OBS', 'รวมแชทหลายช่อง', 'Overlay', 'แจ้งเตือน', 'วิดเจ็ตแชท', 'จัดหน้า Overlay', 'Text to Speech', 'เลือกเสียงอ่าน', 'คำแทนที่'], side)
+    check('left side: main headings with their topics, in the site order, empty topic left out', side == ['เกี่ยวกับสตรีม', 'เชื่อมต่อ OBS', 'รวมแชทหลายช่อง', 'Overlay', 'แจ้งเตือน', 'วิดเจ็ตแชท', 'ไอคอนในประโยค', 'จัดหน้า Overlay', 'Text to Speech', 'เลือกเสียงอ่าน', 'คำแทนที่'], side)
     check('picture shown', until("document.querySelector('.tu-media img')?.naturalWidth>0"))
     check('text: line break and highlighted word', pg.evaluate("document.querySelector('.tu-text').textContent.includes('\\n') && document.querySelector('.tu-text b').textContent==='OBS WebSocket'"))
     check('three dots, back arrow off on page 1', pg.locator('.tu-dot').count() == 3 and pg.is_disabled('.tu-arrow.prev'))
@@ -95,8 +99,14 @@ with sync_playwright() as p:
     if SHOTS: pg.screenshot(path=str(SHOTS / 'tu6.png'))
     pg.evaluate("document.querySelector('.tu-page').scrollTop=99999;0"); check('it plays once scrolled to', until("!document.querySelector('.tu-page video').paused"))
     if SHOTS: pg.wait_for_timeout(500); pg.screenshot(path=str(SHOTS / 'tu7.png'))
+    pg.click('[data-topic="t8"]'); until("document.querySelector('img.tu-icon')?.naturalWidth>0")
+    got = pg.evaluate("(()=>{const t=document.querySelector('.tu-text');return [t.textContent,t.querySelectorAll('svg.tu-icon').length,t.querySelectorAll('img.tu-icon').length,!!t.querySelector('b svg'),Math.round(t.querySelector('svg').getBoundingClientRect().height),document.querySelectorAll('.tu-text')[1].querySelectorAll('svg').length]})()")
+    check('icons inside a sentence: line icons, own picture, in a highlight; unknown marks leave no text', got == ['หลังจากเปิดหน้า  ให้กดที่ปุ่ม  OBS WebSocket จากนั้นกด  แล้วดูที่  ได้เลย', 3, 1, True, 24, len(shapes)], got)
+    k = L.tutorial.doc['sections'][1]['topics'][2]['pages'][0]['blocks'][0]
+    check('icon shapes are checked: no other tags or attributes, picture key must match', 'lucide:bad' not in k['glyphs'] and k['glyphs']['lucide:odd'] == [['path', {'d': 'M0 0'}]] and list(k['icons']) == [ico['sha256']] and k['glyphs']['lucide:plug-zap'] == shapes['lucide:plug-zap'], k['glyphs'].get('lucide:odd'))
+    if SHOTS: pg.wait_for_timeout(300); pg.screenshot(path=str(SHOTS / 'tu8.png'))
     pg.click('[data-topic="t3"]'); check('a file that fails its checksum is not shown or kept', until("document.querySelector('.tu-miss')?.textContent==='โหลดภาพไม่ได้'") and not (L.tutorial.media_dir / bad['url'].rsplit('/', 1)[1]).exists())
-    pg.click('.tu-sec >> nth=2'); check('a heading folds its topics', pg.locator('.tu-topic').count() == 5); pg.click('.tu-sec >> nth=2')
+    pg.click('.tu-sec >> nth=2'); check('a heading folds its topics', pg.locator('.tu-topic').count() == 6); pg.click('.tu-sec >> nth=2')
     pg.click('[data-topic="t4"]'); pg.reload(); pg.wait_for_selector('.tu-topic'); check('opens where the reader left off', pg.inner_text('.tu-title') == 'วิดเจ็ตแชท')
     check('site sees the app name and nothing else', all(x and x.startswith('BroadcastPlayroom3/') for x in Site.agents), Site.agents)
     n = Site.asked.count('/api/bp3/tutorial'); pg.reload(); pg.wait_for_selector('.tu-topic'); pg.wait_for_timeout(500); check('opening again within 20 s asks the site nothing', Site.asked.count('/api/bp3/tutorial') == n)

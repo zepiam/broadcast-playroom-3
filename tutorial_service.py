@@ -20,6 +20,10 @@ MIME = {'png': 'image/png', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'webp': '
 MAX_DOC, MAX_IMAGE, MAX_VIDEO = 4 * 1024 * 1024, 5 * 1024 * 1024, 20 * 1024 * 1024
 ASK_AGAIN = 20      # seconds between two questions to the site, however often the window is opened
 _NAME = re.compile(r'([0-9a-f]{64})\.([a-z0-9]{3,4})')
+_GLYPH = re.compile(r'(?:lucide|bp3):[a-z0-9-]{1,60}')
+_SHAPES = {'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse'}
+_ATTRS = {'d', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy', 'r', 'x1', 'y1', 'x2', 'y2', 'points'}
+_NUMBERS = re.compile(r'[MmLlHhVvCcSsQqTtAaZz0-9eE\s.,+-]{1,4000}')
 _ID = re.compile(r'[A-Za-z0-9_-]{1,40}')
 
 
@@ -57,14 +61,43 @@ def _file(value, base, poster=False):
     return out
 
 
+def _icons(value, base):
+    """Pictures the owner put inside a sentence: {sha256: file}."""
+    out = {}
+    for key, item in list(value.items())[:60] if isinstance(value, dict) else []:
+        f = _file(item, base, True)
+        if f and f['file'].startswith(f'{key}.'):
+            out[key] = f
+    return out
+
+
+def _glyphs(value):
+    """Line icons as shapes, {'lucide:settings': [['path', {'d': '...'}], ...]}: only plain shapes, never markup."""
+    out = {}
+    for key, nodes in list(value.items())[:60] if isinstance(value, dict) else []:
+        if not _GLYPH.fullmatch(key) or not isinstance(nodes, list) or not 0 < len(nodes) <= 40:
+            continue
+        shapes = []
+        for node in nodes:
+            if not (isinstance(node, list) and len(node) == 2 and node[0] in _SHAPES and isinstance(node[1], dict)):
+                break
+            attrs = {k: str(v) for k, v in node[1].items() if k in _ATTRS and _NUMBERS.fullmatch(str(v))}
+            if node[1].get('fill') == 'currentColor':
+                attrs['fill'] = 'currentColor'
+            shapes.append([node[0], attrs])
+        else:
+            out[key] = shapes
+    return out
+
+
 def _blocks(value, base):
     """Text and media of one page, top to bottom; empty blocks and kinds this version does not know are left out."""
     out = []
     for b in _list(value, 30):
         if b.get('type') == 'text':
-            text = _words(b.get('text'), 4000)
+            text = _words(b.get('text'), 12000)   # icon marks make it longer than the 4000 letters the editor allows
             if any(text.values()):
-                out.append({'type': 'text', 'text': text})
+                out.append({'type': 'text', 'text': text, 'icons': _icons(b.get('icons'), base), 'glyphs': _glyphs(b.get('glyphs'))})
         elif b.get('type') == 'media':
             media = b.get('media') if isinstance(b.get('media'), dict) else {}
             media = {lang: _file(media.get(lang), base) for lang in ('th', 'en')}
@@ -185,7 +218,7 @@ class Tutorial:
         for s in (self.doc or {}).get('sections', []):
             for t in s['topics']:
                 for p in t['pages']:
-                    for f in (f for b in p['blocks'] if b['type'] == 'media' for f in b['media'].values()):
+                    for f in (f for b in p['blocks'] for f in (b['media'] if b['type'] == 'media' else b['icons']).values()):
                         for x in (f, (f or {}).get('poster')):
                             if x:
                                 out[x['file']] = x
