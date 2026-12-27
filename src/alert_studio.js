@@ -378,6 +378,7 @@
     for (const [p, keys] of Object.entries(byPlat)) {
       const plat = EA().PLATFORM[p];
       const h = el(doc, 'div', 'ast-plat'); const dot = el(doc, 'span', 'ast-dot'); dot.style.background = plat.color; h.append(dot, plat.name); list.append(h);
+      if (p === 'easydonate') { const q = el(doc, 'button', 'tu-hint', '?'); q.type = 'button'; q.title = 'อธิบายส่วนนี้'; q.setAttribute('aria-label', q.title); q.dataset.tuHint = 'alerts.donations'; h.append(q); }
       for (const k of keys) {
         const a = AL()[k], meta = EA().KEYS[k];
         const it = el(doc, 'div', 'ast-item' + (k === selected ? ' sel' : '') + (a.enabled ? '' : ' off')); it.dataset.key = k;
@@ -1110,7 +1111,7 @@
         <div class="ast-viewport"><div class="ast-zoom-pad"><div class="ast-stage-outer"><div class="ast-stage"><div class="ast-guide v"></div><div class="ast-guide h"></div></div></div></div></div>
       </div>
       <div class="ast-right">
-        <div class="ast-side-header"><span>อีเวนต์</span></div>
+        <div class="ast-side-header"><span style="display:inline-flex;align-items:center;gap:8px">อีเวนต์ <button type="button" class="tu-hint" data-tu-hint="win.alerts" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button></span></div>
         <div class="ast-scroll" id="astList" style="padding:4px 0 10px; gap:0;"></div>
         <div class="ast-card-b" style="border-top:1px solid rgba(255,255,255,.06);">
           <div class="ast-row"><span class="ast-lbl" style="flex-basis:auto;">เว้นระยะระหว่างแจ้งเตือน</span></div>

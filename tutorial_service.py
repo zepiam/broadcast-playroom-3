@@ -25,6 +25,7 @@ _SHAPES = {'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse'}
 _ATTRS = {'d', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy', 'r', 'x1', 'y1', 'x2', 'y2', 'points'}
 _NUMBERS = re.compile(r'[MmLlHhVvCcSsQqTtAaZz0-9eE\s.,+-]{1,4000}')
 _ID = re.compile(r'[A-Za-z0-9_-]{1,40}')
+_SPOT = re.compile(r'[a-z0-9_.-]{1,60}')
 
 
 def _base_url():
@@ -157,7 +158,8 @@ def clean(raw, base=BASE_URL):
                 pid = ident(p)
                 blocks = _blocks(p.get('blocks'), base) if pid else []
                 if blocks:
-                    pages.append({'id': pid, 'title': _words(p.get('title'), 120), 'blocks': blocks})
+                    spots = p.get('spots') if isinstance(p.get('spots'), list) else []
+                    pages.append({'id': pid, 'title': _words(p.get('title'), 120), 'blocks': blocks, 'spots': [x for x in spots[:60] if isinstance(x, str) and _SPOT.fullmatch(x)]})
             if pages:
                 topics.append({'id': tid, 'title': _words(t.get('title'), 120), 'pages': pages})
         if topics:

@@ -226,7 +226,7 @@
     card.className = 'voice-setting-card bp3-spatial-card';
     card.style.marginBottom = '12px';
     card.innerHTML = `
-      <div class="voice-setting-card-title"><span>🎧 ตำแหน่งเสียงอ่าน</span></div>
+      <div class="voice-setting-card-title"><span style="display:inline-flex;align-items:center;gap:8px">🎧 ตำแหน่งเสียงอ่าน <button type="button" class="tu-hint" data-tu-hint="voice.position" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button></span></div>
       <div class="sp-body">
         <div class="sp-wrap">
           <span class="sp-lbl" style="left:50%;top:8px">หน้า</span><span class="sp-lbl" style="left:50%;bottom:-6px;top:auto">หลัง</span>

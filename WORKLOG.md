@@ -8628,3 +8628,14 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Checked** the live Broadcast Playroom page against the app. Two things were out of date: it says updates can be installed straight away, but since v3.188 the program folder must be excluded in Windows Defender first; and the PNG Avatar pictures show the removed characters.
 - **Sent** to the men9ch.com session: new Thai and English text for "Updates inside the app" and step 2 of "Get started" (can go up now), and four PNG Avatar pictures with Baitoei in `assets/website/pngavatar/` (not in git; not before v3.189 is out).
 - **Next:** tell that session when v3.189 is released.
+
+## 2026-12-28 | Ways into the Tutorial, and the language buttons moved to the theme page (local, for v3.189)
+- **Owner:** a button named อธิบายโปรแกรม at the bottom right and a ? above the gear; a ? in each window that opens the Tutorial at the topic about it; the TH/EN button leaves the left bar and goes to the theme page.
+- **General buttons:** `อธิบายโปรแกรม` (How to use) in the status bar, ? above the gear. Both always show.
+- **? in the windows:** new `src/tutorial_hints.js` links 50 places to a topic and page by id: platforms, the left bar's right-click menu, voice (4), relay, users, viewer profile, random wheel, ASK (one per tab), alerts, donations, Composer (window, pages, layers, and the settings of each widget and chat style), and 8 settings pages. A ? shows only when its topic is in the tutorial saved on the PC. A place named on a published page (`spots`) wins over the built-in link; `tutorial_service.py` now keeps `spots`.
+- **Without a ?** because no topic exists: Replie, Game Overlay, live chat settings, theme, translation, network, banned words, blocked viewers, plugins.
+- **When it opens:** an open Tutorial window moves to the page; a closed one opens on it. The main window now asks men9ch.com for the tutorial once, 6 s after start.
+- **Language:** ไทย / English in Settings, theme page. The question on first launch now says where to find it.
+- **Tests:** build and smoke test, new `tests/verify_tutorial_hints.py` (34, presses every ?), tutorial_window (56), first_setup (48), language_switch and i18n_coverage PASS. All links checked against draft rev 403. Not tried in the installed app or with a published tutorial.
+- **Before release:** the tutorial must be published on men9ch.com, or the window is empty and no ? shows.
+- **Place list:** `docs/tutorial_spots.json` now holds exactly the 50 places that have a ?, for the site's Editor.

@@ -289,7 +289,7 @@
     collectMissing: function () { missing = missing || new Set(); return missing; }
   };
 
-  /* ---- EN/TH toggle above the settings gear (main window), and the first-launch language question ---- */
+  /* ---- the language buttons in Settings, and the first-launch language question ---- */
   var isPopout = function () {
     try { return !!(window.opener || new URLSearchParams(location.search).has('popout')); } catch (e) { return false; }
   };
@@ -299,26 +299,14 @@
   try {
     if (window.__bp3FreshProfile && !localStorage.getItem(KEY) && !isPopout() && isAppWindow()) localStorage.setItem('bp3_lang_ask', '1');
   } catch (e) {}
+  // Settings, theme page: ไทย / English
   function paintToggle() {
-    var b = document.getElementById('btnRailLang');
-    if (!b) return;
-    b.textContent = lang === 'en' ? 'EN' : 'TH';
-    b.title = lang === 'en' ? 'Language: English (click for Thai)' : 'ภาษา: ไทย (คลิกเพื่อเปลี่ยนเป็นอังกฤษ)';
-    b.setAttribute('aria-label', b.title);
+    document.querySelectorAll('#appLang button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
   }
-  function addToggle() {
-    var gear = document.getElementById('btnRailSettings');
-    if (!gear || document.getElementById('btnRailLang') || isPopout()) return;   // tool windows follow the main window
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.id = 'btnRailLang';
-    b.className = 'rail-icon-btn';
-    b.setAttribute('data-i18n-skip', '');
-    b.style.cssText = 'margin-bottom:6px;font-size:13px;font-weight:800;letter-spacing:.04em;';
-    b.addEventListener('click', function () { setLang(lang === 'en' ? 'th' : 'en'); });
-    gear.parentNode.insertBefore(b, gear);
-    paintToggle();
-  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#appLang button');
+    if (b) setLang(b.getAttribute('data-lang'));
+  });
   function askLanguage() {
     try { if (localStorage.getItem(KEY) || localStorage.getItem('bp3_lang_ask') !== '1' || isPopout()) return; } catch (e) { return; }
     if (document.getElementById('bp3LangAsk')) return;
@@ -331,7 +319,7 @@
     wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(5,8,16,.72);font-family:inherit;';
     wrap.innerHTML = '<div style="width:min(420px,92vw);padding:28px 26px 24px;border-radius:16px;background:#1e1f22;border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 60px rgba(0,0,0,.6);text-align:center;color:#f2f3f5;">'
       + '<div id="bp3LangAskTitle" style="font-size:20px;font-weight:800;margin-bottom:6px;">เลือกภาษา / Choose language</div>'
-      + '<div style="font-size:13px;color:#b5bac1;margin-bottom:20px;">เปลี่ยนได้ทุกเมื่อที่ปุ่ม TH/EN เหนือไอคอนเฟือง<br>You can change it any time with the TH/EN button above the gear icon</div>'
+      + '<div style="font-size:13px;color:#b5bac1;margin-bottom:20px;">เปลี่ยนได้ทุกเมื่อที่ ตั้งค่า › ธีม &amp; การแสดงผล<br>You can change it any time in Settings › Theme and display</div>'
       + '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">'
       + '<button type="button" data-lang="th" style="flex:1 1 150px;min-height:52px;border-radius:12px;border:2px solid #5865f2;background:#5865f2;color:#fff;font-size:17px;font-weight:800;cursor:pointer;">ภาษาไทย</button>'
       + '<button type="button" data-lang="en" style="flex:1 1 150px;min-height:52px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:transparent;color:#f2f3f5;font-size:17px;font-weight:800;cursor:pointer;">English</button>'
@@ -373,7 +361,7 @@
     setTimeout(function () { if (!window.BP3Transport) setInterval(ask, 15000); }, 3000);
   }
 
-  var setupUi = function () { addToggle(); askLanguage(); followApp(); shareLang(); };
+  var setupUi = function () { paintToggle(); askLanguage(); followApp(); shareLang(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupUi, {once: true}); else setupUi();
 
   if (lang === 'en') {

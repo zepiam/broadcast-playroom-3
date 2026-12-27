@@ -1,4 +1,4 @@
-"""Thai / English switch: first launch asks (new users only), the TH/EN button above the gear switches at once
+"""Thai / English switch: first launch asks (new users only), ไทย / English in Settings (theme page) switches at once
 and back to the exact Thai, tool windows follow, viewers' chat text is never translated, Thai mode loads nothing."""
 import os, sys, tempfile, threading, time
 from pathlib import Path
@@ -19,7 +19,10 @@ B = f'http://127.0.0.1:{srv.server_port}'
 res, errors = [], []
 def check(name, ok, detail=''):
     res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if detail else ''), flush=True)
-READY = "typeof injectIncomingChat==='function' && document.getElementById('btnRailLang')"
+READY = "typeof injectIncomingChat==='function' && document.querySelector('#appLang button[aria-pressed=true]')"
+PRESSED = "document.querySelector('#appLang [aria-pressed=true]').dataset.lang"
+def press(page, lang): page.evaluate("l=>document.querySelector(`#appLang [data-lang=${l}]`).click()", lang)   # the button itself is tried by hand in the Settings window below
+def flip(page): press(page, 'th' if page.evaluate('BP3I18N.lang') == 'en' else 'en')
 def fresh(br, seed=None):
     ctx = br.new_context(viewport={'width': 1280, 'height': 850}); ctx.route('https://**/*', lambda r: r.abort())
     if seed:
@@ -34,7 +37,7 @@ with sync_playwright() as p:
     check('new user: language question shown', page.locator('#bp3LangAsk').is_visible())
     check('  Thai button has focus (default)', page.evaluate("document.activeElement?.dataset?.lang") == 'th')
     page.locator('#bp3LangAsk button[data-lang="en"]').click(); page.wait_for_timeout(1500)
-    check('choosing English switches the app', page.evaluate("BP3I18N.lang") == 'en' and page.inner_text('#btnRailLang') == 'EN')
+    check('choosing English switches the app', page.evaluate("BP3I18N.lang") == 'en' and page.evaluate(PRESSED) == 'en')
     check('  Settings gear tooltip is English', page.get_attribute('#btnRailSettings', 'title') == 'Main settings', page.get_attribute('#btnRailSettings', 'title'))
     page.reload(); page.wait_for_function(READY); page.wait_for_timeout(1500)
     check('not asked again after reopening; stays English', page.locator('#bp3LangAsk').count() == 0 and page.evaluate("BP3I18N.lang") == 'en')
@@ -49,24 +52,22 @@ with sync_playwright() as p:
     ctx.close()
     # 2) existing user: never asked, Thai
     ctx, page = fresh(br, {'bp3_custom_nicknames': '{}'})
-    check('existing user: not asked, Thai', page.locator('#bp3LangAsk').count() == 0 and page.evaluate("BP3I18N.lang") == 'th' and page.inner_text('#btnRailLang') == 'TH')
-    page.hover('#btnRailLang'); page.wait_for_timeout(350)
-    look = page.evaluate("()=>{const e=document.getElementById('btnRailLang'),c=getComputedStyle(e);return [c.backgroundColor,c.backgroundImage,c.borderTopWidth,c.boxShadow,getComputedStyle(e,'::before').content,e.offsetWidth]}")
-    check('TH/EN button is letters only, also under the mouse', look == ['rgba(0, 0, 0, 0)', 'none', '0px', 'none', 'none', 48], str(look))
+    check('existing user: not asked, Thai', page.locator('#bp3LangAsk').count() == 0 and page.evaluate("BP3I18N.lang") == 'th' and page.evaluate(PRESSED) == 'th')
+    check('no language button in the left bar any more', page.locator('#btnRailLang').count() == 0 and [page.evaluate("e=>document.getElementById(e).getBoundingClientRect().top", x) for x in ('btnRailTutorial', 'btnRailSettings')] == sorted(page.evaluate("e=>document.getElementById(e).getBoundingClientRect().top", x) for x in ('btnRailTutorial', 'btnRailSettings')))
     check('Thai mode loads no dictionary', page.evaluate("typeof window.BP3_I18N_EN") == 'undefined')
     page.wait_for_function("!document.body.innerText.includes('โหลด...')", timeout=60000)   # the voice model may still be loading; its status text would change in between
     before = page.evaluate("document.body.innerText")
-    t0 = time.time(); page.click('#btnRailLang'); page.wait_for_function("BP3I18N.lang==='en' && document.getElementById('btnRailLang').textContent==='EN'"); page.wait_for_timeout(300)
+    t0 = time.time(); press(page, 'en'); page.wait_for_function("BP3I18N.lang==='en'"); page.wait_for_timeout(300)
     check('toggle to English', page.get_attribute('#btnRailSettings', 'title') == 'Main settings', f'{time.time() - t0:.2f}s')
     took = page.evaluate("()=>{const t=performance.now();BP3I18N.setLang('th');BP3I18N.setLang('en');return 0}")
     page.wait_for_timeout(300)
     t1 = page.evaluate("()=>{const t=performance.now();BP3I18N.apply();return performance.now()-t}")
     check('re-applying English on the whole app is quick', t1 < 400, f'{t1:.0f} ms')
-    page.click('#btnRailLang'); page.wait_for_function("BP3I18N.lang==='th'"); page.wait_for_timeout(300)
+    flip(page); page.wait_for_function("BP3I18N.lang==='th'"); page.wait_for_timeout(300)
     after = page.evaluate("document.body.innerText")
     check('back to Thai restores the exact Thai text', before == after, '' if before == after else f'{len(before)} vs {len(after)} chars')
     # 3) chat in English mode: viewers' words untouched, app labels translated
-    page.click('#btnRailLang'); page.wait_for_function("BP3I18N.lang==='en'")
+    flip(page); page.wait_for_function("BP3I18N.lang==='en'")
     page.evaluate("window._masterTtsEnabled=true")
     cb._on_message('twitch', ChatMessage(platform='twitch', author='ผู้ชมไทย', text='บล็อก', extra={'source_id': 'lang-1'}))
     page.wait_for_function("[...document.querySelectorAll('#chatList .chat-row')].some(r=>r.dataset.username==='ผู้ชมไทย')", timeout=6000); page.wait_for_timeout(400)
@@ -82,24 +83,26 @@ with sync_playwright() as p:
     st = info.value; st.wait_for_load_state('domcontentloaded'); st.wait_for_timeout(2000)
     check('tool window opens in English', 'Stream channels' in st.evaluate("document.body.innerText"))
     check('  and has no language question or button', st.locator('#bp3LangAsk').count() == 0)
-    page.click('#btnRailLang'); st.wait_for_timeout(1200)
+    flip(page); st.wait_for_timeout(1200)
     check('switching in the main window switches the open tool window', st.evaluate("BP3I18N.lang") == 'th' and 'ช่องทางสตรีม' in st.evaluate("document.body.innerText"))
     # typed text in a field is never translated
-    check('tool windows have no TH/EN button of their own', st.locator('#btnRailLang').count() == 0)
-    page.click('#btnRailLang')
+    # the owner's place for it: Settings, theme page, pressed with a real mouse
+    st.evaluate("switchSettingsSection('themes')"); st.click('#appLang [data-lang="en"]'); page.wait_for_function("BP3I18N.lang==='en'", timeout=6000)
+    check('English pressed in the Settings window switches the main window too', st.evaluate("BP3I18N.lang") == 'en' and st.evaluate(PRESSED) == 'en' and page.evaluate(PRESSED) == 'en')
+    check('  its two names stay ไทย and English', st.locator('#appLang button').all_inner_texts() == ['ไทย', 'English'])
     st.wait_for_timeout(1200)
     st.evaluate("()=>{const i=document.querySelector('input[type=text]');if(i){i.value='เชื่อมต่อ';i.dispatchEvent(new Event('input'))}}")
     st.wait_for_timeout(500)
     check('text typed in a field stays as typed', st.evaluate("document.querySelector('input[type=text]')?.value") in ('เชื่อมต่อ', None))
     # 5) the OBS page (its own browser storage) follows the app's language, viewers' chat stays as typed
-    page.click('#btnRailLang') if page.evaluate("BP3I18N.lang") != 'en' else None
+    flip(page) if page.evaluate("BP3I18N.lang") != 'en' else None
     page.wait_for_timeout(800)
     obs_ctx = br.new_context(); obs_ctx.route('https://**/*', lambda r: r.abort()); obs = obs_ctx.new_page(); obs.on('pageerror', lambda e: errors.append('obs ' + str(e)[:200]))
     obs.goto(B + '/composer.html?p=1'); obs.wait_for_timeout(2500)
     check('OBS page opens in the app language (English)', obs.evaluate("BP3I18N.lang") == 'en')
-    page.click('#btnRailLang'); obs.wait_for_function("BP3I18N.lang==='th'", timeout=6000)
+    flip(page); obs.wait_for_function("BP3I18N.lang==='th'", timeout=6000)
     check('OBS page switches when the app switches', obs.evaluate("BP3I18N.lang") == 'th')
-    page.click('#btnRailLang'); obs.wait_for_function("BP3I18N.lang==='en'", timeout=6000)
+    flip(page); obs.wait_for_function("BP3I18N.lang==='en'", timeout=6000)
     obs.evaluate("()=>{const d=document.createElement('div');d.className='widget-type-chat';d.innerHTML='<span>เห็นด้วย</span>';document.body.append(d);const e=document.createElement('div');e.id='uiLabel';e.innerHTML='<span>เห็นด้วย</span>';document.body.append(e);}")
     obs.wait_for_timeout(400)
     check('OBS chat text stays as typed; app labels switch', obs.evaluate("document.querySelector('.widget-type-chat span').textContent") == 'เห็นด้วย' and obs.evaluate("document.querySelector('#uiLabel span').textContent") == 'Agree')

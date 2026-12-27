@@ -22,7 +22,7 @@ res, errors = [], []
 def check(name, ok, detail=''):
     res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if detail else ''), flush=True)
 buf = io.BytesIO(); w = wave.open(buf, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b'\0\0' * 8000 * 2); w.close()
-READY = "typeof injectIncomingChat==='function' && document.getElementById('btnRailLang') && window.BP3FirstSetup"
+READY = "typeof injectIncomingChat==='function' && document.getElementById('btnRailTutorial') && window.BP3I18N && window.BP3FirstSetup"
 def fresh(br, seed=None, size=(1280, 850)):
     ctx = br.new_context(viewport={'width': size[0], 'height': size[1]})
     ctx.set_default_timeout(8000)

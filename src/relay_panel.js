@@ -138,7 +138,7 @@
   function skeleton() {
     return `
     <div class="rl-gate">
-      <span class="rl-gate-title">ยิงสตรีมพร้อมกันหลายเว็บไซต์</span>
+      <span class="rl-gate-title" style="display:inline-flex;align-items:center;gap:8px">ยิงสตรีมพร้อมกันหลายเว็บไซต์ <button type="button" class="tu-hint" data-tu-hint="win.relay" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button></span>
       <label class="rl-switch" title="เปิด/ปิด ยิงสตรีมพร้อมกันหลายเว็บไซต์"><input type="checkbox" id="rlEnable" aria-label="ยิงสตรีมพร้อมกันหลายเว็บไซต์"><span></span></label>
     </div>
     <div class="rl-tools" id="rlTools">

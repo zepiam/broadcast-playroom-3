@@ -10412,6 +10412,7 @@
     if (iconEl) iconEl.textContent = getWidgetIcon(w.type);
     if (titleEl) titleEl.textContent = dispTitle;
     if (typeEl) typeEl.textContent = dispType;
+    document.getElementById('compCustHint')?.setAttribute('data-tu-hint', 'widget.' + (w.type === 'chat' && ['danmaku', 'balloon', 'character'].includes(w.chatMode) ? 'chat.' + w.chatMode : w.type));
 
     // Helper binder for inputs
     const bindField = (elId, key, type = 'text', suffix = '') => {

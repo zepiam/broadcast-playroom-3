@@ -62,3 +62,21 @@ svg.tu-icon { width: 1.5em; }
   .tu-side { padding-left: 10px; } .tu-topic { font-size: 13px !important; }
   .tu-main { grid-template-columns: 28px minmax(0, 1fr) 28px; gap: 10px 2px; padding: 14px 6px 10px; } .tu-arrow { width: 28px; } .tu-text { font-size: 14.5px; }
 }
+
+/* The ? buttons that open the Tutorial at the page about the thing beside them (tutorial_hints.js shows the ones that have a page) */
+[data-tu-hint] { display: none; }
+button.tu-hint { width: 22px; height: 22px; min-width: 22px; padding: 0; margin: 0; box-sizing: border-box; flex: 0 0 auto; align-items: center; justify-content: center; vertical-align: middle; border: 1px solid var(--dc-blurple); border-radius: 50%; background: transparent; color: var(--dc-text-primary); font: 700 13px/1 'Kanit', sans-serif; cursor: pointer; }
+button.tu-hint:hover { background: var(--dc-blurple); color: #fff; }
+button.tu-hint:focus-visible { outline: 2px solid var(--dc-blurple); outline-offset: 2px; }
+.settings-section-title .tu-hint { margin-left: 8px; }
+.floating-footer-right > .tu-hint, #askTabs > .tu-hint { align-self: center; }
+#askTabs > .tu-hint { margin-left: auto; }
+button.context-menu-item[data-tu-hint] { width: 100%; }
+#btnRailTutorial { margin-bottom: 6px; font-size: 21px; font-weight: 700; }
+
+/* language of the app: Settings, theme page */
+.app-lang { display: inline-flex; gap: 6px; }
+.app-lang button { min-width: 104px; padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .14); background: transparent; color: var(--dc-text-primary); font: 600 13px/1.3 'Kanit', sans-serif; cursor: pointer; }
+.app-lang button:hover { background: var(--dc-bg-card-hover); }
+.app-lang button[aria-pressed="true"] { background: var(--dc-blurple); border-color: var(--dc-blurple); color: #fff; }
+.app-lang button:focus-visible { outline: 2px solid var(--dc-blurple); outline-offset: 2px; }

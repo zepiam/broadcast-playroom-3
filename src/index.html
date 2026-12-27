@@ -889,6 +889,7 @@ SOFTWARE.
       </button>
       <!-- แทนปุ่มอัปเดต เมื่อโฟลเดอร์นี้ยังไม่ได้ยกเว้นใน Windows Defender -->
       <button class="rail-icon-btn rail-exclusion-warn" id="btnRailExclusion" type="button" title="ยังไม่ได้เพิ่มข้อยกเว้น Windows Defender ให้โฟลเดอร์นี้ จึงยังไม่เช็คอัปเดตให้ กดเพื่อจัดการ" onclick="openToolWindow('settings', 'defender')" style="display: none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.500 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.720a1.17 1.17 0 0 1 1.52 0C14.51 3.810 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></button>
+      <button class="rail-icon-btn" id="btnRailTutorial" type="button" data-tu-open title="อธิบายโปรแกรม" aria-label="อธิบายโปรแกรม">?</button>
       <!-- เฟือง Setting โปรแกรมหลัก ชิดซ้ายล่างสุดของโปรแกรม -->
       <button class="rail-icon-btn" id="btnRailSettings" title="การตั้งค่าระบบหลัก" onclick="openToolWindow('settings')" style="margin-bottom: 6px;"><svg class="lci" aria-hidden="true"><use href="#lci-cog"/></svg></button>
 
@@ -905,6 +906,7 @@ SOFTWARE.
           </div>
           <div class="plat-section-actions">
             <span class="plat-counter" id="platCounter" onclick="toggleSidebarCompact()" title="คลิกเพื่อสลับโหมดไอคอนกะทัดรัด / การ์ดเต็ม">0/7</span>
+            <button type="button" class="tu-hint" data-tu-hint="home.platforms" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button>
             <button class="btn-plat-gear" onclick="openToolWindow('settings', 'platforms')" title="ตั้งค่าช่องทางแพลตฟอร์ม">⚙️</button>
             <button class="btn-plat-toggle-compact" id="btnToggleSidebarCompact" onclick="toggleSidebarCompact()" title="ย่อเป็นโหมดไอคอนกะทัดรัด (หรือลากเส้นขอบ)">
               <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1208,6 +1210,8 @@ SOFTWARE.
       <button type="button" class="status-footer-link" onclick="openExternalUrl('https://discord.gg/nj4KNs6b92')" title="Discord (แจ้งบัค / พูดคุย)"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>Discord</button>
       <span class="status-footer-sep">|</span>
       <button type="button" class="status-support-link" onclick="openToolWindow('settings', 'supporters')" title="สนับสนุนการพัฒนาโปรแกรม"><svg class="lci" aria-hidden="true" style="margin-right:5px"><use href="#lci-heart-pulse"/></svg>สนับสนุนการพัฒนาโปรแกรม</button>
+      <span class="status-footer-sep">|</span>
+      <button type="button" class="status-footer-link" id="btnFooterTutorial" data-tu-open title="อธิบายโปรแกรม">อธิบายโปรแกรม</button>
     </div>
 
   </footer>
@@ -1466,10 +1470,11 @@ SOFTWARE.
     </div>
 
     <div style="padding: 10px 18px 0 18px; background-color: #232428;">
-      <div class="win-tabs">
+      <div class="win-tabs" id="askTabs">
         <button class="win-tab-btn active" id="btnAskTab1" onclick="switchAskTab(1)">🗳️ คำถาม & โหวตสด</button>
         <button class="win-tab-btn" id="btnAskTab2" onclick="switchAskTab(2)">🎨 หน้าตา & ตำแหน่ง Overlay</button>
         <button class="win-tab-btn" id="btnAskTab3" onclick="switchAskTab(3)">🗂️ ผลโหวตที่เก็บไว้</button>
+        <button type="button" class="tu-hint" data-tu-hint="win.ask" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้" id="askHint">?</button>
       </div>
     </div>
 
@@ -2204,6 +2209,7 @@ SOFTWARE.
     <div class="floating-footer">
       <span class="rz-foot-note">ผลจะแสดงบนจอ OBS และจอ Studio พร้อมกัน</span>
       <div class="floating-footer-right">
+        <button type="button" class="tu-hint" data-tu-hint="win.randomizer" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button>
         <button type="button" class="btn-topbar-action" onclick="closeToolWindow('randomizer')">ปิดหน้าต่าง</button>
         <button type="button" class="btn-topbar-action primary" id="btnRandRun" onclick="runSpinRandomizer()">เริ่มสุ่มบนจอ OBS ทันที</button>
       </div>
@@ -2733,6 +2739,11 @@ SOFTWARE.
         <div id="sec-themes" class="settings-section-pane" style="display: none;">
           <div class="settings-section-title"><svg class="lci" aria-hidden="true"><use href="#lci-palette"/></svg> ธีม & การแสดงผลหน้าตาโปรแกรม</div>
           <div class="settings-section-desc">เลือกสีสัน รูปแบบอินเทอร์เฟซ และขนาดองค์ประกอบบนจอ</div>
+
+          <div class="modal-form-group" style="margin-bottom: 14px;">
+            <label class="modal-form-label" id="appLangLabel" data-i18n-skip>ภาษา / Language:</label>
+            <div class="app-lang" id="appLang" role="group" aria-labelledby="appLangLabel" data-i18n-skip><button type="button" data-lang="th" lang="th">ไทย</button><button type="button" data-lang="en" lang="en">English</button></div>
+          </div>
 
           <div class="modal-grid-2" style="margin-bottom: 14px;">
             <div class="modal-form-group">
@@ -3914,6 +3925,7 @@ SOFTWARE.
         📥 Export ข้อความ
       </button>
       <div class="floating-footer-right">
+        <button type="button" class="tu-hint" data-tu-hint="win.author-profile" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button>
         <button class="btn-topbar-action" onclick="closeToolWindow('author-profile')">ปิดหน้าต่าง</button>
         <button class="btn-topbar-action primary" id="btnSaveAuthorProfile" onclick="saveAuthorProfileChanges()">บันทึก</button>
       </div>
@@ -3975,6 +3987,7 @@ SOFTWARE.
         ฐานข้อมูลคนดูเชื่อมโยง Local Data Persistence
       </div>
       <div class="floating-footer-right">
+        <button type="button" class="tu-hint" data-tu-hint="win.user-manager" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button>
         <button class="btn-topbar-action primary" title="ปิดหน้าต่าง" onclick="closeToolWindow('user-manager')">ปิดหน้าต่าง</button>
       </div>
     </div>
@@ -4050,6 +4063,7 @@ SOFTWARE.
           <div style="display: flex; align-items: center; gap: 8px;">
             <span>🤖 โมเดลเสียง AI RVC</span>
             <span class="badge rvc-status-badge idle" id="rvcStatusLabel">ยังไม่ได้โหลดโมเดล</span>
+            <button type="button" class="tu-hint" data-tu-hint="voice.rvc" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button>
           </div>
           <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #94a3b8; cursor: pointer;">
             <input type="checkbox" id="chkEnableRvc" onchange="toggleRvcStatus(this.checked)" style="accent-color: #7c3aed; width: 15px; height: 15px;">
@@ -4096,7 +4110,7 @@ SOFTWARE.
       <!-- Card 3: ปรับแต่ง Volume, Speed & Pitch ทั้งหมด -->
       <div class="voice-setting-card">
         <div class="voice-setting-card-title">
-          <span>🎚️ ปรับแต่งเสียง (Volume, Speed & Pitch)</span>
+          <span style="display:inline-flex;align-items:center;gap:8px"><span>🎚️ ปรับแต่งเสียง (Volume, Speed & Pitch)</span><button type="button" class="tu-hint" data-tu-hint="voice.pitch" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button></span>
           <button class="voice-link" style="font-size: 12px;" onclick="resetVoiceAudioSliders()">🔄 คืนค่าสไลเดอร์</button>
         </div>
 
@@ -4245,6 +4259,7 @@ SOFTWARE.
         💡 บันทึกการตั้งค่าเสียงอ่านลงโปรแกรมอัตโนมัติ
       </div>
       <div class="floating-footer-right">
+        <button type="button" class="tu-hint" data-tu-hint="win.voice-settings" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button>
         <button class="btn-topbar-action" onclick="closeToolWindow('voice-settings')">ปิดหน้าต่าง</button>
       </div>
     </div>
@@ -5178,6 +5193,7 @@ SOFTWARE.
         <button type="button" class="composer-btn-tool success" id="btnCompSave" title="บันทึกเลย์เอาต์หน้าจอ">
           💾 บันทึก
         </button>
+        <button type="button" class="tu-hint" data-tu-hint="win.composer" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button>
         <div style="width:1px; height:18px; background:rgba(255,255,255,0.12); margin:0 4px;"></div>
         <button class="btn-win-action" title="ย่อหน้าต่าง" onclick="minimizeWindow('composer')">−</button>
         <button class="btn-win-action" id="btnMaxComposer" title="ขยายเต็มจอ / ย่อขนาดเดิม" onclick="toggleMaximizeWindow('composer')">🗖</button>
@@ -5191,6 +5207,7 @@ SOFTWARE.
         <div class="composer-page-tabs" id="composerPageTabs" style="display:flex; align-items:center; gap:6px;">
           <!-- Populated by composer_studio.js -->
         </div>
+        <button type="button" class="tu-hint" data-tu-hint="composer.pages" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button>
       </div>
       <!-- View & Zoom Tools -->
       <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
@@ -5378,6 +5395,7 @@ SOFTWARE.
               <div id="compCustTitle" style="font-size:13.5px; font-weight:700; color:#f2f3f5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">ปรับแต่งวิดเจ็ต</div>
               <div id="compCustType" style="font-size:11px; color:var(--dc-text-muted);">เลือกวิดเจ็ตเพื่อตั้งค่า</div>
             </div>
+            <button type="button" class="tu-hint" data-tu-hint="" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้" id="compCustHint">?</button>
           </div>
           <button type="button" class="composer-btn-collapse" id="btnCollapseCustPanel" title="หุบแถบตั้งค่าเพื่อดูภาพรวมจอ">
             ◀ หุบแถบ
@@ -5407,7 +5425,7 @@ SOFTWARE.
       <!-- Right: Layers & Transform Inspector -->
       <div class="composer-sidebar-right">
         <div class="composer-side-header composer-layers-header">
-          <div class="composer-layers-caption"><span>เลเยอร์วิดเจ็ตในหน้านี้</span><span id="composerLayerCount">ลำดับชั้น</span></div>
+          <div class="composer-layers-caption"><span style="display:inline-flex;align-items:center;gap:8px">เลเยอร์วิดเจ็ตในหน้านี้ <button type="button" class="tu-hint" data-tu-hint="composer.layers" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button></span><span id="composerLayerCount">ลำดับชั้น</span></div>
           <button type="button" class="btn-expand-layers" id="btnToggleLayersExpand" title="สลับขยายดูเลเยอร์ทั้งหมด / ย่อขนาด">⛶ ขยายดูทั้งหมด</button>
         </div>
         <div class="composer-layers-list" id="composerLayersList">
@@ -6540,6 +6558,7 @@ try {
       const b3 = document.getElementById('btnAskTab3'), p3 = document.getElementById('paneAskTab3');
       if (b3) b3.classList.toggle('active', tabNum === 3);
       if (p3) p3.style.display = tabNum === 3 ? 'block' : 'none';
+      document.getElementById('askHint')?.setAttribute('data-tu-hint', ['win.ask', 'ask.look', 'ask.history'][tabNum - 1]);
       if (tabNum === 3 && typeof askHistoryRender === 'function') askHistoryRender();
       if (tabNum === 2) { try { initAskTab2Controls(); } catch (_) {} }
 
@@ -10511,6 +10530,7 @@ savedOrder.forEach(id => {
           html += `<div class="context-menu-header">ปุ่มแถบซ้าย</div><div style="font-size:11.5px; color:#949ba4; padding:6px 10px;">ไม่มีปุ่มที่ซ่อนอยู่</div>`;
         }
       }
+      html += '<button class="context-menu-item" type="button" data-tu-hint="home.rail"><span>วิธีซ่อนและเรียกปุ่มกลับ</span></button>';
       menu.innerHTML = html;
       menu.querySelectorAll('[data-rail-hide]').forEach(b => b.onclick = () => { setRailButtonHidden(b.dataset.railHide, true); hideContextMenu(); });
       menu.querySelectorAll('[data-rail-show]').forEach(b => b.onclick = () => { setRailButtonHidden(b.dataset.railShow, false); hideContextMenu(); });
@@ -15883,6 +15903,7 @@ savedOrder.forEach(id => {
 <script src="./alert_studio.js"></script>
 <script src="./relay_panel.js"></script>
 <script src="./tutorial.js"></script>
+<script src="./tutorial_hints.js"></script>
 
   <script src="./keyboard_controls.js"></script><script src="./ui_readability.js"></script><script src="./viewer_preview.js"></script><script src="./viewer_connections.js"></script><script src="./live_chat_scroll.js"></script>
   <script src="./giveaway_controls.js"></script>

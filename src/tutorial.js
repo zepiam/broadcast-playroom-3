@@ -66,6 +66,7 @@
       const changed = JSON.stringify(now.doc) !== JSON.stringify(doc) || now.online !== online;
       doc = now.doc; online = now.online;
       if (changed || !drawn) draw();
+      if (changed) { try { localStorage.setItem('bp3_tutorial_rev', String(Date.now())); } catch (_) {} }   // the ? buttons in other windows check again
     } catch (_) { online = false; draw(); }
     finally { asking = false; }
   }
@@ -80,6 +81,7 @@
       if (online === false) { box.append(make('span', '', 'ตรวจอินเทอร์เน็ต แล้วลองใหม่')); const b = make('button', 'tu-retry', 'ลองใหม่'); b.type = 'button'; b.onclick = () => { online = null; draw(); load(); }; box.append(b); }
       host.append(box); return;
     }
+    const jumped = follow();
     if (!list.some(t => t.id === topicId)) { let last = ''; try { last = localStorage.getItem(SEEN) || ''; } catch (_) {} topicId = list.some(t => t.id === last) ? last : list[0].id; pageAt = 0; }
     pageAt = Math.min(pageAt, topic().pages.length - 1);
     if (drawn !== 'full') {
@@ -87,7 +89,7 @@
       host.append(make('div', 'tu-side'), make('div', 'tu-main'));   // not <nav>: a pop-out window hides those
       host.firstChild.setAttribute('role', 'navigation'); host.firstChild.setAttribute('aria-label', 'หัวข้อ');
     }
-    drawSide(); drawPage();
+    drawSide(); drawPage(); if (jumped) showTopic();
   }
 
   function drawSide() {
@@ -164,6 +166,21 @@
     seen = new IntersectionObserver(list => list.forEach(e => { e.target.dataset.inView = e.isIntersecting ? '1' : ''; playClip(e.target); }), { root: page, threshold: 0.25 });
     watchClips(page);
   }
+
+  // a ? somewhere in the app asked for a page (tutorial_hints.js); kept until the tutorial is here, then used once
+  let want = null;
+  try { const w = JSON.parse(localStorage.getItem('bp3_tutorial_want') || 'null'); if (w && Date.now() - w.at < 20000) want = w; } catch (_) {}
+  function follow() {
+    const t = want && topics().find(x => x.id === want.topic); if (!t) return false;
+    const s = doc.sections.find(x => x.topics.includes(t)); shut.delete(s.id);
+    const page = Math.max(0, t.pages.findIndex(p => p.id === want.page)); want = null; topicId = t.id; pageAt = page;
+    try { localStorage.setItem(SEEN, t.id); } catch (_) {}
+    return true;
+  }
+  const wanted = (w) => { want = w; if (doc && drawn === 'full' && isOpen() && follow()) { drawSide(); drawPage(); showTopic(); } };
+  const showTopic = () => body()?.querySelector('.tu-topic[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  window.addEventListener('storage', (e) => { if (e.key === 'bp3_tutorial_want' && e.newValue) { try { wanted(JSON.parse(e.newValue)); } catch (_) {} } });
+  window.addEventListener('bp3:tutorial-want', (e) => wanted(e.detail));
 
   function turn(dir) { const t = topic(); if (t && t.pages[pageAt + dir]) { pageAt += dir; drawPage(); body().querySelector(dir < 0 ? '.tu-arrow.prev' : '.tu-arrow.next')?.focus({ preventScroll: true }); } }
 
