@@ -8649,3 +8649,8 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Checked:** all 50 places pressed with the real published tutorial, in Thai and in English. Each opened its own topic and page, and the page titles were read against the place. All 36 topics can be reached from a ?.
 - **Added:** the RVC card and the Volume, Speed & Pitch card under Settings, เสียงอ่าน had no ? while the same cards in the voice window did.
 - **Tests:** build and smoke test, `verify_tutorial_hints` (now also presses a place again in every window that has it) and i18n_coverage PASS. Not tried in the installed app.
+
+## 2026-12-28 | Tutorial draft: vote result graph in the live chat (not published)
+- **Asked** through the men9ch.com session, with the owner's words. New page `p_bbvt69st` in the polls topic, after "Start and end the vote": the result card that appears in the app's live chat, with Thai and English pictures of the real card and made-up votes. It says only the streamer sees this card.
+- **State:** draft rev 404, 118 pages, all earlier pages and ids unchanged, the Editor's check finds 0 problems. The website still shows edition 1.
+- **Review of the whole tutorial:** proposed to the owner, waiting for an answer: Replie, basic troubleshooting, banned words and blocking, Game Overlay, Streamlabs followers, TTS Recorder, and some spelling fixes.
