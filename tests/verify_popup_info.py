@@ -181,7 +181,11 @@ with sync_playwright() as p:
     try: o.wait_for_function(LIVE + "==='m4'", timeout=4000); dt = time.time() - t0
     except Exception: dt = None
     check('▶ puts that message on OBS within 1 s (no layout save in between)', dt is not None and dt < 1.0, str(dt))
-    check('▶ plays the message in the editor preview', cp.evaluate("(()=>{const b=document.querySelector('#widget-a .pi-live');return b?b.dataset.mid:null})()") == 'm4')
+    PREV = "(()=>{const b=document.querySelector('#widget-a .pi-live');return b?b.dataset.mid:null})()"; t1 = time.time()
+    try: cp.wait_for_function(PREV + "==='m4'", timeout=1000)   # it starts 60 ms after the click, OBS can be quicker than that
+    except Exception: pass
+    print('   editor preview after', round(time.time() - t1, 3), 's')
+    check('▶ plays the message in the editor preview', cp.evaluate(PREV) == 'm4')
     check('▶ no longer saves a test request into the layout', not (layout_widget('a').get('piTest') or {}).get('at'))
     a = o.evaluate(READ, 'a')
     check('the ▶ message has the new settings', 'pi-s-ledsign' in a['cls'] and a['label'] and ':' in a['label'] and abs(a['dl'] - a['dr']) <= 2 and a['ring'] and a['prog'] is None, str(a))

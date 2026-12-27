@@ -13,8 +13,7 @@ with tempfile.TemporaryDirectory() as tmp:
    # v3.57 removed the topbar Overlay button and its right-click menu; the same two actions now live in Composer (live test) and Settings > OBS.
    with ctx.expect_page() as opened:page.locator('#btnRailComposer').click()
    composer=opened.value;composer.wait_for_load_state('domcontentloaded')
-   with ctx.expect_page() as opened:composer.locator('#btnCompTestBrowser').click()
-   preview=opened.value;preview.wait_for_load_state();assert preview.url==base+'/?p=1&test=1',preview.url;preview.close()
+   assert composer.locator('#btnCompTestBrowser').count()==0   # removed 2026-12-27 (the owner)
    with ctx.expect_page() as opened:page.locator('#btnRailSettings').click()
    settings=opened.value;settings.wait_for_load_state();settings.wait_for_function("[...document.querySelectorAll('.settings-section-pane')].some(e=>getComputedStyle(e).display!=='none')");settings.locator('#nav-sec-obs').click();settings.locator('#sec-obs').wait_for(state='visible');print('PASS Composer live test opens active server preview and OBS settings');browser.close()
  finally:server.shutdown();server.server_close()

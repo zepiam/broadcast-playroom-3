@@ -1915,7 +1915,7 @@ SOFTWARE.
         <section class="rp-main" aria-labelledby="rpListTitle">
           <div class="rp-listhead">
             <h3 id="rpListTitle">คำสั่งของคุณ <span id="rpCount" style="font-weight:600;color:var(--rp-muted);font-size:14px;"></span></h3>
-            <button type="button" class="rp-btn primary" id="btnRpNew" onclick="editReplieCommand()">+ สร้างคำสั่งใหม่</button>
+            <button type="button" class="rp-btn primary" id="btnRpNew" onclick="BP3PopupCommands.edit()">+ สร้างคำสั่งใหม่</button>
           </div>
           <div id="rpEmpty" class="rp-empty" hidden><b>ยังไม่มีคำสั่ง</b>กด "สร้างคำสั่งใหม่" เพื่อตั้งคำสั่งแรก เช่น !hi ให้ขึ้นข้อความทักทายบนจอ</div>
           <ul class="rp-list" id="rpList" aria-label="รายการคำสั่ง Replie"></ul>
@@ -1949,7 +1949,7 @@ SOFTWARE.
           </details>
           <section class="rp-panel" aria-labelledby="rpHelpTitle">
             <h3 id="rpHelpTitle">ป้ายบนการ์ดหมายถึงอะไร</h3>
-            <p class="rp-note"><b>ใช้ค่าเริ่มต้น</b> คือคำสั่งแบบง่าย ใช้ตำแหน่งและเวลาจากกล่องด้านบน<br><b>ตั้งค่าเอง</b> คือคำสั่งที่ตั้งตำแหน่ง เวลา และลูกเล่นละเอียดในหน้าแก้ไข<br><b>ปิดอยู่</b> คือผู้ชมพิมพ์แล้วจะไม่มีอะไรขึ้นจอ จนกว่าจะเปิดใช้อีกครั้ง</p>
+            <p class="rp-note"><b>ใช้ค่าเริ่มต้น</b> คือคำสั่งแบบง่าย ใช้ตำแหน่งและเวลาจากกล่องด้านบน<br><b>ตั้งค่าเอง</b> คือคำสั่งที่ตั้งตำแหน่ง เวลา และลูกเล่นละเอียดในหน้าแก้ไข<br><b>Popup Info</b> คือคำสั่งที่ขึ้นเป็นแถบหรือรูปแบบ Popup Info<br><b>ปิดอยู่</b> คือผู้ชมพิมพ์แล้วจะไม่มีอะไรขึ้นจอ จนกว่าจะเปิดใช้อีกครั้ง</p>
           </section>
         </aside>
       </div>
@@ -5175,9 +5175,6 @@ SOFTWARE.
         <button type="button" class="composer-btn-tool primary" id="btnCompAddObs" title="ใส่หน้านี้ลงใน Scene ของ OBS">ใส่ลง OBS</button>
         <button type="button" class="composer-btn-tool" id="btnCompCopyObs" title="คัดลอกลิงก์ Overlay สำหรับ OBS">
           🔗 ลิงก์ OBS
-        </button>
-        <button type="button" class="composer-btn-tool" id="btnCompTestBrowser" title="เปิดหน้าต่างทดสอบหน้าจอ Overlay สดในเบราว์เซอร์ทันที">
-          🧪 ทดสอบในเบราว์เซอร์
         </button>
         <button type="button" class="composer-btn-tool success" id="btnCompSave" title="บันทึกเลย์เอาต์หน้าจอ">
           💾 บันทึก
@@ -15836,7 +15833,7 @@ savedOrder.forEach(id => {
   <script src="./legacy_video.js"></script>
   <script src="./now_playing_renderer.js"></script>
   <script src="./game_overlay_chat_controls.js"></script>
-  <script src="./tool_controls.js"></script><script src="./first_setup.js"></script><script src="./replie_command_editor.js"></script>
+  <script src="./tool_controls.js"></script><script src="./first_setup.js"></script><script src="./popup_commands.js"></script><script src="./replie_command_editor.js"></script>
   <script src="./tts_avatar.js"></script>
   <script src="./tts_spatial.js"></script>
   <script src="./event_alert.js"></script>

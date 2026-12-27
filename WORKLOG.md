@@ -8476,3 +8476,14 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - Checked all 15 themes with all 15 accent colours. Letters on green, red and pink accents were hard to read in white, so they are dark now. Tabs and text cards got a thin edge, because some themes (Slate, Tokyo) use nearly the same colour for card and page. A theme changed in Settings shows at once in an open Tutorial window.
 - **Tests:** `tests/verify_tutorial_window.py` 41 pass, now with the theme sweep.
 - Also fixed: a picture as wide as the page stuck out by a few pixels.
+
+## 2026-12-27 | Replie merged into Popup Info, pictures in Popup Info (not released)
+- **Why:** the owner wants chat commands to show like Popup Info, each with its own theme or as a picture, and pictures (timed or by command) placed with x/y sliders, never off the screen, with a chosen entrance and exit.
+- **Popup Info settings** have two tabs, timed and chat commands. Each message or command is text, a picture or both. Pictures: position and size sliders, entrance, exit, and a small screen that shows the place. Commands: own theme or the Popup Info theme, show time, anti-spam.
+- **On screen:** a command goes before a timed message, which comes back for the rest of its time. Several commands wait in line, the same one is never in line twice. Pictures have their own line beside the bar. A page without Popup Info shows the bar at the bottom left. ▶ shows at once, and the sliders move the picture that is up on OBS.
+- **Data:** commands stay in `bp3_replie_commands`; new ones carry `pi` and travel in `REPLIE_ACTION`. Old commands look and open as before until changed with the button in the tab, and can go back. The Replie window makes and edits the new kind (`src/popup_commands.js`, new); its old dialog stays for old commands.
+- **Removed** the "test in browser" button from the Composer top bar (owner's request), with its code, English text and entry in `docs/tutorial_icons.json`.
+- **Translation check fixed:** `verify_i18n_coverage.py` read only the first script on each line of index.html, so it missed files such as composer_studio.js. It reads all of them now, and the older texts without English were added.
+- Also fixed: a bar replaced before its first frame could raise a page error; the Demo hint described the behaviour before v3.145.
+- **Tests:** new `tests/verify_popup_commands.py` 33 pass; Popup Info, fit, Replie chat path and defaults, ASK, widget parity, Composer toolbar and demos, Dock plugins and English, Tutorial, i18n, no browser prompts and web safety pass. One Popup Info check now waits up to 1 s, because OBS can be quicker than the 60 ms the editor preview takes.
+- **Not tested:** real OBS, a real live chat, compatibility 128 (edited for the new Replie button, runs before the release).

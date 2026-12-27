@@ -33,7 +33,7 @@
     const cmd=Object.keys(window._replieCommands).sort((a,b)=>b.length-a.length).find(key=>clean===key.toLowerCase() || clean.startsWith(key.toLowerCase()+' '));
     const rule=window._replieCommands[cmd];if(!rule || rule.enabled===false)return;
     if(Date.now()-(cooldowns.get(cmd)||0)<(Number(rule.cooldown)||0)*1000)return;
-    cooldowns.set(cmd,Date.now());demoReplieAction(cmd,`${effectiveName}: ${rule.text || ''}`,rule.emotion);
+    cooldowns.set(cmd,Date.now());demoReplieAction(cmd,`${effectiveName}: ${rule.text || ''}`,rule.emotion,{chat:true});
   };
   window.renderReplieCommands=function(){
     const doc=getToolDocument('replie');const tbody=doc.querySelector('#paneReplieTab1 tbody');if(!tbody)return;

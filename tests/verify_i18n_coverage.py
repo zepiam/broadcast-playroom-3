@@ -5,7 +5,7 @@ import json, os, subprocess, sys, tempfile
 from pathlib import Path
 sys.dont_write_bytecode = True; sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 ROOT = Path(__file__).resolve().parents[1]; os.chdir(ROOT)
-APP = ['src/index.html'] + sorted({'src/' + l.split('src="./')[1].split('"')[0].split('?')[0] for l in open('src/index.html', encoding='utf-8') if 'src="./' in l and '.js' in l})
+APP = ['src/index.html'] + sorted({'src/' + f for f in __import__('re').findall(r'src="\./([^"?]+\.js)', open('src/index.html', encoding='utf-8').read())})   # several scripts can share one line
 OBS = ['src/composer.html', 'src/rank_games.html', 'src/discord_voice_style.html', 'src/input_layout_editor.html', 'src/overlay.html', 'src/dock.html', 'src/legacy_chat.html', 'src/legacy_game_chat.html', 'src/legacy_viewer.html',
        'src/live_overlay.js', 'src/legacy_ask.js', 'src/legacy_avatar.js', 'src/legacy_emotes.js', 'src/legacy_goal.js', 'src/legacy_image.js',
        'src/legacy_replie.js', 'src/legacy_text.js', 'src/legacy_video.js', 'src/now_playing_renderer.js', 'src/viewer_connections.js',
@@ -28,7 +28,7 @@ print(f'{len(found)} Thai texts found, {len(d)} in the dictionary')
 ok = not missing and not bad_slots
 if missing:
     print(f'FAIL {len(missing)} Thai texts have no English (add them to src/i18n_en.js):')
-    for k in missing[:80]: print('   ', k, '<-', ', '.join(found[k])[:60])
+    for k in missing: print('   ', k, '<-', ', '.join(found[k])[:60])
 if bad_slots:
     print('FAIL placeholders differ between Thai and English:', bad_slots[:10])
 print('ALL PASS' if ok else 'SOME FAILED'); sys.exit(0 if ok else 1)

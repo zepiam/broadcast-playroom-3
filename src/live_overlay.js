@@ -78,8 +78,9 @@
     chat.length=0;
     document.querySelectorAll('[id^="widget-chat-feed-"],[id^="widget-balloon-feed-"],[id^="widget-character-feed-"],[id^="widget-danmaku-feed-"],[id^="widget-emote-party-"]').forEach(el=>{el.replaceChildren();if(el.id.startsWith('widget-character'))el.style.visibility='hidden';});
   }
-  function hideReplie() {if(window.BP3LegacyReplie)window.BP3LegacyReplie.dismiss();replie=null;document.querySelectorAll('[data-live-replie]').forEach(el=>{el.replaceChildren();el.style.display='none';});}
+  function hideReplie() {window.BP3PopupInfo?.dismiss();if(window.BP3LegacyReplie)window.BP3LegacyReplie.dismiss();replie=null;document.querySelectorAll('[data-live-replie]').forEach(el=>{el.replaceChildren();el.style.display='none';});}
   function showReplie(data) {
+    if(data.pi){window.BP3PopupInfo?.command(data);return;}   // a chat command made in Popup Info
     if(window.BP3LegacyReplie){replie=data;window.BP3LegacyReplie.render(data);clearTimeout(timers.get('replie'));if(!data.isLoop)later('replie',()=>{replie=null;},(Number(data.duration)||4)*1000);return;}
     hideReplie();replie=data;
     let targets=widgets('replie').map(w=>document.getElementById(`liveReplie_${w.id}`)).filter(Boolean);

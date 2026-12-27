@@ -40,7 +40,7 @@ with sync_playwright() as p:
     # make the command in the Replie window: 10 s cooldown, shown 3 s
     with app.expect_popup() as info: app.locator('#btnRailReplie').click()
     rp = info.value; rp.wait_for_load_state('domcontentloaded'); rp.wait_for_timeout(800)
-    rp.locator('#btnRpNew').click(); rp.locator('#rpe_command').fill('!hug')
+    rp.evaluate("editReplieCommandClassic()"); rp.locator('#rpe_command').fill('!hug')
     rp.locator('[id="rpe_ticker.text"]').fill('ส่งกอดให้ทุกคน'); rp.locator('#rpe_duration_sec').fill('3'); rp.locator('#rpe_cooldown').fill('10')
     rp.locator('#replieCommandEditor button[type="submit"]').click(); rp.locator('#replieCommandEditor').wait_for(state='detached')
     app.wait_for_function("!!(window._replieCommands||{})['!hug']", timeout=3000)

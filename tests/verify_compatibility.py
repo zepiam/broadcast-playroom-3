@@ -173,7 +173,7 @@ try:
   replie2=opened('#btnRailReplie')
   # current Replie editor (v3.6x): dialog with rpe_* fields, command rows in #rpList with labelled buttons
   def rp_save():replie2.locator('#replieCommandEditor button[type="submit"]').click();replie2.locator('#replieCommandEditor').wait_for(state='detached')
-  replie2.locator('#btnRpNew').click();replie2.locator('#rpe_command').fill('!audit');replie2.locator('#replieCommandEditor label:has(input[name="rpe_mode"][value="combo"])').click()
+  replie2.evaluate("editReplieCommandClassic()");replie2.locator('#rpe_command').fill('!audit');replie2.locator('#replieCommandEditor label:has(input[name="rpe_mode"][value="combo"])').click()
   replie2.locator('[id="rpe_ticker.text"]').fill('AUDIT REPLY');replie2.locator('[id="rpe_image.image_url"]').fill(base+'/audit/image.svg');replie2.locator('#rpe_duration_sec').fill('4');rp_save()
   row=replie2.locator('#rpList li').filter(has_text='!audit')
   record('Replie create stores actual command',row.count()==1)
@@ -237,7 +237,7 @@ try:
   record('Viewer commands never fall back to Web Speech',app.evaluate('window.auditSpeech.length')==fallbacks_before)
   record('Silenced voting command still counts',app.evaluate("window._askPollState.choices[1].votes>0"))
   record('Command chat rows show they were not spoken',app.locator('#chatList .tts-skipped').count()>=8)
-  replie_filter=opened('#btnRailReplie');replie_filter.locator('#btnRpNew').click();replie_filter.locator('#rpe_command').fill('auditword');replie_filter.locator('[id="rpe_ticker.text"]').fill('CUSTOM COMMAND ACTION');replie_filter.locator('#replieCommandEditor button[type="submit"]').click();replie_filter.locator('#replieCommandEditor').wait_for(state='detached')
+  replie_filter=opened('#btnRailReplie');replie_filter.evaluate("editReplieCommandClassic()");replie_filter.locator('#rpe_command').fill('auditword');replie_filter.locator('[id="rpe_ticker.text"]').fill('CUSTOM COMMAND ACTION');replie_filter.locator('#replieCommandEditor button[type="submit"]').click();replie_filter.locator('#replieCommandEditor').wait_for(state='detached')
   app.wait_for_function("Object.keys(window._replieCommands||{}).some(k=>k.replace(/^!/,'')==='auditword')",timeout=3000)   # created in the Replie window, triggered from chat in the main window
   requests_before=len(tts_requests);fallbacks_before=app.evaluate('window.auditSpeech.length')
   incoming('configured_command_auditor','auditword');app.wait_for_timeout(1200)

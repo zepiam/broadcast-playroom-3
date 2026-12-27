@@ -2041,12 +2041,23 @@
   const PI_STATE = new Map();
   const PI_LIVE = new Map();   // Composer hold / demo per widget (OBS pages)
   const piEsc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const PI_KINDS = [['text', '💬 ข้อความ'], ['image', '🖼️ รูปภาพ'], ['both', 'ทั้งสองอย่าง']];
+  const piSafeImg = (u) => { const s = String(u || '').trim(); return /^(https?:\/\/|\/|\.\/|data:image\/)/i.test(s) ? s : ''; };
+  // the picture part of a message or a chat command; x and y are percent of the free room, so 0 and 100 both stay on screen
+  function piPicOf(m) {
+    const num = (v, d, lo, hi) => { const n = Number(v); return v !== '' && v != null && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+    const anim = (v, d) => PI_ANIMS.some(a => a[0] === v) ? v : d;
+    return { img: piSafeImg(m.img), x: num(m.x, 50, 0, 100), y: num(m.y, 50, 0, 100), size: num(m.size, 40, 10, 100), picIn: anim(m.picIn, 'zoom'), picOut: anim(m.picOut, 'fade') };
+  }
+  const piKind = (m) => PI_KINDS.some(k => k[0] === m.kind) ? m.kind : 'text';
+  const piHasText = (m) => m.kind !== 'image' && !!String(m.text || '').trim();
+  const piHasPic = (m) => (m.kind === 'image' || m.kind === 'both') && !!m.img;
   function piOpts(w) {
     const msgs = Array.isArray(w.piMessages) ? w.piMessages : PI_DEFAULT_MESSAGES();
     const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
     const anim = (v, d) => PI_ANIMS.some(a => a[0] === v) ? v : d;
     return {
-      messages: msgs.map((m, i) => ({ id: String(m.id || 'm' + (i + 1)), label: String(m.label ?? ''), text: String(m.text ?? ''), every: num(m.every, 10, 1, 1440), on: m.on !== false })),
+      messages: msgs.map((m, i) => ({ id: String(m.id || 'm' + (i + 1)), label: String(m.label ?? ''), text: String(m.text ?? ''), every: num(m.every, 10, 1, 1440), on: m.on !== false, kind: piKind(m), ...piPicOf(m) })),
       style: PI_STYLES.some(s => s[0] === w.piStyle) ? w.piStyle : 'pop',
       labelMode: ['text', 'time', 'date', 'datetime', 'none'].includes(w.piLabelMode) ? w.piLabelMode : 'text',
       clock: ['none', 'time', 'datetime'].includes(w.piClock) ? w.piClock : 'time',
@@ -2089,7 +2100,7 @@
     PI_REG.set(String(w.id), w);
     const o = piOpts(w);
     const editor = !!document.getElementById('composerCanvasStage');
-    const first = o.messages.find(m => m.on && m.text.trim()) || { label: 'ประกาศ', text: 'ข้อความประกาศ' };
+    const first = o.messages.find(m => m.on && piHasText(m)) || { label: 'ประกาศ', text: 'ข้อความประกาศ' };
     const justify = o.align === 'center' ? 'center' : o.align === 'right' ? 'flex-end' : 'flex-start';
     // OBS pages get an empty host: the schedule puts the bar in it only while a message is up.
     // A held or demo bar is put back at once after a redraw (no flicker while the owner edits).
@@ -2118,7 +2129,7 @@
   // a text wider than its space: start shown first, then a seamless loop until `until` (finite number of rounds)
   function piStartMarquee(bar, o, until) {
     const box = bar.querySelector('.pi-text'), track = bar.querySelector('.pi-track'), msg = bar.querySelector('.pi-msg');
-    if (!box || !track || !msg || track.dataset.marquee) return;
+    if (!bar.isConnected || !box || !track || !msg || track.dataset.marquee) return;   // replaced before its first frame
     const bcs = getComputedStyle(box);
     const over = msg.scrollWidth - (box.clientWidth - parseFloat(bcs.paddingLeft) - parseFloat(bcs.paddingRight));
     if (over <= 2) return;
@@ -2208,7 +2219,7 @@
   function piPreview(wid, mid, ms) {
     const w = PI_REG.get(String(wid)); if (!w) return;
     const host = document.querySelector(`#composerCanvasStage .pi-host[data-pi="${CSS.escape(String(wid))}"]`); if (!host) return;
-    const o = piOpts(w), msg = o.messages.find(m => m.id === mid) || o.messages.find(m => m.on) || o.messages[0]; if (!msg) return;
+    const o = piOpts(w), msg = o.messages.find(m => m.id === mid && piHasText(m)) || o.messages.find(m => m.on && piHasText(m)) || o.messages.find(piHasText); if (!msg) return;
     clearTimeout(host._piTimer);
     host.classList.add('pi-previewing');
     const total = ms || Math.min(o.duration, 12) * 1000, until = Date.now() + total;
@@ -2220,7 +2231,8 @@
     const host = document.querySelector(`#composerCanvasStage .pi-host[data-pi="${CSS.escape(String(w.id))}"]`); if (!host) return;
     const bar = host.querySelector('.pi-live'); if (!bar || bar.dataset.leaving) return;
     const until = Number(bar.dataset.until) || 0; if (until <= Date.now()) return;
-    const o = piOpts(w), msg = o.messages.find(m => m.id === bar.dataset.mid) || o.messages.find(m => m.on) || o.messages[0]; if (!msg) return;
+    if (String(bar.dataset.mid).startsWith('cmd:')) return;   // a chat command keeps its own look
+    const o = piOpts(w), msg = o.messages.find(m => m.id === bar.dataset.mid) || o.messages.find(m => m.on && piHasText(m)); if (!msg) return;
     piShow(host, w, o, msg, until, false, Number(bar.dataset.total) || 0);
   }
   window.BP3PopupInfoPreview = piPreview;
@@ -2228,6 +2240,7 @@
   window.addEventListener('bp3:remote-event', (e) => {
     const it = e.detail; if (!it || it.event !== 'POPUP_INFO' || document.getElementById('composerCanvasStage')) return;
     const p = it.payload || {}, id = String(p.id || ''), now = Date.now();
+    if (p.kind === 'pic') { piPicEvent(p); return; }
     if (!id || !p.w || typeof p.w !== 'object') return;
     const lv = PI_LIVE.get(id) || {};
     if (p.kind === 'hold') {
@@ -2246,7 +2259,7 @@
   function piLiveTick(host, id, now, d) {
     const lv = PI_LIVE.get(id); if (!lv) return false;
     const pause = () => { const st = PI_STATE.get(id); if (st) { st.showing = null; st.nextFree = now + 1500; } };
-    const first = (o, mid) => o.messages.find(m => m.id === mid && m.text.trim()) || o.messages.find(m => m.on && m.text.trim()) || o.messages.find(m => m.text.trim());
+    const first = (o, mid) => o.messages.find(m => m.id === mid && piHasText(m)) || o.messages.find(m => m.on && piHasText(m)) || o.messages.find(piHasText);
     const dm = lv.demo;
     if (dm) {
       const o = piOpts(dm.w);
@@ -2294,6 +2307,151 @@
     if (!lv.hold && !lv.demo) PI_LIVE.delete(id);
     return false;
   }
+  // ══ Pictures and chat commands (merged with Replie) ══
+  // Pictures have a place of their own on the screen, one at a time, beside the bar. Commands use the Popup Info bar
+  // (its place and options, a theme of their own if chosen) and go before the timed messages.
+  const piStage = () => document.getElementById('obsCanvasStage') || document.getElementById('composerCanvasStage');
+  const PI_PIC = { queue: [], cur: null };
+  // size is percent of the screen the picture may fill, whole picture always inside
+  function piPicGeom(nw, nh, W, H, s) {
+    const k = Math.min(W * s.size / 100 / nw, H * s.size / 100 / nh), w = nw * k, h = nh * k;
+    return { w, h, l: (W - w) * s.x / 100, t: (H - h) * s.y / 100 };
+  }
+  function piPicPlace(cur) {
+    const st = piStage(); if (!st || !cur.el) return;
+    const g = piPicGeom(cur.nw, cur.nh, st.offsetWidth || CANVAS_WIDTH, st.offsetHeight || CANVAS_HEIGHT, cur.spec);
+    // grows from the same corner it is moved to, so no entrance pushes it over the edge
+    Object.assign(cur.el.style, { left: g.l + 'px', top: g.t + 'px', width: g.w + 'px', height: g.h + 'px', transformOrigin: `${cur.spec.x}% ${cur.spec.y}%` });
+  }
+  function piPicEnd(cur, now) {   // now: straight away, without the exit animation
+    if (!cur || cur.ended) return;
+    cur.ended = true; clearTimeout(cur.timer);
+    const done = () => { if (cur.el) cur.el.remove(); if (PI_PIC.cur === cur) { PI_PIC.cur = null; piPicNext(); } };
+    if (now || !cur.el) { done(); return; }
+    piAnimate(cur.el, cur.spec.picOut, 'out').onfinish = done;
+  }
+  function piPicNext() {
+    if (PI_PIC.cur || !PI_PIC.queue.length) return;
+    const cur = PI_PIC.queue.shift(), st = piStage(); PI_PIC.cur = cur;
+    if (!st) { PI_PIC.cur = null; return; }
+    const im = new Image(); im.alt = ''; im.draggable = false;
+    cur.timer = setTimeout(() => piPicEnd(cur, true), 8000);   // a picture that never arrives must not hold up the rest
+    im.onerror = () => piPicEnd(cur, true);
+    im.onload = () => {
+      if (cur.ended || cur.el) return;
+      clearTimeout(cur.timer);
+      cur.nw = im.naturalWidth || 400; cur.nh = im.naturalHeight || 300;
+      cur.el = document.createElement('div'); cur.el.className = 'pi-pic'; cur.el.dataset.key = cur.key; cur.el.append(im);
+      piPicPlace(cur); st.append(cur.el);
+      cur.until = Date.now() + cur.ms;
+      if (!cur.still) piAnimate(cur.el, cur.spec.picIn, 'in');
+      cur.timer = setTimeout(() => piPicEnd(cur), cur.ms);
+    };
+    im.src = cur.spec.img;
+  }
+  // item: {key, spec, ms, timed, replace, still}. The same picture is never in line twice
+  function piPicPush(item) {
+    const cur = PI_PIC.cur, q = PI_PIC.queue;
+    if (item.replace) {
+      PI_PIC.queue = q.filter(x => x.key !== item.key); PI_PIC.queue.unshift(item);
+      if (cur) piPicEnd(cur, true); else piPicNext();
+      return;
+    }
+    if ((cur && !cur.ended && cur.key === item.key) || q.some(x => x.key === item.key)) return;
+    if (item.timed) q.push(item);
+    else {
+      const at = q.findIndex(x => x.timed); q.splice(at < 0 ? q.length : at, 0, item);
+      if (cur && cur.timed && !cur.ended) {   // the timed picture makes room and comes back for the rest of its time
+        const left = (cur.until || 0) - Date.now();
+        if (left > 3000) q.push({ key: cur.key, spec: cur.spec, ms: left, timed: true });
+        piPicEnd(cur);
+      }
+    }
+    piPicNext();
+  }
+  // from the settings: ▶ shows a picture, a slider moves the one that is up
+  function piPicEvent(p) {
+    const spec = piPicOf(p.spec || {}), key = String(p.key || ''), cur = PI_PIC.cur;
+    if (p.update) { if (cur && cur.el && !cur.ended && cur.key === key && cur.spec.img === spec.img) { cur.spec = spec; piPicPlace(cur); } return; }
+    const ms = Math.min(Number(p.until) - Date.now(), 120000);
+    if (spec.img && ms > 500) piPicPush({ key, spec, ms, replace: true });
+  }
+  let piPicSent = 0, piPicLast = null;
+  function piPicSend(p) {
+    const go = (x) => { try { if (window.BP3Transport) window.BP3Transport.publish('POPUP_INFO', x); else if (window.BP3_BUS) window.BP3_BUS.emit('POPUP_INFO', x); } catch (e) { /* OBS page not reachable */ } };
+    if (!p.update) { go({ kind: 'pic', ...p }); return; }
+    piPicLast = p; if (piPicSent) return;   // a dragged slider: at most ten a second, the last one always goes
+    piPicSent = setTimeout(() => { piPicSent = 0; go({ kind: 'pic', ...piPicLast }); }, 100);
+  }
+  function piPicTest(key, m, ms = PI_DEMO_MS) {
+    const spec = piPicOf(m); if (!spec.img) return;
+    piPicSend({ key, spec, until: Date.now() + ms });
+    if (document.getElementById('composerCanvasStage')) piPicPush({ key, spec, ms, replace: true });
+  }
+  // a changed slider: the picture stands on the Composer canvas for a moment, and moves on OBS if it is up there
+  function piPicPreview(key, m) {
+    const spec = piPicOf(m), cur = PI_PIC.cur; if (!spec.img) return;
+    piPicSend({ key, spec, update: true });
+    if (!document.getElementById('composerCanvasStage')) return;
+    if (cur && cur.el && !cur.ended && cur.key === key && cur.spec.img === spec.img) {
+      cur.spec = spec; piPicPlace(cur);
+      if (cur.still) { clearTimeout(cur.timer); cur.timer = setTimeout(() => piPicEnd(cur), 3500); }
+    } else if (!(cur && cur.key === key && !cur.ended)) piPicPush({ key, spec, ms: 3500, still: true, replace: true });
+    else cur.spec = spec;
+  }
+
+  const PI_CMD = { queue: [], now: null, seen: [] };
+  const PI_CMD_ID = '__bp3_cmd';
+  // no Popup Info on this page: the bar gets a place at the bottom left
+  function piCmdFallback() {
+    const st = piStage(); if (!st) return null;
+    let box = document.getElementById('piCmdFallback');
+    if (!box) {
+      const w = { id: PI_CMD_ID, type: 'popup_info', width: 1100, height: 64, piMessages: [], piClock: 'none' };
+      PI_REG.set(PI_CMD_ID, w);
+      box = document.createElement('div'); box.id = 'piCmdFallback';
+      box.style.cssText = 'position:absolute;left:60px;bottom:60px;width:1100px;max-width:calc(100% - 120px);height:64px;pointer-events:none;z-index:2147483000';
+      box.innerHTML = `<div class="pi-host" data-pi="${PI_CMD_ID}" style="justify-content:flex-start"></div>`;
+      st.append(box);
+    }
+    return box.firstElementChild;
+  }
+  const piCmdOpts = (o, c) => ({ ...o, style: PI_STYLES.some(s => s[0] === c.style) ? c.style : o.style, labelMode: 'text' });
+  function piCmdRoom() { const h = document.querySelector('.composer-widget .pi-host[data-pi]'); return h && PI_REG.has(h.dataset.pi) ? h : piCmdFallback(); }
+  function piCommand(data) {
+    const p = data && data.pi; if (!p || typeof p !== 'object') return;
+    if (data.uid) { if (PI_CMD.seen.includes(data.uid)) return; PI_CMD.seen.push(data.uid); if (PI_CMD.seen.length > 40) PI_CMD.seen.shift(); }   // sent again after a lost connection
+    const ms = Math.min(300, Math.max(0, Number(data.duration) || 10)) * 1000; if (ms < 800) return;
+    const m = { kind: piKind(p), label: String(p.label ?? ''), text: String(p.text ?? ''), style: String(p.style || ''), ...piPicOf(p) }, name = String(data.cmd || '');
+    const editor = !!document.getElementById('composerCanvasStage'), test = !!data.test;
+    if (piHasPic(m)) piPicPush({ key: 'cmd:' + name, spec: m, ms, replace: test || editor });
+    if (!piHasText(m)) return;
+    const c = { name, ms, style: m.style, msg: { id: 'cmd:' + name, label: m.label, text: m.text } };
+    if (editor) {   // the Composer canvas: shown at once, no line
+      const host = piCmdRoom(); if (!host) return;
+      const w = PI_REG.get(host.dataset.pi), o = piCmdOpts(piOpts(w), c), until = Date.now() + ms;
+      clearTimeout(host._piTimer); host.classList.add('pi-previewing');
+      piShow(host, w, o, c.msg, until, true, ms);
+      host._piTimer = setTimeout(() => piHide(host.querySelector('.pi-live'), o, () => host.classList.remove('pi-previewing')), ms);
+      return;
+    }
+    const up = PI_CMD.now && PI_CMD.now.until > Date.now() ? PI_CMD.now : null;
+    if (test) { PI_CMD.queue = [c, ...PI_CMD.queue.filter(x => x.name !== name)]; if (up) up.until = 0; }
+    else if ((up && up.name === name) || PI_CMD.queue.some(x => x.name === name)) return;
+    else PI_CMD.queue.push(c);
+    piTick();
+  }
+  function piDismissCommands() {
+    PI_CMD.queue = []; if (PI_CMD.now) PI_CMD.now.until = 0;
+    PI_PIC.queue = PI_PIC.queue.filter(x => x.timed);
+    if (PI_PIC.cur && PI_PIC.cur.key.startsWith('cmd:')) piPicEnd(PI_PIC.cur);
+    document.querySelectorAll('#composerCanvasStage .pi-host.pi-previewing').forEach(host => {
+      const bar = host.querySelector('.pi-live');
+      if (bar && String(bar.dataset.mid).startsWith('cmd:')) { clearTimeout(host._piTimer); piHide(bar, piOpts(PI_REG.get(host.dataset.pi) || {}), () => host.classList.remove('pi-previewing')); }
+    });
+  }
+  window.BP3PopupInfo = { command: piCommand, dismiss: piDismissCommands, styles: PI_STYLES, esc: piEsc, kinds: PI_KINDS, picTest: piPicTest, picPreview: piPicPreview,
+    picFields: piPicFields, bindPic: piBindPic, kindHtml: piKindHtml, tile: piTileHtml };
   // OBS pages: the schedule, one state per widget, checked twice a second
   function piTick() {
     const now = Date.now(), d = new Date(now);
@@ -2301,17 +2459,22 @@
       document.querySelectorAll('#composerCanvasStage .pi-host').forEach(h => { const w = PI_REG.get(h.dataset.pi); if (w) piTickTimes(h, piOpts(w), d); });
       return;
     }
+    if (PI_CMD.now && PI_CMD.now.until && now > PI_CMD.now.until + 5000) PI_CMD.now = null;   // its page was switched away while it was up
+    if ((PI_CMD.queue.length || PI_CMD.now) && !document.querySelector('.composer-widget .pi-host[data-pi]')) piCmdFallback();
+    // with several Popup Info widgets a command shows once: on the first one
+    const cmdHost = PI_CMD.queue.length ? (document.querySelector('.composer-widget .pi-host[data-pi]') || document.querySelector('#piCmdFallback .pi-host')) : null;
     document.querySelectorAll('.pi-host[data-pi]').forEach(host => {
       const id = host.dataset.pi, w = PI_REG.get(id); if (!w) return;
       if (piLiveTick(host, id, now, d)) return;
       const o = piOpts(w);
+      const picOf = (m) => { if (piHasPic(m)) piPicPush({ key: `t:${id}:${m.id}`, spec: m, ms: o.duration * 1000, timed: true }); };
       let st = PI_STATE.get(id);
       if (!st) {
         st = { last: {}, queue: [], showing: null, nextFree: now + 1500, testAt: Number(w.piTest && w.piTest.at) || 0 };
-        o.messages.forEach(m => { st.last[m.id] = now; if (o.startAll && m.on && m.text.trim()) st.queue.push(m.id); });
+        o.messages.forEach(m => { st.last[m.id] = now; if (o.startAll && m.on && (piHasText(m) || piHasPic(m))) st.queue.push(m.id); });
         PI_STATE.set(id, st);
       }
-      const live = o.messages.filter(m => m.on && m.text.trim());
+      const live = o.messages.filter(m => m.on && (piHasText(m) || piHasPic(m)));
       live.forEach(m => {
         if (st.last[m.id] === undefined) st.last[m.id] = now;
         const waiting = st.queue.includes(m.id) || (st.showing && st.showing.mid === m.id);
@@ -2324,36 +2487,117 @@
         if (st.showing) st.showing.until = Math.min(st.showing.until, now);
         st.nextFree = 0;
       }
+      // picture-only messages do not wait for the bar
+      if (now >= st.nextFree || st.showing) st.queue = st.queue.filter(mid => {
+        const m = o.messages.find(x => x.id === mid); if (!m || piHasText(m)) return !!m;
+        st.last[mid] = now; picOf(m); return false;
+      });
       if (st.showing) {
-        const bar = host.querySelector('.pi-live');
-        if (!bar && !st.showing.leaving) {   // the host was redrawn: put the bar back without playing the entrance again
-          const msg = o.messages.find(m => m.id === st.showing.mid);
-          if (msg) piShow(host, w, o, msg, st.showing.until, false);
+        const sh = st.showing, cmd = sh.cmd, so = cmd ? piCmdOpts(o, cmd) : o;
+        if (cmd && cmd.until === 0) sh.until = Math.min(sh.until, now);   // dismissed or tested again
+        if (cmdHost === host && !cmd && !sh.leaving) {   // a command goes first; the timed message comes back for the rest of its time
+          if (sh.until - now > 3000) st.resume = { mid: sh.mid, left: sh.until - now };
+          sh.until = now;
         }
-        if (bar) piTickTimes(bar, o, d);
-        if (now >= st.showing.until && !st.showing.leaving) {
-          st.showing.leaving = true;
-          const done = () => { st.showing = null; st.nextFree = Date.now() + 1500; };
-          if (bar) piHide(bar, o, done); else done();
+        const bar = host.querySelector('.pi-live');
+        if (!bar && !sh.leaving) {   // the host was redrawn: put the bar back without playing the entrance again
+          const msg = cmd ? cmd.msg : o.messages.find(m => m.id === sh.mid);
+          if (msg) piShow(host, w, so, msg, sh.until, false, sh.total);
+        }
+        if (bar) piTickTimes(bar, so, d);
+        if (now >= sh.until && !sh.leaving) {
+          sh.leaving = true;
+          const done = () => { st.showing = null; if (cmd && PI_CMD.now === cmd) PI_CMD.now = null; st.nextFree = Date.now() + (PI_CMD.queue.length ? 300 : 1500); };
+          if (bar) piHide(bar, so, done); else done();
         }
         return;
       }
-      if (now < st.nextFree || !st.queue.length) return;
+      if (now < st.nextFree) return;
+      if (cmdHost === host && PI_CMD.queue.length) {
+        const c = PI_CMD.queue.shift(); c.until = now + c.ms; PI_CMD.now = c;
+        st.showing = { mid: c.msg.id, until: c.until, total: c.ms, cmd: c };
+        piShow(host, w, piCmdOpts(o, c), c.msg, c.until, true, c.ms);
+        return;
+      }
+      if (st.resume) {
+        const r = st.resume, msg = o.messages.find(m => m.id === r.mid && m.on && piHasText(m)); st.resume = null;
+        if (msg) { st.showing = { mid: r.mid, until: now + r.left, total: o.duration * 1000 }; piShow(host, w, o, msg, st.showing.until, true); return; }
+      }
+      if (!st.queue.length) return;
       const mid = st.queue.shift(), msg = o.messages.find(m => m.id === mid);
-      if (!msg || !msg.text.trim()) return;
-      st.last[mid] = now;
+      if (!msg || !piHasText(msg)) return;
+      st.last[mid] = now; picOf(msg);
       st.showing = { mid, until: now + o.duration * 1000 };
       piShow(host, w, o, msg, st.showing.until, true);
     });
+    const fb = document.getElementById('piCmdFallback');
+    if (fb && !PI_CMD.queue.length && !PI_CMD.now && !fb.querySelector('.pi-live')) { fb.remove(); PI_STATE.delete(PI_CMD_ID); }
   }
   setInterval(piTick, 500);
+  // settings shared by timed messages and chat commands
+  const piOptList = (list, cur) => list.map(([v, n]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${n}</option>`).join('');
+  function piKindHtml(kind) { return `<div class="pi-kinds" role="group">${PI_KINDS.map(([k, n]) => `<button type="button" class="pi-kind${kind === k ? ' active' : ''}" data-pi-kind="${k}" aria-pressed="${kind === k}">${n}</button>`).join('')}</div>`; }
+  function piTileHtml(o, id, name, i, page, now) { return `
+              <button type="button" class="pi-style-tile${o.style === id ? ' active' : ''}" data-pi-style="${id}" data-pi-page="${Math.floor(i / 10)}" style="${Math.floor(i / 10) === page ? '' : 'display:none'}">
+                <span class="pi-tile-stage">${piBarHtml({ ...o, style: id, clock: 'time' }, { label: 'ประกาศ', text: 'ไลฟ์คืนนี้ 2 ทุ่ม!' }, now, 11)}</span>
+                <span class="pi-tile-name">${name}</span>
+              </button>`; }
+  function piPicFields(m) {
+    const s = piPicOf(m);
+    const range = (f, name, lo) => `<div class="comp-field-row"><span class="comp-field-label">${name}</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" data-pp="${f}" min="${lo}" max="100" value="${s[f]}" aria-label="${name}"><span class="cwc-slider-val">${Math.round(s[f])}%</span></div></div>`;
+    return `<div class="pi-pic-box">
+                <div class="pi-mini" style="aspect-ratio:${CANVAS_WIDTH}/${CANVAS_HEIGHT}"><img alt="" draggable="false" hidden><span>ยังไม่ได้เลือกรูป</span></div>
+                <button type="button" class="pi-add" data-pp-pick>📁 เลือกรูปจากเครื่อง</button><div class="pi-pic-err" role="alert"></div>
+                ${range('x', 'ซ้าย ขวา', 0)}${range('y', 'บน ล่าง', 0)}${range('size', 'ขนาดรูป', 10)}
+                <div class="comp-field-row"><span class="comp-field-label">ท่าเข้า</span><select class="cwc-select" data-pp="picIn">${piOptList(PI_ANIMS, s.picIn)}</select></div>
+                <div class="comp-field-row"><span class="comp-field-label">ท่าออก</span><select class="cwc-select" data-pp="picOut">${piOptList(PI_ANIMS, s.picOut)}</select></div>
+              </div>`;
+  }
+  // get(): the message or command being edited; changed(field) saves it; key names its picture on the screen
+  function piBindPic(root, get, changed, key) {
+    const box = root.querySelector('.pi-pic-box'); if (!box) return;
+    const img = box.querySelector('.pi-mini img'), none = box.querySelector('.pi-mini span'), err = box.querySelector('.pi-pic-err'), pick = box.querySelector('[data-pp-pick]');
+    const place = () => {
+      const s = piPicOf(get() || {});
+      if (s.img && img.getAttribute('src') !== s.img) { img.hidden = true; img.src = s.img; }
+      none.hidden = !!s.img;
+      if (!s.img || !img.naturalWidth) return;
+      const g = piPicGeom(img.naturalWidth, img.naturalHeight, CANVAS_WIDTH, CANVAS_HEIGHT, s);
+      Object.assign(img.style, { left: g.l / CANVAS_WIDTH * 100 + '%', top: g.t / CANVAS_HEIGHT * 100 + '%', width: g.w / CANVAS_WIDTH * 100 + '%', height: g.h / CANVAS_HEIGHT * 100 + '%' });
+      img.hidden = false;
+    };
+    img.onload = () => { err.textContent = ''; place(); };
+    img.onerror = () => { if (img.getAttribute('src')) { img.hidden = true; err.textContent = 'เปิดรูปนี้ไม่ได้ ลองเลือกรูปใหม่'; } };
+    place();
+    box.querySelectorAll('[data-pp]').forEach(inp => inp.addEventListener(inp.tagName === 'SELECT' ? 'change' : 'input', () => {
+      const m = get(); if (!m) return; const f = inp.dataset.pp;
+      m[f] = inp.tagName === 'SELECT' ? inp.value : Number(inp.value);
+      if (inp.tagName !== 'SELECT') { inp.nextElementSibling.textContent = inp.value + '%'; place(); piPicPreview(key(), m); }
+      changed(f);
+    }));
+    pick.addEventListener('click', () => {
+      const d = box.ownerDocument, picker = d.createElement('input'); picker.type = 'file'; picker.accept = 'image/*'; picker.style.display = 'none'; (d.querySelector('dialog[open]') || d.body).append(picker);
+      picker.onchange = async () => {
+        const file = picker.files && picker.files[0]; picker.remove(); if (!file) return;
+        pick.disabled = true; pick.textContent = '⏳ กำลังอัปโหลด...'; err.textContent = '';
+        try {
+          const r = await fetch('/api/playroom/import', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name) }, body: file });
+          const j = await r.json(), m = get();
+          if (r.ok && j.url && m) { m.img = j.url; changed('img'); place(); piPicPreview(key(), m); } else err.textContent = 'ใส่รูปไม่สำเร็จ ลองเลือกใหม่อีกครั้ง';
+        } catch (_) { err.textContent = 'ใส่รูปไม่สำเร็จ ลองเลือกใหม่อีกครั้ง'; }
+        pick.disabled = false; pick.textContent = '📁 เลือกรูปจากเครื่อง';
+      };
+      picker.click();
+    });
+  }
+  let piTab = 'time';   // which tab of the Popup Info settings is open
   // settings tile previews and the panel
   function piSettingsHtml(w) {
     const o = piOpts(w), now = new Date();
     const pages = Math.ceil(PI_STYLES.length / 10), page = Math.max(0, Math.min(pages - 1, Math.floor(PI_STYLES.findIndex(s => s[0] === o.style) / 10)));
     const opt = (list, cur) => list.map(([v, n]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${n}</option>`).join('');
     const msgs = o.messages.map((m, i) => `
-            <div class="pi-msg-card${m.on ? '' : ' off'}" data-pi-row="${i}">
+            <div class="pi-msg-card${m.on ? '' : ' off'}" data-pi-row="${i}" data-kind="${m.kind}">
               <div class="pi-msg-top">
                 <label class="cwc-switch" title="เปิดใช้ข้อความนี้"><input type="checkbox" data-pi-f="on" ${m.on ? 'checked' : ''}><span class="cwc-switch-slider"></span></label>
                 <input type="text" class="cwc-input pi-in-label" data-pi-f="label" value="${piEsc(m.label)}" placeholder="ป้าย" maxlength="24">
@@ -2362,18 +2606,21 @@
                 <button type="button" class="pi-btn danger" data-pi-act="del" title="ลบข้อความนี้">🗑</button>
               </div>
               <textarea class="cwc-input pi-in-text" data-pi-f="text" rows="2" placeholder="พิมพ์ข้อความประกาศ">${piEsc(m.text)}</textarea>
+              ${piKindHtml(m.kind)}${piPicFields(m)}
             </div>`).join('');
-    const tiles = PI_STYLES.map(([id, name], i) => `
-              <button type="button" class="pi-style-tile${o.style === id ? ' active' : ''}" data-pi-style="${id}" data-pi-page="${Math.floor(i / 10)}" style="${Math.floor(i / 10) === page ? '' : 'display:none'}">
-                <span class="pi-tile-stage">${piBarHtml({ ...o, style: id, clock: 'time' }, { label: 'ประกาศ', text: 'ไลฟ์คืนนี้ 2 ทุ่ม!' }, now, 11)}</span>
-                <span class="pi-tile-name">${name}</span>
-              </button>`).join('');
+    const tiles = PI_STYLES.map(([id, name], i) => piTileHtml(o, id, name, i, page, now)).join('');
     return `
+        <div class="pi-tabs" role="tablist">
+          <button type="button" role="tab" class="pi-tab${piTab === 'time' ? ' active' : ''}" data-pi-tab="time" aria-selected="${piTab === 'time'}">⏱ ตามเวลา</button>
+          <button type="button" role="tab" class="pi-tab${piTab === 'chat' ? ' active' : ''}" data-pi-tab="chat" aria-selected="${piTab === 'chat'}">💬 คำสั่งแชท</button>
+        </div>
+        <div data-pi-pane="chat" ${piTab === 'chat' ? '' : 'hidden'}><div id="piCmdPane"></div></div>
+        <div data-pi-pane="time" ${piTab === 'time' ? '' : 'hidden'}>
         <div class="comp-card-section">
           <div class="comp-card-header"><span class="comp-card-title">📝 ข้อความประกาศ</span></div>
           <div class="comp-card-body">
             <div class="pi-demo-row"><button type="button" class="pi-demo-btn" id="piDemo" title="เด้งขึ้นจอ OBS 10 วินาทีแล้วหายไป">▶ Demo</button>
-              <span class="pi-hint">ระหว่างตั้งค่า แถบจะแสดงนิ่งๆ บนจอ OBS ให้เห็นทุกการเปลี่ยนแปลง</span></div>
+              <span class="pi-hint">กด ▶ เพื่อดูบนจอ OBS 10 วินาที</span></div>
             <div class="pi-hint">แต่ละข้อความขึ้นเองตามเวลาที่ตั้ง กด ▶ เพื่อขึ้นจอทดสอบทันที</div>
             <div id="piMsgList" data-pi-id="${piEsc(w.id)}">${msgs}</div>
             <button type="button" class="pi-add" id="piAddMsg">➕ เพิ่มข้อความ</button>
@@ -2414,6 +2661,7 @@
             <div class="comp-field-row"><span class="comp-field-label">เปิดจอแล้วแสดงทุกข้อความหนึ่งรอบ</span><label class="cwc-switch"><input type="checkbox" id="piStartAll" ${o.startAll ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
             <div class="pi-hint">ความสูงของวิดเจ็ตกำหนดขนาดแถบ ความกว้างคือความยาวสูงสุด ข้อความที่ยาวกว่านั้นจะวิ่งวนจนหมดเวลา</div>
           </div>
+        </div>
         </div>`;
   }
   function piBindSettings(w, redraw, save) {
@@ -2424,7 +2672,18 @@
       piSend(w, 'demo', { mid: mid || '', until: Date.now() + PI_DEMO_MS });
       setTimeout(() => piPreview(w.id, mid, PI_DEMO_MS), 60);
     };
-    document.getElementById('piDemo')?.addEventListener('click', (e) => { compBtnDone(e.currentTarget, '✅ ส่งขึ้นจอแล้ว'); demo(''); });
+    const picKey = (m) => `t:${w.id}:${m.id}`;
+    document.getElementById('piDemo')?.addEventListener('click', (e) => {
+      compBtnDone(e.currentTarget, '✅ ส่งขึ้นจอแล้ว');
+      const all = piOpts(w).messages, text = all.find(m => m.on && piHasText(m)) || all.find(piHasText), pic = text ? (piHasPic(text) ? text : null) : all.find(m => m.on && piHasPic(m)) || all.find(piHasPic);
+      if (text) demo(''); if (pic) piPicTest(picKey(pic), pic);
+    });
+    document.querySelectorAll('[data-pi-tab]').forEach(b => b.addEventListener('click', () => {
+      piTab = b.dataset.piTab;
+      document.querySelectorAll('[data-pi-tab]').forEach(x => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-selected', String(on)); });
+      document.querySelectorAll('[data-pi-pane]').forEach(x => { x.hidden = x.dataset.piPane !== piTab; });
+    }));
+    window.BP3PopupCommands?.mount(document.getElementById('piCmdPane'), () => piOpts(w));
     const msgs = () => { if (!Array.isArray(w.piMessages)) w.piMessages = PI_DEFAULT_MESSAGES(); return w.piMessages; };
     document.querySelectorAll('#piMsgList [data-pi-row]').forEach(row => {
       const i = Number(row.dataset.piRow);
@@ -2441,9 +2700,17 @@
       });
       row.querySelector('[data-pi-act="del"]')?.addEventListener('click', () => { msgs().splice(i, 1); commit(true); });
       row.querySelector('[data-pi-act="test"]')?.addEventListener('click', () => {
-        const m = msgs()[i]; if (!m || !String(m.text || '').trim()) return;
-        demo(String(m.id));   // straight to OBS, no layout save in between
+        const m = piOpts(w).messages[i]; if (!m) return;
+        if (piHasText(m)) demo(m.id);   // straight to OBS, no layout save in between
+        if (piHasPic(m)) piPicTest(picKey(m), m);
       });
+      row.querySelectorAll('[data-pi-kind]').forEach(b => b.addEventListener('click', () => {
+        const m = msgs()[i]; if (!m) return;
+        m.kind = b.dataset.piKind; row.dataset.kind = m.kind;
+        row.querySelectorAll('[data-pi-kind]').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+        commit(false);
+      }));
+      piBindPic(row, () => msgs()[i], () => commit(false), () => picKey(piOpts(w).messages[i] || {}));
     });
     document.getElementById('piAddMsg')?.addEventListener('click', () => {
       const list = msgs(); let n = list.length + 1; while (list.some(m => m.id === 'm' + n)) n++;
@@ -12548,7 +12815,6 @@
     document.getElementById('btnCompCopyObs')?.addEventListener('click', copyComposerObsUrl);
 
     // Test in Browser Button
-    document.getElementById('btnCompTestBrowser')?.addEventListener('click', openComposerTestInBrowser);
   }
 
   // ---- Add this page to OBS ----
@@ -12691,24 +12957,11 @@
     else fallback();
   }
 
-  // Open live test preview in browser
-  function openComposerTestInBrowser() {
-    const host = (window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'http://localhost:8801';
-    const pageIndex = state.pages.findIndex(p => p.id === state.activePageId) + 1;
-    const url = `${host}/?p=${pageIndex}&test=1`;
-    saveState(true);
-    window.open(url, '_blank');
-    if (window.showToast) {
-      window.showToast(`🧪 เปิดหน้าต่างทดสอบ Overlay (หน้า ${pageIndex}) ในเบราว์เซอร์แล้ว`);
-    }
-  }
-
   // Expose Global Helper
   window.initComposerStudio = initComposerStudio;
   window.autoFitCanvas = autoFitCanvas;
   window.renderWidgetInnerHtml = renderWidgetInnerHtml;
   window.isFullscreenWidget = isFullscreenWidget;
-  window.openComposerTestInBrowser = openComposerTestInBrowser;
   window.copyComposerObsUrl = copyComposerObsUrl;
   function bindComposerPopoutWindow(popWindow) {
     if (!popWindow || popWindow.closed) return;
@@ -12754,7 +13007,6 @@
     saveState: saveState,
     renderWidgetInnerHtml: renderWidgetInnerHtml,
     isFullscreenWidget: isFullscreenWidget,
-    openTestInBrowser: openComposerTestInBrowser,
     copyObsUrl: copyComposerObsUrl,
     // a Dock set button: the server already saved the set on the widget; this window (and every other open one) copies
     // it, so a later save from here does not put the old look back
@@ -12792,7 +13044,7 @@ function initStudioBusListener() {
 
   
   window._studioBusReady = true;
-  bus.on('REPLIE_DISMISS',()=>window.BP3LegacyReplie?.dismiss());
+  bus.on('REPLIE_DISMISS',()=>{window.BP3PopupInfo?.dismiss();window.BP3LegacyReplie?.dismiss();});
   let _csRandomizerTimer = null;
   let _csRandomizerManager = null;
   bus.on('RANDOMIZER_SPIN', (data) => {
@@ -12903,6 +13155,7 @@ function initStudioBusListener() {
   });
 
   bus.on('REPLIE_ACTION', (data) => {
+    if (data && data.pi) { window.BP3PopupInfo.command(data); return; }   // a chat command made in Popup Info
     if(window.BP3LegacyReplie){window.BP3LegacyReplie.render(data);return;}
     const curPage = window.ComposerStudio?.getActivePage?.() || window.ComposerStudio?.state?.pages?.[window.ComposerStudio?.state?.activePageIndex];
     if (curPage) {

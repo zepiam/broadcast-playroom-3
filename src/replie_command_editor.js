@@ -46,9 +46,14 @@
   }
 
   /* ---------- show on screen (same payload as before) ---------- */
-  window.demoReplieAction = function(cmd, text, emotion) {
+  window.demoReplieAction = function(cmd, text, emotion, opts) {
     const command = commands()[cmd] || {};
     const s = loadSettings();
+    if (command.pi) {   // made in Popup Info: shown by its bar or as a picture; ▶ and the Dock go up at once, chat waits in line
+      if (demoOn) setDemo(false, 'หยุดตัวอย่างเพราะมีการส่งคำสั่งขึ้นจอ');
+      window.BP3_BUS?.emit('REPLIE_ACTION', {cmd, text: command.text || '', pi: command.pi, duration: clamp(num(command.pi.dur, 10), 3, 120), isLoop: false, test: !(opts && opts.chat), uid: Date.now() + '-' + Math.random().toString(36).slice(2, 8)});
+      return;
+    }
     if (demoOn) setDemo(false, 'หยุดตัวอย่างเพราะมีการส่งคำสั่งขึ้นจอ');
     window._rpPanelTest = true;
     window.BP3_BUS?.emit('REPLIE_ACTION', {...command, duration: s.duration, scale: s.scale, anchor: s.anchor, pos_x: s.pos_x, pos_y: s.pos_y, theme: s.theme, isLoop: s.isLoop, cmd, text: text || command.text, emotion: emotion || command.emotion});
@@ -62,6 +67,10 @@
   }
   function describe(name, rule) {
     const p = rule.legacyPayload;
+    if (rule.pi) {
+      const q = rule.pi, hasImage = q.kind !== 'text' && !!q.img, hasText = q.kind !== 'image' && !!q.text;
+      return {mine: true, popup: true, kind: window.BP3PopupCommands.kindName(rule), text: hasText ? q.text : '', where: [hasText ? 'แถบ Popup Info' : '', hasImage ? 'รูป ' + zoneOf(num(q.x, 50), num(q.y, 50)) : ''].filter(Boolean).join(' · '), seconds: num(q.dur, 10), loop: false, image: hasImage ? q.img : '', hasImage, hasText};
+    }
     const mine = !!p;
     let hasText, hasImage, text = '', where = '';
     if (mine) {
@@ -96,7 +105,7 @@
     const empty = d.getElementById('rpEmpty');
     if (empty) empty.hidden = entries.length > 0;
     // the defaults box only matters for simple commands: fold it away when there are none
-    const simple = entries.filter(([, r]) => !r.legacyPayload).length;
+    const simple = entries.filter(([, r]) => !r.legacyPayload && !r.pi).length;
     const det = d.getElementById('rpDefaults'), dc = d.getElementById('rpDefCount');
     if (det) {
       if (det.dataset.simple !== String(simple)) {det.open = simple > 0 || entries.length === 0; det.dataset.simple = String(simple);}
@@ -118,7 +127,7 @@
       }
       const box = el(d, 'div', 'rp-info');
       const row = el(d, 'div', 'rp-cmdrow');
-      row.append(el(d, 'h4', 'rp-cmd', name), el(d, 'span', 'rp-badge', info.kind), el(d, 'span', 'rp-badge' + (info.mine ? ' mine' : ''), info.mine ? 'ตั้งค่าเอง' : 'ใช้ค่าเริ่มต้น'));
+      row.append(el(d, 'h4', 'rp-cmd', name), el(d, 'span', 'rp-badge', info.kind), el(d, 'span', 'rp-badge' + (info.mine ? ' mine' : ''), info.popup ? 'Popup Info' : info.mine ? 'ตั้งค่าเอง' : 'ใช้ค่าเริ่มต้น'));
       if (!on) row.append(el(d, 'span', 'rp-badge state-off', 'ปิดอยู่'));
       box.append(row);
       box.append(el(d, 'p', 'rp-text' + (info.text ? '' : ' empty'), info.text ? info.text : (info.hasImage ? 'แสดงเฉพาะรูปภาพ' : 'ยังไม่มีข้อความ')));
@@ -382,7 +391,14 @@
     (d.head || d.documentElement).append(st);
   }
 
+  // commands made in Popup Info open its card; older ones keep the dialog they were made with
   window.editReplieCommand = function(previous) {
+    if (previous && commands()[previous] && commands()[previous].pi) window.BP3PopupCommands.edit(previous); else window.editReplieCommandClassic(previous);
+  };
+  // another window changed the commands (the Popup Info settings, the Dock): the list follows
+  window.addEventListener('storage', (e) => {if (e.key === CMD_KEY) setTimeout(() => {if (!pendingDelete) renderList();}, 0);});
+
+  window.editReplieCommandClassic = function(previous) {
     const d = doc();
     injectDialogStyle(d);
     const old = commands()[previous] || {};
