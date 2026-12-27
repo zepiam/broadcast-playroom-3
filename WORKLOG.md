@@ -8511,3 +8511,11 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Not changed:** `FindUpdate.bat` and `BP3_PatchInstaller.exe`, repair tools the user starts by hand, still work without the exclusion. The app only knows exclusions added through Setup or the app.
 - **Tests:** new `tests/verify_update_exclusion.py` 21/21 (a real folder move with an update waiting); compatibility 128/128; first setup, language, web safety, browser prompts, connection budget, Popup commands, Tutorial, parity pass; the patch over a real installed v3.179 (C:\p3v08): 104 pass, 0 fail. `verify_defender_exclusion` and `verify_system_status` were corrected: the first for the live Defender question, the second because it raced the app's own voice check and read the owner's real record.
 - **Limit:** the step from an older version to v3.188 still uses the old way.
+
+## 2026-12-27 | v3.188 released; Lite, Full and Setup rebuilt and on Hugging Face
+- **Published** on GitHub and Hugging Face: same SHA-256 on both (ce69afe9...). Real in-app update v3.179 to v3.188 in C:\p3v09: 107 pass, 0 fail.
+- **Setup packs** made with `repackage_setups_v3188.py`: Lite 421 MB, Full 4.3 GB, Setup 66 MB; private-file check: none. Fresh installs of both zips (`tests/new_install_v3188.py`, C:\p3v10 and C:\p3v11) ALL PASS, 13 each. Uploaded in one commit; all 3 SHA-256 on Hugging Face equal the local files.
+- **`tests/setup_download_v3188.py`** (C:\p3v12): 12 pass, 1 fail. The failure is real and expected: Setup takes Full from Google Drive first (the owner's choice on 2026-12-22), and Drive still has the older Full. Only the owner can replace it there.
+- **Reinstall over a damaged Lite** (4 files deleted, own data files present) with the installer's code: every file back, own data kept.
+- **Found, not changed:** Setup's window calls an edition installed when its .exe exists and then does not let the user install it again. If Defender removed other files but left the .exe, the user must delete the `lite` or `full` folder first (never `data`).
+- **Next:** v3.189. `dist_releases` Lite is v3.188 now, so the next update check must record an exclusion for its test folder before the start.
