@@ -8487,3 +8487,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - Also fixed: a bar replaced before its first frame could raise a page error; the Demo hint described the behaviour before v3.145.
 - **Tests:** new `tests/verify_popup_commands.py` 33 pass; Popup Info, fit, Replie chat path and defaults, ASK, widget parity, Composer toolbar and demos, Dock plugins and English, Tutorial, i18n, no browser prompts and web safety pass. One Popup Info check now waits up to 1 s, because OBS can be quicker than the 60 ms the editor preview takes.
 - **Not tested:** real OBS, a real live chat, compatibility 128 (edited for the new Replie button, runs before the release).
+
+## 2026-12-27 | Tutorial: button to the next topic (not released)
+- The owner wants to go straight to the next topic after reading one, with a button that stands out from the page arrows. On the last page of a topic a green button "next topic: name" shows at the bottom right, also into the next main heading (a closed heading opens). The very last topic has none. Long names are cut inside the button. The JSON from men9ch.com is unchanged.
+- **Tests:** `tests/verify_tutorial_window.py` 48 pass; i18n coverage pass. **Not tested:** real content, nothing is published yet.

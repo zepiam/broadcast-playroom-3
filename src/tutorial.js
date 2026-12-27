@@ -131,7 +131,13 @@
     page.classList.toggle('long', long);   // reading text starts at the left; a short caption sits in the middle
     const dots = make('div', 'tu-dots');
     if (many) t.pages.forEach((_, i) => { const d = make('button', 'tu-dot'); d.type = 'button'; d.setAttribute('aria-label', `${i + 1} / ${t.pages.length}`); if (i === pageAt) d.setAttribute('aria-current', 'true'); d.onclick = () => { pageAt = i; drawPage(); }; dots.append(d); });
-    main.replaceChildren(own(make('h2', 'tu-title', pick(t.title))), arrow(-1, 'หน้าก่อนหน้า'), page, arrow(1, 'หน้าถัดไป'), dots);
+    const foot = make('div', 'tu-foot'), all = topics(), after = all[all.indexOf(t) + 1]; foot.append(dots);
+    if (after && !t.pages[pageAt + 1]) {   // read to the end: straight on to the next topic, also into the next main heading
+      const b = make('button', 'tu-after'); b.type = 'button'; b.title = pick(after.title); own(b.appendChild(make('span', 'tu-after-name', pick(after.title)))).before(make('span', '', 'หัวข้อถัดไป:'));
+      b.onclick = () => { const s = doc.sections.find(x => x.topics.includes(after)); if (s && shut.delete(s.id)) drawSide(); go(after.id, 0); body().querySelector('.tu-topic[aria-current]')?.scrollIntoView({ block: 'nearest' }); body().querySelector('.tu-page').focus({ preventScroll: true }); };
+      foot.append(b);
+    }
+    main.replaceChildren(own(make('h2', 'tu-title', pick(t.title))), arrow(-1, 'หน้าก่อนหน้า'), page, arrow(1, 'หน้าถัดไป'), foot);
     if (online === false) main.append(make('div', 'tu-offline', 'ออฟไลน์ กำลังแสดงเนื้อหาที่เคยโหลดไว้'));
     seen = new IntersectionObserver(list => list.forEach(e => { e.target.dataset.inView = e.isIntersecting ? '1' : ''; playClip(e.target); }), { root: page, threshold: 0.25 });
     watchClips(page);

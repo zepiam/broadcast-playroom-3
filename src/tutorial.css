@@ -28,7 +28,12 @@
 .tu-arrow.prev::before { transform: translateX(4px) rotate(135deg); }
 .tu-arrow:hover:not(:disabled) { background: var(--dc-bg-card-hover); }
 .tu-arrow:disabled { opacity: .18; cursor: default; }
-.tu-dots { grid-column: 1 / -1; min-height: 24px; display: flex; flex-wrap: wrap; justify-content: center; }
+.tu-foot { grid-column: 1 / -1; width: 100%; min-height: 44px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; }   /* same height with or without the button, so the dots stay put */
+.tu-after { grid-column: 3; justify-self: end; max-width: 100%; min-height: 44px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 999px; background: #0b7a55; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tu-after::after { content: ''; flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(-45deg); }
+.tu-after:hover { background: #096547; }
+.tu-after-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
+.tu-dots { grid-column: 2; min-height: 24px; display: flex; flex-wrap: wrap; justify-content: center; }
 .tu-dot { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
 .tu-dot::before { content: ''; width: 10px; height: 10px; border-radius: 99px; background: var(--dc-text-dim); }
 .tu-dot[aria-current="true"]::before { width: 20px; background: var(--dc-blurple); }
@@ -44,6 +49,7 @@ svg.tu-icon { width: 1.5em; }
 .tu-retry:hover { background: var(--dc-blurple-hover); }
 .tu-body button:focus-visible { outline: 2px solid var(--dc-text-primary); outline-offset: -2px; }
 @media (max-width: 700px) {
+  .tu-foot { grid-template-columns: minmax(0, 1fr); gap: 4px; } .tu-foot > * { grid-column: 1; justify-self: center; } .tu-dots:empty { display: none; }
   #win-tutorial .floating-body.tu-body { grid-template-columns: 158px minmax(0, 1fr); }
   .tu-side { padding-left: 10px; } .tu-topic { font-size: 13px !important; }
   .tu-main { grid-template-columns: 28px minmax(0, 1fr) 28px; gap: 10px 2px; padding: 14px 6px 10px; } .tu-arrow { width: 28px; } .tu-text { font-size: 14.5px; }

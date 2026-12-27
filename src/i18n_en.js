@@ -5772,5 +5772,6 @@ window.BP3_I18N_EN = {
 "ความสูง": "Height",
 "เต็มจอ 1920×1080": "Full screen 1920×1080",
 "เก็บไว้ {0} รายการ": "{0} items kept",
-"คือคำสั่งที่ขึ้นเป็นแถบหรือรูปแบบ Popup Info": "is a command shown as a Popup Info bar or picture"
+"คือคำสั่งที่ขึ้นเป็นแถบหรือรูปแบบ Popup Info": "is a command shown as a Popup Info bar or picture",
+"หัวข้อถัดไป": "Next topic"
 };
