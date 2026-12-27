@@ -8595,3 +8595,16 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Tutorial draft:** 15 English pictures retaken with the new labels and swapped in the Editor. Not published.
 - **Tests:** build and smoke test; old and new translations compared on 24,635 texts; every widget and tool window scanned in English, only ฿ and the Thai date format are left. PASS: i18n_coverage, language_switch (new check; it now waits for the voice model, whose status text changed mid-test), dock_english, event_list, popup_commands, popup_info, composer_demos, viewer_demo_reset, demo_controls.
 - **Left as they are:** pronunciation dictionary words, the giveaway sample names, supporters' own messages, the Thai voice test sentence.
+
+## 2026-12-28 | PNG Avatar: new default pictures, also for old users (local, not released)
+- **Owner:** use the 4 pictures in `assets/pngavatar` as the default of the PNG Avatar widget; people who already use it must get them with the next update.
+- **Done:** `src/assets/avatar/default1-4.webp` (empty border cropped so the character fills the widget like before). Layouts store `man` for the default, so `man` now means the new set and no layout is changed. The earlier male pictures are still there as `boy`; the list reads รูปภาพของฉัน, ค่าเริ่มต้น, ชาย, หญิง. The female set and people's own pictures stay.
+- **Found while testing:** update patches carry `dist/` but not `src/assets`, so old installs would have got no picture. `legacy_media.py` now also looks in `dist/`, and sends .webp with its proper type. `legacy_media.py` must be in the release file list (it is in the v3.188 script).
+- **Tests:** new `tests/verify_avatar_default.py` (old default, female, male, own pictures, new widget, simulated updated install) PASS; widget_additions, settings_restoration, i18n_coverage PASS; build and smoke test. All 4 pictures looked at on the OBS page.
+- **Not tested:** a real update from v3.188; that is part of the release check.
+
+## 2026-12-28 | Tutorial draft: dock page, Connect donations topic (not published)
+- **Dock:** new page on which dock parts need their widget in the Overlay first: Game Result, Timer, Input Display with 2 or more sets, and the hide chat button. ASK and Replie need none. Checked by opening the dock with and without the widgets.
+- **Connect donations:** new topic under More, 4 pages: where to connect, EasyDonate, Hiwdo, test. Steps follow the app's own instructions; pictures use a made-up link. The Alerts page had the wrong steps for Hiwdo and now points here.
+- **PNG Avatar:** 6 pictures retaken with the new character.
+- **State:** draft rev 401, 35 topics became 36, 117 pages, the Editor's check finds 0 problems. The steps inside the EasyDonate and Hiwdo sites were not tried there.

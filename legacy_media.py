@@ -9,9 +9,16 @@ def find_media(path,layout):
  parts=[unquote(p) for p in path.strip('/').split('/')]
  if len(parts)==3 and parts[0]=='avatar-preset':
   roles={'idle':'1','talk':'2','blink_idle':'3','blink_talk':'4'}
-  if parts[1] in ('man','girl') and parts[2] in roles:
-   candidate=APP_ROOT/'src'/'assets'/'avatar'/(parts[1]+roles[parts[2]]+'.png')
-   return candidate if candidate.is_file() else None
+  # 'man' is what every layout stores for the default character, so it now means the new default set and old users
+  # get it without touching their layout; the earlier male pictures are 'boy'
+  sets={'man':('default','.webp'),'boy':('man','.png'),'girl':('girl','.png')}
+  if parts[1] in sets and parts[2] in roles:
+   name,ext=sets[parts[1]]
+   # an update brings new pictures only in dist/, src/assets is what the first install came with
+   for base in (APP_ROOT/'src',APP_ROOT/'dist',APP_ROOT.parent/'dist'):
+    candidate=base/'assets'/'avatar'/(name+roles[parts[2]]+ext)
+    if candidate.is_file():return candidate
+   return None
  if len(parts)==3 and parts[0] in ('widget-image','widget-video'):
   kind,wid,mid=parts
   if not SAFE_ID.fullmatch(wid) or not SAFE_ID.fullmatch(mid):return None
@@ -47,7 +54,7 @@ def serve_media(handler,path):
   if start>=size or end<start:
    handler.send_response(416);handler.send_header('Content-Range',f'bytes */{size}');handler.end_headers();return
  handler.send_response(206 if range_header else 200)
- handler.send_header('Content-Type',mimetypes.guess_type(str(path))[0] or 'application/octet-stream')
+ handler.send_header('Content-Type',mimetypes.guess_type(str(path))[0] or ('image/webp' if path.suffix.lower()=='.webp' else 'application/octet-stream'))
  if path.suffix.lower()=='.svg':handler.send_header('Content-Security-Policy',"sandbox; script-src 'none'")   # an .svg can hold code; the picture still shows
  handler.send_header('Accept-Ranges','bytes');handler.send_header('Content-Length',str(max(0,end-start+1)))
  if range_header:handler.send_header('Content-Range',f'bytes {start}-{end}/{size}')

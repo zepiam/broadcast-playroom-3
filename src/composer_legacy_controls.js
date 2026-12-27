@@ -59,7 +59,7 @@ window.BP3LegacyControls={mount(body,w,save){
   for(const [key,label,color] of [['bar','สีแถบ','#10b981'],['bg','สีพื้น','#1a1a2e'],['font','สีข้อความ','#e5e7eb'],['current','สียอดปัจจุบัน','#10b981'],['goal','สียอดเป้าหมาย','#9ca3af']])field('dg_'+key+'_color',label,'color',color);
   field('dg_font_size','ขนาดตัวอักษร','number',16);field('dg_opacity','ความทึบ (0–100)','number',100);field('dg_title_align','ตำแหน่งชื่อ','text','left',['left','center','right']);field('dg_show_donor','แสดงผู้โดเนตล่าสุด','checkbox',true);
  }else{
-  field('avatar_preset','ตัวละคร','text','',[['','รูปภาพของฉัน'],['man','ชาย'],['girl','หญิง']]);
+  field('avatar_preset','ตัวละคร','text','',[['','รูปภาพของฉัน'],['man','ค่าเริ่มต้น'],['boy','ชาย'],['girl','หญิง']]);
   field('avatar_mode','ตอบสนองเสียง','text','tts',[['tts','TTS'],['mic','ไมโครโฟน']]);
   section('🖼️ ภาพตัวละคร');for(const [role,label] of [['idle','ปกติ'],['talk','พูด'],['blink_idle','หลับตาปกติ'],['blink_talk','หลับตาพูด']]){
    const key='avatar_'+role+'_url',row=field(key,label);row.classList.add('comp-field-row-stack');const button=d.createElement('button');button.type='button';button.textContent='เลือกไฟล์';button.className='btn-comp-demo-action';button.id='compLegacyUpload_'+role;row.append(button);
