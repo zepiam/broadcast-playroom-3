@@ -3699,7 +3699,7 @@ SOFTWARE.
                   <span class="chat-username" id="pvUser1" style="color: #ef4444;">Somchai_VIP</span>
                   <span class="chat-timestamp" id="pvTime1">18:30</span>
                 </div>
-                <div class="chat-body-msg" id="pvMsg1">สวัสดีครับสตรีมเมอร์ วันนี้ภาพชัดเสียงใสมาก!</div>
+                <div class="chat-body-msg" id="pvMsg1" data-i18n-sample>สวัสดีครับสตรีมเมอร์ วันนี้ภาพชัดเสียงใสมาก!</div>
               </div>
             </div>
 
@@ -3713,7 +3713,7 @@ SOFTWARE.
                   <span class="chat-username" id="pvUser2" style="color: #a855f7;">Zack_Attack</span>
                   <span class="chat-timestamp" id="pvTime2">18:31</span>
                 </div>
-                <div class="chat-body-msg" id="pvMsg2">ขอให้สุ่มได้ของรางวัลรอบนี้ด้วยเถอะ สาธุ 🙏</div>
+                <div class="chat-body-msg" id="pvMsg2" data-i18n-sample>ขอให้สุ่มได้ของรางวัลรอบนี้ด้วยเถอะ สาธุ 🙏</div>
               </div>
             </div>
           </div>
@@ -11366,7 +11366,7 @@ savedOrder.forEach(id => {
         avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${chatter.seed}`,
         color: chatter.color,
         isVip: chatter.vip,
-        text: typeof customText==='string' && customText.trim()?customText:chatter.msg,
+        text: typeof customText==='string' && customText.trim()?customText:(window.BP3I18N?BP3I18N.t(chatter.msg):chatter.msg),
         time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
       });
     }
@@ -13942,7 +13942,7 @@ savedOrder.forEach(id => {
           <td style="color:#38bdf8;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
               <span>${escapeHtml(String(v))}</span>
-              <button type="button" class="btn-dict-action btn-dict-play" title="ทดลองฟังเสียงอ่านคำนี้" onclick="previewDictionaryDirect('${safeV}')">🔊</button>
+              <button type="button" class="btn-dict-action btn-dict-play" data-i18n-sample title="ทดลองฟังเสียงอ่านคำนี้" onclick="previewDictionaryDirect('${safeV}')">🔊</button>
             </div>
           </td>
           <td style="text-align:center;">

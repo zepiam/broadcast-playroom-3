@@ -8587,3 +8587,11 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Not checked:** the steps were not followed one by one with real OBS, live channels or donation services; not seen in the app's Tutorial window. Character Chat jobs and bubble styles need v3.189.
 - **Seen in the app, not changed:** some labels stay partly Thai in English mode: Chat test buttons, Viewers +50 / -30, Clock seconds button, Event alerts picker, RVC voice list.
 - **Next:** the owner checks the draft and publishes.
+
+## 2026-12-28 | English mode: labels that stayed Thai or half Thai (local, not released)
+- **Cause:** a label with an emoji and a number, such as "➕ สุ่ม 1 ข้อความ", matched a loose "{0} messages" pattern before its own exact English was tried, so it came out half Thai. `src/i18n.js` now tries exact texts first.
+- **Added English:** `src/i18n_en.js`: event alerts picker, RVC voice list, stream key link, Event List counts, Image and Video file, plugin page texts. The coverage test now also reads `plugin_manager.py`.
+- **Also:** demo chat lines, the sample chat in the settings previews and the default Popup Info command follow the language (`src/index.html`, `src/popup_commands.js`); the dictionary play button tooltip switches; slider values no longer wrap (`src/widget_customizer.css`).
+- **Tutorial draft:** 15 English pictures retaken with the new labels and swapped in the Editor. Not published.
+- **Tests:** build and smoke test; old and new translations compared on 24,635 texts; every widget and tool window scanned in English, only ฿ and the Thai date format are left. PASS: i18n_coverage, language_switch (new check; it now waits for the voice model, whose status text changed mid-test), dock_english, event_list, popup_commands, popup_info, composer_demos, viewer_demo_reset, demo_controls.
+- **Left as they are:** pronunciation dictionary words, supporters' own messages, the Thai voice test sentence.

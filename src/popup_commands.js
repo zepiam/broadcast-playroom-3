@@ -13,7 +13,7 @@
   window.addEventListener('pagehide', flush);
   // the plain fields follow, for lists and for anything that reads a command the old way
   function mirror(rule) { const p = rule.pi; rule.text = p.kind === 'image' ? '' : p.text; rule.imageUrl = p.kind === 'text' ? '' : p.img || ''; rule.duration = p.dur; }
-  function freshName() { let n = 1; while (all()['!คำสั่ง' + n]) n++; return '!คำสั่ง' + n; }
+  function freshName() { const w = window.BP3I18N && BP3I18N.lang === 'en' ? '!command' : '!คำสั่ง'; let n = 1; while (all()[w + n]) n++; return w + n; }
   function create() {
     const name = freshName();
     all()[name] = { enabled: true, cooldown: 10, pi: { kind: 'text', label: '', text: '', style: '', dur: 10 } };

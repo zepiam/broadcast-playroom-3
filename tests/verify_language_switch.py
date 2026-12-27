@@ -54,6 +54,7 @@ with sync_playwright() as p:
     look = page.evaluate("()=>{const e=document.getElementById('btnRailLang'),c=getComputedStyle(e);return [c.backgroundColor,c.backgroundImage,c.borderTopWidth,c.boxShadow,getComputedStyle(e,'::before').content,e.offsetWidth]}")
     check('TH/EN button is letters only, also under the mouse', look == ['rgba(0, 0, 0, 0)', 'none', '0px', 'none', 'none', 48], str(look))
     check('Thai mode loads no dictionary', page.evaluate("typeof window.BP3_I18N_EN") == 'undefined')
+    page.wait_for_function("!document.body.innerText.includes('โหลด...')", timeout=60000)   # the voice model may still be loading; its status text would change in between
     before = page.evaluate("document.body.innerText")
     t0 = time.time(); page.click('#btnRailLang'); page.wait_for_function("BP3I18N.lang==='en' && document.getElementById('btnRailLang').textContent==='EN'"); page.wait_for_timeout(300)
     check('toggle to English', page.get_attribute('#btnRailSettings', 'title') == 'Main settings', f'{time.time() - t0:.2f}s')
@@ -72,6 +73,10 @@ with sync_playwright() as p:
     row = page.evaluate("(()=>{const r=[...document.querySelectorAll('#chatList .chat-row')].find(r=>r.dataset.username==='ผู้ชมไทย');return {name:r.querySelector('.chat-username').textContent,body:r.querySelector('.chat-body-msg').textContent,btn:r.querySelector('.btn-block').textContent.trim()}})()")
     check("viewer's name and message stay as typed", row['name'] == 'ผู้ชมไทย' and row['body'].strip() == 'บล็อก', str(row))
     check('  the row buttons are English', row['btn'] == '🚫 Block', row['btn'])
+    want = {'➕ สุ่ม 1 ข้อความ': '➕ 1 random message', '⚡ ปล่อย 1 ข้อความ': '⚡ Fire 1 message', '💬 ส่งบอลลูน 1 ข้อความ': '💬 Send 1 bubble', '📈 เพิ่ม +50 คน': '📈 +50 viewers',
+            '📉 ลด -30 คน': '📉 -30 viewers', '⏱️ สลับแสดงวินาที': '⏱️ Show/hide seconds', 'Genshin • เสียงใส • ประมาณ 425 MB': 'Genshin • Clear voice • About 425 MB', '⭐ Twitch ซับ / ต่ออายุ': '⭐ Twitch sub / resub', '12 ข้อความ': '12 messages'}
+    got = page.evaluate("k=>k.map(x=>BP3I18N.t(x))", list(want)); off = [g for g, w in zip(got, want.values()) if g != w]
+    check('labels with an emoji and a number are fully English', not off, str(off))
     # 4) tool windows follow the switch
     with page.expect_popup() as info: page.evaluate("openToolWindow('settings')")
     st = info.value; st.wait_for_load_state('domcontentloaded'); st.wait_for_timeout(2000)

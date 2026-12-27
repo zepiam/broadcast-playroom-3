@@ -45,14 +45,7 @@
   function tr(text) {
     if (!text || !TH.test(text) || !dict) return null;
     var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text), lead = m[1], core = m[2], trail = m[3];
-    var hit = lookup(core);
-    if (hit === null) {
-      var pm = /^([^฀-๿A-Za-z0-9"'(«]*)([\s\S]*?)([\s.:…!?*]*)$/.exec(core);
-      if (pm && (pm[1] || pm[3])) {
-        var inner = lookup(pm[2]);
-        if (inner !== null) hit = pm[1] + inner + pm[3];
-      }
-    }
+    var hit = lookupPart(core, /^([^฀-๿A-Za-z0-9"'(«]*)([\s\S]*?)([\s.:…!?*]*)$/);
     if (hit === null) hit = bySeparators(core);
     if (hit === null) { if (missing) missing.add(core); return null; }
     return lead + hit + trail;
@@ -76,17 +69,23 @@
     for (var i = 0; i < parts.length; i += 2) {
       var p = parts[i];
       if (!p || !TH.test(p)) continue;
-      var hit = lookup(p);
-      if (hit === null) {
-        var pm = /^([^฀-๿A-Za-z0-9"'(«]*)([\s\S]*?)([\s.…!?*]*)$/.exec(p);
-        if (pm && (pm[1] || pm[3])) { var inner = lookup(pm[2]); if (inner !== null) hit = pm[1] + inner + pm[3]; }
-      }
+      var hit = lookupPart(p, /^([^฀-๿A-Za-z0-9"'(«]*)([\s\S]*?)([\s.…!?*]*)$/);
       if (hit === null) return null;
       parts[i] = hit; changed = true;
     }
     return changed ? parts.join('') : null;
   }
-  function lookup(s) {
+  // the whole text, then without its emoji and end marks. Exact texts win over "{0} messages" style keys,
+  // or "➕ สุ่ม 1 ข้อความ" would come out half Thai
+  function lookupPart(s, cut) {
+    var hit = exact(s), m = hit === null && cut.exec(s), inner = null;
+    if (m && !m[1] && !m[3]) m = null;
+    if (m) { inner = exact(m[2]); if (inner !== null) return m[1] + inner + m[3]; }
+    if (hit === null) hit = lookup(s);
+    if (hit === null && m) { inner = lookup(m[2]); if (inner !== null) hit = m[1] + inner + m[3]; }
+    return hit;
+  }
+  function exact(s) {
     if (!s) return null;
     if (Object.prototype.hasOwnProperty.call(dict, s)) return dict[s];
     var n = 0, nums = [];
@@ -94,8 +93,13 @@
     if (n && Object.prototype.hasOwnProperty.call(tpl, key)) {
       return tpl[key].replace(/\{(\d+)\}/g, function (_, i) { return nums[+i] !== undefined ? nums[+i] : ''; });
     }
+    return null;
+  }
+  function lookup(s) {
+    if (!s) return null;
+    var out = exact(s);
+    if (out !== null) return out;
     if (cache.has(s)) return cache.get(s);
-    var out = null;
     for (var t = 0; t < tplRe.length; t++) {
       var m = tplRe[t].re.exec(s);
       if (!m) continue;

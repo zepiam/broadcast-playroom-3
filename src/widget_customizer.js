@@ -701,14 +701,14 @@
           <div class="cwc-msg-header" style="display:flex; align-items:center; gap:6px; margin-bottom:2px;">
             ${avatarHtml}
             ${logoHtml}
-            <span class="cwc-msg-author author" style="color: ${authorColor}; font-weight:700;">${msg.user}</span>
+            <span class="cwc-msg-author author" data-i18n-sample style="color: ${authorColor}; font-weight:700;">${msg.user}</span>
             ${timeHtml}
           </div>
-          <div class="cwc-msg-text text" style="color:${fontClr};">${msg.text}</div>
+          <div class="cwc-msg-text text" data-i18n-sample style="color:${fontClr};">${msg.text}</div>
         `;
       } else if (currentConfig.layout === 'message_only') {
         content.innerHTML = `
-          <div class="cwc-msg-text text" style="color:${fontClr};">${msg.text}</div>
+          <div class="cwc-msg-text text" data-i18n-sample style="color:${fontClr};">${msg.text}</div>
         `;
       } else {
         // inline layout
@@ -716,8 +716,8 @@
           <div style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
             ${avatarHtml}
             ${logoHtml}
-            <span class="cwc-msg-author author" style="color: ${authorColor}; font-weight:700;">${msg.user}:</span>
-            <span class="cwc-msg-text text" style="color:${fontClr};">${msg.text}</span>
+            <span class="cwc-msg-author author" data-i18n-sample style="color: ${authorColor}; font-weight:700;">${msg.user}:</span>
+            <span class="cwc-msg-text text" data-i18n-sample style="color:${fontClr};">${msg.text}</span>
             ${timeHtml}
           </div>
         `;
