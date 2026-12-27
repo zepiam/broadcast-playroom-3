@@ -8491,3 +8491,10 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-27 | Tutorial: button to the next topic (not released)
 - The owner wants to go straight to the next topic after reading one, with a button that stands out from the page arrows. On the last page of a topic a green button "next topic: name" shows at the bottom right, also into the next main heading (a closed heading opens). The very last topic has none. Long names are cut inside the button. The JSON from men9ch.com is unchanged.
 - **Tests:** `tests/verify_tutorial_window.py` 48 pass; i18n coverage pass. **Not tested:** real content, nothing is published yet.
+
+## 2026-12-27 | v3.187 ready for release
+- **Owner's word:** update may go out now, as long as nothing in the app opens the Tutorial. The Tutorial window, its service and its files ship, but no button or menu leads to them.
+- **In it:** chat commands and pictures in Popup Info with Replie merged in, "ใส่ลง OBS" button in the Composer, clearer OBS WebSocket page, about 100 missing English texts.
+- **Files:** `package.json`, `updater.py`, `version.json`, new `publish_release_v3187.py` (CORE_FILES gains `tutorial_service.py`, `obs_connection.py`, `obs_scene_info.py`).
+- **Tests before publishing:** both build gates; compatibility 128/128; Popup Info, Popup commands, Replie, OBS, English coverage, web safety, browser prompts, Tutorial window and widget parity suites all pass; the patch laid over a real installed v3.179 in C:\p3v06: 101 pass, 0 fail, owner's data folders untouched.
+- **Not tested:** a real OBS, a real live chat.
