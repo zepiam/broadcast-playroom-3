@@ -8639,3 +8639,8 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Tests:** build and smoke test, new `tests/verify_tutorial_hints.py` (34, presses every ?), tutorial_window (56), first_setup (48), language_switch and i18n_coverage PASS. All links checked against draft rev 403. Not tried in the installed app or with a published tutorial.
 - **Before release:** the tutorial must be published on men9ch.com, or the window is empty and no ? shows.
 - **Place list:** `docs/tutorial_spots.json` now holds exactly the 50 places that have a ?, for the site's Editor.
+
+## 2026-12-28 | Tutorial published on men9ch.com, edition 1
+- **Owner:** publish it. Published from the Editor at 03:46, draft rev 403 unchanged: 36 topics, 117 pages. The earlier try failed because the Editor page had been open since before the last save.
+- **Checked:** the public reading pages in Thai and English list all 36 topics. In the app's Tutorial window (test copy) all 117 pages opened in both languages with every picture, all 50 ? links have their page, and the ? for platforms opened the right topic.
+- **Not tried:** the installed app. v3.188 has no button for the Tutorial; the buttons come with v3.189.
