@@ -8644,3 +8644,8 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Owner:** publish it. Published from the Editor at 03:46, draft rev 403 unchanged: 36 topics, 117 pages. The earlier try failed because the Editor page had been open since before the last save.
 - **Checked:** the public reading pages in Thai and English list all 36 topics. In the app's Tutorial window (test copy) all 117 pages opened in both languages with every picture, all 50 ? links have their page, and the ? for platforms opened the right topic.
 - **Not tried:** the installed app. v3.188 has no button for the Tutorial; the buttons come with v3.189.
+
+## 2026-12-28 | ? buttons checked against the published tutorial, two added (local, for v3.189)
+- **Checked:** all 50 places pressed with the real published tutorial, in Thai and in English. Each opened its own topic and page, and the page titles were read against the place. All 36 topics can be reached from a ?.
+- **Added:** the RVC card and the Volume, Speed & Pitch card under Settings, เสียงอ่าน had no ? while the same cards in the voice window did.
+- **Tests:** build and smoke test, `verify_tutorial_hints` (now also presses a place again in every window that has it) and i18n_coverage PASS. Not tried in the installed app.

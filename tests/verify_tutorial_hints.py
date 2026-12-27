@@ -50,12 +50,13 @@ with sync_playwright() as p:
     main.click('#railSortable', button='right', position={'x': 5, 'y': 300}); main.wait_for_timeout(300)
     check('menu of the left bar has the line about hiding buttons', main.is_visible('[data-tu-hint="home.rail"]')); main.click('[data-tu-hint="home.rail"]'); check('  and it goes to that page', at(tu, LINKS['home.rail']), tu.evaluate(AT))
     if SHOTS: main.screenshot(path=str(SHOTS / 'h_main.png'))
-    seen = {'home.platforms', 'home.rail'}
+    seen, done = {'home.platforms', 'home.rail'}, set()
     def every(x, name):
         """press every ? now on screen, one by one"""
         bad = []
         for s in shown(x):
-            if s in seen: continue
+            if (name.split(' ')[0], s) in done: continue
+            done.add((name.split(' ')[0], s))
             x.evaluate("s=>[...document.querySelectorAll(`[data-tu-hint=\"${s}\"]`)].find(e=>e.offsetWidth).scrollIntoView({block:'center'})", s)
             x.locator(f'[data-tu-hint="{s}"]:visible').first.click(); seen.add(s)
             if not at(tu, LINKS[s]): bad.append((s, tu.evaluate(AT)))
@@ -76,6 +77,7 @@ with sync_playwright() as p:
     x.evaluate("switchSettingsSection('themes')"); x.wait_for_timeout(300); check('a page with nothing written about it has no ?', shown(x) == [], shown(x))
     if SHOTS: x.screenshot(path=str(SHOTS / 'h_themes.png')); x.evaluate("switchSettingsSection('obs')"); x.wait_for_timeout(200); x.screenshot(path=str(SHOTS / 'h_settings.png'))
     x.close(); x = tool('composer'); every(x, 'composer')
+    voice = {x for n, x in done if n == 'settings' and x.startswith('voice.')}; check('the voice cards have their ? in Settings too', voice == {'voice.rvc', 'voice.pitch', 'voice.position'}, voice)
     for w in widgets:
         x.evaluate("id=>[...document.querySelectorAll('.composer-layer-item')].find(e=>Object.values(e.dataset).includes(id)).querySelector('.btn-layer-setting').click()", w['id']); x.wait_for_timeout(120); every(x, '')
     miss = sorted(set(LINKS) - seen); check('every linked place has its ? in the app, every widget too', not miss, miss)
