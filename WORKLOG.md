@@ -8619,3 +8619,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Owner:** remove the male character, keep only the female one and call it Baitoei. This replaces the plan for new male pictures.
 - **Done:** the list is now รูปภาพของฉัน, Baitoei. `man1-4.png` and the `boy` set are removed. Layouts saved with `man` or `girl` show Baitoei; people's own pictures stay. The earlier `girl1-4.png` files are no longer shown anywhere but are still in the folder.
 - **Tests:** build and smoke test, avatar_default, widget_additions, settings_restoration, i18n_coverage PASS. Tutorial picture of the character list retaken in both languages (draft, not published).
+
+## 2026-12-28 | PNG Avatar: earlier female pictures deleted (local, not released)
+- **Owner:** delete them. `src/assets/avatar/girl1-4.png` removed, nothing used them; only Baitoei's `default1-4.webp` are left.
+- **Tests:** build and smoke test, avatar_default, widget_additions PASS.
