@@ -8623,3 +8623,8 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-28 | PNG Avatar: earlier female pictures deleted (local, not released)
 - **Owner:** delete them. `src/assets/avatar/girl1-4.png` removed, nothing used them; only Baitoei's `default1-4.webp` are left.
 - **Tests:** build and smoke test, avatar_default, widget_additions PASS.
+
+## 2026-12-28 | Website: update text and Baitoei pictures handed over
+- **Checked** the live Broadcast Playroom page against the app. Two things were out of date: it says updates can be installed straight away, but since v3.188 the program folder must be excluded in Windows Defender first; and the PNG Avatar pictures show the removed characters.
+- **Sent** to the men9ch.com session: new Thai and English text for "Updates inside the app" and step 2 of "Get started" (can go up now), and four PNG Avatar pictures with Baitoei in `assets/website/pngavatar/` (not in git; not before v3.189 is out).
+- **Next:** tell that session when v3.189 is released.
