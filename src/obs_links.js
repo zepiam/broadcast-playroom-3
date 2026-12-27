@@ -17,6 +17,37 @@
     catch (_) { BP3Dialog.alert('คัดลอกไม่สำเร็จ กรุณาคัดลอกลิงก์จากช่อง OBS Dock'); }
   };
   let obsInitialized = false;
+  // A saved password shows as ******** in a locked box, so the page never looks as if nothing was filled in.
+  // The real password stays in the app; an unchanged box sends an empty text, which means "use the saved one".
+  function showObsPassword(root, saved) {
+    const box = root.querySelector('#obsWsPassword'), button = root.querySelector('#obsWsPassChange'), clear = root.querySelector('#obsWsClearRow');
+    if (!box) return;
+    box.dataset.saved = saved ? '1' : ''; box.disabled = !!saved; box.value = saved ? '********' : '';
+    if (button) { button.style.setProperty('display', saved ? 'inline-flex' : 'none', 'important'); button.textContent = 'เปลี่ยนรหัส'; }
+    if (clear) clear.style.display = saved ? 'flex' : 'none';
+  }
+  const typedObsPassword = root => { const box = root.querySelector('#obsWsPassword'); return box.dataset.saved ? '' : box.value; };
+  window.toggleObsPassword = function () {
+    const doc = typeof getToolDocument === 'function' ? getToolDocument('settings') : document;
+    const box = doc.querySelector('#obsWsPassword'), button = doc.querySelector('#obsWsPassChange');
+    if (!box.dataset.saved) { showObsPassword(doc, true); return; }
+    box.dataset.saved = ''; box.disabled = false; box.value = ''; button.textContent = 'ใช้รหัสเดิม'; box.focus();
+  };
+  function showObsState(root, state) {
+    const box = root.querySelector?.('#obsWsState'); if (!box) return;
+    const scene = state.scene?.scene_name || '', en = window.BP3I18N?.lang === 'en';
+    const [title, text] = state.state === 'connected' ? ['เชื่อมต่อ OBS แล้ว', scene ? (en ? 'Scene now: ' : 'Scene ตอนนี้: ') + scene : '']
+      : state.state === 'disabled' ? ['ยังไม่ได้เปิดใช้งาน', 'ติ๊กเปิดใช้งานด้านล่าง แล้วกดบันทึกการเชื่อมต่อ OBS']
+      : state.state === 'error' ? ['อ่านการตั้งค่าไม่ได้', 'กรอกข้อมูลใหม่ แล้วกดบันทึกการเชื่อมต่อ OBS']
+      : state.reason === 'password' ? ['ยังเชื่อมต่อไม่ได้', 'OBS เปิดอยู่ แต่รหัสผ่านไม่ตรง']
+      : state.reason === 'offline' ? ['ยังเชื่อมต่อไม่ได้', 'ไม่พบ OBS ตรวจว่าเปิด OBS และเปิด WebSocket แล้ว']
+      : ['กำลังเชื่อมต่อ', ''];
+    const kind = state.state === 'waiting' && !state.reason ? 'checking' : state.state;
+    if (box.dataset.state !== kind) box.dataset.state = kind;
+    const b = box.querySelector('b'), span = box.querySelector('span');
+    if (b.dataset.th !== title) { b.dataset.th = title; b.textContent = title; }
+    if (span.dataset.th !== text) { span.dataset.th = text; span.toggleAttribute('data-i18n-skip', state.state === 'connected'); span.textContent = text; }
+  }
   async function updateObsStatus() {
     try {
       const response = await fetch('/api/obs/status'); if (!response.ok) return;
@@ -26,22 +57,23 @@
       if (status) status.textContent = 'OBS WebSocket: ' + (label[state.state] || 'ยังไม่ได้ตรวจสอบ');
       const root = window._toolWindowNodes?.settings || document;
       const host = root.querySelector?.('#obsWsHost');
+      if (host) showObsState(root, state);
       if (!obsInitialized && host) {
+        showObsPassword(root, state.has_password);
         host.value=state.host;root.querySelector('#obsWsPort').value=state.port;root.querySelector('#obsWsEnabled').checked=state.enabled;
-        root.querySelector('#obsWsPassword').placeholder=state.has_password?'เว้นว่างเพื่อใช้รหัสที่บันทึกไว้':'รหัสผ่าน OBS WebSocket';
         obsInitialized=true;
       }
     } catch (_) {}
   }
   window.saveObsConnection = async function () {
     const doc = typeof getToolDocument === 'function' ? getToolDocument('settings') : document;
-    const data={enabled:doc.getElementById('obsWsEnabled').checked,host:doc.getElementById('obsWsHost').value.trim(),port:Number(doc.getElementById('obsWsPort').value),password:doc.getElementById('obsWsPassword').value,clear_password:doc.getElementById('obsWsClearPassword').checked};
+    const data={enabled:doc.getElementById('obsWsEnabled').checked,host:doc.getElementById('obsWsHost').value.trim(),port:Number(doc.getElementById('obsWsPort').value),password:typedObsPassword(doc),clear_password:doc.getElementById('obsWsClearPassword').checked};
     try {
       const response=await fetch('/api/obs/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
       const result=await response.json();if(!response.ok)throw Error(result.error || 'บันทึกไม่สำเร็จ');
       doc.getElementById('obsWsPassword').value='';doc.getElementById('obsWsClearPassword').checked=false;
-      doc.getElementById('obsWsPassword').placeholder=result.has_password?'เว้นว่างเพื่อใช้รหัสที่บันทึกไว้':'รหัสผ่าน OBS WebSocket';
-      await updateObsStatus();BP3Dialog.alert('บันทึกการตั้งค่า OBS แล้ว',{win:doc.defaultView});
+      showObsPassword(doc, result.has_password);
+      await updateObsStatus();for(const ms of [700,1500,2300])setTimeout(updateObsStatus,ms);BP3Dialog.alert('บันทึกการตั้งค่า OBS แล้ว',{win:doc.defaultView});
     } catch(error){BP3Dialog.alert(error.message || 'บันทึกการตั้งค่า OBS ไม่สำเร็จ',{win:doc.defaultView});}
   };
   updateObsStatus();setInterval(updateObsStatus,3000);
@@ -49,7 +81,7 @@
     const doc = typeof getToolDocument === 'function' ? getToolDocument('settings') : document;
     const host = doc.getElementById('obsWsHost').value.trim();
     const port = Number(doc.getElementById('obsWsPort').value);
-    const password = doc.getElementById('obsWsPassword').value;
+    const password = typedObsPassword(doc);
     if (!host || !Number.isInteger(port) || port < 1 || port > 65535) { BP3Dialog.alert('กรุณาตรวจสอบ IP และพอร์ต OBS',{win:doc.defaultView}); return; }
     try {
       const response = await fetch('/api/obs/test', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({host, port, password, clear_password:doc.getElementById('obsWsClearPassword').checked}) });

@@ -114,6 +114,27 @@
   white-space: nowrap;
 }
 
+/* Add to OBS: resting state while the live OBS scene already holds this page, and the scene list */
+.composer-btn-tool.primary.is-in-obs, .composer-btn-tool.primary.is-in-obs:hover { background: rgba(35,165,90,.16); border-color: rgba(35,165,90,.55); color: #7ee2a8; cursor: default; transform: none; }
+.comp-obs-card { width: min(380px, 92%); max-height: 80%; display: flex; flex-direction: column; gap: 10px; padding: 18px; box-sizing: border-box;
+  background: #1e1f22; color: #f2f3f5; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; }
+.comp-obs-title { font-size: 16px; font-weight: 700; }
+.comp-obs-page { font-size: 12.5px; color: #b5bac1; overflow-wrap: anywhere; }
+.comp-obs-page b { color: #f2f3f5; }
+.comp-obs-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 0; }
+.comp-obs-scene { display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 40px; padding: 8px 12px; font: inherit; font-size: 13.5px; text-align: left;
+  color: #f2f3f5; background: #2b2d31; border: 1px solid rgba(255,255,255,.08); border-radius: 8px; cursor: pointer; }
+.comp-obs-scene:hover:not(:disabled), .comp-obs-scene:focus-visible { background: #35373c; border-color: var(--dc-blurple); outline: none; }
+.comp-obs-scene:disabled { cursor: default; opacity: .6; }
+.comp-obs-scene.busy { opacity: 1; border-color: var(--dc-blurple); }
+.comp-obs-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.comp-obs-tag { flex-shrink: 0; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: rgba(255,255,255,.1); color: #dbdee1; }
+.comp-obs-tag.live { background: rgba(35,165,90,.2); color: #7ee2a8; }
+.comp-obs-row { display: flex; gap: 10px; font-size: 13px; }
+.comp-obs-row span { width: 84px; flex-shrink: 0; color: #b5bac1; }
+.comp-obs-row b { min-width: 0; overflow-wrap: anywhere; }
+.comp-obs-foot { display: flex; justify-content: flex-end; gap: 8px; }
+
 /* pressed: the button dips a little; after copy / save it gives one short bounce (runs once) */
 .composer-btn-tool:active { transform: scale(0.94); }
 .composer-btn-tool.comp-btn-pop { animation: comp-btn-pop .45s cubic-bezier(.2, 1.6, .4, 1) 1; }
@@ -3249,3 +3270,17 @@ body.preview-clean-mode .composer-widget.type-giveaway {
 .gc-row textarea { flex: 1; min-width: 0; resize: none; line-height: 1.5; field-sizing: content; box-sizing: border-box; padding: 8px 12px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; background: #111215; color: #f3f4f6; font: inherit; font-size: 14px; outline: none; }
 .gc-row textarea:focus { border-color: #6366f1; }
 .gc-row .mk-small-btn { flex: none; }
+
+/* Settings > OBS WebSocket: connection state and the saved password box */
+.obs-ws-state { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 12px 14px; border-radius: 8px; background: #1e1f22; border: 1px solid rgba(255,255,255,.1); border-left: 4px solid #80848e; }
+.obs-ws-state i { width: 12px; height: 12px; flex-shrink: 0; border-radius: 50%; background: #80848e; }
+.obs-ws-state b { display: block; font-size: 14px; color: #f2f3f5; }
+.obs-ws-state span { display: block; font-size: 12px; color: #b5bac1; overflow-wrap: anywhere; }
+.obs-ws-state span:empty { display: none; }
+.obs-ws-state[data-state="connected"] { border-left-color: #23a55a; } .obs-ws-state[data-state="connected"] i { background: #23a55a; } .obs-ws-state[data-state="connected"] b { color: #7ee2a8; }
+.obs-ws-state[data-state="waiting"] { border-left-color: #f0b232; } .obs-ws-state[data-state="waiting"] i { background: #f0b232; }
+.obs-ws-state[data-state="error"] { border-left-color: #f23f43; } .obs-ws-state[data-state="error"] i { background: #f23f43; }
+.obs-ws-pass { display: flex; gap: 8px; align-items: center; }
+.obs-ws-pass input { flex: 1; min-width: 0; -webkit-text-security: disc; }
+.obs-ws-pass input:disabled { -webkit-text-security: none; opacity: .75; cursor: not-allowed; }
+.obs-ws-pass button { flex-shrink: 0; height: 36px; }

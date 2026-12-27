@@ -2692,6 +2692,31 @@ class QuietHandler(SimpleHTTPRequestHandler):
             except Exception:self.send_json({'error':'บันทึกการตั้งค่า OBS ไม่สำเร็จ'},500)
             return
 
+        if path in ('/api/obs/scenes', '/api/obs/add-overlay', '/api/obs/undo-overlay'):
+            from obs_connection import ObsAddError
+            from obs_scene_info import same_page
+            try:
+                origin=urllib.parse.urlparse(self.headers.get('Origin',''))
+                if origin.scheme!='http' or origin.hostname not in ('localhost','127.0.0.1') or origin.port!=self.server.server_port:
+                    self.send_json({'error':'Invalid origin'},403);return
+                size=int(self.headers.get('Content-Length',0))
+                if not 0<size<=4096:raise ValueError('invalid')
+                data=json.loads(self.rfile.read(size))
+                if path=='/api/obs/scenes':result=obs_connection.list_scenes()
+                elif path=='/api/obs/undo-overlay':result=obs_connection.undo_overlay()
+                else:
+                    layout=get_layout() or {};pages=layout.get('pages') or []
+                    index=next((i for i,p in enumerate(pages) if str(p.get('id',''))==str(data.get('page_id',''))),-1)
+                    scene=data.get('scene')
+                    if index<0 or not isinstance(scene,str) or not scene:raise ValueError('invalid')
+                    size_of=lambda key,default:(lambda v:v if 16<=v<=8192 else default)(int(layout.get(key) or default))
+                    result=obs_connection.add_overlay(scene,index+1,lambda pin:same_page(layout,pin,index),f'BP3 Overlay Page {index+1}' if data.get('lang')=='en' else f'BP3 Overlay หน้า {index+1}',self.server.server_port,size_of('canvasWidth',1920),size_of('canvasHeight',1080))
+                self.send_json({'ok':True,**result})
+            except ObsAddError as error:self.send_json({'error':str(error)},409)
+            except (ValueError,TypeError,AttributeError):self.send_json({'error':'ข้อมูล OBS ไม่ถูกต้อง'},400)
+            except Exception:self.send_json({'error':'OBS ไม่ตอบ ลองใหม่อีกครั้ง'},502)
+            return
+
         if path == '/api/obs/test':
             try:
                 origin = urllib.parse.urlparse(self.headers.get('Origin', ''))

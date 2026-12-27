@@ -16,3 +16,10 @@ def dock_scene(layout, scene):
     else:result.update(source_name='',is_pinned=False,pinned_page=None,display_page_id=active.get('id',''),display_page_name=active.get('name',active.get('id','')))
     result['multiple_sources']=len(result['sources'])>1
     return result
+
+def same_page(layout, pin, index):
+    """Does an OBS link's page (?p=) show the page at `index`? A link without a page shows whichever page is open."""
+    if not pin:return True
+    pages=(layout or {}).get('pages') or [];pin=str(pin).lower()
+    if pin.isdigit() and 1<=int(pin)<=len(pages):return int(pin)-1==index
+    return next((i for i,p in enumerate(pages) if pin in (str(p.get('id','')).lower(),str(p.get('name','')).lower())),0)==index

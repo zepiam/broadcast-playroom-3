@@ -37,10 +37,10 @@ with tempfile.TemporaryDirectory(prefix='bp3-obs-links-') as folder:
    assert 'OBS test' in dialogs[-1]
    settings.locator('#obsWsEnabled').check();settings.locator('button[onclick="saveObsConnection()"]').click();settings.wait_for_timeout(500)
    assert launch_dev.obs_connection.public()['enabled'] and launch_dev.obs_connection.public()['has_password']
-   assert settings.locator('#obsWsPassword').input_value()==''
+   assert settings.locator('#obsWsPassword').input_value()=='********' and settings.locator('#obsWsPassword').is_disabled()
    settings.locator('button[onclick="testObsConnection()"]').click();settings.wait_for_timeout(500);assert 'OBS test' in dialogs[-1]
    # Clip Marker checks removed: the feature is suspended on purpose (launch_dev.py POST /api/clip-hotkey|/api/clip-markers -> 410 'พักการใช้งานมาร์กคลิปชั่วคราว', src/obs_links.js 'Clip Marker is temporarily suspended', topbar group hidden with display:none!important).
-   settings.locator('#obsWsPassword').fill('bad');settings.locator('button[onclick="testObsConnection()"]').click();settings.wait_for_timeout(300)
+   settings.locator('#obsWsPassChange').click();settings.locator('#obsWsPassword').fill('bad');settings.locator('button[onclick="testObsConnection()"]').click();settings.wait_for_timeout(300)
    assert 'ไม่สำเร็จ' in dialogs[-1]
    print('PASS OBS links and OBS connection test/save (Clip Marker suspended in app)');browser.close()
  finally:launch_dev.clip_hotkey.stop();launch_dev.obs_connection.stop();server.shutdown();server.server_close()

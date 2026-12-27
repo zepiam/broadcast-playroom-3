@@ -8409,3 +8409,12 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Real update** in C:\p3v05 through the in-app updater, v3.179 to v3.186: 100 checks pass, 1 fails. This also covers v3.184 and v3.185. The owner's data folders were not touched. The failed check expects the Input Display administrator reader to be off at the start; it was running. The owner's OBS was open with pages connected to port 8801, so its Input Display most likely started it; that code has not changed since v3.183.
 - **Memory:** `verify_compatibility.py` peaks at 2.6 GB and `verify_web_safety.py` at 1.7 GB because they load the RVC voice engine (torch); the others that start the app stay near 100 MB.
 - **Not tested:** a real TikTok drop in a long live; the packaged Full app.
+
+## 2026-12-27 | Add to OBS button in the Overlay Composer, clear state in Settings > OBS WebSocket (not released)
+- **Overlay Composer:** new button ใส่ลง OBS. It lists the scenes in OBS (the live one first); choosing one saves the page and adds a 1920x1080 Browser Source fitted to the OBS screen, named "BP3 Overlay หน้า N" ("Page N" in English), with an undo. If the page is already in another scene, that source is used again.
+- The button turns into นำเข้า OBS แล้ว and rests while the live OBS scene holds the open page. The page is known by the link inside the source, so renaming or hiding it in OBS changes nothing. Another OBS scene or Composer page makes it pressable again.
+- OBS not connected: the button opens Settings > OBS WebSocket.
+- **Settings > OBS WebSocket:** a state box (connected with the scene name, wrong password, OBS not found, not turned on). A saved password shows as a locked ******** with a change button. The box is no longer a browser password field.
+- **Files:** `obs_connection.py`, `obs_scene_info.py`, `launch_dev.py` (`/api/obs/scenes`, `/api/obs/add-overlay`, `/api/obs/undo-overlay`, local page only), `src/composer_studio.js`, `src/composer_studio.css`, `src/obs_links.js`, `src/index.html`, `src/i18n_en.js`.
+- **Tests:** new `tests/verify_obs_add_overlay.py` 31 pass with a pretend OBS; `verify_obs_links.py` updated for the locked box; OBS connection, scene, events, refresh, scene dock, Composer toolbar, i18n coverage, no browser prompts and web safety pass.
+- **Not tested:** a real OBS; the 128-check compatibility suite (run before release).

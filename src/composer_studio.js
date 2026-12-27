@@ -1334,6 +1334,7 @@
 
     pageBar.appendChild(actions);
     container.appendChild(pageBar);
+    drawObsAddButton();
   }
 
   function reorderPages() {
@@ -12538,11 +12539,130 @@
     // Passing saveState directly made the click event its `silent` argument, so no confirmation ever showed.
     document.getElementById('btnCompSave')?.addEventListener('click', saveFromButton);
 
+    // Add to OBS button
+    document.getElementById('btnCompAddObs')?.addEventListener('click', openObsAdd);
+    refreshObsState();
+    setInterval(() => { if (composerOnScreen()) refreshObsState(); }, 2500);
+
     // Copy OBS URL Button
     document.getElementById('btnCompCopyObs')?.addEventListener('click', copyComposerObsUrl);
 
     // Test in Browser Button
     document.getElementById('btnCompTestBrowser')?.addEventListener('click', openComposerTestInBrowser);
+  }
+
+  // ---- Add this page to OBS ----
+  // The button follows the scene that is live in OBS: when that scene already holds this page the button says so and
+  // rests; it can be pressed again after another OBS scene or another Composer page is opened. The page is recognised
+  // by the link inside the source, so renaming the source in OBS changes nothing.
+  let obsNow = null, obsAsking = false;
+  const obsEn = () => !!(window.BP3I18N && window.BP3I18N.lang === 'en');
+  function composerOnScreen() {
+    const win = document.getElementById('win-composer');
+    return !document.hidden && !!win && win.getBoundingClientRect().width > 0;
+  }
+  function obsPageHere(pins) {   // same rule as same_page() in obs_scene_info.py
+    const index = state.pages.findIndex(p => p.id === state.activePageId);
+    return (pins || []).some(pin => {
+      if (!pin) return true;   // a link without a page number shows whichever page is open
+      const v = String(pin).toLowerCase();
+      if (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= state.pages.length) return Number(v) - 1 === index;
+      const i = state.pages.findIndex(p => String(p.id).toLowerCase() === v || String(p.name).toLowerCase() === v);
+      return (i < 0 ? 0 : i) === index;
+    });
+  }
+  const obsConnected = () => !!obsNow && obsNow.enabled && obsNow.state === 'connected';
+  function drawObsAddButton() {
+    const btn = document.getElementById('btnCompAddObs'); if (!btn) return;
+    const scene = obsNow?.scene || {}, inside = obsConnected() && obsPageHere(scene.pages);
+    const label = inside ? 'นำเข้า OBS แล้ว' : 'ใส่ลง OBS';
+    if (btn.dataset.obsLabel !== label) { btn.dataset.obsLabel = label; btn.textContent = label; }
+    btn.classList.toggle('is-in-obs', inside); btn.disabled = inside;
+    const name = scene.scene_name || '';
+    const tip = inside ? (obsEn() ? `This page is already in the scene "${name}"` : `หน้านี้อยู่ใน Scene "${name}" แล้ว`)
+      : (obsEn() ? 'Add this page to a scene in OBS' : 'ใส่หน้านี้ลงใน Scene ของ OBS');
+    if (btn.title !== tip) btn.title = tip;
+  }
+  async function refreshObsState() {
+    if (obsAsking) return; obsAsking = true;
+    try { const r = await fetch('/api/obs/status', { cache: 'no-store' }); if (r.ok) obsNow = await r.json(); }
+    catch (_) { obsNow = null; }
+    finally { obsAsking = false; }
+    drawObsAddButton();
+  }
+  function openObsSettings() {
+    compToast(obsEn() ? 'Connect OBS first' : 'เชื่อมต่อ OBS ก่อน', obsEn() ? 'Turn on the WebSocket server in OBS, then fill in this page' : 'เปิด WebSocket ใน OBS แล้วกรอกในหน้านี้', 'err');
+    let host = window;
+    try { if (window.opener && !window.opener.closed && window.opener.openToolWindow) host = window.opener; } catch (_) {}
+    try { host.openToolWindow('settings', 'obs'); } catch (_) { window.openToolWindow?.('settings', 'obs'); }
+  }
+  async function obsPost(path, body) {
+    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || 'OBS ไม่ตอบ ลองใหม่อีกครั้ง');
+    return j;
+  }
+  async function openObsAdd() {
+    const btn = document.getElementById('btnCompAddObs');
+    if (!btn || btn.dataset.busy === '1') return;
+    btn.dataset.busy = '1';
+    try {
+      await refreshObsState();
+      if (btn.disabled) return;   // it was put in meanwhile
+      if (!obsConnected()) { openObsSettings(); return; }
+      let list;
+      try { list = await obsPost('/api/obs/scenes'); }
+      catch (e) { await refreshObsState(); if (!obsConnected()) openObsSettings(); else compToast(e.message, '', 'err'); return; }
+      showObsScenes(list);
+    } finally { btn.dataset.busy = ''; }
+  }
+  function showObsScenes(list) {
+    document.getElementById('compObsAdd')?.remove();
+    const ov = document.createElement('div'); ov.id = 'compObsAdd'; ov.dataset.escOwn = '1'; ov.className = 'composer-confirm-overlay'; ov.style.display = 'flex';
+    ov.innerHTML = `<div class="comp-obs-card" role="dialog" aria-modal="true">
+      <div class="comp-obs-title">เลือก Scene ใน OBS</div>
+      <div class="comp-obs-page"><span>หน้า Overlay</span> <b data-i18n-skip></b></div>
+      <div class="comp-obs-list"></div>
+      <div class="comp-obs-foot"><button type="button" class="composer-btn-confirm-cancel" data-close>ยกเลิก</button></div></div>`;
+    ov.querySelector('b').textContent = getActivePage()?.name || '';
+    const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = e => { if (!ov.isConnected) return document.removeEventListener('keydown', onKey, true); if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', onKey, true);
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+    const box = ov.querySelector('.comp-obs-list'), pageId = state.activePageId;
+    const scenes = [...(list.scenes || [])].sort((a, b) => (b.name === list.current) - (a.name === list.current));   // live scene first
+    scenes.forEach(s => {
+      const has = obsPageHere(s.pages), b = document.createElement('button');
+      b.type = 'button'; b.className = 'comp-obs-scene'; b.disabled = has; b.dataset.scene = s.name;
+      b.innerHTML = `<span class="comp-obs-name" data-i18n-skip></span>${s.name === list.current ? '<span class="comp-obs-tag live">เปิดอยู่</span>' : ''}${has ? '<span class="comp-obs-tag">นำเข้าแล้ว</span>' : ''}`;
+      b.querySelector('.comp-obs-name').textContent = s.name;
+      b.addEventListener('click', async () => {
+        box.querySelectorAll('button').forEach(x => { x.disabled = true; }); b.classList.add('busy');
+        try {
+          if (!await saveState(true)) throw new Error('บันทึกหน้านี้ไม่สำเร็จ');
+          const done = await obsPost('/api/obs/add-overlay', { page_id: pageId, scene: s.name, lang: obsEn() ? 'en' : 'th' });
+          await refreshObsState();
+          if (ov.isConnected) showObsDone(ov, done, close);
+        } catch (e) { close(); compToast(e.message, '', 'err'); }
+      });
+      box.appendChild(b);
+    });
+    (document.getElementById('win-composer') || document.body).appendChild(ov);
+    box.querySelector('button:not([disabled])')?.focus();
+  }
+  function showObsDone(ov, done, close) {
+    ov.querySelector('.comp-obs-title').textContent = done.already ? 'Scene นี้มีหน้านี้อยู่แล้ว' : 'ใส่ลง OBS แล้ว';
+    const row = (k, v) => `<div class="comp-obs-row"><span>${k}</span><b data-i18n-skip>${piEsc(v)}</b></div>`;
+    ov.querySelector('.comp-obs-list').innerHTML = row('Scene', done.scene) + (done.name ? row('ชื่อใน OBS', done.name) : '');
+    const foot = ov.querySelector('.comp-obs-foot');
+    foot.innerHTML = `${done.already ? '' : '<button type="button" class="composer-btn-confirm-cancel" data-undo>เลิกทำ</button>'}<button type="button" class="composer-btn-tool primary" data-close>เสร็จ</button>`;
+    foot.querySelector('[data-close]').focus();
+    foot.querySelector('[data-undo]')?.addEventListener('click', async e => {
+      e.target.disabled = true;
+      try { await obsPost('/api/obs/undo-overlay'); compToast('เอาออกจาก OBS แล้ว'); }
+      catch (err) { compToast(err.message, '', 'err'); }
+      close(); refreshObsState();
+    });
   }
 
   // Copy OBS URL
