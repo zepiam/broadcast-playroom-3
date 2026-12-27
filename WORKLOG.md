@@ -8594,4 +8594,4 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Also:** demo chat lines, the sample chat in the settings previews and the default Popup Info command follow the language (`src/index.html`, `src/popup_commands.js`); the dictionary play button tooltip switches; slider values no longer wrap (`src/widget_customizer.css`).
 - **Tutorial draft:** 15 English pictures retaken with the new labels and swapped in the Editor. Not published.
 - **Tests:** build and smoke test; old and new translations compared on 24,635 texts; every widget and tool window scanned in English, only ฿ and the Thai date format are left. PASS: i18n_coverage, language_switch (new check; it now waits for the voice model, whose status text changed mid-test), dock_english, event_list, popup_commands, popup_info, composer_demos, viewer_demo_reset, demo_controls.
-- **Left as they are:** pronunciation dictionary words, supporters' own messages, the Thai voice test sentence.
+- **Left as they are:** pronunciation dictionary words, the giveaway sample names, supporters' own messages, the Thai voice test sentence.
