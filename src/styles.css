@@ -4164,3 +4164,14 @@ html.popout-standalone-window .settings-sidebar, #win-settings .settings-sidebar
 /* right-click menus open above everything, also above a pop-out tool window (z-index 999999), which had covered the
    Settings "pin to rail" menu so it could not be clicked */
 .custom-context-menu { z-index: 2147483000; }
+
+/* Settings > bad words: what happens to a message with a banned word */
+.ng-choices { display: flex; flex-direction: column; gap: 6px; }
+.ng-choice { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--dc-bg-card); color: var(--dc-text-primary); cursor: pointer; }
+.ng-choice[hidden] { display: none; }
+.ng-choice:hover { background: var(--dc-bg-card-hover); }
+.ng-choice input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--dc-blurple); cursor: pointer; }
+.ng-choice span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ng-choice b { font-size: 14px; font-weight: 600; }
+.ng-choice small { font-size: 12.5px; line-height: 1.5; color: #b5bac1; }
+.ng-sub { margin-left: 28px; }

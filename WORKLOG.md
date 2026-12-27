@@ -8533,3 +8533,10 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Change:** `tutorial_service.py` checks and keeps `runs` (b, i, e, size s/l/x; anything else is dropped); `src/tutorial.js` draws the pieces as text, never HTML, and ** means nothing in them; `src/tutorial.css` sizes 0.85, 1.35 and 1.75 em, icons grow with the text. A language without pieces keeps its plain `text`. The saved copy holds the site's raw answer, so an updated app shows styling without a new download.
 - **Tests:** `verify_tutorial_window` 52 checks ALL PASS (4 new), `verify_i18n_coverage` ALL PASS, build gates pass, screenshot looked at. Tested with a pretend site only, not with real styled pages.
 - **Next:** goes out with v3.189 when the owner says so. v3.188 shows the same words without the styling.
+
+## 2026-12-28 | Bad word settings: clear choices instead of two overlapping lists (not released)
+- **Owner:** the two lists looked the same and were confusing; "แก้เลย" to the proposed layout.
+- **Found:** with "hide the message" chosen, the TTS list did nothing, because a hidden chat message is never read.
+- **Change:** `src/index.html`, `src/banned_words.js`, `src/styles.css`, English in `src/i18n_en.js`. Two round choices: show with *** (with a tick for not reading the whole message aloud) or neither show nor read. The tick is there only for the first. Saved settings and filtering are unchanged.
+- **Tests:** `verify_banned_words` updated for the new controls and now isolated, passes 3 times; `verify_i18n_coverage` ALL PASS; build gates pass; all four saved combinations behave as before (app chat, overlay event, speech); Thai and English screenshots looked at.
+- **Next:** goes out with v3.189 when the owner says so.

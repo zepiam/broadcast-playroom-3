@@ -6,7 +6,11 @@
  let state=parse(saved);
  function persist(){localStorage.setItem(key,JSON.stringify(state));window.BP3SyncBotBlocklist?.();}
  function pattern(){const words=state.words.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).sort((a,b)=>b.length-a.length);return words.length?new RegExp(words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'giu'):null;}
- function refresh(){const root=window._toolWindowNodes?.settings || document;for(const [id,value] of [['bannedWordsList',state.words],['bannedDisplayMode',state.display],['bannedTtsMode',state.tts]]){const el=root.querySelector?.('#'+id);if(el && el.value!==value)el.value=value;}}
+ function refresh(){const root=window._toolWindowNodes?.settings || document;const get=id=>root.querySelector?.('#'+id), list=get('bannedWordsList');if(!list)return;
+  if(list.value!==state.words)list.value=state.words;
+  get('bannedDisplayCensor').checked=state.display==='censor';get('bannedDisplayHide').checked=state.display==='hide';
+  get('bannedMuteAll').checked=state.tts==='skip';get('bannedMuteRow').hidden=state.display==='hide';   // a hidden message is never read, so there is nothing to choose
+ }
  window.BP3BannedWords={
   words(){return state.words.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);},
   apply(msg){
@@ -25,9 +29,11 @@
   }
  };
  function init(){
-  for(const [id,field] of [['bannedWordsList','words'],['bannedDisplayMode','display'],['bannedTtsMode','tts']]){
-   const el=document.getElementById(id);if(!el)continue;el.addEventListener(field==='words'?'input':'change',()=>{state[field]=el.value;persist();});
-  }refresh();
+  const on=(id,type,change)=>document.getElementById(id)?.addEventListener(type,e=>{change(e.target);persist();refresh();});
+  on('bannedWordsList','input',el=>{state.words=el.value;});
+  on('bannedDisplayCensor','change',()=>{state.display='censor';});on('bannedDisplayHide','change',()=>{state.display='hide';});
+  on('bannedMuteAll','change',el=>{state.tts=el.checked?'skip':'remove';});
+  refresh();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
  // Settings opens as its own window: take its saved changes here at once (the main window reads chat aloud)

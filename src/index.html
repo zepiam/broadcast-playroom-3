@@ -3131,28 +3131,18 @@ SOFTWARE.
         <!-- 7. กรองคำหยาบ -->
         <div id="sec-ng" class="settings-section-pane" style="display: none;">
           <div class="settings-section-title"><svg class="lci" aria-hidden="true"><use href="#lci-message-circle-off"/></svg> กรองคำหยาบและคำต้องห้าม</div>
-          <div class="settings-section-desc">คำที่อยู่ในรายการนี้จะไม่ถูกอ่านออกเสียง และสามารถเลือกซ่อนจากจอแชทได้</div>
+          <div class="settings-section-desc">คำในรายการนี้จะไม่ถูกอ่านออกเสียง เลือกด้านล่างได้ว่าจะทำอย่างไรกับข้อความที่มีคำเหล่านี้</div>
 
           <div class="modal-form-group" style="margin-bottom: 12px;">
             <label class="modal-form-label">รายการคำต้องห้าม (1 คำ = 1 บรรทัด):</label>
             <textarea id="bannedWordsList" class="modal-input" style="height: 140px; padding: 10px; resize: none; font-family: var(--font-family);"></textarea>
           </div>
 
-          <div class="modal-grid-2" style="margin-bottom: 12px;">
-            <div class="modal-form-group">
-              <label class="modal-form-label">เมื่อตรวจพบคำต้องห้ามในแชท:</label>
-              <select id="bannedDisplayMode" class="voice-select-box" style="margin: 0;">
-                <option value="censor">เซนเซอร์ข้อความเป็น ***</option>
-                <option value="hide" selected>ซ่อนทั้งข้อความไม่ให้แสดงบนจอ</option>
-              </select>
-            </div>
-            <div class="modal-form-group">
-              <label class="modal-form-label">การอ่านออกเสียง TTS:</label>
-              <select id="bannedTtsMode" class="voice-select-box" style="margin: 0;">
-                <option value="skip">ข้ามไม่อ่านข้อความนั้น</option>
-                <option value="remove">อ่านข้ามเฉพาะคำหยาบ</option>
-              </select>
-            </div>
+          <div class="modal-form-group ng-choices" role="radiogroup" aria-labelledby="ngChoiceTitle" style="margin-bottom: 12px;">
+            <div class="modal-form-label" id="ngChoiceTitle">เมื่อเจอคำต้องห้าม:</div>
+            <label class="ng-choice"><input type="radio" name="bannedDisplay" id="bannedDisplayCensor" value="censor"><span><b>แสดงข้อความ แต่เปลี่ยนคำต้องห้ามเป็น ***</b><small>เห็นเป็น *** ทั้งในแชทของโปรแกรมและบน Overlay</small></span></label>
+            <label class="ng-choice ng-sub" id="bannedMuteRow"><input type="checkbox" id="bannedMuteAll"><span><b>ไม่อ่านออกเสียงทั้งข้อความ</b><small>ถ้าไม่ติ๊ก จะอ่านข้อความโดยข้ามเฉพาะคำต้องห้าม</small></span></label>
+            <label class="ng-choice"><input type="radio" name="bannedDisplay" id="bannedDisplayHide" value="hide" checked><span><b>ไม่แสดงและไม่อ่านข้อความนั้นเลย</b><small>ไม่ขึ้นทั้งในแชทของโปรแกรมและบน Overlay และไม่นับใน ASK, Giveaway และ Replie</small></span></label>
           </div>
         </div>
 
