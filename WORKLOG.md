@@ -8418,3 +8418,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Files:** `obs_connection.py`, `obs_scene_info.py`, `launch_dev.py` (`/api/obs/scenes`, `/api/obs/add-overlay`, `/api/obs/undo-overlay`, local page only), `src/composer_studio.js`, `src/composer_studio.css`, `src/obs_links.js`, `src/index.html`, `src/i18n_en.js`.
 - **Tests:** new `tests/verify_obs_add_overlay.py` 31 pass with a pretend OBS; `verify_obs_links.py` updated for the locked box; OBS connection, scene, events, refresh, scene dock, Composer toolbar, i18n coverage, no browser prompts and web safety pass.
 - **Not tested:** a real OBS; the 128-check compatibility suite (run before release).
+
+## 2026-12-27 | OBS WebSocket page explains the first connection (not released)
+- While OBS is not connected, Settings > OBS WebSocket shows three first-time steps. When the Composer's ใส่ลง OBS button opened the page, a line on top says OBS must be connected first. Both go away once connected.
+- `src/index.html`, `src/obs_links.js`, `src/composer_studio.js`, `src/composer_studio.css`, `src/i18n_en.js`; `tests/verify_obs_add_overlay.py` now 33 pass; OBS links and i18n coverage pass. Not tested with a real OBS.

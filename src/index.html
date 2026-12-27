@@ -2862,6 +2862,15 @@ SOFTWARE.
           <div class="settings-section-title"><svg class="lci" aria-hidden="true"><use href="#lci-plug-zap"/></svg> เชื่อมต่อ OBS Studio</div>
           <div class="settings-section-desc">เชื่อมต่อสื่อสารระหว่างโปรแกรมกับ OBS Studio เพื่อควบคุมฉากและ Overlay อัตโนมัติ</div>
           <div id="obsWsState" class="obs-ws-state" data-state="checking" role="status"><i aria-hidden="true"></i><div><b>กำลังตรวจสอบ</b><span></span></div></div>
+          <div id="obsWsHelp" class="obs-ws-help" style="display:none">
+            <div class="obs-ws-need" style="display:none">เชื่อมต่อ OBS ก่อน จึงจะใส่หน้า Overlay ลงใน Scene ได้</div>
+            <b>วิธีเชื่อมต่อครั้งแรก</b>
+            <ol>
+              <li>ใน OBS เปิดเมนู Tools แล้วเลือก WebSocket Server Settings</li>
+              <li>ติ๊ก Enable WebSocket server แล้วกด Show Connect Info เพื่อคัดลอกรหัสผ่าน</li>
+              <li>กลับมาหน้านี้ ติ๊กเปิดใช้งาน วางรหัสผ่าน แล้วกดบันทึกการเชื่อมต่อ OBS</li>
+            </ol>
+          </div>
           <label style="display:flex;gap:8px;align-items:center;margin:12px 0;"><input type="checkbox" id="obsWsEnabled"> เปิดใช้งานและเชื่อมต่อ OBS อัตโนมัติ</label>
           <p style="font-size:12px;color:var(--dc-text-muted)">รหัสผ่านที่บันทึกจะเข้ารหัสไว้ในบัญชี Windows เครื่องนี้</p>
 

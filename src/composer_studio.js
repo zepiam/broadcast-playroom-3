@@ -12591,6 +12591,7 @@
     drawObsAddButton();
   }
   function openObsSettings() {
+    try { localStorage.setItem('bp3_obs_add_wait', String(Date.now())); } catch (_) {}   // the settings page then says why it opened
     compToast(obsEn() ? 'Connect OBS first' : 'เชื่อมต่อ OBS ก่อน', obsEn() ? 'Turn on the WebSocket server in OBS, then fill in this page' : 'เปิด WebSocket ใน OBS แล้วกรอกในหน้านี้', 'err');
     let host = window;
     try { if (window.opener && !window.opener.closed && window.opener.openToolWindow) host = window.opener; } catch (_) {}

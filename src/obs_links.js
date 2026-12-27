@@ -44,6 +44,13 @@
       : ['กำลังเชื่อมต่อ', ''];
     const kind = state.state === 'waiting' && !state.reason ? 'checking' : state.state;
     if (box.dataset.state !== kind) box.dataset.state = kind;
+    // first-time steps, plus one line saying why this page opened when the Composer's "Add to OBS" button sent the owner here
+    const help = root.querySelector('#obsWsHelp'), on = state.state === 'connected';
+    if (help) {
+      let asked = 0; try { asked = Number(localStorage.getItem('bp3_obs_add_wait')) || 0; if (on && asked) localStorage.removeItem('bp3_obs_add_wait'); } catch (_) {}
+      help.style.display = on ? 'none' : 'block';
+      help.querySelector('.obs-ws-need').style.display = Date.now() - asked < 600000 ? 'block' : 'none';
+    }
     const b = box.querySelector('b'), span = box.querySelector('span');
     if (b.dataset.th !== title) { b.dataset.th = title; b.textContent = title; }
     if (span.dataset.th !== text) { span.dataset.th = text; span.toggleAttribute('data-i18n-skip', state.state === 'connected'); span.textContent = text; }

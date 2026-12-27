@@ -66,6 +66,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__opened=[]; window.openToolWindow=(...a)=>{window.__opened.push(a)}; 0")
     pg.click('#btnCompAddObs'); pg.wait_for_timeout(800)
     check('not connected: the button opens Settings > OBS WebSocket', pg.evaluate("window.__opened") == [['settings', 'obs']], pg.evaluate("window.__opened"))
+    check('settings: says why it opened and how to connect', until("(()=>{const h=document.querySelector('#obsWsHelp');return h.offsetHeight>0&&h.querySelector('.obs-ws-need').offsetHeight>0&&h.querySelectorAll('li').length===3})()"))
     check('not connected: no scene list', pg.locator('#compObsAdd').count() == 0)
 
     st.bring_to_front()
@@ -76,6 +77,7 @@ with sync_playwright() as p:
     st.click('#obsWsPassChange'); check('settings: change opens an empty box', st.input_value('#obsWsPassword') == '' and st.is_enabled('#obsWsPassword') and st.inner_text('#obsWsPassChange') == 'ใช้รหัสเดิม')
     st.wait_for_timeout(3500); st.fill('#obsWsPassword', 'secret'); st.click('button[onclick="saveObsConnection()"]')
     check('settings: connected, with the scene name', until("document.querySelector('#obsWsState').dataset.state==='connected' && document.querySelector('#obsWsState span').textContent.includes('เล่นเกม')"), box())
+    check('settings: steps go away once connected', until("document.querySelector('#obsWsHelp').offsetHeight===0"))
     st.keyboard.press('Enter'); st.wait_for_timeout(500); shot(st, 'obs_settings_th.png')
     st.click('button[onclick="saveObsConnection()"]'); st.wait_for_timeout(500)
     check('settings: saving again keeps the saved password, not the stars', L.obs_connection.config['password'] == 'secret'); st.keyboard.press('Enter')

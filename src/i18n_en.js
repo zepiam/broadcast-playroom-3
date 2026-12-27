@@ -5645,5 +5645,10 @@ window.BP3_I18N_EN = {
 "OBS เปิดอยู่ แต่รหัสผ่านไม่ตรง": "OBS is open, but the password does not match",
 "ไม่พบ OBS ตรวจว่าเปิด OBS และเปิด WebSocket แล้ว": "OBS was not found. Check that OBS is open and its WebSocket server is on",
 "BP3 Overlay หน้า {0}": "BP3 Overlay Page {0}",
-"Scene ตอนนี้": "Scene now"
+"Scene ตอนนี้": "Scene now",
+"เชื่อมต่อ OBS ก่อน จึงจะใส่หน้า Overlay ลงใน Scene ได้": "Connect OBS first, then you can add the overlay page to a scene",
+"วิธีเชื่อมต่อครั้งแรก": "Connecting for the first time",
+"ใน OBS เปิดเมนู Tools แล้วเลือก WebSocket Server Settings": "In OBS, open the Tools menu and choose WebSocket Server Settings",
+"ติ๊ก Enable WebSocket server แล้วกด Show Connect Info เพื่อคัดลอกรหัสผ่าน": "Tick Enable WebSocket server, then press Show Connect Info and copy the password",
+"กลับมาหน้านี้ ติ๊กเปิดใช้งาน วางรหัสผ่าน แล้วกดบันทึกการเชื่อมต่อ OBS": "Back on this page, tick the turn-on box, paste the password and press Save OBS connection"
 };
