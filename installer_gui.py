@@ -106,6 +106,11 @@ class InstallWorker(QThread):
 
     def run(self):
         try:
+            # Installing over an existing copy: Windows keeps the files of a running app locked, so it must be closed first
+            if self._app_is_running():
+                self.install_finished.emit(False, L("โปรแกรม Broadcast Playroom 3 ในโฟลเดอร์นี้ยังเปิดอยู่\nกรุณาปิดโปรแกรมก่อน แล้วเปิด Setup ใหม่อีกครั้ง", "Broadcast Playroom 3 in this folder is still open.\nClose it, then run Setup again."))
+                return
+
             # 1. Create directory structure (Root / Edition / Data)
             os.makedirs(self.app_dir, exist_ok=True)
             os.makedirs(self.data_dir, exist_ok=True)
@@ -271,6 +276,17 @@ class InstallWorker(QThread):
 
         except Exception as e:
             self.install_finished.emit(False, L("เกิดข้อผิดพลาดระหว่างการติดตั้ง: ", "Installation error: ") + str(e))
+
+    def _app_is_running(self):
+        """Is the copy in app_dir open? Windows refuses to open a running .exe for writing."""
+        exe = os.path.join(self.app_dir, f"BroadcastPlayroom3-{self.edition.capitalize()}.exe")
+        if not os.path.isfile(exe):
+            return False
+        try:
+            with open(exe, "r+b"):
+                return False
+        except OSError:
+            return True
 
     def _patch_pe_subsystem_to_gui(self, exe_path):
         """Patch PE header subsystem from 3 (Console) to 2 (Windows GUI) to ensure ZERO CMD window ever pops up."""
@@ -577,18 +593,10 @@ class EditionCard(QFrame):
     def set_installed_state(self, is_installed):
         self.is_installed = is_installed
         if is_installed:
-            self.lbl_badge.setText(L("✅ ติดตั้งแล้ว", "✅ Installed"))
+            self.lbl_badge.setText(L("✅ ติดตั้งแล้ว กดเพื่อซ่อม", "✅ Installed, click to repair"))
             self.lbl_badge.setStyleSheet("font-size: 11px; font-weight: 700; color: #4ade80; background: rgba(74, 222, 128, 0.15); border: 1px solid rgba(74, 222, 128, 0.35); border-radius: 6px; padding: 2px 8px;")
-            self.setCursor(QCursor(Qt.ArrowCursor))
-            self.setStyleSheet(f"""
-                QFrame#card_{self.edition_id} {{
-                    background-color: #161719;
-                    border: 1.5px dashed #42444a;
-                    border-radius: 10px;
-                }}
-            """)
-            self.lbl_check.setStyleSheet("background-color: rgba(74, 222, 128, 0.2); color: #4ade80; font-weight: 900; font-size: 12px; border: 1px solid #4ade80; border-radius: 11px;")
-            self.lbl_check.setText("✓")
+            self.setCursor(QCursor(Qt.PointingHandCursor))
+            self.update_style()
         else:
             self.lbl_badge.setText(self.orig_badge_text)
             if self.edition_id == "full":
@@ -600,12 +608,9 @@ class EditionCard(QFrame):
 
     def set_selected(self, selected):
         self.is_selected = selected
-        if not self.is_installed:
-            self.update_style()
+        self.update_style()
 
     def update_style(self):
-        if self.is_installed:
-            return
         if self.is_selected:
             self.setStyleSheet(f"""
                 QFrame#card_{self.edition_id} {{
@@ -632,8 +637,6 @@ class EditionCard(QFrame):
             self.lbl_check.setText("")
 
     def mousePressEvent(self, event):
-        if self.is_installed:
-            return  # Installed, disabled from clicking
         if event.button() == Qt.LeftButton:
             self.clicked.emit(self.edition_id)
         super().mousePressEvent(event)
@@ -1049,12 +1052,8 @@ class SetupWindow(QMainWindow):
         return ""
 
     def _select_edition(self, edition_id):
-        has_full, has_lite = self._detect_installed_editions(self.txt_dir.text().strip())
-        if edition_id == "full" and has_full:
-            return
-        if edition_id == "lite" and has_lite:
-            return
-
+        # an installed edition may be picked too: it is installed again over the old files (repair), the data folder stays
+        self._picked = (self.txt_dir.text().strip(), edition_id)
         self.selected_edition = edition_id
         self.card_full.set_selected(edition_id == "full")
         self.card_lite.set_selected(edition_id == "lite")
@@ -1069,34 +1068,37 @@ class SetupWindow(QMainWindow):
         self.card_full.set_installed_state(has_full)
         self.card_lite.set_installed_state(has_lite)
 
-        if has_full and not has_lite:
-            self.selected_edition = "lite"
-            self.card_lite.set_selected(True)
-            self.card_full.set_selected(False)
-            self.btn_install.setText(L("⚡ ติดตั้ง Lite Edition เพิ่มเติม", "⚡ Add the Lite Edition"))
-            self.btn_install.setEnabled(True)
-        elif has_lite and not has_full:
-            self.selected_edition = "full"
-            self.card_full.set_selected(True)
-            self.card_lite.set_selected(False)
-            self.btn_install.setText(L("⚡ ติดตั้ง Full Edition เพิ่มเติม", "⚡ Add the Full Edition"))
-            self.btn_install.setEnabled(True)
-        elif has_full and has_lite:
-            self.card_full.set_selected(False)
-            self.card_lite.set_selected(False)
-            self.btn_install.setText(L("✨ ติดตั้งครบทั้ง 2 เวอร์ชันแล้ว", "✨ Both editions are installed"))
-            self.btn_install.setEnabled(False)
+        installed = {"full": has_full, "lite": has_lite}
+        picked_root, picked = getattr(self, "_picked", None) or ("", None)
+        if picked and picked_root == root:
+            self.selected_edition = picked   # the user's own click for this folder
+        elif has_full != has_lite:
+            self.selected_edition = "lite" if has_full else "full"   # offer the edition that is missing
+        waiting = has_full and has_lite and not (picked and picked_root == root)
+        repair = installed[self.selected_edition] and not waiting
+        self.card_full.set_selected(self.selected_edition == "full" and not waiting)
+        self.card_lite.set_selected(self.selected_edition == "lite" and not waiting)
+        self.btn_install.setEnabled(not waiting)
+        name = self.selected_edition.capitalize()
+        if waiting:
+            self.btn_install.setText(L("เลือกเวอร์ชันที่ต้องการซ่อม", "Choose the edition to repair"))
+        elif repair:
+            self.btn_install.setText(L(f"🔧 ติดตั้งซ่อม {name} ทับของเดิม", f"🔧 Repair {name}"))
+        elif has_full or has_lite:
+            self.btn_install.setText(L(f"⚡ ติดตั้ง {name} Edition เพิ่มเติม", f"⚡ Add the {name} Edition"))
         else:
             self.btn_install.setText(L("⚡ เริ่มการติดตั้ง", "⚡ Install Now"))
-            self.btn_install.setEnabled(True)
-            self.card_full.set_selected(self.selected_edition == "full")
-            self.card_lite.set_selected(self.selected_edition == "lite")
 
         edition_folder = "full" if self.selected_edition == "full" else "lite"
         app_target = os.path.join(root, edition_folder)
         data_target = os.path.join(root, "data")
 
-        if has_full and has_lite:
+        if repair:
+            self.lbl_path_tree.setText(
+                L("🔧 <b>ลงไฟล์โปรแกรมใหม่ทับใน:</b> ", "🔧 <b>Program files are installed again in:</b> ") + f"<span style='color: #38bdf8;'>{app_target}</span><br>"
+                + L("💾 <b>การตั้งค่าและข้อมูลเดิมยังอยู่ครบใน:</b> ", "💾 <b>Your settings and data stay in:</b> ") + f"<span style='color: #a1a1aa;'>{data_target}</span>"
+            )
+        elif has_full and has_lite:
             self.lbl_path_tree.setText(
                 L("✅ <b>ตรวจพบการติดตั้งทั้ง 2 เวอร์ชันแล้วใน:</b> ", "✅ <b>Both editions are installed in:</b> ") + f"<span style='color: #4ade80;'>{root}</span><br>"
                 + L("💾 <b>ข้อมูลการใช้งานส่วนกลาง:</b> ", "💾 <b>Shared data:</b> ") + f"<span style='color: #a1a1aa;'>{data_target}</span>"

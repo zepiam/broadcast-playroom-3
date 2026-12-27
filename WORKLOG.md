@@ -8519,3 +8519,10 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Reinstall over a damaged Lite** (4 files deleted, own data files present) with the installer's code: every file back, own data kept.
 - **Found, not changed:** Setup's window calls an edition installed when its .exe exists and then does not let the user install it again. If Defender removed other files but left the .exe, the user must delete the `lite` or `full` folder first (never `data`).
 - **Next:** v3.189. `dist_releases` Lite is v3.188 now, so the next update check must record an exclusion for its test folder before the start.
+
+## 2026-12-27 | Setup can repair an installed edition
+- **Owner:** "เพิ่มเลย", after hearing that Setup refuses to install an edition whose .exe is still there.
+- **Change** in `installer_gui.py`: an installed card can be clicked ("ติดตั้งแล้ว กดเพื่อซ่อม"); the button becomes "ติดตั้งซ่อม Lite ทับของเดิม" and the window says the data folder stays. With one edition installed the other is still offered first. With both installed the user picks one. If the app in that folder is open, Setup asks to close it and downloads nothing.
+- **Tests:** new `tests/verify_setup_repair.py`, 12 checks, all pass (window clicks, repair with data kept, app still open). Setup.exe is rebuilt and holds the change.
+- **Not tested:** starting the rebuilt Setup.exe, the real Windows permission prompt. Repairing Full still downloads the older Full from Google Drive first.
+- **Not uploaded yet** at the time of writing: Hugging Face has the Setup without repair.
