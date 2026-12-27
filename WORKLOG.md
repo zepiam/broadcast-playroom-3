@@ -8435,3 +8435,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Data:** `GET https://www.men9ch.com/api/bp3/tutorial` (JSON with ETag), files under `/api/bp3/tutorial-media/`. Text is plain with `**word**` for emphasis, never HTML. Pictures up to 5 MB, WebM up to 20 MB. Text, media and poster can differ per language; empty English shows Thai. Topic and page ids never change. A Hint spot belongs to one page; a page can have several spots.
 - **For the app:** send `BroadcastPlayroom3/<version>` as User-Agent, keep a local copy for offline use, accept media only from www.men9ch.com, check size and SHA-256, hide a Hint whose spot is missing, skip unknown fields, fetch at start and when the window opens.
 - `docs/tutorial_spots.json`: the list of places a Hint can go, for the editor.
+
+## 2026-12-27 | Tutorial design: main headings added
+- The owner asked for main headings on the left (for example เกี่ยวกับสตรีม, Overlay, Text to Speech) with topics inside. Headings and topics can be reordered, and a topic can move to another heading without changing its id. The JSON is now sections > topics > pages. The final spec went to the men9ch.com session.
+- The public web page for reading waits for the owner's layout; the editor and the JSON come first.
