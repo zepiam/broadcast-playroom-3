@@ -5823,7 +5823,7 @@ window.BP3_I18N_EN = {
 "แถบข้อความ": "Text bar",
 "โทนสี": "Color tone",
 "ใช้ธีมเดียวกับ Popup Info": "Use the Popup Info theme",
-"สไตล์ ป้าย นาฬิกา และการแสดงผลด้านล่าง ใช้ร่วมกันทั้งข้อความตามเวลาและคำสั่งแชท": "The style, label, clock and display settings below are shared by timed messages and chat commands",
+"ใช้กับแถบข้อความเท่านั้น ทั้งข้อความตามเวลาและคำสั่งแชท ส่วนรูปภาพตั้งค่าที่ใต้รูปนั้น": "For the text bar only, in both timed messages and chat commands. A picture is set up under the picture itself",
 "ใช้สีตามธีม": "Use theme colors",
 "ใส่รายชื่อตัวอย่าง": "Add sample names",
 "ใส่รูปไม่สำเร็จ ลองเลือกใหม่อีกครั้ง": "The picture could not be added. Please choose it again",

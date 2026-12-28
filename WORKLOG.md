@@ -8740,3 +8740,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-28 | Website: Popup Info shared style line is live
 - The men9ch.com session published it after the owner confirmed there. Checked on the live Thai and English pages: the new line is on both.
 - **Tutorial backup:** the owner asked for it; edition 6 saved, 41 topics, 377 media files.
+
+## 2026-12-28 | Popup Info: text bar settings are put away when only pictures are used (local, for v3.192)
+- **Owner:** with a chat command set to picture, the bar style, label, clock and a second set of animations below still showed, though none of it acts on a picture.
+- **Now:** when every item switched on in the open tab is a picture, those settings are hidden. In the timed tab show time and "all once at the start" stay, pictures use them. They come back with the first text command or message. The label box on a picture card is hidden too. When texts and pictures are mixed, the line above them says they are for the text bar only.
+- **Tests:** build gate; popup_commands 66/66 (6 new), popup_info, popup_info_fit, widget_parity, i18n coverage pass. language_switch failed at times: it noted the page text before the ? button of the Tutorial arrived; the test now waits for it and passed twice.
+- **Not tested:** an installed app.

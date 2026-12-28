@@ -56,6 +56,8 @@ with sync_playwright() as p:
     check('no language button in the left bar any more', page.locator('#btnRailLang').count() == 0 and [page.evaluate("e=>document.getElementById(e).getBoundingClientRect().top", x) for x in ('btnRailTutorial', 'btnRailSettings')] == sorted(page.evaluate("e=>document.getElementById(e).getBoundingClientRect().top", x) for x in ('btnRailTutorial', 'btnRailSettings')))
     check('Thai mode loads no dictionary', page.evaluate("typeof window.BP3_I18N_EN") == 'undefined')
     page.wait_for_function("!document.body.innerText.includes('โหลด...')", timeout=60000)   # the voice model may still be loading; its status text would change in between
+    try: page.wait_for_selector(".plat-section-actions .tu-hint", timeout=15000)   # the ? button comes with the Tutorial, about 6 s after the start
+    except Exception: pass   # no internet: it never comes, before or after
     before = page.evaluate("document.body.innerText")
     t0 = time.time(); press(page, 'en'); page.wait_for_function("BP3I18N.lang==='en'"); page.wait_for_timeout(300)
     check('toggle to English', page.get_attribute('#btnRailSettings', 'title') == 'Main settings', f'{time.time() - t0:.2f}s')

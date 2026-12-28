@@ -1548,6 +1548,8 @@
   .pi-msg-top .pc-name { font-weight: 700; }
   .pc-times { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 6px; }
   .pc-text .comp-field-row { margin: 9px 0 0; }
+  .pi-msg-card[data-kind="image"] .pi-in-label:not(.pc-name) { display: none; }
+  #piBarBox.pic-only :is(.pi-bar-only, .comp-card-body > :not([data-pi-only])), #piBarBox.pic-only[data-tab="chat"] { display: none !important; }
   .comp-field-row[data-pi-only][hidden], .pc-del-row[hidden] { display: none; }
   .pc-lab { font-size: 12px; color: #cbd5e1; margin: 9px 0 4px; }
   .pc-err { color: #fca5a5; font-size: 12px; } .pc-err:not(:empty) { margin: 0 0 6px; }

@@ -2666,15 +2666,16 @@
           </div>
         </div>
         </div>
-        <div class="comp-card-section" style="margin-top:10px;">
+        <div id="piBarBox">
+        <div class="comp-card-section pi-bar-only" style="margin-top:10px;">
           <div class="comp-card-header"><span class="comp-card-title">🎨 สไตล์แถบ</span></div>
           <div class="comp-card-body">
-            <div class="pi-hint">สไตล์ ป้าย นาฬิกา และการแสดงผลด้านล่าง ใช้ร่วมกันทั้งข้อความตามเวลาและคำสั่งแชท</div>
+            <div class="pi-hint">ใช้กับแถบข้อความเท่านั้น ทั้งข้อความตามเวลาและคำสั่งแชท ส่วนรูปภาพตั้งค่าที่ใต้รูปนั้น</div>
             <div class="pi-style-grid" id="piStyleGrid">${tiles}</div>
             <div class="pi-pager" id="piPager">${Array.from({ length: pages }, (_, p) => p).map(p => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-pi-goto="${p}">${p + 1}</button>`).join('')}</div>
           </div>
         </div>
-        <div class="comp-card-section" style="margin-top:10px;">
+        <div class="comp-card-section pi-bar-only" style="margin-top:10px;">
           <div class="comp-card-header"><span class="comp-card-title">🏷 ป้ายด้านหน้าและนาฬิกา</span></div>
           <div class="comp-card-body">
             <div class="comp-field-row"><span class="comp-field-label">ป้ายด้านหน้า</span><select class="cwc-select" id="piLabelMode">${opt([['text', 'ข้อความป้าย'], ['time', 'เวลา'], ['date', 'วันที่'], ['datetime', 'วันที่และเวลา'], ['none', 'ไม่แสดง']], o.labelMode)}</select></div>
@@ -2702,7 +2703,15 @@
             <div class="comp-field-row" data-pi-only="time" ${piTab === 'time' ? '' : 'hidden'}><span class="comp-field-label">เปิดจอแล้วแสดงทุกข้อความหนึ่งรอบ</span><label class="cwc-switch"><input type="checkbox" id="piStartAll" ${o.startAll ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
             <div class="pi-hint">ความสูงของวิดเจ็ตกำหนดขนาดแถบ ความกว้างคือความยาวสูงสุด ข้อความที่ยาวกว่านั้นจะวิ่งวนจนหมดเวลา</div>
           </div>
+        </div>
         </div>`;
+  }
+  // Only pictures in the open tab: the settings of the text bar have nothing to act on, so they are put away (the timed tab
+  // keeps show time and "all once at the start", which pictures use too). Items switched off count only when all are off.
+  function piBarScope() {
+    const box = document.getElementById('piBarBox'); if (!box) return;
+    const all = [...document.querySelectorAll(piTab === 'chat' ? '#piCmdPane .pc-card' : '#piMsgList .pi-msg-card')], on = all.filter(c => !c.classList.contains('off')), use = on.length ? on : all;
+    box.dataset.tab = piTab; box.classList.toggle('pic-only', use.length > 0 && use.every(c => c.dataset.kind === 'image'));
   }
   function piBindSettings(w, redraw, save) {
     const commit = (panel) => { redraw(); piRemember(w); save(); piRestyle(w); piHoldPing(w); if (panel) { if (piWinHolds()) piWinDraw(); else renderWidgetCustomizerPanel(w.id); } };
@@ -2723,8 +2732,12 @@
       document.querySelectorAll('[data-pi-tab]').forEach(x => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-selected', String(on)); });
       document.querySelectorAll('[data-pi-pane]').forEach(x => { x.hidden = x.dataset.piPane !== piTab; });
       document.querySelectorAll('[data-pi-only]').forEach(x => { x.hidden = x.dataset.piOnly !== piTab; });   // each command has its own time
+      piBarScope();
     }));
     window.BP3PopupCommands?.mount(document.getElementById('piCmdPane'), () => piOpts(w));
+    piBarScope();
+    const scope = new MutationObserver(piBarScope);   // a card added, deleted, switched, or changed to a picture, here or in another window
+    ['piMsgList', 'piCmdPane'].forEach(id => { const el = document.getElementById(id); if (el) scope.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-kind'] }); });
     const msgs = () => { if (!Array.isArray(w.piMessages)) w.piMessages = PI_DEFAULT_MESSAGES(); return w.piMessages; };
     document.querySelectorAll('#piMsgList [data-pi-row]').forEach(row => {
       const i = Number(row.dataset.piRow);
