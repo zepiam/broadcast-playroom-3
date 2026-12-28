@@ -8705,3 +8705,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Before release:** build gate; verify_compatibility 128/128; popup_commands, tutorial_window, tutorial_hints, language_switch pass; patch laid over an installed app, 110 checks pass.
 - **After release:** the four patch downloads match their SHA-256; version.json says 3.190 on all four addresses; an installed v3.189 updated itself over the internet to v3.190, 113 checks pass, owner's data folders untouched.
 - **Tutorial edition 5:** 41 topics, 158 pages, 0 problems. All 11 buttons pressed in the app's Tutorial window in Thai and English, each lands on the DOCK in OBS page. Every ? button in v3.190 has its page; in v3.189 only the old Replie one points to a removed page.
+
+## 2026-12-28 | Website: Popup Info picture placing handed over
+- **Owner:** yes to putting the new Popup Info settings on the website. Made one picture in Thai and English from the real settings window of v3.190 (`assets/website/popupinfo/`, not in git), with a new item "จัดรูปบนจอด้วยเมาส์" and one more line for the Popup Info description.
+- **Sent** to the men9ch.com session, which puts it on the page. Not live yet when this was written.
