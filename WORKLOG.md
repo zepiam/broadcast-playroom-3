@@ -8676,3 +8676,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Fixed for the next version:** English mode still showed Thai on the vote box ("โหวตแล้ว n คน", "จะหมดเวลาในอีก", "พิมพ์ A") and on the relay rows ("หลุด n ครั้ง", "เฟรมตก"). src/i18n_en.js.
 - **Test updated:** verify_relay_ui expected the relay header without the ? button added in v3.189.
 - **Checked:** build gate, i18n coverage, language switch, ask designs, relay UI (56/56) pass.
+
+## 2026-12-28 | Tutorial edition 4 published
+- Published on the owner's order: finished widget samples, vote on screen, relay status and end-of-stream pages. 42 topics, 158 pages, Thai and English.
+- **Checked:** every public page opened in both languages with its title and pictures; the app's own download code reads edition 4 and all 55 ? targets exist, the widget ? opens the sample page first.
