@@ -8727,3 +8727,12 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Tutorial draft rev 411** (published is still edition 5): Popup Info pages "ให้ขึ้นตามคำสั่งแชท" (new Thai and English picture of the real settings, own theme switch, shared settings, old Replie commands change by themselves), "เลือกสไตล์แถบ" and "ท่าเข้า ท่าออก และเวลา" (one line each). No ids changed, 41 topics, 158 pages, check 0 problems, the three pages read in the Editor preview in both languages.
 - **Website:** the pictures still match the app, so none were made. One new line for the Popup Info description sent to the men9ch.com session, to wait for v3.191.
 - **Next:** publish the Tutorial and the website line together with the v3.191 release, on the owner's word.
+
+## 2026-12-28 | Released v3.191 and published Tutorial edition 6
+- **Owner:** release everything together. GitHub Release and Hugging Face carry the same patch files; setup packs were not rebuilt (still v3.188).
+- **Contents:** chat commands in Popup Info use the same cards, settings and look as timed messages; old commands change over by themselves.
+- **Before release:** build gate; verify_compatibility 128/128; popup_commands, tutorial_window, tutorial_hints, language_switch pass; patch laid over an installed app, 111 checks pass and 1 fail: "administrator switch ... nothing started yet". OBS was open at the time, the same cause recorded for v3.186; it passed in the run after release.
+- **After release:** the four patch downloads match their SHA-256; version.json says 3.191 on all four addresses; an installed v3.190 updated itself over the internet to v3.191, 115 checks pass, owner's data folders untouched.
+- **Tutorial edition 6** (draft rev 411): 41 topics, 158 pages, 0 problems, new text and both pictures served.
+- **Website:** the men9ch.com session was told v3.191 is out; the new Popup Info line goes live after the owner confirms there.
+- **Not tested:** real OBS and a real live chat.
