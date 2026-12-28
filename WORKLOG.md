@@ -8694,3 +8694,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Asked:** make clear that the small screen is where the picture shows on the Overlay, move the picture by dragging it, resize it by its corners.
 - **Done:** title "ตำแหน่งบนจอ Overlay" and a short tip, a dashed frame with four corner handles. Dragging moves the picture; a corner resizes it, keeps its shape and leaves the opposite corner in place. It never leaves the screen; size 10 to 100%. The sliders and OBS follow. Same for timed messages and chat commands, in both settings places. A save from another window no longer redraws the panel in the middle of a drag.
 - **Checked:** build gate, popup_commands 56/56 (13 new, real mouse), popup_info, i18n coverage: pass. Not tried in an installed app. The Tutorial draft does not mention dragging yet.
+
+## 2026-12-28 | Tutorial draft rev 410: add a picture and place it (not published)
+- **Owner:** yes to adding it. New page "ใส่รูปและจัดตำแหน่ง" in Popup Info after the chat command page: choose a picture, drag to move, corner to resize, entrance and exit. Thai and English pictures of the real app. It describes v3.190.
+- **Checked:** 41 topics, 158 pages, no page lost, check found 0 problems, page and picture open in the Editor preview in both languages.
