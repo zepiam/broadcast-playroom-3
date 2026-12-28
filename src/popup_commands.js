@@ -151,7 +151,7 @@
   // changed in another window: show it here too, unless something is being typed
   window.addEventListener('storage', (e) => {
     if (e.key !== KEY || dirty) return;
-    setTimeout(() => { if (!(document.hasFocus() && listBox && listBox.contains(document.activeElement))) refresh(); }, 0);   // a window in the background keeps a focused field, nobody types there
+    setTimeout(() => { if (!(listBox && listBox.querySelector('.pi-grab.busy')) && !(document.hasFocus() && listBox && listBox.contains(document.activeElement))) refresh(); }, 0);   // a window in the background keeps a focused field, nobody types there
   });
   window.BP3PopupCommands = { mount, refresh, kindName };
 })();

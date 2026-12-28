@@ -5779,6 +5779,8 @@ window.BP3_I18N_EN = {
 "ภาพพื้นหลัง": "Background picture",
 "มีคำบรรยาย": "With captions",
 "ยังไม่ได้เลือกรูป": "No picture chosen yet",
+"ตำแหน่งบนจอ Overlay": "Position on the Overlay screen",
+"คลิกค้างที่รูปเพื่อย้าย ลากมุมรูปเพื่อย่อหรือขยาย": "Hold and drag the picture to move it. Drag a corner to resize.",
 "ยินดีด้วย": "Congratulations",
 "ยินดีต้อนรับสู่ไลฟ์ครับ ฝากกดติดตามด้วยนะ": "Welcome to the stream! Please follow",
 "รูปตรงกลาง": "Center picture",

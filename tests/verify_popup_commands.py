@@ -111,6 +111,25 @@ with sync_playwright() as p:
     check('▶ puts the bar and the picture on OBS', until(obs, f"({BAR}||{{}}).mid==='cmd:!ตาราง'&&!!document.querySelector('.pi-pic')"))
     if SHOTS: obs.wait_for_timeout(700); obs.evaluate("document.getElementById('obsCanvasStage').style.setProperty('background','linear-gradient(135deg,#1f3a4d,#3b2a5c)','important')"); obs.screenshot(path=SHOTS + '/both.png')
     l0 = obs.evaluate(PIC)['l']; slide('x', 5); check('a slider moves the picture that is up on OBS', until(obs, f"({PIC}||{{l:1e9}}).l<{l0 - 300}", 3000))
+    # the picture in the small screen: drag it, resize it by a corner
+    cp.bring_to_front(); G = "(()=>{const g=document.querySelector('.pc-card.open .pi-grab').getBoundingClientRect(),m=document.querySelector('.pc-card.open .pi-mini').getBoundingClientRect();return {l:g.left,t:g.top,r:g.right,b:g.bottom,ml:m.left,mt:m.top,mr:m.right,mb:m.bottom}})()"
+    P = "(()=>{const p=window._replieCommands['!ตาราง'].pi;return {x:p.x,y:p.y,size:p.size}})()"
+    def drag(x0, y0, x1, y1): cp.mouse.move(x0, y0); cp.mouse.down(); cp.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, steps=4); cp.mouse.move(x1, y1, steps=4); cp.mouse.up(); cp.wait_for_timeout(350)
+    slide('x', 50); slide('y', 50); slide('size', 40); cp.locator('.pc-card.open .pi-mini').scroll_into_view_if_needed(); cp.wait_for_timeout(200)
+    check('a title says the small screen is the Overlay', 'Overlay' in cp.locator('.pc-card.open .pi-mini-title').inner_text())
+    a = cp.evaluate(G); drag((a['l'] + a['r']) / 2, (a['t'] + a['b']) / 2, (a['l'] + a['r']) / 2 - 40, (a['t'] + a['b']) / 2 + 20); b = cp.evaluate(G); v = cp.evaluate(P)
+    check('dragging the picture moves it with the mouse, same size', abs(b['l'] - a['l'] + 40) < 2 and abs(b['t'] - a['t'] - 20) < 2 and abs((b['r'] - b['l']) - (a['r'] - a['l'])) < 1 and v['size'] == 40, (a, b, v))
+    check('the sliders follow', cp.evaluate("['x','y'].map(f=>+document.querySelector('.pc-card.open [data-pp='+f+']').value)") == [round(v['x']), round(v['y'])], v)
+    o = obs.evaluate(PIC); check('and so does the picture on OBS', until(obs, f"(()=>{{const q={PIC};return q&&Math.abs(q.l/(q.W-q.w)*100-{v['x']})<1}})()", 4000), (o, v))
+    for c, ox, oy, fx, fy in (('se', 30, 17, 'l', 't'), ('nw', 25, 14, 'r', 'b'), ('ne', 30, -17, 'l', 'b'), ('sw', 20, -11, 'r', 't')):
+        a = cp.evaluate(G); x, y = a['l' if 'w' in c else 'r'], a['t' if 'n' in c else 'b']; drag(x, y, x + ox, y + oy); b = cp.evaluate(G); w0, w1 = a['r'] - a['l'], b['r'] - b['l']; want = w0 + (-ox if 'w' in c else ox)
+        check(f'corner {c}: resizes with the mouse, the opposite corner stays, shape kept', abs(w1 - want) < 3 and abs(b[fx] - a[fx]) < 2 and abs(b[fy] - a[fy]) < 2 and abs(w1 / (b['b'] - b['t']) - 640 / 360) < .03, (a, b, want))
+    for c, x, y in (('se', 3000, 3000), ('nw', -3000, -3000)):
+        a = cp.evaluate(G); drag(a['r' if c == 'se' else 'l'], a['b' if c == 'se' else 't'], x, y); b = cp.evaluate(G)
+        check(f'corner {c} pulled far out stops at the edge of the screen', b['l'] >= b['ml'] - 1 and b['t'] >= b['mt'] - 1 and b['r'] <= b['mr'] + 1 and b['b'] <= b['mb'] + 1 and b['r'] - b['l'] > a['r'] - a['l'], (a, b))
+    slide('size', 30); a = cp.evaluate(G); drag((a['l'] + a['r']) / 2, (a['t'] + a['b']) / 2, 5000, 5000); v = cp.evaluate(P); check('dragged past the edge it stays on the screen', v['x'] == 100 and v['y'] == 100, v)
+    a = cp.evaluate(G); drag(a['l'], a['t'], a['r'] + 200, a['b'] + 200); check('it cannot be made smaller than 10%', cp.evaluate(P)['size'] == 10, cp.evaluate(P))
+    check('no picture frame is left busy', cp.locator('.pi-grab.busy').count() == 0); slide('x', 80); slide('y', 70); slide('size', 45)
     if SHOTS: cp.bring_to_front(); cp.locator('.pc-card.open').screenshot(path=SHOTS + '/cmd_pic.png')
     inf = obs.evaluate("document.getAnimations().filter(a=>a.effect.target&&a.effect.target.closest('.pi-live,.pi-pic')&&a.effect.getTiming().iterations===Infinity).length"); check('nothing animates forever', inf == 0, inf)
     # an old command changed and put back

@@ -1533,6 +1533,14 @@
   :is(.pi-msg-card, .pc-card)[data-kind="image"] :is(.pi-in-text, .pc-text), :is(.pi-msg-card, .pc-card)[data-kind="text"] .pi-pic-box { display: none; }
   .pi-pic-box { margin-top: 8px; }
   .pi-mini { position: relative; overflow: hidden; border-radius: 8px; margin-bottom: 8px; background: linear-gradient(135deg, #33415c, #554a78); border: 1px solid rgba(255,255,255,.16); }
+  .pi-mini-title { font-size: 12.5px; font-weight: 600; margin-bottom: 6px; }
+  .pi-mini-tip { font-size: 12px; opacity: .75; margin-bottom: 8px; }
+  .pi-grab { position: absolute; box-sizing: border-box; cursor: move; touch-action: none; outline: 1.5px dashed #7dd3fc; }
+  .pi-grab[hidden] { display: none; }
+  .pi-grab > i { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 3px; background: #fff; border: 2px solid #0ea5e9; box-sizing: border-box; }
+  .pi-grab > i::after { content: ''; position: absolute; inset: -7px; }
+  .pi-grab > [data-c="nw"] { left: 0; top: 0; cursor: nwse-resize; } .pi-grab > [data-c="se"] { right: 0; bottom: 0; cursor: nwse-resize; }
+  .pi-grab > [data-c="ne"] { right: 0; top: 0; cursor: nesw-resize; } .pi-grab > [data-c="sw"] { left: 0; bottom: 0; cursor: nesw-resize; }
   .pi-mini > img { position: absolute; }
   .pi-mini > img[hidden], .pi-mini > span[hidden] { display: none; }
   .pi-mini > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12.5px; color: #e2e8f0; }

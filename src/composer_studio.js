@@ -1064,7 +1064,7 @@
     try { renderPageTabs(); renderCanvasWidgets(); renderLayersList(); updateTransformInspector(); } catch (_) {}
     try {
       // redraw the open settings panel unless the owner is typing in it right now
-      const typing = document.hasFocus() && document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.closest('#win-composer');
+      const typing = document.querySelector('#win-composer .pi-grab.busy') || (document.hasFocus() && document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.closest('#win-composer'));
       if (!still) renderWidgetCustomizerPanel(null); else if (!typing) renderWidgetCustomizerPanel(sel);
     } catch (_) {}
     try { piWinSync(); } catch (_) {}
@@ -2549,7 +2549,10 @@
     const s = piPicOf(m);
     const range = (f, name, lo) => `<div class="comp-field-row"><span class="comp-field-label">${name}</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" data-pp="${f}" min="${lo}" max="100" value="${s[f]}" aria-label="${name}"><span class="cwc-slider-val">${Math.round(s[f])}%</span></div></div>`;
     return `<div class="pi-pic-box">
-                <div class="pi-mini" style="aspect-ratio:${CANVAS_WIDTH}/${CANVAS_HEIGHT}"><img alt="" draggable="false" hidden><span>ยังไม่ได้เลือกรูป</span></div>
+                <div class="pi-mini-title">🖥️ ตำแหน่งบนจอ Overlay</div>
+                <div class="pi-mini" style="aspect-ratio:${CANVAS_WIDTH}/${CANVAS_HEIGHT}"><img alt="" draggable="false" hidden><span>ยังไม่ได้เลือกรูป</span>
+                  <div class="pi-grab" hidden>${['nw', 'ne', 'sw', 'se'].map(c => `<i data-c="${c}"></i>`).join('')}</div></div>
+                <div class="pi-mini-tip">คลิกค้างที่รูปเพื่อย้าย ลากมุมรูปเพื่อย่อหรือขยาย</div>
                 <button type="button" class="pi-add" data-pp-pick>📁 เลือกรูปจากเครื่อง</button><div class="pi-pic-err" role="alert"></div>
                 ${range('x', 'ซ้าย ขวา', 0)}${range('y', 'บน ล่าง', 0)}${range('size', 'ขนาดรูป', 10)}
                 <div class="comp-field-row"><span class="comp-field-label">ท่าเข้า</span><select class="cwc-select" data-pp="picIn">${piOptList(PI_ANIMS, s.picIn)}</select></div>
@@ -2559,18 +2562,18 @@
   // get(): the message or command being edited; changed(field) saves it; key names its picture on the screen
   function piBindPic(root, get, changed, key) {
     const box = root.querySelector('.pi-pic-box'); if (!box) return;
-    const img = box.querySelector('.pi-mini img'), none = box.querySelector('.pi-mini span'), err = box.querySelector('.pi-pic-err'), pick = box.querySelector('[data-pp-pick]');
+    const img = box.querySelector('.pi-mini img'), none = box.querySelector('.pi-mini span'), err = box.querySelector('.pi-pic-err'), pick = box.querySelector('[data-pp-pick]'), mini = box.querySelector('.pi-mini'), grab = box.querySelector('.pi-grab');
     const place = () => {
       const s = piPicOf(get() || {});
       if (s.img && img.getAttribute('src') !== s.img) { img.hidden = true; img.src = s.img; }
-      none.hidden = !!s.img;
+      none.hidden = !!s.img; grab.hidden = true;
       if (!s.img || !img.naturalWidth) return;
       const g = piPicGeom(img.naturalWidth, img.naturalHeight, CANVAS_WIDTH, CANVAS_HEIGHT, s);
-      Object.assign(img.style, { left: g.l / CANVAS_WIDTH * 100 + '%', top: g.t / CANVAS_HEIGHT * 100 + '%', width: g.w / CANVAS_WIDTH * 100 + '%', height: g.h / CANVAS_HEIGHT * 100 + '%' });
-      img.hidden = false;
+      for (const el of [img, grab]) Object.assign(el.style, { left: g.l / CANVAS_WIDTH * 100 + '%', top: g.t / CANVAS_HEIGHT * 100 + '%', width: g.w / CANVAS_WIDTH * 100 + '%', height: g.h / CANVAS_HEIGHT * 100 + '%' });
+      img.hidden = grab.hidden = false;
     };
     img.onload = () => { err.textContent = ''; place(); };
-    img.onerror = () => { if (img.getAttribute('src')) { img.hidden = true; err.textContent = 'เปิดรูปนี้ไม่ได้ ลองเลือกรูปใหม่'; } };
+    img.onerror = () => { if (img.getAttribute('src')) { img.hidden = grab.hidden = true; err.textContent = 'เปิดรูปนี้ไม่ได้ ลองเลือกรูปใหม่'; } };
     place();
     box.querySelectorAll('[data-pp]').forEach(inp => inp.addEventListener(inp.tagName === 'SELECT' ? 'change' : 'input', () => {
       const m = get(); if (!m) return; const f = inp.dataset.pp;
@@ -2578,6 +2581,32 @@
       if (inp.tagName !== 'SELECT') { inp.nextElementSibling.textContent = inp.value + '%'; place(); piPicPreview(key(), m); }
       changed(f);
     }));
+    // the picture itself: drag it to move, a corner to resize (the opposite corner stays where it is)
+    grab.addEventListener('pointerdown', (e) => {
+      const m = get(); if (e.button || !m || !img.naturalWidth) return;
+      e.preventDefault();
+      const s = piPicOf(m), W = CANVAS_WIDTH, H = CANVAS_HEIGHT, nw = img.naturalWidth, nh = img.naturalHeight, g = piPicGeom(nw, nh, W, H, s);
+      const r = mini.getBoundingClientRect(), kx = W / r.width, ky = H / r.height, c = e.target.dataset.c || '';
+      const west = c.includes('w'), north = c.includes('n'), ax = west ? g.l + g.w : g.l, ay = north ? g.t + g.h : g.t;
+      const pct = (v, room, old) => room < 1 ? old : Math.round(Math.min(100, Math.max(0, v / room * 100)) * 10) / 10;
+      const move = (ev) => {
+        const dx = (ev.clientX - e.clientX) * kx, dy = (ev.clientY - e.clientY) * ky, m = get(); if (!m) return;
+        let size = s.size, l = g.l + dx, t = g.t + dy;
+        if (c) {
+          const grow = Math.max((g.w + (west ? -dx : dx)) / g.w, (g.h + (north ? -dy : dy)) / g.h);
+          const fit = Math.min((west ? ax : W - ax) / g.w, (north ? ay : H - ay) / g.h);   // up to the edge of the screen
+          size = Math.round(Math.min(100, Math.max(10, s.size * Math.min(grow, fit))) * 10) / 10;
+          const n = piPicGeom(nw, nh, W, H, { ...s, size }); l = west ? ax - n.w : ax; t = north ? ay - n.h : ay;
+        }
+        const n = piPicGeom(nw, nh, W, H, { ...s, size });
+        Object.assign(m, { x: pct(l, W - n.w, s.x), y: pct(t, H - n.h, s.y), size });
+        for (const f of ['x', 'y', 'size']) { const i = box.querySelector(`[data-pp="${f}"]`); i.value = m[f]; i.nextElementSibling.textContent = Math.round(m[f]) + '%'; }
+        place(); piPicPreview(key(), m); changed('place');
+      };
+      const end = () => { grab.classList.remove('busy'); for (const [n, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end], ['lostpointercapture', end]]) grab.removeEventListener(n, f); };
+      grab.classList.add('busy'); try { grab.setPointerCapture(e.pointerId); } catch (_) {}
+      for (const [n, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end], ['lostpointercapture', end]]) grab.addEventListener(n, f);
+    });
     pick.addEventListener('click', () => {
       const d = box.ownerDocument, picker = d.createElement('input'); picker.type = 'file'; picker.accept = 'image/*'; picker.style.display = 'none'; (d.querySelector('dialog[open]') || d.body).append(picker);
       picker.onchange = async () => {
@@ -2793,6 +2822,7 @@
   // another window saved: take its values, unless this very window is being typed in
   function piWinSync() {
     const box = piWinBox(); if (!box || !piWinOpen) return;
+    if (box.querySelector('.pi-grab.busy')) return;
     if (document.hasFocus() && box.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
     piWinDraw();
   }
