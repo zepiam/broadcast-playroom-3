@@ -8746,3 +8746,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Now:** when every item switched on in the open tab is a picture, those settings are hidden. In the timed tab show time and "all once at the start" stay, pictures use them. They come back with the first text command or message. The label box on a picture card is hidden too. When texts and pictures are mixed, the line above them says they are for the text bar only.
 - **Tests:** build gate; popup_commands 66/66 (6 new), popup_info, popup_info_fit, widget_parity, i18n coverage pass. language_switch failed at times: it noted the page text before the ? button of the Tutorial arrived; the test now waits for it and passed twice.
 - **Not tested:** an installed app.
+
+## 2026-12-29 | Released v3.192
+- **Owner:** release it. GitHub Release and Hugging Face carry the same patch files; setup packs were not rebuilt (still v3.188).
+- **Contents:** Popup Info hides the text bar settings when only pictures are used.
+- **Before release:** build gate; verify_compatibility 128/128; popup_commands and language_switch pass; patch laid over an installed app, 113 checks pass.
+- **After release:** the four patch downloads match their SHA-256; version.json says 3.192 on all four addresses; an installed v3.191 updated itself over the internet to v3.192, 116 checks pass, owner's data folders untouched.
