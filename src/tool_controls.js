@@ -7,7 +7,7 @@
   if(storedReplie && typeof storedReplie==='object')window._replieCommands=storedReplie;
   else{
     window._replieCommands=window._replieCommands || {};
-    // new users get the sample commands switched off, as Popup Info commands; people already using the app keep them as they were (on)
+    // new users get the sample commands switched off, people already using the app keep them on
     if(window.__bp3FreshProfile){for(const rule of Object.values(window._replieCommands)){rule.enabled=false;rule.cooldown=10;rule.duration=10;rule.pi={kind:'text',label:'',text:rule.text,style:'',dur:10};}try{write('bp3_replie_commands',window._replieCommands);}catch(_){}}
   }
   function saveReplie(){write('bp3_replie_commands',window._replieCommands);}
@@ -62,7 +62,7 @@
       for(const [cmd,raw] of Object.entries(tools.replie_commands)){
         window._replieCommands[cmd]={...raw,text:raw.text || raw.ticker?.text || raw.title || '',imageUrl:raw.image_url || raw.image?.image_url || '',cooldown:raw.cooldown_sec ?? tools.replie_cooldown_sec ?? 0,duration:raw.duration_sec ?? tools.replie_default_duration_sec ?? 8,legacyPayload:raw};
       }
-      saveReplie();window.BP3PopupCommands?.refresh();
+      saveReplie();window.BP3PopupCommands?.upgrade();window.BP3PopupCommands?.refresh();
     }
     if(tools.ask_presets){
       const presets={};for(const preset of tools.ask_presets)presets[preset.name]={question:preset.question || '',choices:preset.choices || [],mode:preset.answer_mode || 'letters',duration:String(preset.duration_sec ?? 0)};
@@ -351,6 +351,6 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
   // chat commands are edited in the Popup Info settings, often in another window; chat triggers it here in the main window: take saved changes at once
   window.addEventListener('storage',e=>{
-    if(e.key==='bp3_replie_commands')window._replieCommands=read('bp3_replie_commands',{});
+    if(e.key==='bp3_replie_commands'){window._replieCommands=read('bp3_replie_commands',{});window.BP3PopupCommands?.upgrade();}
   });
 })();

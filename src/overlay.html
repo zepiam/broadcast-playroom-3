@@ -356,6 +356,7 @@
 
       if (data) {
         canvasWidth=Number(data.canvasWidth || data.canvas_w) || 1920;canvasHeight=Number(data.canvasHeight || data.canvas_h) || 1080;
+        window._bp3PopupInfo = (Array.isArray(data.pages) ? data.pages : []).flatMap(p => p.widgets || []).find(w => w.type === 'popup_info') || null;   // chat commands on a page without one look the same
         const page = resolvePage(data);
         const hash = JSON.stringify([page,canvasWidth,canvasHeight]);
         if (hash !== lastConfigHash) {

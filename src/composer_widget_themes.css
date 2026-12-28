@@ -1530,7 +1530,7 @@
   .pi-kind { padding: 7px 4px; border-radius: 7px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #cbd5e1; cursor: pointer; font-size: 12px; font-weight: 600; font-family: inherit; }
   .pi-kind:hover { border-color: rgba(56,189,248,.5); }
   .pi-kind.active { border-color: #38bdf8; background: rgba(56,189,248,.16); color: #e0f2fe; }
-  :is(.pi-msg-card, .pc-card)[data-kind="image"] :is(.pi-in-text, .pc-text), :is(.pi-msg-card, .pc-card)[data-kind="text"] .pi-pic-box { display: none; }
+  .pi-msg-card[data-kind="image"] :is(.pi-in-text, .pc-text), .pi-msg-card[data-kind="text"] .pi-pic-box { display: none; }
   .pi-pic-box { margin-top: 8px; }
   .pi-mini { position: relative; overflow: hidden; border-radius: 8px; margin-bottom: 8px; background: linear-gradient(135deg, #33415c, #554a78); border: 1px solid rgba(255,255,255,.16); }
   .pi-mini-title { font-size: 12.5px; font-weight: 600; margin-bottom: 6px; }
@@ -1545,25 +1545,16 @@
   .pi-mini > img[hidden], .pi-mini > span[hidden] { display: none; }
   .pi-mini > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12.5px; color: #e2e8f0; }
   .pi-pic-err { color: #fca5a5; font-size: 12px; } .pi-pic-err:not(:empty) { margin-top: 5px; }
-  .pc-card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; margin-bottom: 8px; }
-  .pc-card.open { border-color: var(--app-accent, var(--dc-blurple, #5865f2)); }
-  .pc-card.off .pc-name { opacity: .5; }
-  .pc-head { display: flex; align-items: center; gap: 6px; padding: 9px; }
-  .pc-title { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: transparent; color: inherit; cursor: pointer; padding: 3px 2px; font-family: inherit; text-align: left; }
-  .pc-name { flex: 1 1 auto; min-width: 0; font-size: 14.5px; font-weight: 700; color: #7dd3fc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pc-kind { flex: 0 0 auto; font-size: 11.5px; color: #cbd5e1; }
-  .pc-title::after { content: ""; flex: 0 0 auto; width: 7px; height: 7px; margin: 0 4px 3px 0; border-right: 2px solid #94a3b8; border-bottom: 2px solid #94a3b8; transform: rotate(45deg); }
-  .pc-card.open .pc-title::after { transform: rotate(-135deg); margin-bottom: -3px; }
-  .pc-body { padding: 2px 10px 10px; }
+  .pi-msg-top .pc-name { font-weight: 700; }
+  .pc-times { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 6px; }
+  .pc-text .comp-field-row { margin: 9px 0 0; }
+  .comp-field-row[data-pi-only][hidden], .pc-del-row[hidden] { display: none; }
   .pc-lab { font-size: 12px; color: #cbd5e1; margin: 9px 0 4px; }
-  .pc-body .pc-in { width: 100%; box-sizing: border-box; }
-  .pc-body textarea.pc-in { resize: vertical; margin-top: 6px; }
-  .pc-err { color: #fca5a5; font-size: 12px; } .pc-err:not(:empty) { margin-top: 4px; }
-  .pc-del-row { display: flex; gap: 8px; padding: 0 10px 10px; }
+  .pc-err { color: #fca5a5; font-size: 12px; } .pc-err:not(:empty) { margin: 0 0 6px; }
+  .pc-del-row { display: flex; gap: 8px; padding: 0 0 8px; }
   .pc-btn { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #f1f5f9; cursor: pointer; font-size: 12.5px; font-weight: 600; font-family: inherit; }
   .pc-btn:hover { background: rgba(255,255,255,.12); }
   .pc-btn.danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
-  .pc-body .comp-field-row { margin: 9px 0 0; }
   /* the settings in their own window: outside the Composer the fields need their looks here */
   .pi-win-body { container-type: inline-size; padding: 14px; overflow-y: auto; }
   .pi-win-body .comp-card-section + .comp-card-section { margin-top: 10px; }

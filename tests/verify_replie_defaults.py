@@ -47,7 +47,7 @@ with sync_playwright() as p:
     st, fired, st2, sw = run(br, 'existing user', {'bp3_custom_nicknames': '{}', 'bp3_platform_audio': '{}'})
     check('existing user who never changed Replie: samples stay on', st == {c: True for c in SAMPLES}, st)
     check('existing user: chat "!hi" still works', fired)
-    check('existing user: still the old kind, so the stream looks the same', sw == {c: [True, 'old'] for c in SAMPLES}, sw)
+    check('existing user: changed over to Popup Info commands by themselves, still on', sw == {c: [True, 'text'] for c in SAMPLES}, sw)
     check('existing user: still on after reopening', st2 == {c: True for c in SAMPLES}, st2)
     saved = {'!hi': {'text': 'hello', 'enabled': True}, '!gg': {'text': 'gg', 'enabled': False}}
     st, fired, _, _ = run(br, 'saved', {'bp3_replie_commands': json.dumps(saved)})

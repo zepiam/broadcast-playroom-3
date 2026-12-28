@@ -14823,7 +14823,7 @@ savedOrder.forEach(id => {
       if (name === 'reply' || name === 'replie') name = 'popup-info';
       if (name === 'ask') { if (_akDemoOn) askT2SetDemo(false, 'ปิดอัตโนมัติเพราะปิดหน้าต่าง ASK แล้ว'); }
       else if (name === 'randomizer') { if (window.BP3RandomizerStopDemo) window.BP3RandomizerStopDemo(); }
-      else if (name === 'popup-info') { if (window.BP3ReplieStopDemo) window.BP3ReplieStopDemo(); window.BP3PopupInfoWindow?.close(); }
+      else if (name === 'popup-info') window.BP3PopupInfoWindow?.close();
     };
     window.addEventListener('pagehide', () => { try { const n = new URLSearchParams(location.search).get('popout'); if (n) window.bp3StopToolDemo(n); } catch (_) {} });
     function askT2RealPoll() { const ph = window._askPollState && window._askPollState.phase; return !!(window._askPollActive || (ph && ph !== 'idle')); }
@@ -15751,7 +15751,7 @@ savedOrder.forEach(id => {
   <script src="./legacy_video.js"></script>
   <script src="./now_playing_renderer.js"></script>
   <script src="./game_overlay_chat_controls.js"></script>
-  <script src="./tool_controls.js"></script><script src="./first_setup.js"></script><script src="./popup_commands.js"></script><script src="./replie_command_editor.js"></script>
+  <script src="./tool_controls.js"></script><script src="./first_setup.js"></script><script src="./popup_commands.js"></script>
   <script src="./tts_avatar.js"></script>
   <script src="./tts_spatial.js"></script>
   <script src="./event_alert.js"></script>

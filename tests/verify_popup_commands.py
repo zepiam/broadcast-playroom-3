@@ -1,10 +1,10 @@
 """Popup Info pictures and chat commands (merged with Replie, 2026-12-27).
 On the OBS page: a command shows in the Popup Info bar with its own theme and goes before a timed message, which comes
 back; the same command is never in line twice, others wait their turn; a picture never leaves the screen at any slider
-position and size; a timed picture; the chosen entrance and exit; a page without Popup Info; a lost connection; an old
-Replie command looks as before; nothing animates forever.
+position and size; a timed picture; the chosen entrance and exit; a page without Popup Info; a lost connection; a command from before
+the move to Popup Info (changed over by itself); a command looks like a timed message; nothing animates forever.
 In the settings: the two tabs, a command made, renamed, given a theme and a picture, kept in the app; ▶ and the sliders
-reach OBS; an old command changed and put back; the settings window behind the rail button and the Composer, both ways.
+reach OBS; both tabs share one card layout and one set of look settings; the settings window behind the rail button and the Composer, both ways.
 usage: python tests/verify_popup_commands.py [folder for pictures]"""
 import json, os, sys, tempfile, threading, time
 from pathlib import Path
@@ -41,7 +41,8 @@ with sync_playwright() as p:
     ctx.add_init_script("""try{localStorage.setItem('bp3_master_tts','false');if(!localStorage.getItem('bp3_replie_commands'))localStorage.setItem('bp3_replie_commands',JSON.stringify({
       '!rules':{enabled:true,cooldown:0,pi:{kind:'text',label:'กฎ',text:'คุยกันสุภาพ',style:'sticky',dur:4}},
       '!discord':{enabled:true,cooldown:60,pi:{kind:'text',label:'',text:'ลิงก์อยู่ใต้คลิป',style:'',dur:4}},
-      '!old':{enabled:true,cooldown:0,text:'แบบเดิม',legacyPayload:{duration_sec:4,ticker:{enabled:true,text:'แบบเดิม',title:'หัว',layout:'bottom_ticker',pos_x:50,pos_y:88},image:{enabled:false}}}}))}catch(e){}""")
+      '!old':{enabled:true,cooldown:0,text:'แบบเดิม',legacyPayload:{duration_sec:4,ticker:{enabled:true,text:'แบบเดิม',title:'หัว',layout:'bottom_ticker',pos_x:50,pos_y:88},image:{enabled:true,image_url:'/assets/legacy_character.png',pos_x:15,pos_y:88,scale:.5,anim_in:'slide-left',anim_out:'zoom'}}},
+      '!simple':{text:'ง่ายๆ',imageUrl:'',enabled:false}}))}catch(e){}""")
     ctx.on('page', lambda pg: pg.on('pageerror', lambda e: errors.append(str(e)[:200])))
     app = ctx.new_page(); app.goto(B + '/index.html'); app.wait_for_function("typeof checkRealReplieCommand==='function'&&window.BP3PopupCommands"); app.wait_for_timeout(1200)
     chat = lambda t: app.evaluate("t=>checkRealReplieCommand({text:t,username:'viewer'},'viewer')", t)
@@ -81,45 +82,63 @@ with sync_playwright() as p:
     check('a page without Popup Info still shows the command', until(r, f"({BAR}||{{}}).mid==='cmd:!rules'")); 
     late = ctx.new_page(); late.goto(B + '/?p=3'); check('a page opened a moment later joins in', until(late, f"({BAR}||{{}}).mid==='cmd:!rules'", 4000))
     check('and it goes away cleanly', until(r, "!document.getElementById('piCmdFallback')", 9000) and until(late, "!document.getElementById('piCmdFallback')", 9000)); late.close()
-    chat('!old'); check('an old Replie command looks as before', until(r, "document.querySelector('.replie-wrapper')&&document.body.innerText.includes('แบบเดิม')") and r.evaluate(BAR) is None); r.close()
+    c = app.evaluate("_replieCommands['!old']"); v = c['pi']
+    check('an old command is changed over by itself: text, label, picture, place, size, time, animations', c['text'] == 'แบบเดิม' and 'legacyPayload' not in c and c['before']['legacyPayload']['ticker']['title'] == 'หัว' and (v['kind'], v['text'], v['label'], v['x'], v['y'], v['size'], v['dur'], v['picIn'], v['picOut']) == ('both', 'แบบเดิม', 'หัว', 15, 88, 20, 4, 'slide-right', 'zoom'), c)
+    check('one switched off stays off, one without a set time keeps its 4 s', app.evaluate("_replieCommands['!simple'].enabled===false&&_replieCommands['!simple'].pi.dur===4&&_replieCommands['!simple'].pi.text==='ง่ายๆ'"))
+    chat('!old'); check('it shows as a Popup Info bar with its picture, nothing of the old look', until(r, f"({BAR}||{{}}).mid==='cmd:!old'&&!!document.querySelector('.pi-pic')&&!document.querySelector('.replie-wrapper')"))
+    g = r.evaluate("(()=>{const b=document.getElementById('piCmdFallback'),e=b&&b.querySelector('.pi-bar');return e&&[b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight,e.classList.contains('pi-s-pop'),!!e.querySelector('.pi-clock')]})()")
+    check('on a page without the widget it stands and looks as on the page that has it', g == [300, 900, 1000, 64, True, True], g); r.close()
     # ── the settings ──
     cp = ctx.new_page(); cp.set_viewport_size({'width': 1600, 'height': 950}); cp.goto(B + '/index.html?popout=composer'); cp.wait_for_timeout(2300)
     check('the browser test button is gone', cp.locator('#btnCompTestBrowser').count() == 0 and cp.locator('#btnCompSave').count() == 1)
     cp.evaluate("[...document.querySelectorAll('dialog[open]')].forEach(e=>e.remove());ComposerStudio.selectWidget('a');ComposerStudio.openWidgetSettings('a')"); cp.wait_for_timeout(600)
-    cp.click('[data-pi-tab="chat"]'); check('the chat command tab lists every command', cp.locator('#piCmdPane .pc-card').count() == 3 and not cp.locator('#piMsgList').is_visible())
-    cp.click('#pcAdd'); name = cp.locator('.pc-card.open [data-pc-f="name"]'); name.fill('มี เว้นวรรค'); name.press('Tab'); e1 = cp.inner_text('.pc-card.open .pc-err')
-    name.fill('!Rules'); name.press('Tab'); e2 = cp.inner_text('.pc-card.open .pc-err'); name.fill('!ตาราง'); name.press('Tab')
+    cp.click('[data-pi-tab="chat"]'); check('the chat command tab lists every command', cp.locator('#piCmdPane .pc-card').count() == 4 and not cp.locator('#piMsgList').is_visible())
+    shape = "(sel)=>{const c=document.querySelector(sel),t=c.querySelector('.pi-msg-top');return [c.classList.contains('pi-msg-card'),getComputedStyle(c).padding,getComputedStyle(c).borderRadius,!!t.querySelector('.cwc-switch'),t.querySelectorAll('.pi-in-label').length>0,t.querySelectorAll('.pi-btn').length,!!c.querySelector('textarea.pi-in-text'),c.querySelectorAll('[data-pi-kind]').length,!!c.querySelector('.pi-pic-box .pi-grab')]}"
+    a, b = cp.evaluate(shape, '#piMsgList .pi-msg-card'), cp.evaluate(shape, '#piCmdPane .pc-card'); check('a command card is laid out like a timed message', a == b and all(a), (a, b))
+    LOOK = ['#piStyleGrid', '#piLabelMode', '#piClock', '#piCountdown', '#piAnimIn', '#piAnimOut', '#piSpeed', '#piScale', '#piAlign', '#piFont']
+    check('style, label, clock and display settings show in the chat tab too, once', all(cp.locator(x).count() == 1 and cp.locator(x).is_visible() for x in LOOK) and not cp.locator('#piDuration').is_visible() and not cp.locator('#piStartAll').is_visible())
+    if SHOTS: cp.locator('#piCmdPane').screenshot(path=SHOTS + '/cards_chat.png')
+    cp.evaluate("document.querySelector('.pc-card[data-cmd=\"!discord\"] [data-pc=test]').click()"); until(cp, "!!document.querySelector('#composerCanvasStage .pi-live')")
+    cp.select_option('#piLabelMode', 'time'); cp.select_option('#piClock', 'datetime'); cp.select_option('#piFont', 'Mali')
+    look = "(()=>{const b=document.querySelector('%s .pi-live:not([data-leaving]) .pi-bar');return b&&[b.className,b.style.fontFamily,b.style.fontSize,[...b.querySelectorAll('[data-pi-time]')].map(e=>e.dataset.piTime).join()]})()"
+    check('a change is taken over by a command that is up', until(cp, f"({look % '#composerCanvasStage'}||[]).slice(1).join('|').includes('Mali')&&({look % '#composerCanvasStage'}||[])[3]==='time,datetime'", 2500), cp.evaluate(look % '#composerCanvasStage'))
+    cp.wait_for_timeout(1200); obs.bring_to_front(); cp.evaluate("document.querySelector('.pc-card[data-cmd=\"!discord\"] [data-pc=test]').click()"); until(obs, f"({BAR}||{{}}).mid==='cmd:!discord'"); one = obs.evaluate(look % '.pi-host')
+    obs.evaluate("BP3PopupInfo.dismiss()"); obs.wait_for_timeout(600); cp.evaluate("document.querySelector('#piMsgList [data-pi-act=test]').click()"); until(obs, f"({BAR}||{{}}).mid==='m1'"); two = obs.evaluate(look % '.pi-host')
+    check('on OBS a command and a timed message look the same', one and one == two, (one, two)); cp.bring_to_front()
+    cp.select_option('#piLabelMode', 'text'); cp.select_option('#piClock', 'time'); cp.wait_for_timeout(300)
+    cp.click('#pcAdd'); name = cp.locator('.pc-card:last-of-type [data-pc-f="name"]'); name.fill('มี เว้นวรรค'); name.press('Tab'); e1 = cp.inner_text('.pc-card:last-of-type .pc-err')
+    name.fill('!Rules'); name.press('Tab'); e2 = cp.inner_text('.pc-card:last-of-type .pc-err'); name.fill('!ตาราง'); name.press('Tab')
     check('a name with a space or already used is refused', bool(e1) and bool(e2) and e1 != e2, (e1, e2))
-    cp.fill('.pc-card.open [data-pc-f="label"]', 'ตาราง'); cp.fill('.pc-card.open [data-pc-f="text"]', 'จันทร์ พุธ ศุกร์')
-    cp.locator('.pc-card.open label:has([data-pc-f="same"])').click(); cp.locator('.pc-card.open .pc-themes [data-pi-goto="1"]').click(); cp.locator('.pc-card.open [data-pi-style="gold"]').scroll_into_view_if_needed()
-    vis = cp.locator('.pc-card.open .pi-style-tile:visible'); check('its own themes open, ten to a page', vis.count() == 10, vis.count()); vis.nth(6).click(); style = cp.get_attribute('.pc-card.open .pi-style-tile.active', 'data-pi-style')
-    if SHOTS: cp.locator('.pc-card.open').screenshot(path=SHOTS + '/cmd_text.png')
-    cp.click('.pc-card.open [data-pi-kind="both"]')
+    cp.fill('.pc-card:last-of-type [data-pc-f="label"]', 'ตาราง'); cp.fill('.pc-card:last-of-type [data-pc-f="text"]', 'จันทร์ พุธ ศุกร์')
+    cp.locator('.pc-card:last-of-type label:has([data-pc-f="same"])').click(); cp.locator('.pc-card:last-of-type .pc-themes [data-pi-goto="1"]').click(); cp.locator('.pc-card:last-of-type [data-pi-style="gold"]').scroll_into_view_if_needed()
+    vis = cp.locator('.pc-card:last-of-type .pi-style-tile:visible'); check('its own themes open, ten to a page', vis.count() == 10, vis.count()); vis.nth(6).click(); style = cp.get_attribute('.pc-card:last-of-type .pi-style-tile.active', 'data-pi-style')
+    if SHOTS: cp.locator('.pc-card:last-of-type').screenshot(path=SHOTS + '/cmd_text.png')
+    cp.click('.pc-card:last-of-type [data-pi-kind="both"]')
     png = tmp / 'pic.png'; from PIL import Image; im = Image.new('RGB', (640, 360), '#e11d74')
     from PIL import ImageDraw, ImageFont
     dr = ImageDraw.Draw(im); dr.rectangle((0, 250, 640, 360), fill='#7c1d5a'); f = lambda n: ImageFont.truetype('C:/Windows/Fonts/leelawdb.ttf', n)
     dr.text((320, 125), 'ตารางไลฟ์', font=f(84), fill='white', anchor='mm'); dr.text((320, 305), 'จันทร์ พุธ ศุกร์ 2 ทุ่ม', font=f(42), fill='#ffe4f1', anchor='mm'); im.save(png)
-    with cp.expect_file_chooser() as fc: cp.click('.pc-card.open [data-pp-pick]')
-    fc.value.set_files(str(png)); ok = until(cp, "(()=>{const i=document.querySelector('.pc-card.open .pi-mini img');return i&&!i.hidden&&i.naturalWidth===640})()")
+    with cp.expect_file_chooser() as fc: cp.click('.pc-card:last-of-type [data-pp-pick]')
+    fc.value.set_files(str(png)); ok = until(cp, "(()=>{const i=document.querySelector('.pc-card:last-of-type .pi-mini img');return i&&!i.hidden&&i.naturalWidth===640})()")
     check('a picture chosen from the computer shows in the small screen', ok)
-    slide = lambda f, v: cp.evaluate("([f,v])=>{const i=document.querySelector('.pc-card.open [data-pp='+f+']');i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}", [f, v])
+    slide = lambda f, v: cp.evaluate("([f,v])=>{const i=document.querySelector('.pc-card:last-of-type [data-pp='+f+']');i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}", [f, v])
     slide('x', 90); check('moving a slider shows it on the Composer canvas', until(cp, "!!document.querySelector('#composerCanvasStage .pi-pic')", 3000))
-    cp.select_option('.pc-card.open [data-pp="picIn"]', 'flip'); cp.wait_for_timeout(400)
+    cp.select_option('.pc-card:last-of-type [data-pp="picIn"]', 'flip'); cp.wait_for_timeout(400)
     saved = app.evaluate("window._replieCommands['!ตาราง']")
     check('all of it is kept, and the main window has it', saved and saved['pi']['style'] == style and saved['pi']['x'] == 90 and saved['pi']['picIn'] == 'flip' and saved['pi']['img'] and saved['text'] == 'จันทร์ พุธ ศุกร์', saved)
-    obs.bring_to_front(); cp.evaluate("document.querySelector('.pc-card.open [data-pc=test]').click()")
+    obs.bring_to_front(); cp.evaluate("document.querySelector('.pc-card:last-of-type [data-pc=test]').click()")
     check('▶ puts the bar and the picture on OBS', until(obs, f"({BAR}||{{}}).mid==='cmd:!ตาราง'&&!!document.querySelector('.pi-pic')"))
     if SHOTS: obs.wait_for_timeout(700); obs.evaluate("document.getElementById('obsCanvasStage').style.setProperty('background','linear-gradient(135deg,#1f3a4d,#3b2a5c)','important')"); obs.screenshot(path=SHOTS + '/both.png')
     l0 = obs.evaluate(PIC)['l']; slide('x', 5); check('a slider moves the picture that is up on OBS', until(obs, f"({PIC}||{{l:1e9}}).l<{l0 - 300}", 3000))
     # the picture in the small screen: drag it, resize it by a corner
-    cp.bring_to_front(); G = "(()=>{const g=document.querySelector('.pc-card.open .pi-grab').getBoundingClientRect(),m=document.querySelector('.pc-card.open .pi-mini').getBoundingClientRect();return {l:g.left,t:g.top,r:g.right,b:g.bottom,ml:m.left,mt:m.top,mr:m.right,mb:m.bottom}})()"
+    cp.bring_to_front(); G = "(()=>{const g=document.querySelector('.pc-card:last-of-type .pi-grab').getBoundingClientRect(),m=document.querySelector('.pc-card:last-of-type .pi-mini').getBoundingClientRect();return {l:g.left,t:g.top,r:g.right,b:g.bottom,ml:m.left,mt:m.top,mr:m.right,mb:m.bottom}})()"
     P = "(()=>{const p=window._replieCommands['!ตาราง'].pi;return {x:p.x,y:p.y,size:p.size}})()"
     def drag(x0, y0, x1, y1): cp.mouse.move(x0, y0); cp.mouse.down(); cp.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, steps=4); cp.mouse.move(x1, y1, steps=4); cp.mouse.up(); cp.wait_for_timeout(350)
-    slide('x', 50); slide('y', 50); slide('size', 40); cp.locator('.pc-card.open .pi-mini').scroll_into_view_if_needed(); cp.wait_for_timeout(200)
-    check('a title says the small screen is the Overlay', 'Overlay' in cp.locator('.pc-card.open .pi-mini-title').inner_text())
+    slide('x', 50); slide('y', 50); slide('size', 40); cp.locator('.pc-card:last-of-type .pi-mini').scroll_into_view_if_needed(); cp.wait_for_timeout(200)
+    check('a title says the small screen is the Overlay', 'Overlay' in cp.locator('.pc-card:last-of-type .pi-mini-title').inner_text())
     a = cp.evaluate(G); drag((a['l'] + a['r']) / 2, (a['t'] + a['b']) / 2, (a['l'] + a['r']) / 2 - 40, (a['t'] + a['b']) / 2 + 20); b = cp.evaluate(G); v = cp.evaluate(P)
     check('dragging the picture moves it with the mouse, same size', abs(b['l'] - a['l'] + 40) < 2 and abs(b['t'] - a['t'] - 20) < 2 and abs((b['r'] - b['l']) - (a['r'] - a['l'])) < 1 and v['size'] == 40, (a, b, v))
-    check('the sliders follow', cp.evaluate("['x','y'].map(f=>+document.querySelector('.pc-card.open [data-pp='+f+']').value)") == [round(v['x']), round(v['y'])], v)
+    check('the sliders follow', cp.evaluate("['x','y'].map(f=>+document.querySelector('.pc-card:last-of-type [data-pp='+f+']').value)") == [round(v['x']), round(v['y'])], v)
     o = obs.evaluate(PIC); check('and so does the picture on OBS', until(obs, f"(()=>{{const q={PIC};return q&&Math.abs(q.l/(q.W-q.w)*100-{v['x']})<1}})()", 4000), (o, v))
     for c, ox, oy, fx, fy in (('se', 30, 17, 'l', 't'), ('nw', 25, 14, 'r', 'b'), ('ne', 30, -17, 'l', 'b'), ('sw', 20, -11, 'r', 't')):
         a = cp.evaluate(G); x, y = a['l' if 'w' in c else 'r'], a['t' if 'n' in c else 'b']; drag(x, y, x + ox, y + oy); b = cp.evaluate(G); w0, w1 = a['r'] - a['l'], b['r'] - b['l']; want = w0 + (-ox if 'w' in c else ox)
@@ -130,12 +149,9 @@ with sync_playwright() as p:
     slide('size', 30); a = cp.evaluate(G); drag((a['l'] + a['r']) / 2, (a['t'] + a['b']) / 2, 5000, 5000); v = cp.evaluate(P); check('dragged past the edge it stays on the screen', v['x'] == 100 and v['y'] == 100, v)
     a = cp.evaluate(G); drag(a['l'], a['t'], a['r'] + 200, a['b'] + 200); check('it cannot be made smaller than 10%', cp.evaluate(P)['size'] == 10, cp.evaluate(P))
     check('no picture frame is left busy', cp.locator('.pi-grab.busy').count() == 0); slide('x', 80); slide('y', 70); slide('size', 45)
-    if SHOTS: cp.bring_to_front(); cp.locator('.pc-card.open').screenshot(path=SHOTS + '/cmd_pic.png')
+    if SHOTS: cp.bring_to_front(); cp.locator('.pc-card:last-of-type').screenshot(path=SHOTS + '/cmd_pic.png')
     inf = obs.evaluate("document.getAnimations().filter(a=>a.effect.target&&a.effect.target.closest('.pi-live,.pi-pic')&&a.effect.getTiming().iterations===Infinity).length"); check('nothing animates forever', inf == 0, inf)
-    # an old command changed and put back
-    cp.click('.pc-card[data-cmd="!old"] [data-pc="toggle"]'); cp.click('[data-pc="convert"]'); c1 = cp.evaluate("structuredClone(_replieCommands['!old'])"); cp.click('[data-pc="revert"]'); c2 = cp.evaluate("_replieCommands['!old']")
-    check('an old command can be changed and put back unharmed', c1['pi']['text'] == 'แบบเดิม' and not c1.get('legacyPayload') and 'pi' not in c2 and c2['legacyPayload']['ticker']['title'] == 'หัว', (c1, c2))
-    cp.click('.pc-card[data-cmd="!discord"] [data-pc="del"]'); cp.click('[data-pc="yes"]'); check('delete asks first, then removes', app.evaluate("!('!discord' in _replieCommands)"))
+    cp.click('.pc-card[data-cmd="!discord"] [data-pc="del"]'); cp.click('.pc-card[data-cmd="!discord"] [data-pc="yes"]'); check('delete asks first, then removes', app.evaluate("!('!discord' in _replieCommands)"))
     cp.click('[data-pi-tab="time"]'); cp.click('#piMsgList [data-pi-kind="image"]'); check('a timed message can be a picture too', cp.locator('#piMsgList .pi-pic-box').first.is_visible() and not cp.locator('#piMsgList .pi-in-text').first.is_visible())
     if SHOTS: cp.locator('[data-pi-pane="time"] .comp-card-section').first.screenshot(path=SHOTS + '/timed_set.png')
     # ── the settings in their own window, behind the rail button; the Composer (cp) is still open on the same widget ──
@@ -157,18 +173,14 @@ with sync_playwright() as p:
     rp.click('#piAddMsg'); n = rp.locator('#piMsgList [data-pi-row]').count(); check('a message added here appears there', n == 2 and until(cp, "document.querySelectorAll('#piMsgList [data-pi-row]').length===2", 4000), n)
     rp.locator('#piMsgList [data-pi-act="del"]').last.click(); check('and is deleted there', until(cp, "document.querySelectorAll('#piMsgList [data-pi-row]').length===1", 4000))
     if SHOTS: rp.set_viewport_size({'width': 620, 'height': 820}); rp.screenshot(path=SHOTS + '/win_time.png')
-    rp.click('[data-pi-tab="chat"]'); cp.click('[data-pi-tab="chat"]'); check('the chat commands are the same list', rp.locator('#piCmdPane .pc-card').count() == 3)
-    rp.click('#pcAdd'); rp.fill('.pc-card.open [data-pc-f="name"]', '!ใหม่'); rp.press('.pc-card.open [data-pc-f="name"]', 'Tab'); rp.fill('.pc-card.open [data-pc-f="text"]', 'มาจากปุ่มซ้าย'); rp.wait_for_timeout(500)
+    rp.click('[data-pi-tab="chat"]'); cp.click('[data-pi-tab="chat"]'); check('the chat commands are the same list', rp.locator('#piCmdPane .pc-card').count() == 4)
+    rp.click('#pcAdd'); rp.fill('.pc-card:last-of-type [data-pc-f="name"]', '!ใหม่'); rp.press('.pc-card:last-of-type [data-pc-f="name"]', 'Tab'); rp.fill('.pc-card:last-of-type [data-pc-f="text"]', 'มาจากปุ่มซ้าย'); rp.wait_for_timeout(500)
     check('a command made here is in the Composer and works from chat', until(cp, "!!document.querySelector('.pc-card[data-cmd=\"!ใหม่\"]')", 4000) and app.evaluate("_replieCommands['!ใหม่'].pi.text") == 'มาจากปุ่มซ้าย')
     if SHOTS: rp.screenshot(path=SHOTS + '/win_chat.png')
-    rp.click('.pc-card[data-cmd="!old"] [data-pc="toggle"]'); rp.click('.pc-card[data-cmd="!old"] [data-pc="old"]'); check('an old command still opens its own dialog', rp.locator('#replieCommandEditor').is_visible())
-    if SHOTS: rp.screenshot(path=SHOTS + '/win_old.png')
-    rp.fill('[id="rpe_ticker.text"]', 'แบบเดิม แก้แล้ว'); rp.click('#replieCommandEditor button[type="submit"]')
-    check('saved from there, it stays an old command', until(app, "_replieCommands['!old'].legacyPayload.ticker.text==='แบบเดิม แก้แล้ว'", 3000) and not app.evaluate("!!_replieCommands['!old'].pi"))
     rp.select_option('#piWinPick', 'b'); check('the picked page is the one that is set', rp.locator('#piMsgList').get_attribute('data-pi-id') == 'b')
     # no Popup Info anywhere: commands still work, one press adds the widget
     cp.close(); rp.evaluate("(async()=>{const s=ComposerStudio.state;s.pages.forEach(p=>{p.widgets=p.widgets.filter(w=>w.type!=='popup_info')});await ComposerStudio.saveState(true)})()"); rp.reload(); rp.wait_for_selector('#piWinAdd')
-    check('without the widget: the commands are there and an add button', rp.locator('#piCmdPane .pc-card').count() == 4)
+    check('without the widget: the commands are there and an add button', rp.locator('#piCmdPane .pc-card').count() == 5)
     if SHOTS: rp.screenshot(path=SHOTS + '/win_none.png')
     rp.click('#piWinAdd'); check('adding it opens its settings', until(rp, "!!document.querySelector('#popupInfoBody #piMsgList')") and rp.evaluate("document.querySelectorAll('#piMsgList').length") == 1)
     check('no page errors', not errors, errors[:3]); br.close()

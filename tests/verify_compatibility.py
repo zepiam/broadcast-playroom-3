@@ -160,7 +160,7 @@ try:
   record('Giveaway close code hides overlay',not overlay.locator(gw).is_visible())
   close_tool(giveaway)
   replie=opened('#btnRailPopupInfo');replie.wait_for_selector('.pc-card,#pcAdd',state='attached');replie.evaluate("document.querySelector('[data-pi-tab=chat]')?.click()");replie.locator('.pc-card [data-pc=test]').first.click()   # each command has its own test button
-  try:overlay.wait_for_function("[...document.querySelectorAll('.replie-wrapper, .replie-ticker, .replie-card')].some(e=>e.textContent.trim())",timeout=4000);_rp=True
+  try:overlay.wait_for_function("[...document.querySelectorAll('.pi-live .pi-msg')].some(e=>e.textContent.trim())",timeout=4000);_rp=True
   except Exception:_rp=False
   record('Replie test click renders reply on overlay',_rp)
   shot(overlay,'05-replie-after-demo');close_tool(replie)
@@ -171,27 +171,23 @@ try:
   incoming('event_auditor','LIVE EVENT');messages[-1]['event']='sub';app.wait_for_timeout(1200)
   record('Real incoming activity populates Event list','event_auditor' in app.locator('#eventsList').inner_text())
   replie2=opened('#btnRailPopupInfo');replie2.wait_for_selector('.pc-card,#pcAdd',state='attached');replie2.evaluate("document.querySelector('[data-pi-tab=chat]')?.click()")
-  # commands made before the move into Popup Info: their own dialog (rpe_* fields), listed with the others (.pc-card)
-  def rp_save():replie2.locator('#replieCommandEditor button[type="submit"]').click();replie2.locator('#replieCommandEditor').wait_for(state='detached')
-  replie2.evaluate("editReplieCommandClassic()");replie2.locator('#rpe_command').fill('!audit');replie2.locator('#replieCommandEditor label:has(input[name="rpe_mode"][value="combo"])').click()
-  replie2.locator('[id="rpe_ticker.text"]').fill('AUDIT REPLY');replie2.locator('[id="rpe_image.image_url"]').fill(base+'/audit/image.svg');replie2.locator('#rpe_duration_sec').fill('4');rp_save()
-  row=replie2.locator('.pc-card[data-cmd="!audit"]')
+  def pc_new(tool,name,text):
+   tool.locator('#pcAdd').click();c=tool.locator('.pc-card').last;c.locator('[data-pc-f=name]').fill(name);c.locator('[data-pc-f=name]').press('Tab');c.locator('[data-pc-f=text]').fill(text);return c
+  row=pc_new(replie2,'!audit','AUDIT REPLY');row.locator('[data-pi-kind=both]').click();row.locator('[data-pc-f=dur]').fill('4')
+  replie2.evaluate("u=>{const r=_replieCommands['!audit'];r.pi.img=u;localStorage.setItem('bp3_replie_commands',JSON.stringify(_replieCommands))}",base+'/audit/image.svg');row=replie2.locator('.pc-card[data-cmd="!audit"]')
   record('Replie create stores actual command',row.count()==1)
   app.wait_for_function("!!(window._replieCommands||{})['!audit']",timeout=3000)   # reaches the main window (chat triggers commands there)
   row.locator('[data-pc=test]').click()
-  overlay.wait_for_selector('.replie-card-image',timeout=3000)
-  record('Replie imported image loads',overlay.locator('.replie-card-image').first.evaluate('(img)=>img.complete && img.naturalWidth>0'))
-  obs.wait_for_function("document.querySelector('#obsCanvasStage')?.textContent.includes('AUDIT REPLY') || document.body.textContent.includes('AUDIT REPLY')",timeout=3000)
+  overlay.wait_for_selector('.pi-pic img',timeout=3000)
+  record('Replie imported image loads',overlay.locator('.pi-pic img').first.evaluate('(img)=>img.complete && img.naturalWidth>0'))
+  obs.wait_for_function("document.body.textContent.includes('AUDIT REPLY')",timeout=3000)
   record('Replie custom text reaches separate browser','AUDIT REPLY' in obs.locator('body').inner_text())
   shot(overlay,'07-replie-image')
-  row.locator('[data-pc=toggle]').click();row.locator('[data-pc=old]').click()
-  replie2.locator('[id="rpe_ticker.text"]').fill('AUDIT EDITED');replie2.locator('#rpe_duration_sec').fill('1');rp_save()
-  app.wait_for_timeout(600)
-  record('Replie edit persists text',app.evaluate("(window._replieCommands['!audit'].text||window._replieCommands['!audit'].ticker?.text||JSON.stringify(window._replieCommands['!audit'])).includes('AUDIT EDITED')"))
-  row=replie2.locator('.pc-card[data-cmd="!audit"]')
+  row.locator('[data-pc-f=text]').fill('AUDIT EDITED');row.locator('[data-pc-f=dur]').fill('3');app.wait_for_timeout(600)
+  record('Replie edit persists text',app.evaluate("window._replieCommands['!audit'].text==='AUDIT EDITED'"))
   row.locator('[data-pc=test]').click()
-  overlay.wait_for_selector('.replie-wrapper',state='attached',timeout=3000);overlay.wait_for_selector('.replie-wrapper',state='detached',timeout=4500)
-  record('Replie configured timeout cleans all elements',overlay.locator('.replie-wrapper').count()==0)
+  overlay.wait_for_function("document.body.textContent.includes('AUDIT EDITED')",timeout=4000);overlay.wait_for_function("!document.querySelector('.pi-pic')&&!document.body.textContent.includes('AUDIT EDITED')",timeout=7000)
+  record('Replie configured timeout cleans all elements',overlay.locator('.pi-pic').count()==0)
   row.locator('[data-pc=del]').click();row.locator('[data-pc=yes]').click();app.wait_for_timeout(600)
   record('Replie delete updates stored commands',app.evaluate("!window._replieCommands['!audit']"))
   close_tool(replie2)
@@ -237,13 +233,15 @@ try:
   record('Viewer commands never fall back to Web Speech',app.evaluate('window.auditSpeech.length')==fallbacks_before)
   record('Silenced voting command still counts',app.evaluate("window._askPollState.choices[1].votes>0"))
   record('Command chat rows show they were not spoken',app.locator('#chatList .tts-skipped').count()>=8)
-  replie_filter=opened('#btnRailPopupInfo');replie_filter.evaluate("editReplieCommandClassic()");replie_filter.locator('#rpe_command').fill('auditword');replie_filter.locator('[id="rpe_ticker.text"]').fill('CUSTOM COMMAND ACTION');replie_filter.locator('#replieCommandEditor button[type="submit"]').click();replie_filter.locator('#replieCommandEditor').wait_for(state='detached')
-  app.wait_for_function("Object.keys(window._replieCommands||{}).some(k=>k.replace(/^!/,'')==='auditword')",timeout=3000)   # created in the Replie window, triggered from chat in the main window
+  replie_filter=opened('#btnRailPopupInfo');replie_filter.wait_for_selector('#pcAdd',state='attached');replie_filter.evaluate("document.querySelector('[data-pi-tab=chat]')?.click()");pc_new(replie_filter,'auditword','CUSTOM COMMAND ACTION')
+  app.wait_for_function("window._replieCommands?.auditword?.pi?.text==='CUSTOM COMMAND ACTION'",timeout=3000)   # created in the Replie window, triggered from chat in the main window
   requests_before=len(tts_requests);fallbacks_before=app.evaluate('window.auditSpeech.length')
   incoming('configured_command_auditor','auditword');app.wait_for_timeout(1200)
   record('Configured command without punctuation is silent',len(tts_requests)==requests_before and app.evaluate('window.auditSpeech.length')==fallbacks_before,json.dumps([tts_requests[requests_before:],app.evaluate('n=>window.auditSpeech.slice(n)',fallbacks_before),app.evaluate('Object.keys(window._replieCommands||{})')],ensure_ascii=False))
-  record('Silent configured command still renders overlay','CUSTOM COMMAND ACTION' in overlay.locator('#obsCanvasStage').inner_text())
-  replie_filter.wait_for_selector('.pc-card,#pcAdd',state='attached');replie_filter.evaluate("document.querySelector('[data-pi-tab=chat]')?.click()");_rf_row=replie_filter.locator('.pc-card').filter(has_text='auditword');_rf_row.locator('[data-pc=del]').click();_rf_row.locator('[data-pc=yes]').click();close_tool(replie_filter)
+  try:overlay.wait_for_function("document.getElementById('obsCanvasStage').innerText.includes('CUSTOM COMMAND ACTION')",timeout=5000);_cc=True   # the bar waits for one that is leaving
+  except Exception:_cc=False
+  record('Silent configured command still renders overlay',_cc)
+  _rf_row=replie_filter.locator('.pc-card[data-cmd="auditword"]');_rf_row.locator('[data-pc=del]').click();_rf_row.locator('[data-pc=yes]').click();close_tool(replie_filter)
   incoming('speech_normal_after','I enjoy joining the room after commands');app.wait_for_timeout(1300)
   record('Normal text containing a command substring still speaks',any('I enjoy joining the room after commands' in text for text in tts_requests) or app.evaluate("window.auditSpeech.some(s=>s.includes('I enjoy joining the room after commands'))"))
   record('TTS queue remains usable after ignored commands',app.evaluate('_audioTtsQueue.length===0 && !_isAudioTtsPlaying'))

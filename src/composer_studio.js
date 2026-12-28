@@ -2234,7 +2234,7 @@
     const host = document.querySelector(`#composerCanvasStage .pi-host[data-pi="${CSS.escape(String(w.id))}"]`); if (!host) return;
     const bar = host.querySelector('.pi-live'); if (!bar || bar.dataset.leaving) return;
     const until = Number(bar.dataset.until) || 0; if (until <= Date.now()) return;
-    if (String(bar.dataset.mid).startsWith('cmd:')) return;   // a chat command keeps its own look
+    if (String(bar.dataset.mid).startsWith('cmd:')) { const c = host._piCmd; if (c && c.msg.id === bar.dataset.mid) piShow(host, w, piCmdOpts(piOpts(w), c), c.msg, until, false, c.ms); return; }
     const o = piOpts(w), msg = o.messages.find(m => m.id === bar.dataset.mid) || o.messages.find(m => m.on && piHasText(m)); if (!msg) return;
     piShow(host, w, o, msg, until, false, Number(bar.dataset.total) || 0);
   }
@@ -2283,7 +2283,7 @@
         if (!bar) piShow(host, dm.w, o, dm.msg, dm.until, false, dm.total); else piTickTimes(bar, o, d);
       } else if (!dm.leaving) {
         dm.leaving = true;
-        const done = () => { if (lv.demo === dm) lv.demo = null; lv.gap = Date.now() + 1200; };
+        const done = () => { if (lv.demo === dm) lv.demo = null; lv.gap = Date.now() + 1200; const st = PI_STATE.get(id); if (st && PI_CMD.queue.length) st.nextFree = Date.now() + 300; };
         if (bar) piHide(bar, o, done); else done();
       }
       pause(); return true;
@@ -2405,21 +2405,23 @@
 
   const PI_CMD = { queue: [], now: null, seen: [] };
   const PI_CMD_ID = '__bp3_cmd';
-  // no Popup Info on this page: the bar gets a place at the bottom left
+  // no Popup Info on this page: the bar looks and stands as on the page that has one; with none at all, at the bottom left
   function piCmdFallback() {
     const st = piStage(); if (!st) return null;
     let box = document.getElementById('piCmdFallback');
     if (!box) {
-      const w = { id: PI_CMD_ID, type: 'popup_info', width: 1100, height: 64, piMessages: [], piClock: 'none' };
+      const own = document.getElementById('composerCanvasStage') ? (state.pages || []).flatMap(p => p.widgets || []).find(x => x.type === 'popup_info') : window._bp3PopupInfo;
+      const w = own ? { ...own, id: PI_CMD_ID, piMessages: [] } : { id: PI_CMD_ID, type: 'popup_info', width: 1100, height: 64, piMessages: [], piClock: 'none' };
+      const al = piOpts(w).align, size = `width:${Number(w.width) || 1100}px;height:${Number(w.height) || 64}px`;
       PI_REG.set(PI_CMD_ID, w);
       box = document.createElement('div'); box.id = 'piCmdFallback';
-      box.style.cssText = 'position:absolute;left:60px;bottom:60px;width:1100px;max-width:calc(100% - 120px);height:64px;pointer-events:none;z-index:2147483000';
-      box.innerHTML = `<div class="pi-host" data-pi="${PI_CMD_ID}" style="justify-content:flex-start"></div>`;
+      box.style.cssText = `position:absolute;${own ? `left:${Number(w.x) || 0}px;top:${Number(w.y) || 0}px` : 'left:60px;bottom:60px;max-width:calc(100% - 120px)'};${size};pointer-events:none;z-index:2147483000`;
+      box.innerHTML = `<div class="pi-host" data-pi="${PI_CMD_ID}" style="justify-content:${al === 'center' ? 'center' : al === 'right' ? 'flex-end' : 'flex-start'}"></div>`;
       st.append(box);
     }
     return box.firstElementChild;
   }
-  const piCmdOpts = (o, c) => ({ ...o, style: PI_STYLES.some(s => s[0] === c.style) ? c.style : o.style, labelMode: 'text' });
+  const piCmdOpts = (o, c) => ({ ...o, style: PI_STYLES.some(s => s[0] === c.style) ? c.style : o.style });   // all else as the timed messages
   function piCmdRoom() { const h = document.querySelector('.composer-widget .pi-host[data-pi]'); return h && PI_REG.has(h.dataset.pi) ? h : piCmdFallback(); }
   function piCommand(data) {
     const p = data && data.pi; if (!p || typeof p !== 'object') return;
@@ -2433,13 +2435,13 @@
     if (editor) {   // the Composer canvas: shown at once, no line
       const host = piCmdRoom(); if (!host) return;
       const w = PI_REG.get(host.dataset.pi), o = piCmdOpts(piOpts(w), c), until = Date.now() + ms;
-      clearTimeout(host._piTimer); host.classList.add('pi-previewing');
+      clearTimeout(host._piTimer); host.classList.add('pi-previewing'); host._piCmd = c;
       piShow(host, w, o, c.msg, until, true, ms);
       host._piTimer = setTimeout(() => piHide(host.querySelector('.pi-live'), o, () => host.classList.remove('pi-previewing')), ms);
       return;
     }
     const up = PI_CMD.now && PI_CMD.now.until > Date.now() ? PI_CMD.now : null;
-    if (test) { PI_CMD.queue = [c, ...PI_CMD.queue.filter(x => x.name !== name)]; if (up) up.until = 0; }
+    if (test) { PI_LIVE.forEach(lv => { if (lv.demo) lv.demo.until = 0; }); PI_CMD.queue = [c, ...PI_CMD.queue.filter(x => x.name !== name)]; if (up) up.until = 0; }
     else if ((up && up.name === name) || PI_CMD.queue.some(x => x.name === name)) return;
     else PI_CMD.queue.push(c);
     piTick();
@@ -2646,7 +2648,12 @@
           <button type="button" role="tab" class="pi-tab${piTab === 'time' ? ' active' : ''}" data-pi-tab="time" aria-selected="${piTab === 'time'}">⏱ ตามเวลา</button>
           <button type="button" role="tab" class="pi-tab${piTab === 'chat' ? ' active' : ''}" data-pi-tab="chat" aria-selected="${piTab === 'chat'}">💬 คำสั่งแชท</button>
         </div>
-        <div data-pi-pane="chat" ${piTab === 'chat' ? '' : 'hidden'}><div id="piCmdPane"></div></div>
+        <div data-pi-pane="chat" ${piTab === 'chat' ? '' : 'hidden'}>
+        <div class="comp-card-section">
+          <div class="comp-card-header"><span class="comp-card-title">💬 คำสั่งแชท</span></div>
+          <div class="comp-card-body"><div id="piCmdPane"></div></div>
+        </div>
+        </div>
         <div data-pi-pane="time" ${piTab === 'time' ? '' : 'hidden'}>
         <div class="comp-card-section">
           <div class="comp-card-header"><span class="comp-card-title">📝 ข้อความประกาศ</span></div>
@@ -2658,9 +2665,11 @@
             <button type="button" class="pi-add" id="piAddMsg">➕ เพิ่มข้อความ</button>
           </div>
         </div>
+        </div>
         <div class="comp-card-section" style="margin-top:10px;">
           <div class="comp-card-header"><span class="comp-card-title">🎨 สไตล์แถบ</span></div>
           <div class="comp-card-body">
+            <div class="pi-hint">สไตล์ ป้าย นาฬิกา และการแสดงผลด้านล่าง ใช้ร่วมกันทั้งข้อความตามเวลาและคำสั่งแชท</div>
             <div class="pi-style-grid" id="piStyleGrid">${tiles}</div>
             <div class="pi-pager" id="piPager">${Array.from({ length: pages }, (_, p) => p).map(p => `<button type="button" class="pi-page-btn${p === page ? ' active' : ''}" data-pi-goto="${p}">${p + 1}</button>`).join('')}</div>
           </div>
@@ -2679,7 +2688,7 @@
           <div class="comp-card-body">
             <div class="comp-field-row"><span class="comp-field-label">ท่าเข้า</span><select class="cwc-select" id="piAnimIn">${opt(PI_ANIMS, o.animIn)}</select></div>
             <div class="comp-field-row"><span class="comp-field-label">ท่าออก</span><select class="cwc-select" id="piAnimOut">${opt(PI_ANIMS, o.animOut)}</select></div>
-            <div class="comp-field-row"><span class="comp-field-label">แสดงนาน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piDuration" min="3" max="120" value="${o.duration}"><span class="cwc-slider-val" id="piDurationVal">${o.duration} วิ</span></div></div>
+            <div class="comp-field-row" data-pi-only="time" ${piTab === 'time' ? '' : 'hidden'}><span class="comp-field-label">แสดงนาน</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piDuration" min="3" max="120" value="${o.duration}"><span class="cwc-slider-val" id="piDurationVal">${o.duration} วิ</span></div></div>
             <div class="comp-field-row"><span class="comp-field-label">ความเร็วตัววิ่ง</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piSpeed" min="20" max="400" value="${o.speed}"><span class="cwc-slider-val" id="piSpeedVal">${o.speed}</span></div></div>
             <div class="comp-field-row"><span class="comp-field-label">ปรับขนาด</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="piScale" min="50" max="250" step="5" value="${piScalePct(w)}"><span class="cwc-slider-val" id="piScaleVal">${piScalePct(w)}%</span></div></div>
             <div class="comp-field-row"><span class="comp-field-label">ตำแหน่งแถบ</span><select class="cwc-select" id="piAlign">${opt([['left', 'ชิดซ้าย'], ['center', 'กึ่งกลาง'], ['right', 'ชิดขวา']], o.align)}</select></div>
@@ -2690,10 +2699,9 @@
               <div class="comp-field-row"><span class="comp-field-label">ลักษณะเส้น</span><select class="cwc-select" id="piProgressLook">${opt([['white', 'ขาว'], ['color', 'สีที่เลือก'], ['glow', 'เรืองแสง'], ['rainbow', 'สายรุ้ง'], ['gaming', 'เกมมิ่ง']], o.progressLook)}</select></div>
               <div class="comp-field-row" id="piProgressColorRow" style="${['color', 'glow'].includes(o.progressLook) ? '' : 'display:none'}"><span class="comp-field-label">สีเส้น</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="piProgressColor" value="${o.progressColor}"></div></div>
             </div>
-            <div class="comp-field-row"><span class="comp-field-label">เปิดจอแล้วแสดงทุกข้อความหนึ่งรอบ</span><label class="cwc-switch"><input type="checkbox" id="piStartAll" ${o.startAll ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
+            <div class="comp-field-row" data-pi-only="time" ${piTab === 'time' ? '' : 'hidden'}><span class="comp-field-label">เปิดจอแล้วแสดงทุกข้อความหนึ่งรอบ</span><label class="cwc-switch"><input type="checkbox" id="piStartAll" ${o.startAll ? 'checked' : ''}><span class="cwc-switch-slider"></span></label></div>
             <div class="pi-hint">ความสูงของวิดเจ็ตกำหนดขนาดแถบ ความกว้างคือความยาวสูงสุด ข้อความที่ยาวกว่านั้นจะวิ่งวนจนหมดเวลา</div>
           </div>
-        </div>
         </div>`;
   }
   function piBindSettings(w, redraw, save) {
@@ -2714,6 +2722,7 @@
       piTab = b.dataset.piTab;
       document.querySelectorAll('[data-pi-tab]').forEach(x => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-selected', String(on)); });
       document.querySelectorAll('[data-pi-pane]').forEach(x => { x.hidden = x.dataset.piPane !== piTab; });
+      document.querySelectorAll('[data-pi-only]').forEach(x => { x.hidden = x.dataset.piOnly !== piTab; });   // each command has its own time
     }));
     window.BP3PopupCommands?.mount(document.getElementById('piCmdPane'), () => piOpts(w));
     const msgs = () => { if (!Array.isArray(w.piMessages)) w.piMessages = PI_DEFAULT_MESSAGES(); return w.piMessages; };
@@ -2760,10 +2769,11 @@
       document.querySelectorAll('#piStyleGrid .pi-style-tile').forEach(t => { t.style.display = t.dataset.piPage === p ? '' : 'none'; });
       document.querySelectorAll('#piPager .pi-page-btn').forEach(x => x.classList.toggle('active', x === b));
     }));
+    const look = () => { if (piTab === 'chat') window.BP3PopupCommands?.preview(); else piPreview(w.id); };   // a changed look plays what the open tab is about
     const sel = (id, key) => document.getElementById(id)?.addEventListener('change', (e) => { w[key] = e.target.value; commit(false); });
     sel('piLabelMode', 'piLabelMode'); sel('piClock', 'piClock'); sel('piLang', 'piLang'); sel('piAnimIn', 'piAnimIn'); sel('piAnimOut', 'piAnimOut'); sel('piAlign', 'piAlign'); sel('piFont', 'piFont'); sel('piCountdown', 'piCountdown');
-    document.getElementById('piCountdown')?.addEventListener('change', () => setTimeout(() => piPreview(w.id), 60));
-    document.getElementById('piAnimIn')?.addEventListener('change', () => piPreview(w.id));
+    document.getElementById('piCountdown')?.addEventListener('change', () => setTimeout(() => look(), 60));
+    document.getElementById('piAnimIn')?.addEventListener('change', () => look());
     const rng = (id, key, suf) => document.getElementById(id)?.addEventListener('input', (e) => { w[key] = Number(e.target.value); const l = document.getElementById(id + 'Val'); if (l) l.textContent = e.target.value + suf; commit(false); });
     rng('piDuration', 'piDuration', ' วิ'); rng('piSpeed', 'piSpeed', '');
     document.getElementById('piScale')?.addEventListener('input', (e) => {   // the bar keeps its bottom line and the side it is aligned to
@@ -2779,15 +2789,15 @@
       commit(false);
     });
     document.getElementById('piStartAll')?.addEventListener('change', (e) => { w.piStartAll = e.target.checked; commit(false); });
-    document.getElementById('piProgress')?.addEventListener('change', (e) => { w.piProgress = e.target.checked; const r = document.getElementById('piProgressBox'); if (r) r.style.display = e.target.checked ? '' : 'none'; commit(false); setTimeout(() => piPreview(w.id), 60); });
-    document.getElementById('piProgressPx')?.addEventListener('change', (e) => { w.piProgressPx = Number(e.target.value); commit(false); setTimeout(() => piPreview(w.id), 60); });
+    document.getElementById('piProgress')?.addEventListener('change', (e) => { w.piProgress = e.target.checked; const r = document.getElementById('piProgressBox'); if (r) r.style.display = e.target.checked ? '' : 'none'; commit(false); setTimeout(() => look(), 60); });
+    document.getElementById('piProgressPx')?.addEventListener('change', (e) => { w.piProgressPx = Number(e.target.value); commit(false); setTimeout(() => look(), 60); });
     document.getElementById('piProgressLook')?.addEventListener('change', (e) => {
       w.piProgressLook = e.target.value;
       const r = document.getElementById('piProgressColorRow'); if (r) r.style.display = ['color', 'glow'].includes(e.target.value) ? '' : 'none';
-      commit(false); setTimeout(() => piPreview(w.id), 60);
+      commit(false); setTimeout(() => look(), 60);
     });
     document.getElementById('piProgressColor')?.addEventListener('input', (e) => { w.piProgressColor = e.target.value; commit(false); });
-    document.getElementById('piProgressColor')?.addEventListener('change', () => piPreview(w.id));
+    document.getElementById('piProgressColor')?.addEventListener('change', () => look());
   }
 
   // ══ The Popup Info settings in a window of their own (rail button) ══

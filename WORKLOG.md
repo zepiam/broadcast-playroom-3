@@ -8712,3 +8712,12 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 
 ## 2026-12-28 | Website: Popup Info picture placing is live
 - The men9ch.com session published it after the owner confirmed there. Checked on the live Thai and English pages: new item, the added Popup Info line, and both pictures identical to the files handed over.
+
+## 2026-12-28 | Popup Info: chat commands use the same cards, settings and look as timed messages (local, for v3.191)
+- **Asked:** the tools for chat commands (options, how they show, how they are placed) should be the same as for timed messages; they still followed the old Replie way, confusing to use and different on screen.
+- **Settings:** a command card is now laid out like a timed message card: switch, command, label, ▶, delete, text, text / picture / both, picture placing. Its own fields are show time and anti-spam. Bar style, label, clock, countdown, animations, size, alignment and font are one set of settings below both tabs, used by both. A command can still have a theme of its own.
+- **On screen:** a command shows exactly like a timed message, front label mode included. A page without Popup Info uses the look and place of the Popup Info on another page; with none at all it stays at the bottom left as before. A changed setting reaches a command that is up. ▶ on a command no longer waits for a test message to finish.
+- **Old commands** are changed over by themselves, once: text, label, picture, place, size, time, animations, on/off. What they were is kept in each command (`before`). Not carried over: own font, text colour, card colours, the viewer's name in front of the simplest ones. "Stay until closed" becomes 120 s. This happens for every user on update.
+- **Removed:** the old Replie edit dialog (`src/replie_command_editor.js`). The old renderer stays for old layouts.
+- **Tests:** build gate; popup_commands 60/60; popup_info, popup_info_fit, widget_parity, replie chat path and defaults, i18n coverage, tool windows, DOCK English, Composer toolbar, block list, language switch, tutorial hints pass. Compatibility 128/128, which first caught old commands without a set time getting 10 s instead of their own 4 s.
+- **Not tested:** real OBS, a real live chat, an installed app. The Tutorial and website pictures of the chat command tab show the older layout.
