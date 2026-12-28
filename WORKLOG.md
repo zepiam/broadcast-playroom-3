@@ -8721,3 +8721,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Removed:** the old Replie edit dialog (`src/replie_command_editor.js`). The old renderer stays for old layouts.
 - **Tests:** build gate; popup_commands 60/60; popup_info, popup_info_fit, widget_parity, replie chat path and defaults, i18n coverage, tool windows, DOCK English, Composer toolbar, block list, language switch, tutorial hints pass. Compatibility 128/128, which first caught old commands without a set time getting 10 s instead of their own 4 s.
 - **Not tested:** real OBS, a real live chat, an installed app. The Tutorial and website pictures of the chat command tab show the older layout.
+
+## 2026-12-28 | Tutorial draft and website text for the new chat command settings
+- **Owner:** yes to both places. The new settings belong to v3.191, which is not released, so nothing is published.
+- **Tutorial draft rev 411** (published is still edition 5): Popup Info pages "ให้ขึ้นตามคำสั่งแชท" (new Thai and English picture of the real settings, own theme switch, shared settings, old Replie commands change by themselves), "เลือกสไตล์แถบ" and "ท่าเข้า ท่าออก และเวลา" (one line each). No ids changed, 41 topics, 158 pages, check 0 problems, the three pages read in the Editor preview in both languages.
+- **Website:** the pictures still match the app, so none were made. One new line for the Popup Info description sent to the men9ch.com session, to wait for v3.191.
+- **Next:** publish the Tutorial and the website line together with the v3.191 release, on the owner's word.
