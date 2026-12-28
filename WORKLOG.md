@@ -8698,3 +8698,10 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-28 | Tutorial draft rev 410: add a picture and place it (not published)
 - **Owner:** yes to adding it. New page "ใส่รูปและจัดตำแหน่ง" in Popup Info after the chat command page: choose a picture, drag to move, corner to resize, entrance and exit. Thai and English pictures of the real app. It describes v3.190.
 - **Checked:** 41 topics, 158 pages, no page lost, check found 0 problems, page and picture open in the Editor preview in both languages.
+
+## 2026-12-28 | Released v3.190 and published Tutorial edition 5
+- **Owner:** release both together. GitHub Release and Hugging Face carry the same patch files; setup packs were not rebuilt (still v3.188).
+- **Contents:** Popup Info settings replace the Replie window, picture dragging and resizing on the small Overlay screen, Tutorial buttons to other pages, block list header and English text fixes.
+- **Before release:** build gate; verify_compatibility 128/128; popup_commands, tutorial_window, tutorial_hints, language_switch pass; patch laid over an installed app, 110 checks pass.
+- **After release:** the four patch downloads match their SHA-256; version.json says 3.190 on all four addresses; an installed v3.189 updated itself over the internet to v3.190, 113 checks pass, owner's data folders untouched.
+- **Tutorial edition 5:** 41 topics, 158 pages, 0 problems. All 11 buttons pressed in the app's Tutorial window in Thai and English, each lands on the DOCK in OBS page. Every ? button in v3.190 has its page; in v3.189 only the old Replie one points to a removed page.
