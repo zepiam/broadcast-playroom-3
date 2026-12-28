@@ -8709,3 +8709,6 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-28 | Website: Popup Info picture placing handed over
 - **Owner:** yes to putting the new Popup Info settings on the website. Made one picture in Thai and English from the real settings window of v3.190 (`assets/website/popupinfo/`, not in git), with a new item "จัดรูปบนจอด้วยเมาส์" and one more line for the Popup Info description.
 - **Sent** to the men9ch.com session, which puts it on the page. Not live yet when this was written.
+
+## 2026-12-28 | Website: Popup Info picture placing is live
+- The men9ch.com session published it after the owner confirmed there. Checked on the live Thai and English pages: new item, the added Popup Info line, and both pictures identical to the files handed over.
