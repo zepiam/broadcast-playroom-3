@@ -1,7 +1,8 @@
-/* Replie: command list, defaults panel and the create/edit dialog. Commands keep the original ticker/image/combo payload and renderer. */
+/* Chat commands on screen: what goes up for each one, and the dialog for commands made before they moved into Popup Info
+   (they keep the original ticker/image/combo payload and renderer). The list itself is in popup_commands.js. */
 (() => {
   'use strict';
-  const doc = () => getToolDocument('replie');
+  const doc = () => window.document;
   const CMD_KEY = 'bp3_replie_commands', SET_KEY = 'bp3_replie_settings';
   const ZONES = [['top-left', 'บนซ้าย'], ['top', 'บนกลาง'], ['top-right', 'บนขวา'], ['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา'], ['bottom-left', 'ล่างซ้าย'], ['bottom', 'ล่างกลาง'], ['bottom-right', 'ล่างขวา']];
   const ZNAME = Object.fromEntries(ZONES);
@@ -12,12 +13,7 @@
 
   /* ---------- default settings (used by simple commands only) ---------- */
   const ANCHOR_XY = {'top-left': [5, 10], 'top': [50, 10], 'top-right': [95, 10], 'left': [5, 50], 'center': [50, 50], 'right': [95, 50], 'bottom-left': [5, 90], 'bottom': [50, 90], 'bottom-right': [95, 90]};
-  const THEMES = [
-    ['default', 'ฟ้าเดิม', 'rgb(4,9,24)', '#38bdf8', '#f8fafc'], ['neon', 'นีออน', 'rgb(18,3,31)', '#ff3df2', '#ffffff'],
-    ['gold', 'ทอง', 'rgb(27,20,5)', '#fbbf24', '#fff7d6'], ['emerald', 'เขียว', 'rgb(4,23,15)', '#34d399', '#eafff6'],
-    ['sunset', 'ส้ม', 'rgb(42,15,10)', '#fb923c', '#fff1e6'], ['violet', 'ม่วง', 'rgb(22,10,46)', '#a78bfa', '#f5f0ff'],
-    ['light', 'ขาว', '#ffffff', '#cbd5e1', '#0f172a'], ['glass', 'กระจก', 'rgba(120,130,150,.55)', 'rgba(255,255,255,.6)', '#ffffff']];
-  const THEME_IDS = THEMES.map(t => t[0]);
+  const THEME_IDS = ['default', 'neon', 'gold', 'emerald', 'sunset', 'violet', 'light', 'glass'];
   const nearestAnchor = (x, y) => {let best = 'bottom-right', bd = 1e9; for (const [k, v] of Object.entries(ANCHOR_XY)) {const d = (v[0] - x) ** 2 + (v[1] - y) ** 2; if (d < bd) {bd = d; best = k;}} return best;};
   function loadSettings() {
     let s = {};
@@ -26,273 +22,28 @@
     const pos_x = clamp(num(s.pos_x, base[0]), 0, 100), pos_y = clamp(num(s.pos_y, base[1]), 0, 100);
     return {duration: clamp(num(s.duration, 4), 1, 60), scale: clamp(num(s.scale, 100), 50, 200), anchor: nearestAnchor(pos_x, pos_y), pos_x, pos_y, theme: THEME_IDS.includes(s.theme) ? s.theme : 'default', isLoop: !!s.isLoop};
   }
-  function saveSettings(s) {try {localStorage.setItem(SET_KEY, JSON.stringify(s));} catch (_) {}}
   const commands = () => window._replieCommands || (window._replieCommands = {});
   function saveCommands() {try {localStorage.setItem(CMD_KEY, JSON.stringify(commands()));} catch (_) {}}
-
-  function announce(text) {
-    const node = doc().getElementById('rpAnnounce');
-    if (!node) return;
-    node.textContent = '';
-    setTimeout(() => {node.textContent = text;}, 30);
-  }
-  let savedTimer = 0;
-  function savedNote() {
-    const node = doc().getElementById('rpSaveStatus');
-    if (!node) return;
-    node.textContent = 'บันทึกแล้ว';
-    clearTimeout(savedTimer);
-    savedTimer = setTimeout(() => {node.textContent = 'การตั้งค่าบันทึกให้อัตโนมัติ';}, 1800);
-  }
 
   /* ---------- show on screen (same payload as before) ---------- */
   window.demoReplieAction = function(cmd, text, emotion, opts) {
     const command = commands()[cmd] || {};
     const s = loadSettings();
     if (command.pi) {   // made in Popup Info: shown by its bar or as a picture; ▶ and the Dock go up at once, chat waits in line
-      if (demoOn) setDemo(false, 'หยุดตัวอย่างเพราะมีการส่งคำสั่งขึ้นจอ');
       window.BP3_BUS?.emit('REPLIE_ACTION', {cmd, text: command.text || '', pi: command.pi, duration: clamp(num(command.pi.dur, 10), 3, 120), isLoop: false, test: !(opts && opts.chat), uid: Date.now() + '-' + Math.random().toString(36).slice(2, 8)});
       return;
     }
-    if (demoOn) setDemo(false, 'หยุดตัวอย่างเพราะมีการส่งคำสั่งขึ้นจอ');
     window._rpPanelTest = true;
     window.BP3_BUS?.emit('REPLIE_ACTION', {...command, duration: s.duration, scale: s.scale, anchor: s.anchor, pos_x: s.pos_x, pos_y: s.pos_y, theme: s.theme, isLoop: s.isLoop, cmd, text: text || command.text, emotion: emotion || command.emotion});
   };
-  window.saveReplieSettings = function() {saveCommands(); saveSettings(loadSettings()); if (typeof showToast === 'function') showToast('บันทึกการตั้งค่า Replie แล้ว');};
-
-  /* ---------- helpers for the cards ---------- */
   function zoneOf(x, y) {
     const c = x < 34 ? 0 : x < 67 ? 1 : 2, r = y < 34 ? 0 : y < 67 ? 1 : 2;
     return ZONES[r * 3 + c][1];
   }
-  function describe(name, rule) {
-    const p = rule.legacyPayload;
-    if (rule.pi) {
-      const q = rule.pi, hasImage = q.kind !== 'text' && !!q.img, hasText = q.kind !== 'image' && !!q.text;
-      return {mine: true, popup: true, kind: window.BP3PopupCommands.kindName(rule), text: hasText ? q.text : '', where: [hasText ? 'แถบ Popup Info' : '', hasImage ? 'รูป ' + zoneOf(num(q.x, 50), num(q.y, 50)) : ''].filter(Boolean).join(' · '), seconds: num(q.dur, 10), loop: false, image: hasImage ? q.img : '', hasImage, hasText};
-    }
-    const mine = !!p;
-    let hasText, hasImage, text = '', where = '';
-    if (mine) {
-      const t = p.ticker || {}, i = p.image || {};
-      hasText = !!t.enabled; hasImage = !!i.enabled;
-      text = hasText ? (t.text || t.title || '') : '';
-      const parts = [];
-      if (hasText) parts.push((hasImage ? 'ข้อความ ' : '') + zoneOf(num(t.pos_x, 50), num(t.pos_y, 88)));
-      if (hasImage) parts.push((hasText ? 'รูป ' : '') + zoneOf(num(i.pos_x, 85), num(i.pos_y, 50)));
-      where = parts.join(' · ');
-    } else {
-      hasText = !!rule.text; hasImage = !!rule.imageUrl; text = rule.text || '';
-      where = zoneOf(loadSettings().pos_x, loadSettings().pos_y);
-    }
-    const kind = hasText && hasImage ? 'ข้อความ + รูป' : hasImage ? 'รูปภาพ' : 'ข้อความ';
-    const seconds = mine ? num(p.duration_sec, num(rule.duration, 8)) : loadSettings().duration;
-    const loop = mine ? !!p.is_loop : loadSettings().isLoop;
-    const image = hasImage ? (mine ? (p.image && p.image.image_url) : rule.imageUrl) : '';
-    return {mine, kind, text, where, seconds, loop, image, hasImage, hasText};
-  }
-
-  /* ---------- command list ---------- */
-  let pendingDelete = null, focusAfter = null;
   function el(d, tag, cls, text) {const n = d.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n;}
 
-  function renderList() {
-    const d = doc(), list = d.getElementById('rpList');
-    if (!list) return;
-    const entries = Object.entries(commands());
-    const countNode = d.getElementById('rpCount');
-    if (countNode) countNode.textContent = entries.length ? '(' + entries.length + ' คำสั่ง)' : '';
-    const empty = d.getElementById('rpEmpty');
-    if (empty) empty.hidden = entries.length > 0;
-    // the defaults box only matters for simple commands: fold it away when there are none
-    const simple = entries.filter(([, r]) => !r.legacyPayload && !r.pi).length;
-    const det = d.getElementById('rpDefaults'), dc = d.getElementById('rpDefCount');
-    if (det) {
-      if (det.dataset.simple !== String(simple)) {det.open = simple > 0 || entries.length === 0; det.dataset.simple = String(simple);}
-      if (dc) dc.textContent = entries.length ? '(ใช้กับ ' + simple + ' คำสั่ง)' : '';
-    }
-    list.replaceChildren();
-    for (const [name, rule] of entries) {
-      const info = describe(name, rule);
-      const on = rule.enabled !== false;
-      const li = el(d, 'li', 'rp-item' + (on ? '' : ' off'));
-      li.dataset.cmd = name;
-      const top = el(d, 'div', 'rp-item-top');
-      if (info.image) {
-        const img = el(d, 'img', 'rp-thumb'); img.src = info.image; img.alt = ''; img.loading = 'lazy';
-        img.addEventListener('error', () => {const f = el(d, 'span', 'rp-thumb none', '🖼️'); f.setAttribute('aria-hidden', 'true'); img.replaceWith(f);});
-        top.append(img);
-      } else {
-        const f = el(d, 'span', 'rp-thumb none', info.hasText ? '💬' : '🖼️'); f.setAttribute('aria-hidden', 'true'); top.append(f);
-      }
-      const box = el(d, 'div', 'rp-info');
-      const row = el(d, 'div', 'rp-cmdrow');
-      row.append(el(d, 'h4', 'rp-cmd', name), el(d, 'span', 'rp-badge', info.kind), el(d, 'span', 'rp-badge' + (info.mine ? ' mine' : ''), info.popup ? 'Popup Info' : info.mine ? 'ตั้งค่าเอง' : 'ใช้ค่าเริ่มต้น'));
-      if (!on) row.append(el(d, 'span', 'rp-badge state-off', 'ปิดอยู่'));
-      box.append(row);
-      box.append(el(d, 'p', 'rp-text' + (info.text ? '' : ' empty'), info.text ? info.text : (info.hasImage ? 'แสดงเฉพาะรูปภาพ' : 'ยังไม่มีข้อความ')));
-      const meta = el(d, 'dl', 'rp-meta');
-      for (const [k, v] of [['แสดงบนจอ', info.loop ? 'ค้างไว้' : info.seconds + ' วินาที'], ['ตำแหน่ง', info.where || '-'], ['กันสแปม', (num(rule.cooldown, 0) > 0 ? num(rule.cooldown, 0) + ' วินาที' : 'ไม่จำกัด')]]) {
-        const g = el(d, 'div'); g.append(el(d, 'dt', '', k + ':'), el(d, 'dd', '', v)); meta.append(g);
-      }
-      box.append(meta);
-      top.append(box);
-      li.append(top);
-
-      if (pendingDelete === name) {
-        const c = el(d, 'div', 'rp-confirm');
-        c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'ยืนยันการลบ ' + name);
-        const yes = el(d, 'button', 'rp-btn danger solid', 'ยืนยันลบ ' + name); yes.type = 'button';
-        const no = el(d, 'button', 'rp-btn', 'ไม่ลบ'); no.type = 'button';
-        yes.onclick = () => {delete commands()[name]; pendingDelete = null; saveCommands(); focusAfter = '#btnRpNew'; renderList(); announce('ลบคำสั่ง ' + name + ' แล้ว');};
-        no.onclick = () => {pendingDelete = null; focusAfter = '[data-del="' + name + '"]'; renderList();};
-        c.append(el(d, 'span', '', 'ลบคำสั่งนี้ถาวรใช่ไหม'), yes, no);
-        li.append(c);
-        focusAfter = focusAfter || 'confirm';
-        li._confirmYes = yes;
-      } else {
-        const acts = el(d, 'div', 'rp-actions');
-        const sw = el(d, 'button', 'rp-switch'); sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(on));
-        sw.setAttribute('aria-label', 'เปิดใช้คำสั่ง ' + name);
-        sw.append(el(d, 'span', 'track'), el(d, 'span', '', on ? 'เปิดใช้' : 'ปิดอยู่'));
-        sw.onclick = () => {rule.enabled = rule.enabled === false; saveCommands(); focusAfter = '[data-sw="' + name + '"]'; renderList(); announce('คำสั่ง ' + name + (rule.enabled === false ? ' ปิดแล้ว' : ' เปิดแล้ว'));};
-        sw.dataset.sw = name;
-        const test = el(d, 'button', 'rp-btn', '▶ ทดสอบบนจอ'); test.type = 'button'; test.setAttribute('aria-label', 'ทดสอบคำสั่ง ' + name + ' บนจอ');
-        test.onclick = () => {window.demoReplieAction(name, rule.text, rule.emotion); announce('ส่งคำสั่ง ' + name + ' ไปแสดงบนจอ OBS แล้ว');};
-        const edit = el(d, 'button', 'rp-btn', '✏️ แก้ไข'); edit.type = 'button'; edit.setAttribute('aria-label', 'แก้ไขคำสั่ง ' + name);
-        edit.dataset.edit = name; edit.onclick = () => window.editReplieCommand(name);
-        const del = el(d, 'button', 'rp-btn danger', 'ลบ'); del.type = 'button'; del.setAttribute('aria-label', 'ลบคำสั่ง ' + name);
-        del.dataset.del = name; del.onclick = () => {pendingDelete = name; focusAfter = 'confirm'; renderList();};
-        acts.append(sw, test, edit, del);
-        li.append(acts);
-      }
-      list.append(li);
-    }
-    // keep keyboard focus where the person was
-    if (focusAfter) {
-      const target = focusAfter === 'confirm' ? [...list.querySelectorAll('.rp-confirm button')][0] : (list.ownerDocument.querySelector(focusAfter));
-      focusAfter = null;
-      try {target && target.focus();} catch (_) {}
-    }
-  }
-  window.renderReplieCommands = renderList;
-
-  /* ---------- defaults panel: stream locator, theme, live demo ---------- */
-  let demoOn = false, demoKeep = 0, demoPend = false, panelApi = null;
-  const DEMO_TEXT = 'ตัวอย่างข้อความ Replie';
-  function demoPayload(noAnim) {
-    const s = loadSettings();
-    return {demo: true, noAnim: !!noAnim, cmd: '__rp_demo', text: DEMO_TEXT, title: '', duration: s.duration, scale: s.scale, anchor: s.anchor, pos_x: s.pos_x, pos_y: s.pos_y, theme: s.theme, isLoop: true};
-  }
-  function demoStatus(msg) {const n = doc().getElementById('rpDemoStatus'); if (n) n.textContent = msg;}
-  function setDemo(on, msg) {
-    if (on === demoOn) return;
-    demoOn = on;
-    const d = doc(), b = d.getElementById('rpDemoBtn');
-    if (b) {b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? 'หยุดตัวอย่างบนจอ OBS' : 'แสดงตัวอย่างจริงบนจอ OBS';}
-    clearInterval(demoKeep);
-    if (on) {
-      window._rpPanelTest = true;
-      window.BP3_BUS?.emit('REPLIE_ACTION', demoPayload(false));
-      demoKeep = setInterval(() => {if (demoOn) window.BP3_BUS?.emit('REPLIE_ACTION', demoPayload(true));}, 5000);
-      demoStatus('กำลังแสดงบนจอ OBS ลองลากกรอบ ย่อ/ขยาย หรือเปลี่ยนธีมได้เลย เห็นผลทันที กดปุ่มอีกครั้งเมื่อพอใจ');
-    } else {
-      window.BP3_BUS?.emit('REPLIE_DISMISS', {});
-      window._rpPanelTest = false;
-      demoStatus(msg || 'ปิดอยู่ เปิดแล้วจะเห็นข้อความตัวอย่างบนจอ OBS ทันที และปรับตำแหน่ง ขนาด ธีมได้แบบสด');
-    }
-  }
-  function demoSync() {
-    if (!demoOn || demoPend) return;
-    demoPend = true;
-    setTimeout(() => {demoPend = false; if (demoOn) window.BP3_BUS?.emit('REPLIE_ACTION', demoPayload(true));}, 90);
-  }
   let dlgLiveStop = null;
-  window.BP3ReplieStopDemo = function() {if (demoOn) setDemo(false, 'ปิดอัตโนมัติเพราะปิดหน้าต่าง Replie แล้ว'); if (dlgLiveStop) dlgLiveStop();};
-  window.addEventListener('pagehide', () => {if (demoOn) window.BP3_BUS?.emit('REPLIE_DISMISS', {});});
-
-  function bindDefaults() {
-    const d = doc(), loc = d.getElementById('rpLocator');
-    if (!loc || loc.dataset.bound) return;
-    loc.dataset.bound = '1';
-    const s = loadSettings();
-    const rect = d.getElementById('rpLocRect'), handle = d.getElementById('rpLocHandle'), themesBox = d.getElementById('rpThemes');
-    const scale = d.getElementById('rpScale'), out = d.getElementById('rpScaleOut'), dur = d.getElementById('rpDuration'), loop = d.getElementById('rpLoop');
-    const gv = loc.querySelector('.rp-guide.v'), gh = loc.querySelector('.rp-guide.h'), posText = d.getElementById('rpPosText');
-    const BASE_W = 0.30, BASE_H = 0.13; // box size at 100% as a share of the screen
-    let cur = {...s};
-    const wOf = () => Math.min(0.96, BASE_W * cur.scale / 100), hOf = () => Math.min(0.96, BASE_H * cur.scale / 100);
-    const persist = (silent) => {cur.anchor = nearestAnchor(cur.pos_x, cur.pos_y); saveSettings(cur); if (!silent) {savedNote(); renderList();} demoSync();};
-    function paint() {
-      const w = wOf(), h = hOf(), th = THEMES.find(t => t[0] === cur.theme) || THEMES[0];
-      rect.style.width = (w * 100) + '%'; rect.style.height = (h * 100) + '%';
-      rect.style.left = (cur.pos_x / 100 * (1 - w) * 100) + '%'; rect.style.top = (cur.pos_y / 100 * (1 - h) * 100) + '%';
-      rect.style.background = th[2]; rect.style.borderColor = th[3]; rect.style.color = th[4];
-      rect.style.fontSize = Math.max(8, 11 * cur.scale / 100) + 'px';
-      rect.setAttribute('aria-valuetext', 'แนวนอน ' + Math.round(cur.pos_x) + ' เปอร์เซ็นต์ แนวตั้ง ' + Math.round(cur.pos_y) + ' เปอร์เซ็นต์');
-      scale.value = cur.scale; out.textContent = cur.scale + '%';
-      if (posText) posText.textContent = 'แนวนอน ' + Math.round(cur.pos_x) + '% · แนวตั้ง ' + Math.round(cur.pos_y) + '%';
-      for (const b of themesBox.children) b.setAttribute('aria-checked', b.dataset.id === cur.theme ? 'true' : 'false');
-    }
-    // themes
-    for (const [id, label, bg, bd, tx] of THEMES) {
-      const b = el(d, 'button', 'rp-theme'); b.type = 'button'; b.dataset.id = id; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', 'ธีม ' + label);
-      const sw = el(d, 'span', 'sw', 'Aa'); sw.style.background = bg; sw.style.borderColor = bd; sw.style.color = tx;
-      b.append(sw, el(d, 'span', '', label));
-      b.onclick = () => {cur.theme = id; paint(); persist(); announce('เลือกธีม ' + label);};
-      themesBox.append(b);
-    }
-    // drag / resize
-    const snap = (v, pts, tol) => {for (const p of pts) if (Math.abs(v - p) <= tol) return [p, true]; return [v, false];};
-    function guides(sx, sy) {gv.classList.toggle('on', sx); gh.classList.toggle('on', sy);}
-    function startDrag(ev, mode) {
-      ev.preventDefault(); ev.stopPropagation();
-      try {rect.focus({preventScroll: true});} catch (_) {}
-      const l = loc.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY, c0 = {...cur}, w0 = wOf(), h0 = hOf();
-      try {(mode === 'move' ? rect : handle).setPointerCapture(ev.pointerId);} catch (_) {}
-      rect.classList.add('dragging');
-      const move = e => {
-        const dx = (e.clientX - x0) / l.width, dy = (e.clientY - y0) / l.height;
-        if (mode === 'move') {
-          const rx = Math.max(0.0001, 1 - w0), ry = Math.max(0.0001, 1 - h0);
-          let px = clamp(c0.pos_x + dx / rx * 100, 0, 100), py = clamp(c0.pos_y + dy / ry * 100, 0, 100);
-          const tx = 14 / (l.width * rx) * 100, ty = 14 / (l.height * ry) * 100;
-          const free = e.ctrlKey || e.metaKey;
-          const [sx, hx] = free ? [px, false] : snap(px, [0, 50, 100], tx), [sy, hy] = free ? [py, false] : snap(py, [0, 50, 100], ty);
-          cur.pos_x = Math.round(sx * 1000) / 1000; cur.pos_y = Math.round(sy * 1000) / 1000;
-          guides(hx && sx === 50, hy && sy === 50);
-        } else {
-          const nw = w0 + dx; // corner pull changes the width; height follows
-          cur.scale = clamp(Math.round(nw / BASE_W * 100 / 5) * 5, 50, 200);
-        }
-        paint(); persist(true);
-      };
-      const up = () => {rect.classList.remove('dragging'); guides(false, false); rect.removeEventListener('pointermove', move); handle.removeEventListener('pointermove', move); rect.removeEventListener('pointerup', up); handle.removeEventListener('pointerup', up); rect.removeEventListener('pointercancel', up); handle.removeEventListener('pointercancel', up); persist();};
-      const t = mode === 'move' ? rect : handle;
-      t.addEventListener('pointermove', move); t.addEventListener('pointerup', up); t.addEventListener('pointercancel', up);
-    }
-    rect.addEventListener('pointerdown', e => {if (e.target === handle) return; startDrag(e, 'move');});
-    handle.addEventListener('pointerdown', e => startDrag(e, 'size'));
-    rect.addEventListener('keydown', e => {
-      const px = e.shiftKey ? 10 : 1, k = e.key;
-      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
-      e.preventDefault();
-      const stx = px * 100 / (1920 * Math.max(0.0001, 1 - wOf())), sty = px * 100 / (1080 * Math.max(0.0001, 1 - hOf()));
-      if (k === 'ArrowLeft') cur.pos_x = clamp(cur.pos_x - stx, 0, 100); if (k === 'ArrowRight') cur.pos_x = clamp(cur.pos_x + stx, 0, 100);
-      if (k === 'ArrowUp') cur.pos_y = clamp(cur.pos_y - sty, 0, 100); if (k === 'ArrowDown') cur.pos_y = clamp(cur.pos_y + sty, 0, 100);
-      paint(); persist();
-    });
-    d.getElementById('rpPosReset').onclick = () => {cur.pos_x = 50; cur.pos_y = 90; paint(); persist(); announce('จัดตำแหน่งกลางล่างแล้ว');};
-    // scale / duration / loop / demo
-    scale.value = cur.scale; dur.value = cur.duration; loop.checked = cur.isLoop;
-    scale.addEventListener('input', () => {cur.scale = clamp(num(scale.value, 100), 50, 200); paint(); persist(true);});
-    scale.addEventListener('change', () => {cur.scale = clamp(num(scale.value, 100), 50, 200); paint(); persist();});
-    dur.addEventListener('change', () => {dur.value = cur.duration = clamp(num(dur.value, 4), 1, 60); persist();});
-    loop.addEventListener('change', () => {cur.isLoop = loop.checked; if (!loop.checked) window.BP3_BUS?.emit('REPLIE_DISMISS', {}); persist(); announce(loop.checked ? 'เปิดการแสดงค้างไว้' : 'ปิดการแสดงค้างไว้');});
-    d.getElementById('rpDemoBtn').onclick = () => setDemo(!demoOn);
-    panelApi = {paint};
-    paint();
-  }
+  window.BP3ReplieStopDemo = function() {if (dlgLiveStop) dlgLiveStop(); if (window._rpPanelTest) {window._rpPanelTest = false; window.BP3_BUS?.emit('REPLIE_DISMISS', {});}};
 
   /* ---------- create / edit dialog ---------- */
   const FONTS = ['Kanit', 'Noto Sans Thai Looped', 'Chakra Petch'];
@@ -390,13 +141,6 @@
 `;
     (d.head || d.documentElement).append(st);
   }
-
-  // commands made in Popup Info open its card; older ones keep the dialog they were made with
-  window.editReplieCommand = function(previous) {
-    if (previous && commands()[previous] && commands()[previous].pi) window.BP3PopupCommands.edit(previous); else window.editReplieCommandClassic(previous);
-  };
-  // another window changed the commands (the Popup Info settings, the Dock): the list follows
-  window.addEventListener('storage', (e) => {if (e.key === CMD_KEY) setTimeout(() => {if (!pendingDelete) renderList();}, 0);});
 
   window.editReplieCommandClassic = function(previous) {
     const d = doc();
@@ -686,7 +430,7 @@
       if (on === liveOn) return; liveOn = on; liveBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
       liveBtn.textContent = on ? '⏹ หยุดดูสดบนจอ OBS' : '👁 ดูสดบนจอ OBS';
       if (on) {
-        if (demoOn) setDemo(false); clearTimeout(testTimer);
+        clearTimeout(testTimer);
         liveFirst = true; emitPreview(buildPreviewPayload(true)); liveFirst = false;
         liveNote.textContent = 'กำลังแสดงสดบนจอ OBS ลากกล่อง ย่อ/ขยาย หรือแก้ข้อความได้เลย เห็นผลทันที';
       } else {
@@ -699,7 +443,7 @@
       setTimeout(() => {livePend = false; if (liveOn) {const p = buildPreviewPayload(true); p.test_mode = 'out'; emitPreview(p);}}, 100);
     }
     function testAnim() {
-      if (liveOn) setLive(false); if (demoOn) setDemo(false);
+      if (liveOn) setLive(false);
       clearTimeout(testTimer);
       const p = buildPreviewPayload(false); p.duration_sec = 3.6; p.ticker.countdown_type = 'none'; p.image.countdown_type = 'none';
       emitPreview(p);
@@ -777,9 +521,7 @@
         legacyPayload: payload
       };
       saveCommands();
-      focusAfter = '[data-edit="' + name + '"]';
-      renderList();
-      announce('บันทึกคำสั่ง ' + name + ' แล้ว');
+      window.BP3PopupCommands?.refresh();
       dlg.close();
     };
 
@@ -789,10 +531,4 @@
     inputs.command.focus();
   };
 
-  function init() {
-    if (!document.getElementById('rpList')) return;
-    bindDefaults();
-    renderList();
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once: true}); else init();
 })();

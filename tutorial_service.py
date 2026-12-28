@@ -26,6 +26,7 @@ _ATTRS = {'d', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy', 'r', 'x1', '
 _NUMBERS = re.compile(r'[MmLlHhVvCcSsQqTtAaZz0-9eE\s.,+-]{1,4000}')
 _ID = re.compile(r'[A-Za-z0-9_-]{1,40}')
 _SPOT = re.compile(r'[a-z0-9_.-]{1,60}')
+_LINK = re.compile(r'[A-Za-z0-9_-]{1,60}/[A-Za-z0-9_-]{1,60}')
 
 
 def _base_url():
@@ -128,6 +129,10 @@ def _blocks(value, base):
             media = {lang: _file(media.get(lang), base) for lang in ('th', 'en')}
             if any(media.values()):
                 out.append({'type': 'media', 'media': media})
+        elif b.get('type') == 'link':   # a button to another page of the tutorial
+            text, to = _words(b.get('text'), 120), b.get('to')
+            if any(text.values()) and isinstance(to, str) and _LINK.fullmatch(to):
+                out.append({'type': 'link', 'to': to, 'text': text})
     return out
 
 
@@ -244,7 +249,7 @@ class Tutorial:
         for s in (self.doc or {}).get('sections', []):
             for t in s['topics']:
                 for p in t['pages']:
-                    for f in (f for b in p['blocks'] for f in (b['media'] if b['type'] == 'media' else b['icons']).values()):
+                    for f in (f for b in p['blocks'] for f in (b['media'] if b['type'] == 'media' else b.get('icons', {})).values()):
                         for x in (f, (f or {}).get('poster')):
                             if x:
                                 out[x['file']] = x

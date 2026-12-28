@@ -1,6 +1,6 @@
 /* Chat commands shown by Popup Info (merged with Replie). The list lives with the Replie commands
    (window._replieCommands, bp3_replie_commands); a command made here carries a `pi` part, older ones stay as they were.
-   Used by the Popup Info settings (tab "คำสั่งแชท") and by the Replie window. */
+   Used by the Popup Info settings, tab "คำสั่งแชท": in the Composer and in the window behind the rail button. */
 (() => {
   'use strict';
   const KEY = 'bp3_replie_commands';
@@ -8,7 +8,7 @@
   const PI = () => window.BP3PopupInfo;
   const clamp = (v, d, lo, hi) => { const n = Number(v); return v !== '' && v != null && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
   let timer = 0, dirty = false;
-  function flush() { clearTimeout(timer); timer = 0; if (!dirty) return; dirty = false; try { localStorage.setItem(KEY, JSON.stringify(all())); } catch (_) {} window.renderReplieCommands?.(); }
+  function flush() { clearTimeout(timer); timer = 0; if (!dirty) return; dirty = false; try { localStorage.setItem(KEY, JSON.stringify(all())); } catch (_) {} }
   function save(now) { dirty = true; clearTimeout(timer); if (now) flush(); else timer = setTimeout(flush, 250); }
   window.addEventListener('pagehide', flush);
   // the plain fields follow, for lists and for anything that reads a command the old way
@@ -40,7 +40,7 @@
 
   function bodyHtml(name, r, o) {
     const P = PI(), esc = P.esc;
-    if (!r.pi) return `<div class="pi-hint">คำสั่งนี้ทำไว้ใน Replie เดิม แสดงแบบเดิมทุกอย่างจนกว่าจะเปลี่ยน</div>
+    if (!r.pi) return `<div class="pi-hint">คำสั่งนี้ทำไว้ก่อนรวมกับ Popup Info แสดงแบบเดิมทุกอย่างจนกว่าจะเปลี่ยน</div>
       <div class="pc-del-row" style="padding:0"><button type="button" class="pc-btn" data-pc="old">✏️ แก้ไข</button><button type="button" class="pc-btn" data-pc="convert">เปลี่ยนเป็น Popup Info</button></div>`;
     const p = r.pi, own = P.styles.some(s => s[0] === p.style), cur = own ? p.style : o.style;
     const pages = Math.ceil(P.styles.length / 10), page = Math.max(0, Math.floor(P.styles.findIndex(s => s[0] === cur) / 10)), now = new Date();
@@ -64,7 +64,7 @@
       ${r.before ? '<button type="button" class="pc-btn" data-pc="revert" style="width:100%;margin-top:8px">กลับไปใช้แบบเดิม</button>' : ''}`;
   }
 
-  // ctl: {name, open, del, opts(), redraw()}; one card, used in the list and alone in the Replie window
+  // ctl: {name, open, del, opts(), redraw()}; one card of the list
   function cardOf(d, name, ctl) {
     const r = all()[name], esc = PI().esc, card = d.createElement('div');
     const draw = () => {
@@ -122,6 +122,18 @@
     draw(); return card;
   }
 
+  // "stay on screen" of the simple old commands was set for all of them together: whoever has it on can still turn it off
+  function stay(d) {
+    let s = {}; try { s = JSON.parse(localStorage.getItem('bp3_replie_settings')) || {}; } catch (_) {}
+    if (!s.isLoop || !Object.values(all()).some(r => !r.pi && !r.legacyPayload)) return [];
+    const row = d.createElement('label'); row.className = 'comp-field-row pc-stay';
+    row.innerHTML = '<span class="comp-field-label">คำสั่งแบบเดิมแสดงค้างไว้ไม่หายเอง</span><span class="cwc-switch"><input type="checkbox" checked><span class="cwc-switch-slider"></span></span>';
+    row.querySelector('input').addEventListener('change', (e) => {
+      try { localStorage.setItem('bp3_replie_settings', JSON.stringify({ ...s, isLoop: e.target.checked })); } catch (_) {}
+      if (!e.target.checked) window.BP3_BUS?.emit('REPLIE_DISMISS', {});
+    });
+    return [row];
+  }
   let openName = null, listBox = null, listOpts = null;
   function mount(box, opts) {
     if (!box) return;
@@ -131,31 +143,15 @@
       const top = d.createElement('div'); top.className = 'pi-hint'; top.style.marginBottom = '8px'; top.textContent = 'ขึ้นจอเมื่อมีคนพิมพ์คำสั่งในแชท กด ▶ เพื่อขึ้นจอทดสอบทันที';
       const add = d.createElement('button'); add.type = 'button'; add.className = 'pi-add'; add.id = 'pcAdd'; add.textContent = '➕ เพิ่มคำสั่ง';
       add.addEventListener('click', () => { openName = create(); render(); const i = box.querySelector('.pc-card.open [data-pc-f="name"]'); i?.focus(); i?.select(); });
-      box.replaceChildren(top, ...Object.keys(all()).map(n => cardOf(d, n, ctl)), add);
+      box.replaceChildren(top, ...stay(d), ...Object.keys(all()).map(n => cardOf(d, n, ctl)), add);
     }
     render();
   }
-  // the Replie window: the same card alone in a dialog
-  function edit(name) {
-    const d = getToolDocument('replie'), isNew = !name; if (isNew) name = create();
-    const dlg = d.createElement('dialog'); dlg.className = 'pc-dlg'; dlg.id = 'popupCommandDialog';
-    const head = d.createElement('div'); head.className = 'pc-dlg-head';
-    const title = d.createElement('span'); title.textContent = isNew ? 'สร้างคำสั่งใหม่' : 'แก้ไขคำสั่ง';
-    const close = d.createElement('button'); close.type = 'button'; close.className = 'pc-btn'; close.style.flex = '0 0 auto'; close.textContent = 'เสร็จแล้ว'; close.onclick = () => dlg.close();
-    head.append(title, close); dlg.append(head);
-    const ctl = { del: null, opts: () => ({ style: 'pop', labelMode: 'text', clock: 'time', lang: 'th', font: 'Kanit' }), isOpen: () => true, toggle() {}, gone: () => dlg.close(), renamed: (a, b) => { name = b; } };
-    dlg.append(cardOf(d, name, ctl)); d.body.append(dlg);
-    dlg.addEventListener('close', () => {
-      flush(); const r = all()[name];
-      if (isNew && r && r.pi && !String(r.pi.text).trim() && !r.pi.img) { delete all()[name]; save(true); }   // nothing was put in it
-      dlg.remove();
-    });
-    dlg.showModal(); if (isNew) { const i = dlg.querySelector('[data-pc-f="name"]'); i.focus(); i.select(); }
-  }
+  const refresh = () => { if (listBox && listBox.isConnected) mount(listBox, listOpts); };
   // changed in another window: show it here too, unless something is being typed
   window.addEventListener('storage', (e) => {
     if (e.key !== KEY || dirty) return;
-    setTimeout(() => { if (listBox && listBox.isConnected && !listBox.contains(listBox.ownerDocument.activeElement)) mount(listBox, listOpts); }, 0);
+    setTimeout(() => { if (!(document.hasFocus() && listBox && listBox.contains(document.activeElement))) refresh(); }, 0);   // a window in the background keeps a focused field, nobody types there
   });
-  window.BP3PopupCommands = { mount, edit, kindName };
+  window.BP3PopupCommands = { mount, refresh, kindName };
 })();

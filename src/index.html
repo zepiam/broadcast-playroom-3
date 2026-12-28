@@ -461,7 +461,7 @@ button.plat-edit-link:hover {
       // 1. Update UI titlebar and badges (existing behavior preserved 100%)
       // a tool pop-out gets its own title, so the app can find it and make the main window its owner (see popoutToolWindow)
       const _popName = new URLSearchParams(location.search).get('popout') || '';
-      const _popTitles = {'tutorial':'Tutorial','relay':'ยิงสตรีมพร้อมกันหลายเว็บไซต์','composer':'Overlay Composer','settings':'ตั้งค่าระบบ','user-manager':'จัดการผู้ชม','voice-settings':'ตั้งค่าเสียงอ่าน','chat-settings':'ตั้งค่าแชท','chat-widget':'ปรับแต่ง Chat Widget','author-profile':'โปรไฟล์ผู้ชม','giveaway':'สุ่มแจกรางวัล','ask':'ASK ตั้งคำถามโหวต','replie':'Replie ข้อความตอบกลับ','randomizer':'สุ่มชื่อ'};
+      const _popTitles = {'tutorial':'Tutorial','relay':'ยิงสตรีมพร้อมกันหลายเว็บไซต์','composer':'Overlay Composer','settings':'ตั้งค่าระบบ','user-manager':'จัดการผู้ชม','voice-settings':'ตั้งค่าเสียงอ่าน','chat-settings':'ตั้งค่าแชท','chat-widget':'ปรับแต่ง Chat Widget','author-profile':'โปรไฟล์ผู้ชม','giveaway':'สุ่มแจกรางวัล','ask':'ASK ตั้งคำถามโหวต','popup-info':'ตั้งค่า Popup Info','randomizer':'สุ่มชื่อ'};
       document.title = (_popName && _popTitles[_popName] ? _popTitles[_popName] + ' - ' : '') + 'Broadcast Playroom v' + info.version;
 
       document.querySelectorAll('.desktop-titlebar-tag, #appVersionBadge').forEach(node => {
@@ -699,7 +699,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
-<svg id="lciSprite" xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="lci-monitor-stop" viewBox="0 0 24 24"><path d="M12 17v4" /><path d="M8 21h8" /><rect x="2" y="3" width="20" height="14" rx="2" /><rect x="9" y="7" width="6" height="6" rx="1" /></symbol><symbol id="lci-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol><symbol id="lci-message-circle-reply" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /><path d="m10 15-3-3 3-3" /><path d="M7 12h8a2 2 0 0 1 2 2v1" /></symbol><symbol id="lci-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9" /><path d="M4 4a16 16 0 0 1 16 16" /><circle cx="5" cy="19" r="1" /></symbol><symbol id="lci-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /><path d="M16 9a5 5 0 0 1 0 6" /><path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol><symbol id="lci-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></symbol><symbol id="lci-languages" viewBox="0 0 24 24"><path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" /></symbol><symbol id="lci-plug-zap" viewBox="0 0 24 24"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z" /><path d="m2 22 3-3" /><path d="M7.5 13.5 10 11" /><path d="M10.5 16.5 13 14" /><path d="m18 3-4 4h6l-4 4" /></symbol><symbol id="lci-dock" viewBox="0 0 24 24"><path d="M2 8h20" /><rect width="20" height="16" x="2" y="4" rx="2" /><path d="M6 16h12" /></symbol><symbol id="lci-network" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1" /><rect x="2" y="16" width="6" height="6" rx="1" /><rect x="9" y="2" width="6" height="6" rx="1" /><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" /><path d="M12 12V8" /></symbol><symbol id="lci-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" /></symbol><symbol id="lci-message-circle-off" viewBox="0 0 24 24"><path d="m2 2 20 20" /><path d="M4.93 4.929a10 10 0 0 0-1.938 11.412 2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 0 0 11.302-1.989" /><path d="M8.35 2.69A10 10 0 0 1 21.3 15.65" /></symbol><symbol id="lci-book-bookmark" viewBox="0 0 24 24"><path d="M10 2v7.751a.25.25 0 00.407.195l2.28-1.834a.5.5 0 01.627 0l2.28 1.834A.25.25 0 0016 9.751V2" /><path d="M4 19.5v-15A2.5 2.5 0 016.5 2H19a1 1 0 011 1v18a1 1 0 01-1 1H6.5a1 1 0 010-5H20" /></symbol><symbol id="lci-user-round-x" viewBox="0 0 24 24"><path d="m16.5 16.5 5 5" /><path d="M2 21a8 8 0 0 1 11.531-7.18" /><path d="m21.5 16.5-5 5" /><circle cx="10" cy="8" r="5" /></symbol><symbol id="lci-blocks" viewBox="0 0 24 24"><path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2" /><rect x="14" y="2" width="8" height="8" rx="1" /></symbol><symbol id="lci-circle-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M8 12h8" /></symbol><symbol id="lci-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol><symbol id="lci-heart-pulse" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /><path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27" /></symbol><symbol id="lci-square-terminal" viewBox="0 0 24 24"><path d="m7 11 2-2-2-2" /><path d="M11 13h4" /><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /></symbol><symbol id="lci-list-todo" viewBox="0 0 24 24"><path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><rect x="3" y="4" width="6" height="6" rx="1" /></symbol><symbol id="lci-dice-6" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><path d="M16 8h.01" /><path d="M16 12h.01" /><path d="M16 16h.01" /><path d="M8 8h.01" /><path d="M8 12h.01" /><path d="M8 16h.01" /></symbol><symbol id="lci-contact-round" viewBox="0 0 24 24"><path d="M16 2v2" /><path d="M17.915 21a6 6 0 10-12 0" /><path d="M8 2v2" /><circle cx="12" cy="11" r="4" /><rect x="3" y="3" width="18" height="18" rx="2" /></symbol><symbol id="lci-flag-triangle-left" viewBox="0 0 24 24"><path d="M18 22V2.8a.8.8 0 0 0-1.17-.71L5.45 7.78a.8.8 0 0 0 0 1.44L18 15.5" /></symbol><symbol id="lci-triangle-exclamation-point" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol><symbol id="lci-trash" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol><symbol id="lci-settings-2" viewBox="0 0 24 24"><path d="M14 17H5" /><path d="M19 7h-9" /><circle cx="17" cy="17" r="3" /><circle cx="7" cy="7" r="3" /></symbol><symbol id="lci-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" /></symbol><symbol id="lci-clock-4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol><symbol id="lci-letters" viewBox="0 0 24 24"><path d="M15 8H9" /><path d="M21 15.354a4 4 0 100 5.292" /><path d="M3 18h4a2 2 0 010 4H3.5a.5.5 0 01-.5-.5v-7a.5.5 0 01.5-.5H6a2 2 0 010 4" /><path d="m8 10 3.453-7.648a.6.6 0 011.094 0L16 10" /></symbol><symbol id="lci-screen-share" viewBox="0 0 24 24"><path d="M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3" /><path d="M8 21h8" /><path d="M12 17v4" /><path d="m17 8 5-5" /><path d="M17 3h5v5" /></symbol><symbol id="lci-square-dashed-x-corner" viewBox="0 0 24 24"><path d="M14 3h1" /><path d="m16 16 5 5" /><path d="M19 3a2 2 0 012 2" /><path d="m21 16-5 5" /><path d="M21 9v1" /><path d="M3 14v1" /><path d="M3 9v1" /><path d="M5 21a2 2 0 01-2-2" /><path d="M5 3a2 2 0 00-2 2" /><path d="M9 21h1" /><path d="M9 3h1" /></symbol><symbol id="lci-monitor-x" viewBox="0 0 24 24"><path d="m14.5 12.5-5-5" /><path d="m9.5 12.5 5-5" /><rect width="20" height="14" x="2" y="3" rx="2" /><path d="M12 17v4" /><path d="M8 21h8" /></symbol><symbol id="lci-monitor-dot" viewBox="0 0 24 24"><path d="M12 17v4" /><path d="M22 12.307V15a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8.693" /><path d="M8 21h8" /><circle cx="19" cy="6" r="3" /></symbol><symbol id="lci-square-dashed" viewBox="0 0 24 24"><path d="M5 3a2 2 0 0 0-2 2" /><path d="M19 3a2 2 0 0 1 2 2" /><path d="M21 19a2 2 0 0 1-2 2" /><path d="M5 21a2 2 0 0 1-2-2" /><path d="M9 3h1" /><path d="M9 21h1" /><path d="M14 3h1" /><path d="M14 21h1" /><path d="M3 9v1" /><path d="M21 9v1" /><path d="M3 14v1" /><path d="M21 14v1" /></symbol><symbol id="lci-cog" viewBox="0 0 24 24"><path d="M11 10.27 7 3.34" /><path d="m11 13.73-4 6.93" /><path d="M12 22v-2" /><path d="M12 2v2" /><path d="M14 12h8" /><path d="m17 20.66-1-1.73" /><path d="m17 3.34-1 1.73" /><path d="M2 12h2" /><path d="m20.66 17-1.73-1" /><path d="m20.66 7-1.73 1" /><path d="m3.34 17 1.73-1" /><path d="m3.34 7 1.73 1" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="12" r="8" /></symbol><symbol id="lci-bot-message-square" viewBox="0 0 24 24"><path d="M12 6V2H8"/><path d="M15 11v2"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M20 16a2 2 0 0 1-2 2H8.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 4 20.286V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M9 11v2"/></symbol><symbol id="lci-mars" viewBox="0 0 24 24"><path d="M16 3h5v5" /><path d="m21 3-6.75 6.75" /><circle cx="10" cy="14" r="6" /></symbol><symbol id="lci-venus" viewBox="0 0 24 24"><path d="M12 15v7" /><path d="M9 19h6" /><circle cx="12" cy="9" r="6" /></symbol></svg><script>window._LCI_SVG={eye:'<svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg>',eyeClosed:'<svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-.722-3.25" /><path d="M2 8a10.645 10.645 0 0 0 20 0" /><path d="m20 15-1.726-2.05" /><path d="m4 15 1.726-2.05" /><path d="m9 18 .722-3.25" /></svg>',alert:'<svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>',clock:'<svg class="lci" viewBox="0 0 24 24" aria-hidden="true" style="color:#facc15"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>'};</script>
+<svg id="lciSprite" xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="lci-monitor-stop" viewBox="0 0 24 24"><path d="M12 17v4" /><path d="M8 21h8" /><rect x="2" y="3" width="20" height="14" rx="2" /><rect x="9" y="7" width="6" height="6" rx="1" /></symbol><symbol id="lci-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol><symbol id="lci-megaphone" viewBox="0 0 24 24"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" /><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14" /><path d="M8 6v8" /></symbol><symbol id="lci-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9" /><path d="M4 4a16 16 0 0 1 16 16" /><circle cx="5" cy="19" r="1" /></symbol><symbol id="lci-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /><path d="M16 9a5 5 0 0 1 0 6" /><path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol><symbol id="lci-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></symbol><symbol id="lci-languages" viewBox="0 0 24 24"><path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" /></symbol><symbol id="lci-plug-zap" viewBox="0 0 24 24"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z" /><path d="m2 22 3-3" /><path d="M7.5 13.5 10 11" /><path d="M10.5 16.5 13 14" /><path d="m18 3-4 4h6l-4 4" /></symbol><symbol id="lci-dock" viewBox="0 0 24 24"><path d="M2 8h20" /><rect width="20" height="16" x="2" y="4" rx="2" /><path d="M6 16h12" /></symbol><symbol id="lci-network" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1" /><rect x="2" y="16" width="6" height="6" rx="1" /><rect x="9" y="2" width="6" height="6" rx="1" /><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" /><path d="M12 12V8" /></symbol><symbol id="lci-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" /></symbol><symbol id="lci-message-circle-off" viewBox="0 0 24 24"><path d="m2 2 20 20" /><path d="M4.93 4.929a10 10 0 0 0-1.938 11.412 2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 0 0 11.302-1.989" /><path d="M8.35 2.69A10 10 0 0 1 21.3 15.65" /></symbol><symbol id="lci-book-bookmark" viewBox="0 0 24 24"><path d="M10 2v7.751a.25.25 0 00.407.195l2.28-1.834a.5.5 0 01.627 0l2.28 1.834A.25.25 0 0016 9.751V2" /><path d="M4 19.5v-15A2.5 2.5 0 016.5 2H19a1 1 0 011 1v18a1 1 0 01-1 1H6.5a1 1 0 010-5H20" /></symbol><symbol id="lci-user-round-x" viewBox="0 0 24 24"><path d="m16.5 16.5 5 5" /><path d="M2 21a8 8 0 0 1 11.531-7.18" /><path d="m21.5 16.5-5 5" /><circle cx="10" cy="8" r="5" /></symbol><symbol id="lci-blocks" viewBox="0 0 24 24"><path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2" /><rect x="14" y="2" width="8" height="8" rx="1" /></symbol><symbol id="lci-circle-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M8 12h8" /></symbol><symbol id="lci-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol><symbol id="lci-heart-pulse" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /><path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27" /></symbol><symbol id="lci-square-terminal" viewBox="0 0 24 24"><path d="m7 11 2-2-2-2" /><path d="M11 13h4" /><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /></symbol><symbol id="lci-list-todo" viewBox="0 0 24 24"><path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><rect x="3" y="4" width="6" height="6" rx="1" /></symbol><symbol id="lci-dice-6" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><path d="M16 8h.01" /><path d="M16 12h.01" /><path d="M16 16h.01" /><path d="M8 8h.01" /><path d="M8 12h.01" /><path d="M8 16h.01" /></symbol><symbol id="lci-contact-round" viewBox="0 0 24 24"><path d="M16 2v2" /><path d="M17.915 21a6 6 0 10-12 0" /><path d="M8 2v2" /><circle cx="12" cy="11" r="4" /><rect x="3" y="3" width="18" height="18" rx="2" /></symbol><symbol id="lci-flag-triangle-left" viewBox="0 0 24 24"><path d="M18 22V2.8a.8.8 0 0 0-1.17-.71L5.45 7.78a.8.8 0 0 0 0 1.44L18 15.5" /></symbol><symbol id="lci-triangle-exclamation-point" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol><symbol id="lci-trash" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol><symbol id="lci-settings-2" viewBox="0 0 24 24"><path d="M14 17H5" /><path d="M19 7h-9" /><circle cx="17" cy="17" r="3" /><circle cx="7" cy="7" r="3" /></symbol><symbol id="lci-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" /></symbol><symbol id="lci-clock-4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol><symbol id="lci-letters" viewBox="0 0 24 24"><path d="M15 8H9" /><path d="M21 15.354a4 4 0 100 5.292" /><path d="M3 18h4a2 2 0 010 4H3.5a.5.5 0 01-.5-.5v-7a.5.5 0 01.5-.5H6a2 2 0 010 4" /><path d="m8 10 3.453-7.648a.6.6 0 011.094 0L16 10" /></symbol><symbol id="lci-screen-share" viewBox="0 0 24 24"><path d="M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3" /><path d="M8 21h8" /><path d="M12 17v4" /><path d="m17 8 5-5" /><path d="M17 3h5v5" /></symbol><symbol id="lci-square-dashed-x-corner" viewBox="0 0 24 24"><path d="M14 3h1" /><path d="m16 16 5 5" /><path d="M19 3a2 2 0 012 2" /><path d="m21 16-5 5" /><path d="M21 9v1" /><path d="M3 14v1" /><path d="M3 9v1" /><path d="M5 21a2 2 0 01-2-2" /><path d="M5 3a2 2 0 00-2 2" /><path d="M9 21h1" /><path d="M9 3h1" /></symbol><symbol id="lci-monitor-x" viewBox="0 0 24 24"><path d="m14.5 12.5-5-5" /><path d="m9.5 12.5 5-5" /><rect width="20" height="14" x="2" y="3" rx="2" /><path d="M12 17v4" /><path d="M8 21h8" /></symbol><symbol id="lci-monitor-dot" viewBox="0 0 24 24"><path d="M12 17v4" /><path d="M22 12.307V15a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8.693" /><path d="M8 21h8" /><circle cx="19" cy="6" r="3" /></symbol><symbol id="lci-square-dashed" viewBox="0 0 24 24"><path d="M5 3a2 2 0 0 0-2 2" /><path d="M19 3a2 2 0 0 1 2 2" /><path d="M21 19a2 2 0 0 1-2 2" /><path d="M5 21a2 2 0 0 1-2-2" /><path d="M9 3h1" /><path d="M9 21h1" /><path d="M14 3h1" /><path d="M14 21h1" /><path d="M3 9v1" /><path d="M21 9v1" /><path d="M3 14v1" /><path d="M21 14v1" /></symbol><symbol id="lci-cog" viewBox="0 0 24 24"><path d="M11 10.27 7 3.34" /><path d="m11 13.73-4 6.93" /><path d="M12 22v-2" /><path d="M12 2v2" /><path d="M14 12h8" /><path d="m17 20.66-1-1.73" /><path d="m17 3.34-1 1.73" /><path d="M2 12h2" /><path d="m20.66 17-1.73-1" /><path d="m20.66 7-1.73 1" /><path d="m3.34 17 1.73-1" /><path d="m3.34 7 1.73 1" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="12" r="8" /></symbol><symbol id="lci-bot-message-square" viewBox="0 0 24 24"><path d="M12 6V2H8"/><path d="M15 11v2"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M20 16a2 2 0 0 1-2 2H8.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 4 20.286V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M9 11v2"/></symbol><symbol id="lci-mars" viewBox="0 0 24 24"><path d="M16 3h5v5" /><path d="m21 3-6.75 6.75" /><circle cx="10" cy="14" r="6" /></symbol><symbol id="lci-venus" viewBox="0 0 24 24"><path d="M12 15v7" /><path d="M9 19h6" /><circle cx="12" cy="9" r="6" /></symbol></svg><script>window._LCI_SVG={eye:'<svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg>',eyeClosed:'<svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-.722-3.25" /><path d="M2 8a10.645 10.645 0 0 0 20 0" /><path d="m20 15-1.726-2.05" /><path d="m4 15 1.726-2.05" /><path d="m9 18 .722-3.25" /></svg>',alert:'<svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>',clock:'<svg class="lci" viewBox="0 0 24 24" aria-hidden="true" style="color:#facc15"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>'};</script>
 
   <!-- Window Edge Resizers (Allows drag-resizing frameless window from borders) -->
   <div class="app-window-resizers" id="appWindowResizers">
@@ -867,7 +867,7 @@ SOFTWARE.
           🎁
         </button>
 
-        <button class="rail-icon-btn sortable-item" id="btnRailReplie" data-item-id="replie" draggable="true" title="🖼️ ตอบกลับรูปภาพ Replie" onclick="handleSortableClick(event, () => openToolWindow('replie'))"><svg class="lci" aria-hidden="true"><use href="#lci-message-circle-reply"/></svg></button>
+        <button class="rail-icon-btn sortable-item" id="btnRailPopupInfo" data-item-id="replie" draggable="true" title="📢 ตั้งค่า Popup Info" onclick="handleSortableClick(event, () => openToolWindow('popup-info'))"><svg class="lci" aria-hidden="true"><use href="#lci-megaphone"/></svg></button>
 
         <button class="rail-icon-btn sortable-item" id="btnRailAsk" data-item-id="ask" draggable="true" title="📊 โพลคำถามสด ASK" onclick="handleSortableClick(event, () => openToolWindow('ask'))"><svg class="lci" aria-hidden="true"><use href="#lci-list-todo"/></svg></button>
 
@@ -1776,94 +1776,7 @@ SOFTWARE.
 #win-ask .ak-loc-label{position:absolute;right:6px;bottom:4px;font-size:11px;color:var(--ak-muted);pointer-events:none;}
 </style>
 <style id="replie-ui-style">
-#win-replie,.rp-dlg{--rp-text:var(--dc-text-primary,#f2f3f5);--rp-muted:var(--dc-text-muted,#949ba4);--rp-line:var(--dc-border-hover,rgba(255,255,255,.16));--rp-accent:var(--app-accent,var(--dc-blurple,#5865f2));--rp-accent-ink:#fff;--rp-focus:var(--app-accent,var(--dc-blurple,#5865f2));--rp-surface:var(--dc-bg-input,#1e1f22);--rp-card:var(--dc-bg-card,#232428);--rp-ok:var(--dc-green,#23a55a);--rp-bad:var(--dc-red,#f23f43);--rp-warn:var(--dc-amber,#f0b232);}
-#win-replie .rp-wrap{container:rpbody/inline-size;width:100%;}
-#win-replie .rp-intro{margin:0 0 14px;font-size:14px;line-height:1.6;color:var(--rp-muted);}
-#win-replie .rp-intro b{color:var(--rp-text);}
-#win-replie .rp-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:20px;align-items:start;}
-@container rpbody (max-width:760px){#win-replie .rp-layout{grid-template-columns:minmax(0,1fr);}}
-#win-replie .rp-panel{background:var(--rp-card);border:1px solid var(--dc-border-hover,rgba(255,255,255,.16));border-radius:var(--radius-md,10px);padding:16px 18px 18px;min-width:0;margin:0 0 16px;}
-#win-replie .rp-panel:last-child{margin-bottom:0;}
-#win-replie h3{margin:0 0 4px;font-size:16px;font-weight:700;color:var(--rp-text);line-height:1.4;}
-#win-replie .rp-help{margin:0 0 12px;font-size:13px;line-height:1.55;color:var(--rp-muted);}
-#win-replie .rp-listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
-#win-replie .rp-listhead h3{margin:0;}
-#win-replie details.rp-panel>summary{cursor:pointer;min-height:36px;padding:2px 0;}
-#win-replie details.rp-panel[open]>summary{margin-bottom:8px;}
-#win-replie .rp-btn{min-height:36px;padding:6px 14px;font-size:13.5px;font-weight:600;line-height:1.4;border:1px solid var(--rp-line);color:var(--rp-text);background:rgba(255,255,255,.06);border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;}
-#win-replie .rp-btn:hover{background:rgba(255,255,255,.12);}
-#win-replie .rp-btn.primary{background:var(--rp-accent);color:var(--rp-accent-ink);border-color:var(--rp-accent);font-weight:700;}
-#win-replie .rp-btn.primary:hover{background:#7dd3fc;}
-#win-replie .rp-btn.danger{border-color:#f87171;color:#fecaca;}
-#win-replie .rp-btn.danger.solid{background:#b91c1c;color:#fff;border-color:#fca5a5;}
-#win-replie .rp-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;}
-#win-replie .rp-item{background:var(--rp-surface);border:2px solid var(--dc-border-hover,rgba(255,255,255,.16));border-radius:var(--radius-md,10px);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0;}
-#win-replie .rp-item.off{opacity:.88;border-style:dashed;}
-#win-replie .rp-item-top{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;}
-#win-replie .rp-thumb{flex:none;width:72px;height:72px;border-radius:10px;object-fit:contain;background:#111214;border:1px solid var(--dc-border-hover,rgba(255,255,255,.16));}
-#win-replie .rp-thumb.none{display:flex;align-items:center;justify-content:center;font-size:30px;}
-#win-replie .rp-info{flex:1 1 220px;min-width:0;}
-#win-replie .rp-cmdrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;}
-#win-replie .rp-cmd{margin:0;font-size:20px;font-weight:700;color:#7dd3fc;overflow-wrap:anywhere;}
-#win-replie .rp-badge{display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--rp-line);color:var(--rp-text);background:var(--dc-bg-card-hover,#2b2d31);}
-#win-replie .rp-badge.state-off{border-color:#f87171;color:#fecaca;}
-#win-replie .rp-badge.mine{border-color:#86efac;color:#bbf7d0;}
-#win-replie .rp-text{margin:0 0 6px;font-size:14px;line-height:1.5;color:var(--rp-text);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-#win-replie .rp-text.empty{color:var(--rp-muted);}
-#win-replie .rp-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;font-size:13px;color:var(--rp-muted);}
-#win-replie .rp-meta div{display:flex;gap:5px;}
-#win-replie .rp-meta dt{margin:0;}
-#win-replie .rp-meta dd{margin:0;color:var(--rp-text);font-weight:600;}
-#win-replie .rp-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
-#win-replie .rp-switch{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 12px 4px 6px;border-radius:999px;border:1px solid var(--rp-line);background:var(--dc-bg-card-hover,#2b2d31);color:var(--rp-text);font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;}
-#win-replie .rp-switch .track{width:34px;height:20px;border-radius:999px;background:#6b7280;position:relative;flex:none;}
-#win-replie .rp-switch .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s;}
-#win-replie .rp-switch[aria-checked="true"]{border-color:#86efac;background:#14532d;color:#ecfdf5;}
-#win-replie .rp-switch[aria-checked="true"] .track{background:#22c55e;}
-#win-replie .rp-switch[aria-checked="true"] .track::after{transform:translateX(14px);}
-@media (prefers-reduced-motion:reduce){#win-replie .rp-switch .track::after{transition:none;}}
-#win-replie .rp-confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border:2px solid #f87171;border-radius:10px;background:#3b1d1d;color:#fee2e2;font-size:13.5px;font-weight:600;}
-#win-replie .rp-empty{border:2px dashed var(--rp-line);border-radius:var(--radius-md,10px);padding:28px 18px;text-align:center;color:var(--rp-muted);font-size:14px;line-height:1.7;}
-#win-replie .rp-empty b{display:block;color:var(--rp-text);font-size:16px;margin-bottom:4px;}
-#win-replie fieldset{border:0;margin:0 0 14px;padding:0;min-width:0;}
-#win-replie legend,#win-replie .rp-label{font-size:14px;font-weight:700;color:var(--rp-text);padding:0;margin-bottom:6px;display:block;}
-#win-replie .rp-pos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:330px;}
-#win-replie .rp-opt{position:relative;display:block;margin:0;cursor:pointer;}
-#win-replie .rp-opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1;}
-#win-replie .rp-face{gap:4px;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;min-height:42px;padding:6px 4px;border:1px solid var(--rp-line);border-radius:10px;background:var(--rp-surface);color:var(--rp-text);font-size:13px;font-weight:700;}
-#win-replie .rp-opt:hover .rp-face{background:var(--dc-bg-card-hover,#2b2d31);}
-#win-replie .rp-opt input:checked+.rp-face{border-color:var(--rp-accent);background:color-mix(in srgb,var(--app-accent,var(--dc-blurple,#5865f2)) 16%,transparent);box-shadow:inset 0 0 0 1px var(--rp-accent);}
-#win-replie .rp-opt input:checked+.rp-face::before{content:"✓ ";font-weight:900;}
-#win-replie .rp-opt input:focus-visible+.rp-face,#win-replie :is(button,select,input[type=number],input[type=range],input[type=checkbox]):focus-visible,#win-replie .rp-item:focus-within{outline:3px solid var(--rp-focus);outline-offset:2px;}
-#win-replie .rp-opt input:focus-visible+.rp-face{outline:3px solid var(--rp-focus);outline-offset:2px;}
-#win-replie .rp-locator{position:relative;width:100%;aspect-ratio:16/9;background:var(--dc-bg-rail,#1e1f22);border:1px solid var(--rp-line);border-radius:6px;overflow:hidden;touch-action:none;user-select:none;background-image:linear-gradient(var(--rp-line) 1px,transparent 1px),linear-gradient(90deg,var(--rp-line) 1px,transparent 1px);background-size:25% 25%;}
-#win-replie .rp-loc-rect{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:2px solid #38bdf8;background:rgba(4,9,24,.96);color:#f8fafc;border-radius:4px;cursor:grab;touch-action:none;overflow:hidden;font-size:11px;font-weight:700;white-space:nowrap;}
-#win-replie .rp-loc-rect.dragging{cursor:grabbing;}
-#win-replie .rp-loc-t{pointer-events:none;overflow:hidden;text-overflow:ellipsis;padding:0 4px;}
-#win-replie .rp-loc-handle{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;background:var(--rp-accent);border-radius:3px;cursor:nwse-resize;touch-action:none;}
-#win-replie .rp-guide{position:absolute;background:#ef4444;opacity:0;pointer-events:none;}
-#win-replie .rp-guide.v{top:0;bottom:0;left:50%;width:1px;}#win-replie .rp-guide.h{left:0;right:0;top:50%;height:1px;}
-#win-replie .rp-guide.on{opacity:.9;}
-#win-replie .rp-loc-label{position:absolute;right:6px;bottom:4px;font-size:11px;color:var(--rp-muted);pointer-events:none;}
-#win-replie .rp-themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
-#win-replie .rp-theme{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px;border:1px solid var(--rp-line);border-radius:8px;background:var(--rp-surface,transparent);color:var(--rp-text);font:inherit;font-size:11.5px;cursor:pointer;}
-#win-replie .rp-theme .sw{height:20px;border-radius:5px;border:2px solid;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;}
-#win-replie .rp-theme[aria-checked="true"]{border-color:var(--rp-accent);box-shadow:inset 0 0 0 1px var(--rp-accent);background:color-mix(in srgb,var(--app-accent,var(--dc-blurple,#5865f2)) 16%,transparent);}
-#win-replie .rp-theme:hover{border-color:var(--rp-accent);}
-#win-replie .rp-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;}
-#win-replie .rp-row label{font-size:14px;font-weight:700;color:var(--rp-text);}
-#win-replie input[type=number]{width:84px;min-height:36px;text-align:right;border:1px solid var(--rp-line) !important;font-size:14.5px;}
-#win-replie input[type=range]{flex:1 1 140px;min-width:120px;min-height:28px;}
-#win-replie .rp-out{font-weight:700;color:#7dd3fc;min-width:48px;}
-#win-replie .rp-tick{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;cursor:pointer;color:var(--rp-text);margin:0 0 12px;}
-#win-replie .rp-tick input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:#38bdf8;}
-#win-replie .rp-tick small{display:block;font-size:13px;color:var(--rp-muted);font-weight:400;}
-#win-replie .rp-note{margin:0;font-size:13px;line-height:1.6;color:var(--rp-muted);}
-#win-replie .rp-note b{color:var(--rp-text);}
-#win-replie .rp-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
-#win-replie .rp-foot-status{font-size:13px;color:var(--rp-muted);}
-#win-replie .btn-win-action{width:32px;height:32px;color:#d1d5db;}
-@media (forced-colors:active){#win-replie .rp-item,#win-replie .rp-panel{border:2px solid CanvasText;}}
+.rp-dlg{--rp-text:var(--dc-text-primary,#f2f3f5);--rp-muted:var(--dc-text-muted,#949ba4);--rp-line:var(--dc-border-hover,rgba(255,255,255,.16));--rp-accent:var(--app-accent,var(--dc-blurple,#5865f2));--rp-accent-ink:#fff;--rp-focus:var(--app-accent,var(--dc-blurple,#5865f2));--rp-surface:var(--dc-bg-input,#1e1f22);--rp-card:var(--dc-bg-card,#232428);--rp-ok:var(--dc-green,#23a55a);--rp-bad:var(--dc-red,#f23f43);--rp-warn:var(--dc-amber,#f0b232);}
 </style>
 <div class="floating-window" id="win-alerts" role="dialog" aria-labelledby="astWinTitle" style="width: min(1360px, calc(100vw - 24px)); height: min(860px, calc(100vh - 24px)); top: 12px; left: max(12px, calc((100vw - 1360px) / 2));">
   <div class="floating-header" id="drag-alerts" ondblclick="toggleMaximizeWindow('alerts')">
@@ -1903,73 +1816,19 @@ SOFTWARE.
   </div>
   <div class="floating-body tu-body" id="tutorialBody"></div>
 </div>
-<div class="floating-window" id="win-replie" role="dialog" aria-labelledby="rpWinTitle" style="width: min(1020px, calc(100vw - 24px)); max-width: calc(100vw - 24px); top: 12px; left: max(12px, calc((100vw - 1020px) / 2));">
-  <div class="floating-header" id="drag-replie">
+<div class="floating-window" id="win-popup-info" role="dialog" aria-labelledby="piWinTitle" style="width: min(620px, calc(100vw - 24px)); height: min(820px, calc(100vh - 24px)); top: 12px; left: max(12px, calc((100vw - 620px) / 2));">
+  <div class="floating-header" id="drag-popup-info" ondblclick="toggleMaximizeWindow('popup-info')">
     <div class="floating-title-box">
-      <span style="font-size: 18px;" aria-hidden="true">🖼️</span>
-      <div>
-        <div id="rpWinTitle" style="font-size: 14.5px; font-weight: 700; color: #f2f3f5;">ตอบกลับด้วยภาพและข้อความ (Replie)</div>
-      </div>
+      <span style="font-size: 18px;" aria-hidden="true">📢</span>
+      <div><div id="piWinTitle" style="font-size: 14.5px; font-weight: 700; color: #f2f3f5;">ตั้งค่า Popup Info</div></div>
+      <button type="button" class="tu-hint" data-tu-hint="widget.popup_info" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button>
     </div>
     <div class="floating-actions-right">
-      <button type="button" class="btn-win-action" title="ย่อหน้าต่าง" aria-label="ย่อหน้าต่าง" onclick="minimizeWindow('replie')">—</button>
-      <button type="button" class="btn-win-action close-red" title="ปิดหน้าต่าง" aria-label="ปิดหน้าต่าง" onclick="closeToolWindow('replie')">✕</button>
+      <button type="button" class="btn-win-action" title="ย่อหน้าต่าง" aria-label="ย่อหน้าต่าง" onclick="minimizeWindow('popup-info')">—</button>
+      <button type="button" class="btn-win-action close-red" title="ปิดหน้าต่าง" aria-label="ปิดหน้าต่าง" onclick="closeToolWindow('popup-info')">✕</button>
     </div>
   </div>
-  <div class="floating-body">
-    <div class="rp-wrap">
-      <p class="rp-intro">เมื่อผู้ชมพิมพ์ <b>คำสั่งในแชท</b> เช่น <b>!hi</b> ระบบจะแสดง <b>ข้อความหรือรูปภาพ</b> ที่คุณตั้งไว้บนจอ OBS ทันที สร้างคำสั่งทางซ้าย และดูหรือแก้ค่าเริ่มต้นทางขวา</p>
-      <div class="rp-layout">
-        <section class="rp-main" aria-labelledby="rpListTitle">
-          <div class="rp-listhead">
-            <h3 id="rpListTitle">คำสั่งของคุณ <span id="rpCount" style="font-weight:600;color:var(--rp-muted);font-size:14px;"></span></h3>
-            <button type="button" class="rp-btn primary" id="btnRpNew" onclick="BP3PopupCommands.edit()">+ สร้างคำสั่งใหม่</button>
-          </div>
-          <div id="rpEmpty" class="rp-empty" hidden><b>ยังไม่มีคำสั่ง</b>กด "สร้างคำสั่งใหม่" เพื่อตั้งคำสั่งแรก เช่น !hi ให้ขึ้นข้อความทักทายบนจอ</div>
-          <ul class="rp-list" id="rpList" aria-label="รายการคำสั่ง Replie"></ul>
-        </section>
-        <aside class="rp-side" aria-label="การตั้งค่าเริ่มต้น">
-          <details class="rp-panel" id="rpDefaults" open>
-            <summary><h3 id="rpDefTitle" style="display:inline">ค่าเริ่มต้นสำหรับคำสั่งแบบง่าย</h3> <span id="rpDefCount" class="rp-note"></span></summary>
-            <p class="rp-help">ใช้กับคำสั่งที่ป้ายเขียนว่า "ใช้ค่าเริ่มต้น" เท่านั้น ส่วนคำสั่งที่ป้ายเขียนว่า "ตั้งค่าเอง" จะใช้ตำแหน่งและเวลาที่ตั้งไว้ในหน้าแก้ไขของคำสั่งนั้น</p>
-            <fieldset>
-              <legend>ตำแหน่งบนจอสตรีม <small class="rp-note">ลากกรอบเพื่อย้าย (ค้าง Ctrl = ไม่ดูด) ลากมุมเพื่อย่อ/ขยาย คลิกกรอบแล้วกดลูกศร = ทีละ 1 พิกเซล (Shift = 10)</small></legend>
-              <div class="rp-locator" id="rpLocator"><div class="rp-loc-rect" id="rpLocRect" tabindex="0" role="slider" aria-label="ตำแหน่งข้อความ Replie บนจอ ลากหรือใช้ปุ่มลูกศรเพื่อย้าย"><span class="rp-loc-t">ตัวอย่างข้อความ</span><span class="rp-loc-handle" id="rpLocHandle"></span></div><span class="rp-guide v"></span><span class="rp-guide h"></span><span class="rp-loc-label" id="rpLocLabel">จอ 1920 x 1080</span></div>
-              <div class="rp-row" style="margin:8px 0 0;"><button type="button" class="rp-btn" id="rpPosReset">จัดกลางล่าง</button><span class="rp-note" id="rpPosText"></span></div>
-            </fieldset>
-            <fieldset>
-              <legend>ธีมการ์ด</legend>
-              <div class="rp-themes" id="rpThemes" role="radiogroup" aria-label="ธีม Replie"></div>
-            </fieldset>
-            <div class="rp-row">
-              <label for="rpScale">ขนาด</label>
-              <input type="range" id="rpScale" min="50" max="200" step="5" value="100">
-              <output class="rp-out" id="rpScaleOut" for="rpScale">100%</output>
-            </div>
-            <div class="rp-row">
-              <label for="rpDuration">แสดงบนจอนาน</label>
-              <input type="number" id="rpDuration" min="1" max="60" value="4" inputmode="numeric">
-              <span>วินาที</span>
-            </div>
-            <label class="rp-tick"><input type="checkbox" id="rpLoop"><span><b>แสดงค้างไว้ไม่หายเอง</b><small>ภาพหรือข้อความจะอยู่บนจอจนกว่าจะปิดตัวเลือกนี้</small></span></label>
-            <div class="rp-row" style="margin:12px 0 0;"><button type="button" class="rp-btn primary" id="rpDemoBtn" aria-pressed="false">แสดงตัวอย่างจริงบนจอ OBS</button></div>
-            <p class="rp-note" id="rpDemoStatus" role="status" aria-live="polite" style="margin:6px 0 0;">ปิดอยู่ เปิดแล้วจะเห็นข้อความตัวอย่างบนจอ OBS ทันที และปรับตำแหน่ง ขนาด ธีมได้แบบสด</p>
-          </details>
-          <section class="rp-panel" aria-labelledby="rpHelpTitle">
-            <h3 id="rpHelpTitle">ป้ายบนการ์ดหมายถึงอะไร</h3>
-            <p class="rp-note"><b>ใช้ค่าเริ่มต้น</b> คือคำสั่งแบบง่าย ใช้ตำแหน่งและเวลาจากกล่องด้านบน<br><b>ตั้งค่าเอง</b> คือคำสั่งที่ตั้งตำแหน่ง เวลา และลูกเล่นละเอียดในหน้าแก้ไข<br><b>Popup Info</b> คือคำสั่งที่ขึ้นเป็นแถบหรือรูปแบบ Popup Info<br><b>ปิดอยู่</b> คือผู้ชมพิมพ์แล้วจะไม่มีอะไรขึ้นจอ จนกว่าจะเปิดใช้อีกครั้ง</p>
-          </section>
-        </aside>
-      </div>
-      <div id="rpAnnounce" class="rp-sr" role="status" aria-live="polite"></div>
-    </div>
-  </div>
-  <div class="floating-footer">
-    <div class="rp-foot-status" id="rpSaveStatus">การตั้งค่าบันทึกให้อัตโนมัติ</div>
-    <div class="floating-footer-right"><button type="button" class="tu-hint" data-tu-hint="win.replie" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button>
-      <button type="button" class="btn-topbar-action" title="ปิดหน้าต่าง" onclick="closeToolWindow('replie')">ปิดหน้าต่าง</button>
-    </div>
-  </div>
+  <div class="floating-body pi-win-body" id="popupInfoBody"></div>
 </div>
 
   <!-- ========================================================
@@ -2066,12 +1925,12 @@ SOFTWARE.
 @media (prefers-reduced-motion:reduce){#win-randomizer *{transition:none !important;animation:none !important;scroll-behavior:auto !important;}}
 
 /* theme-aligned look: same palette, cards and headings as the Settings window */
-:is(#win-giveaway,#win-randomizer) .rz-step,:is(#win-giveaway,#win-randomizer) .rz-preview,#win-replie .rp-panel,#win-replie .rp-card{background:var(--dc-bg-card,#232428);border:1px solid var(--dc-border,rgba(255,255,255,.08));border-radius:var(--radius-md,10px);}
-:is(#win-giveaway,#win-randomizer) .rz-btn,:is(#win-giveaway,#win-randomizer) .btn-topbar-action,#win-replie .rp-btn{border-radius:var(--radius-sm,6px);}
-:is(#win-giveaway,#win-randomizer) .rz-btn.primary,:is(#win-giveaway,#win-randomizer) .btn-topbar-action.primary,#win-replie .rp-btn.primary{background:var(--app-accent,var(--dc-blurple,#5865f2));border-color:transparent;color:#fff;}
-:is(#win-giveaway,#win-randomizer) .rz-btn.primary:hover,:is(#win-giveaway,#win-randomizer) .btn-topbar-action.primary:hover,#win-replie .rp-btn.primary:hover{filter:brightness(1.12);}
-:is(#win-giveaway,#win-randomizer,#win-replie) .floating-body{background:var(--dc-bg-main,#313338);}
-:is(#win-giveaway,#win-randomizer,#win-replie) .floating-footer{background:var(--dc-bg-rail,#1e1f22);border-top:1px solid var(--dc-border,rgba(255,255,255,.08));}
+:is(#win-giveaway,#win-randomizer) .rz-step,:is(#win-giveaway,#win-randomizer) .rz-preview{background:var(--dc-bg-card,#232428);border:1px solid var(--dc-border,rgba(255,255,255,.08));border-radius:var(--radius-md,10px);}
+:is(#win-giveaway,#win-randomizer) .rz-btn,:is(#win-giveaway,#win-randomizer) .btn-topbar-action{border-radius:var(--radius-sm,6px);}
+:is(#win-giveaway,#win-randomizer) .rz-btn.primary,:is(#win-giveaway,#win-randomizer) .btn-topbar-action.primary{background:var(--app-accent,var(--dc-blurple,#5865f2));border-color:transparent;color:#fff;}
+:is(#win-giveaway,#win-randomizer) .rz-btn.primary:hover,:is(#win-giveaway,#win-randomizer) .btn-topbar-action.primary:hover{filter:brightness(1.12);}
+:is(#win-giveaway,#win-randomizer) .floating-body{background:var(--dc-bg-main,#313338);}
+:is(#win-giveaway,#win-randomizer) .floating-footer{background:var(--dc-bg-rail,#1e1f22);border-top:1px solid var(--dc-border,rgba(255,255,255,.08));}
 :is(#win-giveaway,#win-randomizer) .rz-num{text-transform:uppercase;font-size:11px;letter-spacing:.5px;color:var(--dc-text-dim,#80848e);}
 :is(#win-giveaway,#win-randomizer) .rz-step h3{font-size:15px;font-weight:700;}
 /* responsive button groups: wrap by available width instead of squeezing into one line */
@@ -2082,11 +1941,11 @@ SOFTWARE.
 :is(#win-giveaway,#win-randomizer) #rzThemeList,:is(#win-giveaway,#win-randomizer) #gwThemeList{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));}
 :is(#win-giveaway,#win-randomizer) .rz-face.compact{padding-right:34px;}
 :is(#win-giveaway,#win-randomizer) .rz-face.compact .rz-face-name{padding-right:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-:is(#win-giveaway,#win-randomizer,#win-replie) .floating-footer{flex-wrap:wrap;row-gap:8px;}
-:is(#win-giveaway,#win-randomizer,#win-replie) .floating-footer-right{flex-wrap:wrap;gap:8px;margin-left:auto;}
+:is(#win-giveaway,#win-randomizer) .floating-footer{flex-wrap:wrap;row-gap:8px;}
+:is(#win-giveaway,#win-randomizer) .floating-footer-right{flex-wrap:wrap;gap:8px;margin-left:auto;}
 @media (max-width:600px){
-  :is(#win-giveaway,#win-randomizer,#win-replie) .floating-footer>*{flex:1 1 100%;}
-  :is(#win-giveaway,#win-randomizer,#win-replie) .floating-footer-right>*{flex:1 1 140px;justify-content:center;}
+  :is(#win-giveaway,#win-randomizer) .floating-footer>*{flex:1 1 100%;}
+  :is(#win-giveaway,#win-randomizer) .floating-footer-right>*{flex:1 1 140px;justify-content:center;}
 }
 </style>
 <div class="floating-window" id="win-randomizer" role="dialog" aria-labelledby="rzWinTitle" style="width: min(1020px, calc(100vw - 24px)); max-width: calc(100vw - 24px); top: 12px; left: max(12px, calc((100vw - 1020px) / 2));">
@@ -3154,7 +3013,7 @@ SOFTWARE.
             <div class="modal-form-label" id="ngChoiceTitle">เมื่อเจอคำต้องห้าม:</div>
             <label class="ng-choice"><input type="radio" name="bannedDisplay" id="bannedDisplayCensor" value="censor"><span><b>แสดงข้อความ แต่เปลี่ยนคำต้องห้ามเป็น ***</b><small>เห็นเป็น *** ทั้งในแชทของโปรแกรมและบน Overlay</small></span></label>
             <label class="ng-choice ng-sub" id="bannedMuteRow"><input type="checkbox" id="bannedMuteAll"><span><b>ไม่อ่านออกเสียงทั้งข้อความ</b><small>ถ้าไม่ติ๊ก จะอ่านข้อความโดยข้ามเฉพาะคำต้องห้าม</small></span></label>
-            <label class="ng-choice"><input type="radio" name="bannedDisplay" id="bannedDisplayHide" value="hide" checked><span><b>ไม่แสดงและไม่อ่านข้อความนั้นเลย</b><small>ไม่ขึ้นทั้งในแชทของโปรแกรมและบน Overlay และไม่นับใน ASK, Giveaway และ Replie</small></span></label>
+            <label class="ng-choice"><input type="radio" name="bannedDisplay" id="bannedDisplayHide" value="hide" checked><span><b>ไม่แสดงและไม่อ่านข้อความนั้นเลย</b><small>ไม่ขึ้นทั้งในแชทของโปรแกรมและบน Overlay และไม่นับใน ASK, Giveaway และคำสั่งแชท</small></span></label>
           </div>
         </div>
 
@@ -3277,7 +3136,7 @@ SOFTWARE.
             <thead>
               <tr>
                 <th>ชื่อคนดู</th>
-                <th>TTS</th><th>Overlay</th><th>Replie</th><th>ทุกส่วน</th>
+                <th>TTS</th><th>Overlay</th><th>คำสั่งแชท</th><th>ทุกส่วน</th>
                 <th>ปลดบล็อก</th>
               </tr>
             </thead>
@@ -3909,7 +3768,7 @@ SOFTWARE.
           <!-- Col 3: Block Replie -->
           <label style="display:flex; flex-direction:column; justify-content:space-between; background:#1e1f22; border:1px solid rgba(255,255,255,0.08); padding:9px 11px; border-radius:8px; cursor:pointer; gap:6px;">
             <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span style="font-size:12px; font-weight:700; color:#f2f3f5;">🤖 ปิดบอท Replie</span>
+              <span style="font-size:12px; font-weight:700; color:#f2f3f5;">🤖 ปิดคำสั่งแชท</span>
               <input type="checkbox" id="chkProfBlockReplie" style="width:16px; height:16px; accent-color:#3b82f6; cursor:pointer;">
             </div>
             <div style="font-size:10.5px; color:var(--dc-text-muted); line-height:1.35;">บอทจะไม่ตอบกลับข้อความหรือคำสั่งของคนนี้</div>
@@ -5676,7 +5535,7 @@ SOFTWARE.
       emitAskState();
       initDraggableWindow('win-giveaway', 'drag-giveaway');
       initDraggableWindow('win-ask', 'drag-ask');
-      initDraggableWindow('win-replie', 'drag-replie');
+      initDraggableWindow('win-popup-info', 'drag-popup-info');
       initDraggableWindow('win-randomizer', 'drag-randomizer');
       initDraggableWindow('win-settings', 'drag-settings');
       initDraggableWindow('win-chat-settings', 'drag-chat-settings');
@@ -5773,7 +5632,7 @@ const _origGetElementById = document.getElementById.bind(document);
         if (_po) {
           _po = _po.toLowerCase();
           if (_po === 'voice') _po = 'voice-settings';
-          if (_po === 'reply') _po = 'replie';
+          if (_po === 'reply' || _po === 'replie') _po = 'popup-info';
           if (_po === 'users') _po = 'user-manager';
           if (_po === name) { try { window.focus(); } catch (_) {} return; }
         }
@@ -5817,6 +5676,7 @@ const _origGetElementById = document.getElementById.bind(document);
             win.classList.remove('minimized');
             win.style.display = 'flex';
             if (typeof bringWindowToFront === 'function') bringWindowToFront(win);
+            if (name === 'popup-info') window.BP3PopupInfoWindow?.open();
             if (name === 'settings' && section) {
               if (typeof switchSettingsSection === 'function') switchSettingsSection(section);
             }
@@ -5832,7 +5692,7 @@ const _origGetElementById = document.getElementById.bind(document);
         'voice-settings': { w: 760, h: 790 },
         'giveaway': { w: 760, h: 600 },
         'ask': { w: 700, h: 580 },
-        'replie': { w: 700, h: 560 },
+        'popup-info': { w: 620, h: 820 },
         'randomizer': { w: 1060, h: 780 },
         'chat-widget': { w: 900, h: 680 },
         'author-profile': { w: 780, h: 800 },
@@ -6025,6 +5885,7 @@ const _origGetElementById = document.getElementById.bind(document);
 
     function openToolWindow(name, section) {
       if (name === 'voice') name = 'voice-settings';
+      if (name === 'reply' || name === 'replie') name = 'popup-info';
       if (name === 'settings' && section) {
         try {
           localStorage.setItem('bp3_settings_target_section', section);
@@ -6054,7 +5915,7 @@ const _origGetElementById = document.getElementById.bind(document);
         if (_po) {
           _po = _po.toLowerCase();
           if (_po === 'voice') _po = 'voice-settings';
-          if (_po === 'reply') _po = 'replie';
+          if (_po === 'reply' || _po === 'replie') _po = 'popup-info';
           if (_po === 'users') _po = 'user-manager';
           if (_po === name) { try { window.focus(); } catch (_) {} return; }
         }
@@ -6079,6 +5940,7 @@ const _origGetElementById = document.getElementById.bind(document);
       win.classList.add('active');
 
       win.classList.remove('minimized');
+      if (name === 'popup-info') window.BP3PopupInfoWindow?.open();
 
       if (name === 'settings' && section) {
         if (typeof switchSettingsSection === 'function') {
@@ -6100,7 +5962,7 @@ try {
       const railMap = {
         'giveaway': 'btnRailGw',
         'ask': 'btnRailAsk',
-        'replie': 'btnRailReplie',
+        'popup-info': 'btnRailPopupInfo',
         'randomizer': 'btnRailRandomizer',
         'user-manager': 'btnRailUserManager',
         'settings': 'btnRailSettings',
@@ -6116,7 +5978,7 @@ try {
       const titles = {
         'giveaway': 'Giveaway Tool สุ่มแจกรางวัล',
         'ask': 'ASK Widget สร้างโพลสด',
-        'replie': 'Replie Tools ตอบกลับภาพ',
+        'popup-info': 'ตั้งค่า Popup Info',
         'randomizer': 'Quick Randomizer สุ่มด่วน',
         'user-manager': 'จัดการรายชื่อคนดู',
         'settings': 'การตั้งค่าระบบ',
@@ -6131,7 +5993,7 @@ try {
       if (!name) return;
       name = (name || '').toLowerCase();
       if (name === 'voice') name = 'voice-settings';
-      if (name === 'reply') name = 'replie';
+      if (name === 'reply' || name === 'replie') name = 'popup-info';
       if (name === 'users') name = 'user-manager';
       try { window.bp3StopToolDemo && window.bp3StopToolDemo(name); } catch (_) {}
       if (name === 'overlay-plus-settings' && typeof window.persistOverlayPlusSettings === 'function') {
@@ -6149,7 +6011,7 @@ try {
       if (isStandalone) {
         let targetTool = (popoutParam || name || '').toLowerCase();
         if (targetTool === 'voice') targetTool = 'voice-settings';
-        if (targetTool === 'reply') targetTool = 'replie';
+        if (targetTool === 'reply' || targetTool === 'replie') targetTool = 'popup-info';
         if (targetTool === 'users') targetTool = 'user-manager';
         
         // Hide DOM immediately for instant visual feedback
@@ -6254,7 +6116,7 @@ try {
       const railMap = {
         'giveaway': 'btnRailGw',
         'ask': 'btnRailAsk',
-        'replie': 'btnRailReplie',
+        'popup-info': 'btnRailPopupInfo',
         'randomizer': 'btnRailRandomizer',
         'user-manager': 'btnRailUserManager',
         'settings': 'btnRailSettings',
@@ -6673,15 +6535,8 @@ try {
     }
 
     // ----------------------------------------------------
-    // 5. Replie Tabs & 9-Grid Position Selector
+    // 5. 9-Grid Position Selector
     // ----------------------------------------------------
-    function switchReplieTab(tabNum) {
-      const document = getToolDocument('replie');
-      document.getElementById('btnReplieTab1').classList.toggle('active', tabNum === 1);
-      document.getElementById('btnReplieTab2').classList.toggle('active', tabNum === 2);
-      document.getElementById('paneReplieTab1').style.display = tabNum === 1 ? 'block' : 'none';
-      document.getElementById('paneReplieTab2').style.display = tabNum === 2 ? 'block' : 'none';
-    }
 
     function selectPosBtn(btn) {
       const parent = btn.parentElement;
@@ -11054,7 +10909,6 @@ savedOrder.forEach(id => {
     window.removeLastPrizeRow = removeLastPrizeRow;
     window.switchAskTab = switchAskTab;
     window.addAskChoice = addAskChoice;
-    window.switchReplieTab = switchReplieTab;
     window.selectPosBtn = selectPosBtn;
     window.switchRandTab = switchRandTab;
     window.runSpinRandomizer = runSpinRandomizer;
@@ -14966,10 +14820,10 @@ savedOrder.forEach(id => {
     // closing a tool window hides any demo/test it left on the OBS overlay
     window.bp3StopToolDemo = function (name) {
       name = String(name || '').toLowerCase();
-      if (name === 'reply') name = 'replie';
+      if (name === 'reply' || name === 'replie') name = 'popup-info';
       if (name === 'ask') { if (_akDemoOn) askT2SetDemo(false, 'ปิดอัตโนมัติเพราะปิดหน้าต่าง ASK แล้ว'); }
       else if (name === 'randomizer') { if (window.BP3RandomizerStopDemo) window.BP3RandomizerStopDemo(); }
-      else if (name === 'replie') { if (window.BP3ReplieStopDemo) window.BP3ReplieStopDemo(); if (window._rpPanelTest) { window._rpPanelTest = false; if (window.BP3_BUS) window.BP3_BUS.emit('REPLIE_DISMISS', {}); } }
+      else if (name === 'popup-info') { if (window.BP3ReplieStopDemo) window.BP3ReplieStopDemo(); window.BP3PopupInfoWindow?.close(); }
     };
     window.addEventListener('pagehide', () => { try { const n = new URLSearchParams(location.search).get('popout'); if (n) window.bp3StopToolDemo(n); } catch (_) {} });
     function askT2RealPoll() { const ph = window._askPollState && window._askPollState.phase; return !!(window._askPollActive || (ph && ph !== 'idle')); }
@@ -16083,7 +15937,7 @@ savedOrder.forEach(id => {
       <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; padding: 8px 10px; background: rgba(255,255,255,0.03); border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
         <input type="checkbox" id="chkBlockReplie" style="accent-color: #5865f2; width: 17px; height: 17px; margin-top: 2px;">
         <div>
-          <div style="font-weight: 600; font-size: 13px; color: #e2e8f0;">🤖 ไม่ให้ใช้คำสั่ง replie (บล็อกแชทบอท)</div>
+          <div style="font-weight: 600; font-size: 13px; color: #e2e8f0;">🤖 ไม่ให้ใช้คำสั่งแชท</div>
           <div style="font-size: 11.5px; color: #94a3b8; line-height: 1.4;">ไม่ให้บอทโต้ตอบหรือประมวลผลคำสั่งจากผู้ใช้นี้</div>
         </div>
       </label>

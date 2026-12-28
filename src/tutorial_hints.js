@@ -12,7 +12,7 @@
     'home.platforms': 't_xk2uwbak/p_gyry0moa', 'home.rail': 't_asdx0b6t/p_7qeyohap',
     'win.voice-settings': 't_8nf4ed2e/p_ekmzgi0b', 'voice.rvc': 't_8nf4ed2e/p_vsji2e52', 'voice.pitch': 't_8nf4ed2e/p_ok5zq0ej', 'voice.position': 't_8nf4ed2e/p_04o4b4k2',
     'win.relay': 't_68vfpfa5/p_s110x0go', 'win.user-manager': 't_5u9ug7xr/p_6v77isgj', 'win.author-profile': 't_5u9ug7xr/p_diu86isr', 'win.randomizer': 't_z5fhamsa/p_qkxrl9ct',
-    'win.replie': 't_k4hde6ww/p_4k83trhx', 'win.game-overlay': 't_i16kd0jr/p_zpyivbvp', 'win.tts-recorder': 't_1obmcubz/p_s4okpxhb',
+    'win.game-overlay': 't_i16kd0jr/p_zpyivbvp', 'win.tts-recorder': 't_1obmcubz/p_s4okpxhb',
     'win.ask': 't_w5561xaj/p_cc5vrimk', 'ask.look': 't_w5561xaj/p_37ozfxcq', 'ask.history': 't_w5561xaj/p_fr4pejxx',
     'win.alerts': 't_o7b77b29/p_yesmhd9u', 'alerts.donations': 't_4shdu26r/p_pz0kyrw5', 'alerts.followers': 't_vf6yv7v4/p_4xya0rrz',
     'win.composer': 't_v29sdfnj/p_x5ntvng7', 'composer.pages': 't_v29sdfnj/p_m42gm9wd', 'composer.layers': 't_v29sdfnj/p_9kpsatcm',

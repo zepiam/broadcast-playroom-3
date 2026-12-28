@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory(prefix='bp3-cursor-') as folder:
    # Giveaway rail is gated (src/index.html bp3-giveaway-gate): 20 clicks on the local status dot turn it on.
    for _ in range(20):app.locator('#statusDotLocal').click()
    app.locator('#btnRailGw').wait_for(state='visible')
-   for rail in ['#btnRailAsk','#btnRailGw','#btnRailRandomizer','#btnRailReplie','#btnRailSettings']:  # #btnRailPlayroom dropped: hidden in shipped UI (display:none !important, no other entry)
+   for rail in ['#btnRailAsk','#btnRailGw','#btnRailRandomizer','#btnRailPopupInfo','#btnRailSettings']:  # #btnRailPlayroom dropped: hidden in shipped UI (display:none !important, no other entry)
     with app.expect_popup() as info:app.locator(rail).click()
     popup=info.value;popup.set_default_timeout(8000);popup.wait_for_load_state('domcontentloaded');popup.locator('.win-resize-handle').first.wait_for(state='attached')
     check('Detached tool hides embedded resize grip '+rail,popup.locator('.win-resize-handle').count()>0 and not popup.locator('.win-resize-handle').first.is_visible())

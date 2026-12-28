@@ -33,7 +33,7 @@ async function action(data){const a=data.action,p=data.payload || data;
  case 'open_composer':if(p.page_id)ComposerStudio.switchPage(p.page_id);openToolWindow('composer');break;
  case 'open_ask_tool':openToolWindow('ask');break;
  case 'open_giveaway_tool':openToolWindow('giveaway');break;
- case 'open_replie_tool':openToolWindow('replie');break;
+ case 'open_replie_tool':openToolWindow('popup-info');break;
  case 'ask_start':if(p.question)startAsk(p);else sendAskPollToObs();break;
  case 'ask_poll':case 'trigger_ask':sendAskPollToObs();break;
  case 'ask_end':askWin().endAskPoll();break;
@@ -45,7 +45,7 @@ async function action(data){const a=data.action,p=data.payload || data;
  case 'replie_action':{const name=Object.keys(window._replieCommands || {})[0];if(name)demoReplieAction(name);break;}
  case 'replie_trigger':if(window._replieCommands[p.name])demoReplieAction(p.name);break;
  case 'replie_dismiss':BP3_BUS.emit('REPLIE_DISMISS',{});break;
- case 'replie_toggle':{const rule=window._replieCommands[p.name];if(rule){rule.enabled=rule.enabled===false;localStorage.setItem('bp3_replie_commands',JSON.stringify(window._replieCommands));renderReplieCommands();}break;}
+ case 'replie_toggle':{const rule=window._replieCommands[p.name];if(rule){rule.enabled=rule.enabled===false;localStorage.setItem('bp3_replie_commands',JSON.stringify(window._replieCommands));window.BP3PopupCommands?.refresh();}break;}
  case 'replie_schedule_start':{const prior=schedules.get(p.name);if(prior)clearInterval(prior.timer);const minutes=Math.max(1,Number(p.interval_min)||5),entry={minutes,next:Date.now()+minutes*60000};entry.timer=setInterval(()=>{demoReplieAction(p.name);entry.next=Date.now()+minutes*60000;},minutes*60000);schedules.set(p.name,entry);break;}
  case 'replie_schedule_stop':clearInterval(schedules.get(p.name)?.timer);schedules.delete(p.name);break;
  case 'open_author_modal':openAuthorModal(p.raw_author || p.author,'','','');break;

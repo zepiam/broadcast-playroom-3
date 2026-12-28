@@ -4,7 +4,7 @@ back; the same command is never in line twice, others wait their turn; a picture
 position and size; a timed picture; the chosen entrance and exit; a page without Popup Info; a lost connection; an old
 Replie command looks as before; nothing animates forever.
 In the settings: the two tabs, a command made, renamed, given a theme and a picture, kept in the app; ▶ and the sliders
-reach OBS; an old command changed and put back; the Replie window. The browser test button is gone.
+reach OBS; an old command changed and put back; the settings window behind the rail button and the Composer, both ways.
 usage: python tests/verify_popup_commands.py [folder for pictures]"""
 import json, os, sys, tempfile, threading, time
 from pathlib import Path
@@ -119,13 +119,38 @@ with sync_playwright() as p:
     cp.click('.pc-card[data-cmd="!discord"] [data-pc="del"]'); cp.click('[data-pc="yes"]'); check('delete asks first, then removes', app.evaluate("!('!discord' in _replieCommands)"))
     cp.click('[data-pi-tab="time"]'); cp.click('#piMsgList [data-pi-kind="image"]'); check('a timed message can be a picture too', cp.locator('#piMsgList .pi-pic-box').first.is_visible() and not cp.locator('#piMsgList .pi-in-text').first.is_visible())
     if SHOTS: cp.locator('[data-pi-pane="time"] .comp-card-section').first.screenshot(path=SHOTS + '/timed_set.png')
-    # ── the Replie window ──
-    rp = ctx.new_page(); rp.goto(B + '/index.html?popout=replie'); rp.wait_for_timeout(1500)
-    check('the Replie window lists them all', rp.locator('#rpList .rp-item').count() == 3 and 'Popup Info' in rp.inner_text('#rpList'))
-    rp.click('[data-edit="!ตาราง"]'); check('edit opens the same card', rp.locator('#popupCommandDialog [data-pc-f="text"]').input_value() == 'จันทร์ พุธ ศุกร์')
-    if SHOTS: rp.screenshot(path=SHOTS + '/replie.png')
-    rp.click('#popupCommandDialog .pc-dlg-head button'); rp.click('#btnRpNew'); rp.wait_for_selector('#popupCommandDialog'); rp.click('#popupCommandDialog .pc-dlg-head button'); rp.wait_for_timeout(300)
-    check('a new command left empty is not kept', rp.locator('#rpList .rp-item').count() == 3)
-    rp.click('[data-edit="!old"]'); check('an old command opens its own dialog', rp.locator('#replieCommandEditor').is_visible())
+    # ── the settings in their own window, behind the rail button; the Composer (cp) is still open on the same widget ──
+    with app.expect_popup() as info: app.click('#btnRailPopupInfo')
+    rp = info.value; rp.wait_for_selector('#popupInfoBody #piMsgList'); rp.wait_for_timeout(600)
+    check('the rail button opens the Popup Info settings, no Replie button is left', 'popout=popup-info' in rp.url and app.locator('#btnRailReplie, #win-replie').count() == 0)
+    same = "(sel)=>{const e=document.querySelector(sel);return e.type==='checkbox'?e.checked:e.value}"
+    check('it shows the page on screen, the other page can be picked', rp.locator('#piWinPick option').count() == 2 and rp.locator('#piMsgList').get_attribute('data-pi-id') == 'a')
+    ids = rp.evaluate("['piMsgList','piDuration','piCmdPane'].map(i=>document.querySelectorAll('#'+i).length)"); check('each field is in the window once', ids == [1, 1, 1], ids)
+    set_ = "([sel,v])=>{const e=document.querySelector(sel);e.focus();if(e.type==='checkbox'){e.click();return}e.value=v;e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));e.blur()}"
+    bad = []
+    for sel, a, b2 in (('#piDuration', '33', '21'), ('#piSpeed', '150', '90'), ('#piAnimIn', 'zoom', 'fade'), ('#piClock', 'none', 'time'), ('#piLabelMode', 'date', 'text'), ('#piAlign', 'right', 'left'), ('#piScale', '150', '100'), ('#piMsgList [data-pi-f="label"]', 'ข่าว', 'แจ้ง'), ('#piMsgList [data-pi-f="every"]', '7', '9')):
+        for frm, to, v in ((rp, cp, a), (cp, rp, b2)):
+            frm.evaluate(set_, [sel, v])
+            if not until(to, f"(()=>{{const e=document.querySelector({json.dumps(sel)});return e&&e.value==={json.dumps(v)}}})()", 4000): bad.append((sel, 'window' if frm is rp else 'composer', v, to.evaluate(same, sel)))
+    check('every setting changed in one shows in the other, both ways', not bad, bad)
+    rp.click('#piStyleGrid [data-pi-style]:not(.active) >> nth=2'); st = rp.evaluate("document.querySelector('#piStyleGrid .active').dataset.piStyle")
+    check('a theme too, and OBS gets it', until(cp, f"document.querySelector('#piStyleGrid .active')?.dataset.piStyle==={json.dumps(st)}", 4000) and any(w.get('piStyle') == st for w in json.loads(Path(launch_dev.LAYOUT_FILE).read_text(encoding='utf-8'))['pages'][0]['widgets']))
+    rp.click('#piAddMsg'); n = rp.locator('#piMsgList [data-pi-row]').count(); check('a message added here appears there', n == 2 and until(cp, "document.querySelectorAll('#piMsgList [data-pi-row]').length===2", 4000), n)
+    rp.locator('#piMsgList [data-pi-act="del"]').last.click(); check('and is deleted there', until(cp, "document.querySelectorAll('#piMsgList [data-pi-row]').length===1", 4000))
+    if SHOTS: rp.set_viewport_size({'width': 620, 'height': 820}); rp.screenshot(path=SHOTS + '/win_time.png')
+    rp.click('[data-pi-tab="chat"]'); cp.click('[data-pi-tab="chat"]'); check('the chat commands are the same list', rp.locator('#piCmdPane .pc-card').count() == 3)
+    rp.click('#pcAdd'); rp.fill('.pc-card.open [data-pc-f="name"]', '!ใหม่'); rp.press('.pc-card.open [data-pc-f="name"]', 'Tab'); rp.fill('.pc-card.open [data-pc-f="text"]', 'มาจากปุ่มซ้าย'); rp.wait_for_timeout(500)
+    check('a command made here is in the Composer and works from chat', until(cp, "!!document.querySelector('.pc-card[data-cmd=\"!ใหม่\"]')", 4000) and app.evaluate("_replieCommands['!ใหม่'].pi.text") == 'มาจากปุ่มซ้าย')
+    if SHOTS: rp.screenshot(path=SHOTS + '/win_chat.png')
+    rp.click('.pc-card[data-cmd="!old"] [data-pc="toggle"]'); rp.click('.pc-card[data-cmd="!old"] [data-pc="old"]'); check('an old command still opens its own dialog', rp.locator('#replieCommandEditor').is_visible())
+    if SHOTS: rp.screenshot(path=SHOTS + '/win_old.png')
+    rp.fill('[id="rpe_ticker.text"]', 'แบบเดิม แก้แล้ว'); rp.click('#replieCommandEditor button[type="submit"]')
+    check('saved from there, it stays an old command', until(app, "_replieCommands['!old'].legacyPayload.ticker.text==='แบบเดิม แก้แล้ว'", 3000) and not app.evaluate("!!_replieCommands['!old'].pi"))
+    rp.select_option('#piWinPick', 'b'); check('the picked page is the one that is set', rp.locator('#piMsgList').get_attribute('data-pi-id') == 'b')
+    # no Popup Info anywhere: commands still work, one press adds the widget
+    cp.close(); rp.evaluate("(async()=>{const s=ComposerStudio.state;s.pages.forEach(p=>{p.widgets=p.widgets.filter(w=>w.type!=='popup_info')});await ComposerStudio.saveState(true)})()"); rp.reload(); rp.wait_for_selector('#piWinAdd')
+    check('without the widget: the commands are there and an add button', rp.locator('#piCmdPane .pc-card').count() == 4)
+    if SHOTS: rp.screenshot(path=SHOTS + '/win_none.png')
+    rp.click('#piWinAdd'); check('adding it opens its settings', until(rp, "!!document.querySelector('#popupInfoBody #piMsgList')") and rp.evaluate("document.querySelectorAll('#piMsgList').length") == 1)
     check('no page errors', not errors, errors[:3]); br.close()
 print(f'{sum(res)}/{len(res)}', 'ALL PASS' if all(res) else 'SOME FAILED', flush=True); os._exit(0 if all(res) else 1)

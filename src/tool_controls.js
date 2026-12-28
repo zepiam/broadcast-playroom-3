@@ -2,29 +2,15 @@
   'use strict';
   const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch (_) {return fallback;}};
   const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
-  const posMap={'บนซ้าย':'top-left','บนกลาง':'top','บนขวา':'top-right','ซ้าย':'left','กลาง':'center','ขวา':'right','ล่างซ้าย':'bottom-left','ล่างกลาง':'bottom','ล่างขวา':'bottom-right'};
   const cooldowns=new Map();
   const storedReplie=read('bp3_replie_commands',null);
   if(storedReplie && typeof storedReplie==='object')window._replieCommands=storedReplie;
   else{
     window._replieCommands=window._replieCommands || {};
-    // new users get the sample commands switched off; people already using the app keep them as they were (on)
-    if(window.__bp3FreshProfile){for(const rule of Object.values(window._replieCommands))rule.enabled=false;try{write('bp3_replie_commands',window._replieCommands);}catch(_){}}
+    // new users get the sample commands switched off, as Popup Info commands; people already using the app keep them as they were (on)
+    if(window.__bp3FreshProfile){for(const rule of Object.values(window._replieCommands)){rule.enabled=false;rule.cooldown=10;rule.duration=10;rule.pi={kind:'text',label:'',text:rule.text,style:'',dur:10};}try{write('bp3_replie_commands',window._replieCommands);}catch(_){}}
   }
   function saveReplie(){write('bp3_replie_commands',window._replieCommands);}
-  function replieSettings(){
-    const doc=getToolDocument('replie');return {
-      duration:Number(doc.querySelector('#paneReplieTab2 input[type="number"]')?.value)||4,
-      scale:parseInt(doc.getElementById('lblReplieScale')?.textContent)||100,
-      anchor:posMap[doc.querySelector('#paneReplieTab2 .pos-btn.active')?.textContent.trim()] || 'bottom-right',
-      isLoop:doc.querySelector('#paneReplieTab1 input[type="checkbox"]')?.checked || false
-    };
-  }
-  window.demoReplieAction=function(cmd,text,emotion){
-    const command=window._replieCommands[cmd] || {};
-    window._rpPanelTest=true;
-    window.BP3_BUS?.emit('REPLIE_ACTION',{...command,...replieSettings(),cmd,text:text || command.text,emotion:emotion || command.emotion});
-  };
   window.checkRealReplieCommand=function(msg,effectiveName){
     const userKey=String(msg?.username || msg?.author || effectiveName || '').toLowerCase().trim();
     const blClass=window.BP3Blacklist?.classify(msg);
@@ -35,29 +21,6 @@
     if(Date.now()-(cooldowns.get(cmd)||0)<(Number(rule.cooldown)||0)*1000)return;
     cooldowns.set(cmd,Date.now());demoReplieAction(cmd,`${effectiveName}: ${rule.text || ''}`,rule.emotion,{chat:true});
   };
-  window.renderReplieCommands=function(){
-    const doc=getToolDocument('replie');const tbody=doc.querySelector('#paneReplieTab1 tbody');if(!tbody)return;
-    tbody.replaceChildren();
-    for(const [cmd,rule] of Object.entries(window._replieCommands)){
-      const row=doc.createElement('tr');
-      for(const value of [cmd,rule.imageUrl || '—','ภาพ / ข้อความ',`${Number(rule.cooldown)||0}s`,replieSettings().anchor]){const td=doc.createElement('td');td.textContent=value;row.append(td);}
-      const cell=doc.createElement('td');
-      for(const [label,handler] of [['▶ DEMO',()=>demoReplieAction(cmd,rule.text,rule.emotion)],['✏️ แก้ไข',()=>editReplieCommand(cmd)],['✕',()=>{delete window._replieCommands[cmd];saveReplie();renderReplieCommands();}]]){
-        const button=doc.createElement('button');button.className='btn-topbar-action';button.textContent=label;button.onclick=handler;cell.append(button);
-      }
-      row.append(cell);tbody.append(row);
-    }
-  };
-  window.editReplieCommand=async function(previous){
-    const view=getToolDocument('replie').defaultView;const old=window._replieCommands[previous] || {};
-    const raw=await BP3Dialog.prompt('คำสั่งแชท เช่น !hello',previous || '!hello',{win:view});if(!raw)return;
-    const cmd=raw.trim().toLowerCase();const text=await BP3Dialog.prompt('ข้อความที่จะแสดง',old.text || '',{win:view});if(text===null)return;
-    const imageUrl=await BP3Dialog.prompt('URL รูปภาพ (เว้นว่างได้)',old.imageUrl || '',{win:view});if(imageUrl===null)return;
-    const cooldown=await BP3Dialog.prompt('คูลดาวน์ (วินาที)',String(old.cooldown || 0),{win:view});if(cooldown===null)return;
-    if(previous && previous!==cmd)delete window._replieCommands[previous];
-    window._replieCommands[cmd]={...old,legacyPayload:undefined,text,imageUrl,cooldown:Math.max(0,Number(cooldown)||0)};saveReplie();renderReplieCommands();
-  };
-  window.saveReplieSettings=function(){saveReplie();write('bp3_replie_settings',replieSettings());showToast('บันทึกการตั้งค่า Replie แล้ว');};
   function setupPresets(tool,pane){
     const select=pane.querySelector('.modal-form-group select');if(!select)return;
     select.id=tool+'PresetSelect';const key='bp3_'+tool+'_presets';let presets=read(key,{});
@@ -99,7 +62,7 @@
       for(const [cmd,raw] of Object.entries(tools.replie_commands)){
         window._replieCommands[cmd]={...raw,text:raw.text || raw.ticker?.text || raw.title || '',imageUrl:raw.image_url || raw.image?.image_url || '',cooldown:raw.cooldown_sec ?? tools.replie_cooldown_sec ?? 0,duration:raw.duration_sec ?? tools.replie_default_duration_sec ?? 8,legacyPayload:raw};
       }
-      saveReplie();renderReplieCommands();
+      saveReplie();window.BP3PopupCommands?.refresh();
     }
     if(tools.ask_presets){
       const presets={};for(const preset of tools.ask_presets)presets[preset.name]={question:preset.question || '',choices:preset.choices || [],mode:preset.answer_mode || 'letters',duration:String(preset.duration_sec ?? 0)};
@@ -379,20 +342,14 @@
     if(window.requestAnimationFrame)requestAnimationFrame(()=>{fit();drawLocator();});
   }
   function init(){
-    const doc=getToolDocument('replie');
-    const add=doc.querySelector('#paneReplieTab1 button.primary');if(add)add.onclick=()=>editReplieCommand();
-    const save=doc.querySelector('#win-replie .floating-footer button.primary');if(save)save.onclick=()=>{saveReplieSettings();closeToolWindow('replie');};
-    const loop=doc.querySelector('#paneReplieTab1 input[type="checkbox"]');if(loop)loop.onchange=()=>{if(!loop.checked)window.BP3_BUS?.emit('REPLIE_DISMISS',{});};
-    const settings=read('bp3_replie_settings',null);
-    if(settings){const dur=doc.querySelector('#paneReplieTab2 input[type="number"]');if(dur)dur.value=settings.duration;const scale=doc.querySelector('#paneReplieTab2 input[type="range"]');if(scale){scale.value=settings.scale;doc.getElementById('lblReplieScale').textContent=settings.scale+'%';}doc.querySelectorAll('.pos-btn').forEach(btn=>btn.classList.toggle('active',posMap[btn.textContent.trim()]===settings.anchor));}
-    renderReplieCommands();renderGwTable();
+    renderGwTable();
     setupPresets('ask',document.getElementById('paneAskTab1'));
     setupPresets('randomizer',document.getElementById('paneRandTab1'));
     try{setupRandomizerUI();}catch(error){console.warn('randomizer ui',error);}
     if(new URLSearchParams(location.search).get('tool')==='composer') setTimeout(()=>openToolWindow('composer'),100);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-  // Replie is edited in its own window; chat triggers it here in the main window: take saved changes at once
+  // chat commands are edited in the Popup Info settings, often in another window; chat triggers it here in the main window: take saved changes at once
   window.addEventListener('storage',e=>{
     if(e.key==='bp3_replie_commands')window._replieCommands=read('bp3_replie_commands',{});
   });

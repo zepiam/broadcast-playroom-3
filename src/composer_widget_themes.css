@@ -1555,14 +1555,14 @@
   .pc-btn { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #f1f5f9; cursor: pointer; font-size: 12.5px; font-weight: 600; font-family: inherit; }
   .pc-btn:hover { background: rgba(255,255,255,.12); }
   .pc-btn.danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
-  .pc-dlg { width: min(480px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: #2b2d31; color: #f2f3f5; }
-  .pc-dlg[open] { margin: auto; }
-  .pc-dlg .cwc-input { padding: 9px 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,.16); background: #1e1f22; color: #f2f3f5; font: 500 14px/1.45 inherit; font-family: inherit; }
-  .pc-dlg .cwc-input:focus { outline: 2px solid var(--app-accent, var(--dc-blurple, #5865f2)); outline-offset: 0; }
-  .pc-dlg .comp-field-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
   .pc-body .comp-field-row { margin: 9px 0 0; }
-  .pc-dlg::backdrop { background: rgba(0,0,0,.6); }
-  .pc-dlg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 16px; font-weight: 700; }
+  /* the settings in their own window: outside the Composer the fields need their looks here */
+  .pi-win-body { container-type: inline-size; padding: 14px; overflow-y: auto; }
+  .pi-win-body .comp-card-section + .comp-card-section { margin-top: 10px; }
+  .pi-win-pick { margin-bottom: 10px; }
+  .pi-win-none { display: flex; flex-direction: column; gap: 6px; padding: 16px; margin-bottom: 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); font-size: 13px; line-height: 1.55; color: #cbd5e1; }
+  .pi-win-none b { font-size: 15px; color: #f2f3f5; } .pi-win-none .pi-add { margin-top: 8px; }
+  @container (min-width: 520px) { .pi-win-body .pi-style-grid { grid-template-columns: repeat(3, 1fr); } }
   .pi-add { width: 100%; padding: 8px; border-radius: 8px; border: 1px dashed rgba(56,189,248,.5); background: transparent; color: #7dd3fc; cursor: pointer; font-size: 12.5px; font-weight: 600; }
   .pi-style-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .pi-style-tile { display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 10px 6px 6px; border-radius: 8px; cursor: pointer; overflow: hidden;

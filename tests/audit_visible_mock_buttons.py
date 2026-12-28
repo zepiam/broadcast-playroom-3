@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as tmp:
   with sync_playwright() as p:
    browser=p.chromium.launch();ctx=browser.new_context();ctx.add_init_script("localStorage.setItem('bp3_master_tts','false')");page=ctx.new_page();page.goto(f'http://127.0.0.1:{server.server_port}/index.html')
    found=[]
-   for button in ['#btnRailSettings','#btnRailAsk','#btnRailGw','#btnRailRandomizer','#btnRailReplie','#btnRailPlayroom','#btnRailUserManager','#btnRailVoiceSettings']:
+   for button in ['#btnRailSettings','#btnRailAsk','#btnRailGw','#btnRailRandomizer','#btnRailPopupInfo','#btnRailPlayroom','#btnRailUserManager','#btnRailVoiceSettings']:
     with page.expect_popup() as opened:page.locator(button).click()
     popup=opened.value;popup.wait_for_load_state();popup.wait_for_timeout(150)
     if button=='#btnRailSettings':

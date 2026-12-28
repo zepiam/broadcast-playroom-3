@@ -9,9 +9,9 @@ TITLES = {
  'voice-settings':'ตั้งค่าเสียงอ่าน','chat-settings':'ตั้งค่าแชท','chat-widget':'ปรับแต่ง Chat Widget',
  'author-profile':'โปรไฟล์ผู้ชม',
  'giveaway':'สุ่มแจกรางวัล','ask':'ASK ตั้งคำถามโหวต',
- 'replie':'Replie ข้อความตอบกลับ','randomizer':'สุ่มชื่อ',
+ 'popup-info':'ตั้งค่า Popup Info','randomizer':'สุ่มชื่อ',
 }
-FREE_WINDOWS = frozenset(('giveaway','ask','randomizer','replie'))
+FREE_WINDOWS = frozenset(('giveaway','ask','randomizer','popup-info'))
 
 def set_owner(hwnd, owner):
     import win32con,win32gui

@@ -1,4 +1,4 @@
-"""Replie sample commands (!hi !gg !bye !cheer): off for a brand-new user; people already using the app keep them
+"""Sample chat commands (!hi !gg !bye !cheer): off for a brand-new user; people already using the app keep them
 as they were (on when never changed, or whatever they saved)."""
 import json, os, sys, tempfile, threading
 from pathlib import Path
@@ -32,9 +32,9 @@ def run(br, label, seed):
     fired = page.evaluate("window.__rp.includes('!hi')")
     page.reload(); page.wait_for_function("typeof injectIncomingChat==='function'"); page.wait_for_timeout(1200)
     state2 = page.evaluate("Object.fromEntries(%s.map(c=>[c, window._replieCommands[c] ? window._replieCommands[c].enabled!==false : null]))" % json.dumps(SAMPLES))
-    with page.expect_popup() as info: page.locator('#btnRailReplie').click()
+    with page.expect_popup() as info: page.locator('#btnRailPopupInfo').click()
     rp = info.value; rp.wait_for_load_state('domcontentloaded'); rp.wait_for_timeout(1200)
-    sw = rp.evaluate("Object.fromEntries([...document.querySelectorAll('[data-sw]')].map(b=>[b.dataset.sw, b.getAttribute('aria-checked')||b.getAttribute('aria-pressed')||b.className]))")
+    sw = rp.evaluate("Object.fromEntries([...document.querySelectorAll('.pc-card')].map(b=>[b.dataset.cmd, [b.querySelector('[data-pc=on]').checked, b.dataset.kind || 'old']]))")
     ctx.close()
     return state, fired, state2, sw
 with sync_playwright() as p:
@@ -43,10 +43,11 @@ with sync_playwright() as p:
     check('new user: all 4 sample commands are off', st == {c: False for c in SAMPLES}, st)
     check('new user: chat "!hi" does nothing', not fired)
     check('new user: still off after reopening the app', st2 == {c: False for c in SAMPLES}, st2)
-    check('new user: Replie window shows them switched off', sw and all(('false' in str(v)) or ('on' not in str(v).split()) for v in sw.values()), sw)
-    st, fired, st2, _ = run(br, 'existing user', {'bp3_custom_nicknames': '{}', 'bp3_platform_audio': '{}'})
+    check('new user: the Popup Info settings show them switched off, as Popup Info commands', sw == {c: [False, 'text'] for c in SAMPLES}, sw)
+    st, fired, st2, sw = run(br, 'existing user', {'bp3_custom_nicknames': '{}', 'bp3_platform_audio': '{}'})
     check('existing user who never changed Replie: samples stay on', st == {c: True for c in SAMPLES}, st)
     check('existing user: chat "!hi" still works', fired)
+    check('existing user: still the old kind, so the stream looks the same', sw == {c: [True, 'old'] for c in SAMPLES}, sw)
     check('existing user: still on after reopening', st2 == {c: True for c in SAMPLES}, st2)
     saved = {'!hi': {'text': 'hello', 'enabled': True}, '!gg': {'text': 'gg', 'enabled': False}}
     st, fired, _, _ = run(br, 'saved', {'bp3_replie_commands': json.dumps(saved)})

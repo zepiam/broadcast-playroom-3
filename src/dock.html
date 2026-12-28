@@ -242,7 +242,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    background: #2563eb linear-gradient(135deg, #2563eb, #7c3aed);
     color: #fff;
     border: none;
     border-radius: 6px;
@@ -3133,31 +3133,17 @@ window.addEventListener('keydown', function (e) {
 
 
     <!-- MODULE: ASK / POLL LIVE HUB -->
-    <!-- MODULE: REPLIE (ตอบกลับภาพ & ข้อความบนจอ) -->
+    <!-- MODULE: POPUP INFO CHAT COMMANDS (ids keep the old name replie) -->
     <div class="section-card" id="mod_replie" data-module="replie">
       <div class="section-head">
         <span class="section-title" style="color: var(--dk-38bdf8);">
           <span class="drag-handle" title="ลากเพื่อย้ายตำแหน่ง">⠿</span>
-          <span>💬 Replie (ตอบกลับภาพบนจอ)</span>
+          <span>📢 คำสั่งแชท Popup Info</span>
           <span class="collapse-icon" title="คลิกเพื่อพับเก็บ/ขยาย">▾</span>
         </span>
         <span class="section-badge" id="badgeReplieStatus" style="background: rgba(16, 185, 129, 0.15); color: var(--dk-34d399); border: 1px solid rgba(52, 211, 153, 0.3);">พร้อมรับคำสั่ง</span>
       </div>
       <div class="section-body">
-        <!-- COVER WHEN REPLIE WIDGET IS NOT INSTALLED IN OVERLAY COMPOSER -->
-        <div class="dock-module-cover" id="replieLockCover" style="display:none;">
-          <div class="cover-icon">⚠️</div>
-          <div class="cover-title">ยังไม่ได้วาง Widget Replie บน Overlay</div>
-          <div class="cover-desc">กรุณาเพิ่ม Widget Replie ใน Overlay Composer เพื่อเปิดใช้งานเครื่องมือนี้ครับ</div>
-          <div style="display:flex; gap:8px; width:100%; justify-content:center; flex-wrap:wrap; margin-top:6px;">
-            <button type="button" class="cover-btn-composer" onclick="openComposer()">
-              <span>🌐</span> เปิด Composer
-            </button>
-            <button type="button" class="cover-btn-composer" style="background:var(--dk-1e293b); border-color:rgba(var(--dk-acc-rgb),0.4); color:var(--dk-38bdf8);" onclick="sendAction('open_replie_tool')">
-              <span>💬</span> เปิด Replie Tools
-            </button>
-          </div>
-        </div>
         <!-- Live Status Bar with Countdown Progress Bar -->
         <div id="replieLiveStatus" style="display:none; flex-direction:column; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; gap: 7px; overflow: hidden;">
           <div style="display:flex; align-items:center; justify-content:space-between;">
@@ -3180,6 +3166,7 @@ window.addEventListener('keydown', function (e) {
         <div id="replieCommandList" style="display:flex; flex-direction:column; gap:6px;">
           <!-- Dynamically populated from status.replie.commands -->
         </div>
+        <button type="button" class="cover-btn-composer" style="width:100%; justify-content:center; margin-top:8px;" onclick="sendAction('open_replie_tool')">⚙️ ตั้งค่า Popup Info</button>
       </div>
     </div>
 
@@ -3306,7 +3293,7 @@ window.addEventListener('keydown', function (e) {
     game_result:     { id: 'mod_game_result',     name: '🏆 Game Result' },
     speedrun:        { id: 'mod_speedrun',        name: '⏱️ จับเวลา' },
     ask:             { id: 'mod_ask',             name: '💬 ASK โพล & คำถาม' },
-    replie:          { id: 'mod_replie',          name: '💬 Replie ตอบกลับภาพบนจอ' }
+    replie:          { id: 'mod_replie',          name: '📢 คำสั่งแชท Popup Info' }
     // Giveaway is not in the Dock while it is on hold (owner 2026-12-19); its card stays in the page, hidden
   };
 
@@ -4523,13 +4510,13 @@ window.addEventListener('keydown', function (e) {
     chat: '💬', alert: '🔔', viewer: '👥', clock: '🕐',
     image: '🖼️', webcam: '📷', text: '📝',
     video: '🎬', now_playing: '🎵', popup_info: '📢', event_list: '📋', mask: '🎭', goal_bar: '🎯', game_result: '🏆', speedrun: '⏱️', input_display: '⌨️', audio_wave: '〰️', emote_party: '🎉',
-    avatar: '😊', donate_goal: '🎯', ask: '🗳️', giveaway: '🎁', replie: '💬'
+    avatar: '😊', donate_goal: '🎯', ask: '🗳️', giveaway: '🎁', replie: '📢'
   };
   const DOCK_WIDGET_LABELS = {
     chat: 'Chat', alert: 'Custom URL', viewer: 'Viewer Count', clock: 'Clock',
     image: 'Image', webcam: 'Webcam', text: 'Text',
     video: 'Video', now_playing: 'Now Playing', popup_info: 'Popup Info', event_list: 'Event List', mask: 'MASK', goal_bar: 'Goal', game_result: 'Game Result', speedrun: 'จับเวลา', input_display: 'Input Display', audio_wave: 'Waveform', emote_party: 'Emote Party',
-    avatar: 'Avatar', donate_goal: 'Donate Goal', ask: 'ASK (โพล)', giveaway: 'Giveaway (แจกรางวัล)', replie: 'Replie (ตอบกลับภาพ)'
+    avatar: 'Avatar', donate_goal: 'Donate Goal', ask: 'ASK (โพล)', giveaway: 'Giveaway (แจกรางวัล)', replie: 'คำสั่งแชท Popup Info'
   };
 
   function openOverlayComposer() {

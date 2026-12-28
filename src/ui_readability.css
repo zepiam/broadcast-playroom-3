@@ -53,8 +53,10 @@ html[data-ui-text-size="xlarge"] #sec-block .tool-table tr { display:grid; grid-
 html[data-ui-text-size="xlarge"] #sec-block .tool-table td { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; padding:4px; border:0; }
 html[data-ui-text-size="xlarge"] #sec-block .tool-table td:first-child { grid-column:1/-1; align-items:flex-start; overflow-wrap:anywhere; }
 html[data-ui-text-size="xlarge"] #sec-block .tool-table td:last-child { grid-column:1/-1; align-items:flex-end; }
-html[data-ui-text-size="xlarge"] #sec-block .tool-table td:nth-child(2)::before { content:'Replie'; }
+html[data-ui-text-size="xlarge"] #sec-block .tool-table td:nth-child(2)::before { content:'TTS'; }
 html[data-ui-text-size="xlarge"] #sec-block .tool-table td:nth-child(3)::before { content:'Overlay'; }
-html[data-ui-text-size="xlarge"] #sec-block .tool-table td:nth-child(4)::before { content:'TTS'; }
+html[data-ui-text-size="xlarge"] #sec-block .tool-table td:nth-child(4)::before { content:'คำสั่งแชท'; }
 html[data-ui-text-size="xlarge"] #sec-block .tool-table td:nth-child(5)::before { content:'ทุกส่วน'; }
+html[lang="en"][data-ui-text-size="xlarge"] #sec-block .tool-table td:nth-child(4)::before { content:'Chat commands'; }
+html[lang="en"][data-ui-text-size="xlarge"] #sec-block .tool-table td:nth-child(5)::before { content:'All'; }
 html[data-ui-text-size="xlarge"] #sec-block .tool-table td::before { font-size:.85em; text-align:center; overflow-wrap:anywhere; }

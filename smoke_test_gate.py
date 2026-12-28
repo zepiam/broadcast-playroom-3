@@ -86,7 +86,7 @@ def run_smoke_test(root_path=None) -> bool:
 
         # 3. INTERACTIVE VERIFICATION: Test that EVERY tool window can actually be opened!
         tools_to_test = [
-            'settings', 'giveaway', 'ask', 'replie', 'randomizer',
+            'settings', 'giveaway', 'ask', 'popup-info', 'randomizer',
             'user-manager', 'chat-widget', 'voice-settings', 'game-overlay', 'composer'
         ]
 

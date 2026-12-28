@@ -64,7 +64,7 @@ with sync_playwright() as p:
     def tool(name, section=None):
         with c.expect_page() as i: main.evaluate('([n,s])=>{openToolWindow(n,s)}', [name, section])
         i.value.wait_for_load_state(); i.value.wait_for_timeout(1300); return i.value
-    for name in ('voice-settings', 'relay', 'author-profile', 'user-manager', 'randomizer', 'replie', 'game-overlay', 'alerts', 'ask'):
+    for name in ('voice-settings', 'relay', 'author-profile', 'user-manager', 'randomizer', 'popup-info', 'game-overlay', 'alerts', 'ask'):
         x = tool(name); every(x, name)
         if name == 'ask':
             for n in (2, 3): x.click(f'#btnAskTab{n}'); x.wait_for_timeout(200); every(x, f'ask tab {n}')

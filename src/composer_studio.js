@@ -1064,9 +1064,10 @@
     try { renderPageTabs(); renderCanvasWidgets(); renderLayersList(); updateTransformInspector(); } catch (_) {}
     try {
       // redraw the open settings panel unless the owner is typing in it right now
-      const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.closest('#win-composer');
+      const typing = document.hasFocus() && document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.closest('#win-composer');
       if (!still) renderWidgetCustomizerPanel(null); else if (!typing) renderWidgetCustomizerPanel(sel);
     } catch (_) {}
+    try { piWinSync(); } catch (_) {}
     return true;
   }
   async function reloadLayoutFromServer() {
@@ -1117,6 +1118,8 @@
     renderCanvasWidgets();
     renderLayersList();
     updateTransformInspector();
+    if (new URLSearchParams(location.search).get('popout') === 'popup-info') piWinOpen = true;
+    piWinDraw();
 
     // Auto-fit zoom when window is opened
     window.addEventListener('resize', autoFitCanvas);
@@ -2307,7 +2310,7 @@
     if (!lv.hold && !lv.demo) PI_LIVE.delete(id);
     return false;
   }
-  // ══ Pictures and chat commands (merged with Replie) ══
+  // ══ Pictures and chat commands (Replie moved in here) ══
   // Pictures have a place of their own on the screen, one at a time, beside the bar. Commands use the Popup Info bar
   // (its place and options, a theme of their own if chosen) and go before the timed messages.
   const piStage = () => document.getElementById('obsCanvasStage') || document.getElementById('composerCanvasStage');
@@ -2665,7 +2668,7 @@
         </div>`;
   }
   function piBindSettings(w, redraw, save) {
-    const commit = (panel) => { redraw(); piRemember(w); save(); piRestyle(w); piHoldPing(w); if (panel) renderWidgetCustomizerPanel(w.id); };
+    const commit = (panel) => { redraw(); piRemember(w); save(); piRestyle(w); piHoldPing(w); if (panel) { if (piWinHolds()) piWinDraw(); else renderWidgetCustomizerPanel(w.id); } };
     piHoldPing(w);   // settings open: OBS shows the bar standing still
     [700, 1600].forEach(ms => setTimeout(() => { if (document.querySelector(`#piMsgList[data-pi-id="${CSS.escape(String(w.id))}"]`)) piHoldPing(w); }, ms));   // again soon, in case an OBS page missed the first one
     const demo = (mid) => {
@@ -2757,6 +2760,46 @@
     document.getElementById('piProgressColor')?.addEventListener('input', (e) => { w.piProgressColor = e.target.value; commit(false); });
     document.getElementById('piProgressColor')?.addEventListener('change', () => piPreview(w.id));
   }
+
+  // ══ The Popup Info settings in a window of their own (rail button) ══
+  // The same settings as the panel in the Composer, on the same widget of the same layout: what one window saves,
+  // the others take over at once (CANVAS_LAYOUT_SAVED).
+  let piWinId = null, piWinOpen = false;
+  const piWinBox = () => document.getElementById('popupInfoBody');
+  const piWinHolds = () => { const b = piWinBox(), l = document.getElementById('piMsgList'); return !!(b && l && b.contains(l)); };
+  const piWinAll = () => {
+    const at = getActivePage(), pages = [at, ...state.pages.filter(p => p !== at)].filter(Boolean);   // the page on screen first
+    return pages.flatMap(page => (page.widgets || []).filter(w => w.type === 'popup_info').map(w => ({ page, w })));
+  };
+  function piWinDraw() {
+    const box = piWinBox(); if (!box || !piWinOpen) return;
+    if (getSelectedWidget()?.type === 'popup_info') { state.selectedWidgetId = null; renderWidgetCustomizerPanel(null); }   // the same fields must not be in this page twice
+    const all = piWinAll(), it = all.find(x => String(x.w.id) === piWinId) || all[0], top = box.scrollTop;
+    if (!it) {   // chat commands work without the widget; the rest needs it
+      piWinId = null;
+      box.innerHTML = `<div class="pi-win-none"><b>ยังไม่มี Popup Info บน Overlay</b><span>เพิ่มแล้วจะตั้งข้อความตามเวลา สไตล์แถบ และท่าเข้าออกได้</span><button type="button" class="pi-add" id="piWinAdd">➕ เพิ่ม Popup Info ลง Overlay</button></div>
+        <div class="comp-card-title" style="margin:0 0 8px">💬 คำสั่งแชท</div><div id="piCmdPane"></div>`;
+      box.querySelector('#piWinAdd').addEventListener('click', () => { addWidget('popup_info'); piWinDraw(); });
+      window.BP3PopupCommands?.mount(box.querySelector('#piCmdPane'), () => piOpts({}));
+      return;
+    }
+    piWinId = String(it.w.id);
+    const name = (x) => { const same = all.filter(y => y.page === x.page); return `${x.page.name || ''} · ${x.w.title || 'Popup Info'}${same.length > 1 ? ' ' + (same.indexOf(x) + 1) : ''}`; };
+    box.innerHTML = (all.length > 1 ? `<div class="comp-field-row pi-win-pick"><span class="comp-field-label">ตั้งค่าของ</span><select class="cwc-select" id="piWinPick" data-i18n-skip>${all.map(x => `<option value="${piEsc(x.w.id)}" ${x === it ? 'selected' : ''}>${piEsc(name(x))}</option>`).join('')}</select></div>` : '') + piSettingsHtml(it.w);
+    box.querySelector('#piWinPick')?.addEventListener('change', (e) => { piWinId = e.target.value; piWinDraw(); box.scrollTop = 0; });
+    piBindSettings(it.w, renderCanvasWidgets, saveState);
+    box.scrollTop = top;
+  }
+  // another window saved: take its values, unless this very window is being typed in
+  function piWinSync() {
+    const box = piWinBox(); if (!box || !piWinOpen) return;
+    if (document.hasFocus() && box.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+    piWinDraw();
+  }
+  window.BP3PopupInfoWindow = {
+    open() { piWinOpen = true; if (composerInitialized) piWinDraw(); },
+    close() { piWinOpen = false; const b = piWinBox(); if (b) b.replaceChildren(); }   // the ping to OBS stops with it
+  };
 
   // ══ Event List (type event_list, v3.124) ══
   // Supporters on screen: the latest events (newest first) or the top supporters by a running total.
@@ -11817,9 +11860,7 @@
         </div>`;
     }
 
-    if(w.type==='replie'){specificHtml='<section class="comp-card-section"><div class="comp-card-header">Replie — Bot Commands</div><div class="comp-card-body"><p>แสดงข้อความ รูปภาพ หรือ Combo ตามคำสั่งบอต ใช้พื้นที่เต็ม Canvas และย่อขนาด Widget ไม่ได้</p><button type="button" class="btn-comp-demo-action" id="btnReplieCommands">เปิดคำสั่งและการตั้งค่า Replie</button></div></section>';demoHtml='';}
     bodyEl.innerHTML = demoHtml + specificHtml;
-    bodyEl.querySelector('#btnReplieCommands')?.addEventListener('click',()=>window.openToolWindow?.('replie'));
     window.BP3LegacyControls?.mount(bodyEl,w,()=>{renderCanvasWidgets();saveState();});
     window.BP3ChatControls?.mount(bodyEl,w,()=>{renderCanvasWidgets();saveState(true);});
     if(w.type==='chat')bodyEl.addEventListener('input',event=>{if(/^cwc(Box|Bg)/.test(event.target.id))w.customBoxStyle=true;if(/^cwcTextShadow/.test(event.target.id))w.customTextShadow=true;},true);

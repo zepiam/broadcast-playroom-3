@@ -41,6 +41,7 @@ RECORD = """async()=>{const c=document.createElement('canvas');c.width=640;c.hei
  r.stop();await end;const b=new Uint8Array(await new Blob(d).arrayBuffer());let s='';b.forEach(v=>s+=String.fromCharCode(v));return btoa(s)}"""
 def T(th, en=''): return {'type': 'text', 'text': {'th': th, 'en': en}}
 def M(th, en=None): return {'type': 'media', 'media': {'th': th, 'en': en}}
+def LINK(to): return {'type': 'link', 'to': to, 'text': {'th': 'กดดูวิธี', 'en': 'See how'}}
 def page(i, text, th=None, en=None, text_en=''): return {'id': i, 'blocks': ([M(th, en)] if th else []) + [T(text, text_en)], 'spots': []}
 def topic(i, th, en, *pages): return {'id': i, 'title': {'th': th, 'en': en}, 'pages': list(pages)}
 with sync_playwright() as p:
@@ -56,7 +57,7 @@ with sync_playwright() as p:
 
     a, c, en = picture('#7a4b9e', 's3.png'), picture('#2f7d6b', 'comp_list_th.png'), picture('#b5563c'); v = media(clip, 'webm', 640, 360, poster=picture('#20406b'))
     bad = dict(a, sha256='0' * 64, url=f"{SITE}/api/bp3/tutorial-media/{'0' * 64}.png"); Site.files['0' * 64 + '.png'] = b'x' * a['bytes']
-    long = {'id': 'p9', 'spots': [], 'blocks': [T('หน้านี้เริ่มด้วยข้อความ เล่าว่า Overlay คืออะไรและใช้ทำอะไรได้บ้าง แล้วค่อยมีภาพประกอบทีหลัง\nข้อความยาวได้หลายบรรทัด'), M(a), T('จากนั้นกดปุ่ม **ใส่ลง OBS** แล้วเลือก Scene'), {'type': 'quiz', 'x': 1}, M(c), T('  '), T('ดูตัวอย่างการเคลื่อนไหวได้ด้านล่าง'), M(v), T('จบแล้ว')]}
+    long = {'id': 'p9', 'spots': [], 'blocks': [T('หน้านี้เริ่มด้วยข้อความ เล่าว่า Overlay คืออะไรและใช้ทำอะไรได้บ้าง แล้วค่อยมีภาพประกอบทีหลัง\nข้อความยาวได้หลายบรรทัด'), M(a), T('จากนั้นกดปุ่ม **ใส่ลง OBS** แล้วเลือก Scene'), {'type': 'quiz', 'x': 1}, M(c), T('  '), T('ดูตัวอย่างการเคลื่อนไหวได้ด้านล่าง'), M(v), T('จบแล้ว'), LINK('t2/p4'), LINK('t2/gone'), LINK('https://example.com')]}
     ico = picture('#23a55a'); mark = '[[icon:%s]]' % ico['sha256']; shapes = {i['token']: i['nodes'] for g in json.loads((ROOT / 'docs/tutorial_icons.json').read_text(encoding='utf-8'))['groups'] for i in g['icons']}
     signs = {'type': 'text', 'text': {'th': f'หลังจากเปิดหน้า [[lucide:cog]] ให้กดที่ปุ่ม **[[lucide:plug-zap]] OBS WebSocket** จากนั้นกด {mark} แล้วดูที่ [[bp3:relay]][[lucide:nothing]][[later:x]] ได้เลย', 'en': ''},
              'icons': {ico['sha256']: ico, 'f' * 64: ico}, 'glyphs': dict({k: shapes[k] for k in ('lucide:cog', 'lucide:plug-zap', 'bp3:relay')}, **{'lucide:bad': [['script', {}]], 'lucide:odd': [['path', {'d': 'M0 0', 'onload': 'x', 'fill': 'url(http://x)'}]]})}
@@ -119,13 +120,14 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 1120, 'height': 800}); pg.click('[data-topic="t2"]')
     check('HTML in the text stays text', pg.evaluate("!window.__bad && !document.querySelector('.tu-text img') && document.querySelector('.tu-text').textContent.startsWith('<img')"))
     pg.click('[data-topic="t7"]'); kinds = pg.evaluate("[...document.querySelector('.tu-page').children].map(x=>x.className)")
-    check('text and media in any order, starting with text; unknown and empty blocks left out', kinds == ['tu-name', 'tu-text', 'tu-media', 'tu-text', 'tu-media', 'tu-text', 'tu-media', 'tu-text'], kinds)
+    check('text and media in any order, starting with text; unknown and empty blocks left out', kinds == ['tu-name', 'tu-text', 'tu-media', 'tu-text', 'tu-media', 'tu-text', 'tu-media', 'tu-text', 'tu-link'], kinds)
     check('the page heading: plain text, smaller than the topic name', pg.evaluate("(()=>{const n=document.querySelector('.tu-name'),f=e=>parseFloat(getComputedStyle(e).fontSize);return n.textContent==='ขั้นแรก <b>'&&f(n)<f(document.querySelector('.tu-title'))})()"))
     check('a long page scrolls, title and dots stay', pg.evaluate("(()=>{const p=document.querySelector('.tu-page'),m=document.querySelector('.tu-main');return p.scrollHeight>p.clientHeight+50&&m.scrollHeight<=m.clientHeight+1})()"))
     check('a clip below the screen does not play yet', pg.evaluate("document.querySelector('.tu-page video').paused")); pg.wait_for_timeout(300)
     if SHOTS: pg.screenshot(path=str(SHOTS / 'tu6.png'))
     pg.evaluate("document.querySelector('.tu-page').scrollTop=99999;0"); check('it plays once scrolled to', until("!document.querySelector('.tu-page video').paused"))
     if SHOTS: pg.wait_for_timeout(500); pg.screenshot(path=str(SHOTS / 'tu7.png'))
+    pg.click('.tu-link'); check('a link button opens its topic at that page; a link to nowhere is left out', until("document.querySelector('.tu-topic[aria-current]')?.dataset.topic==='t2'"))
     pg.click('[data-topic="t8"]'); until("document.querySelector('img.tu-icon')?.naturalWidth>0")
     got = pg.evaluate("(()=>{const t=document.querySelector('.tu-text');return [t.textContent,t.querySelectorAll('svg.tu-icon').length,t.querySelectorAll('img.tu-icon').length,!!t.querySelector('b svg'),Math.round(t.querySelector('svg').getBoundingClientRect().height),document.querySelectorAll('.tu-text')[1].querySelectorAll('svg').length]})()")
     check('icons inside a sentence: line icons, own picture, in a highlight; unknown marks leave no text', got == ['หลังจากเปิดหน้า  ให้กดที่ปุ่ม  OBS WebSocket จากนั้นกด  แล้วดูที่  ได้เลย', 3, 1, True, 24, len(shapes)], got)

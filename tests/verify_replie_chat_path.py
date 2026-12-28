@@ -1,4 +1,4 @@
-"""Replie from real chat: a command made in the Replie window, with that window CLOSED afterwards, is triggered by
+"""Chat commands from real chat: a command made in the settings window, with that window CLOSED afterwards, is triggered by
 chat arriving through chat_bridge (the real path) and shows on the OBS page; cooldown, turning it off, blocked
 users and command-with-words are honoured; the overlay clears itself after the set time."""
 import os, sys, tempfile, threading
@@ -37,15 +37,15 @@ with sync_playwright() as p:
     def wait_shown(txt, ms=5000):
         try: obs.wait_for_function("t=>document.body.innerText.includes(t)", arg=txt, timeout=ms); return True
         except Exception: return False
-    # make the command in the Replie window: 10 s cooldown, shown 3 s
-    with app.expect_popup() as info: app.locator('#btnRailReplie').click()
+    # make the command in the settings window: 10 s cooldown, shown 3 s
+    with app.expect_popup() as info: app.locator('#btnRailPopupInfo').click()
     rp = info.value; rp.wait_for_load_state('domcontentloaded'); rp.wait_for_timeout(800)
     rp.evaluate("editReplieCommandClassic()"); rp.locator('#rpe_command').fill('!hug')
     rp.locator('[id="rpe_ticker.text"]').fill('ส่งกอดให้ทุกคน'); rp.locator('#rpe_duration_sec').fill('3'); rp.locator('#rpe_cooldown').fill('10')
     rp.locator('#replieCommandEditor button[type="submit"]').click(); rp.locator('#replieCommandEditor').wait_for(state='detached')
     app.wait_for_function("!!(window._replieCommands||{})['!hug']", timeout=3000)
     rp.close(run_before_unload=True); app.wait_for_timeout(800)
-    check('command saved and known to the main window after the Replie window closed', app.evaluate("!!window._replieCommands['!hug']"))
+    check('command saved and known to the main window after the settings window closed', app.evaluate("!!window._replieCommands['!hug']"))
     say('Viewer1', '!hug')
     check('chat "!hug" shows the reply on the OBS page', wait_shown('ส่งกอดให้ทุกคน'))
     check('  the trigger came from Viewer1', fired('Viewer1'))

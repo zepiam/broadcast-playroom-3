@@ -115,6 +115,12 @@
     drawPage();
   }
 
+  // from a button inside the page: its main heading opens and the topic shows in the list
+  function jump(to, page) {
+    const s = doc.sections.find(x => x.topics.includes(to)); if (s && shut.delete(s.id)) drawSide();
+    go(to.id, page); body().querySelector('.tu-topic[aria-current]')?.scrollIntoView({ block: 'nearest' }); body().querySelector('.tu-page').focus({ preventScroll: true });
+  }
+
   function mediaBox(f) {
     const box = make('div', 'tu-media'); box.style.setProperty('--w', f.width || 1280); box.style.setProperty('--h', f.height || 720);   // the place is kept before the file arrives
     const fail = () => {
@@ -144,10 +150,15 @@
       b.disabled = !t.pages[pageAt + dir]; if (!many) b.hidden = true; b.onclick = () => turn(dir); return b;
     };
     const page = make('div', 'tu-page'); page.tabIndex = 0;   // Up / Down scroll a long page
-    let long = p.blocks.length > 2;
+    let long = p.blocks.filter(b => b.type !== 'link').length > 2;
     const name = pick(p.title); if (name) page.append(own(make('h3', 'tu-name', name)));   // a page may have its own heading
     p.blocks.forEach(b => {
       if (b.type === 'media') { page.append(mediaBox(b.media[lang()] || b.media.th || b.media.en)); return; }
+      if (b.type === 'link') {   // a button to another page; left out when that page is not in this tutorial
+        const [tid, pid] = b.to.split('/'), to = topics().find(x => x.id === tid), at = to ? to.pages.findIndex(x => x.id === pid) : -1;
+        if (at >= 0) { const n = own(make('button', 'tu-link', pick(b.text))); n.type = 'button'; n.onclick = () => jump(to, at); page.append(n); }
+        return;
+      }
       const text = pick(b.text), n = own(make('div', 'tu-text')), runs = b.runs && b.runs[b.text[lang()] ? lang() : b.text.th ? 'th' : 'en'];
       write(n, runs || pieces(text), b);
       if (plain(text).length > 160) long = true; page.append(n);
@@ -158,7 +169,7 @@
     const foot = make('div', 'tu-foot'), all = topics(), after = all[all.indexOf(t) + 1]; foot.append(dots);
     if (after && !t.pages[pageAt + 1]) {   // read to the end: straight on to the next topic, also into the next main heading
       const b = make('button', 'tu-after'); b.type = 'button'; b.title = pick(after.title); own(b.appendChild(make('span', 'tu-after-name', pick(after.title)))).before(make('span', '', 'หัวข้อถัดไป:'));
-      b.onclick = () => { const s = doc.sections.find(x => x.topics.includes(after)); if (s && shut.delete(s.id)) drawSide(); go(after.id, 0); body().querySelector('.tu-topic[aria-current]')?.scrollIntoView({ block: 'nearest' }); body().querySelector('.tu-page').focus({ preventScroll: true }); };
+      b.onclick = () => jump(after, 0);
       foot.append(b);
     }
     main.replaceChildren(own(make('h2', 'tu-title', pick(t.title))), arrow(-1, 'หน้าก่อนหน้า'), page, arrow(1, 'หน้าถัดไป'), foot);
