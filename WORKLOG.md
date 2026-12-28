@@ -8736,3 +8736,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Tutorial edition 6** (draft rev 411): 41 topics, 158 pages, 0 problems, new text and both pictures served.
 - **Website:** the men9ch.com session was told v3.191 is out; the new Popup Info line goes live after the owner confirms there.
 - **Not tested:** real OBS and a real live chat.
+
+## 2026-12-28 | Website: Popup Info shared style line is live
+- The men9ch.com session published it after the owner confirmed there. Checked on the live Thai and English pages: the new line is on both.
+- **Tutorial backup:** the owner asked for it; edition 6 saved, 41 topics, 377 media files.
