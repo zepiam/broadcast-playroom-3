@@ -8669,3 +8669,10 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-28 | Tutorial edition 3: Character Chat with 12 bubble styles
 - Published on the owner's order: new page "กล่องคำพูด 12 สไตล์" in the Chat topic, new pictures (Thai and English) for the job page and the viewer page, text says the 6 jobs move. 42 topics, 133 pages, check found 0 problems, no page lost.
 - Website set for Character Chat captured again from v3.189 in both languages and handed to the men9ch.com session (assets/website, not in git).
+
+## 2026-12-28 | Tutorial draft: finished widget samples, relay status, vote on screen (not published)
+- **Draft only, waiting for the owner's word:** the 20 widget topics now open with a picture of the finished widget, then "วิธีเพิ่มลงจอ". Finished pictures also lead Alerts, Polls, Random wheel, Replie and Game Overlay. New Polls page "ตอนโหวตขึ้นบนจอ". Four new relay pages: status in the main window, status bar while live, stop one site, end your stream. Thai and English, 42 topics, 158 pages, check found 0 problems, no page lost. Published edition is still 3.
+- The ? buttons of the widgets in v3.189 will open the sample page first (page ids swapped in the draft, no build needed).
+- **Fixed for the next version:** English mode still showed Thai on the vote box ("โหวตแล้ว n คน", "จะหมดเวลาในอีก", "พิมพ์ A") and on the relay rows ("หลุด n ครั้ง", "เฟรมตก"). src/i18n_en.js.
+- **Test updated:** verify_relay_ui expected the relay header without the ? button added in v3.189.
+- **Checked:** build gate, i18n coverage, language switch, ask designs, relay UI (56/56) pass.
