@@ -3288,3 +3288,20 @@ body.preview-clean-mode .composer-widget.type-giveaway {
 .obs-ws-pass input { flex: 1; min-width: 0; -webkit-text-security: disc; }
 .obs-ws-pass input:disabled { -webkit-text-security: none; opacity: .75; cursor: not-allowed; }
 .obs-ws-pass button { flex-shrink: 0; height: 36px; }
+
+/* Text widget: motion tiles and letter colours. A tile moves only under the mouse. */
+.txm-box { margin-bottom:8px; }
+.txm-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin-top:6px; max-height:232px; overflow-y:auto; overscroll-behavior:contain; padding:2px; }
+.txm-tile { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:5px; min-width:0; height:70px; padding:6px 4px; overflow:hidden; background:#1a1b1e; border:1px solid rgba(255,255,255,.1); border-radius:7px; color:#c4c9ce; cursor:pointer; }
+.txm-tile:hover { border-color:rgba(255,255,255,.3); }
+.txm-tile.on { border-color:#38bdf8; background:rgba(56,189,248,.12); color:#7dd3fc; }
+.txm-sample { font:700 20px/1.2 'Kanit', sans-serif; color:#fff; pointer-events:none; }
+.txm-tile small { font-size:11px; line-height:1.25; text-align:center; pointer-events:none; }
+.txm-hint { font-size:11px; line-height:1.5; color:#949ba4; }
+.txm-pals { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; }
+.txm-pal { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; padding:5px; background:#1a1b1e; border:1px solid rgba(255,255,255,.1); border-radius:6px; color:#c4c9ce; cursor:pointer; }
+.txm-pal.on { border-color:#38bdf8; color:#7dd3fc; }
+.txm-pal span { display:flex; width:100%; height:12px; border-radius:3px; overflow:hidden; }
+.txm-pal span i { flex:1; }
+.txm-pal small { font-size:11px; }
+.txm-colors { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; }

@@ -8752,3 +8752,12 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Contents:** Popup Info hides the text bar settings when only pictures are used.
 - **Before release:** build gate; verify_compatibility 128/128; popup_commands and language_switch pass; patch laid over an installed app, 113 checks pass.
 - **After release:** the four patch downloads match their SHA-256; version.json says 3.192 on all four addresses; an installed v3.191 updated itself over the internet to v3.192, 116 checks pass, owner's data folders untouched.
+
+## 2026-12-30 | Text widget: 21 motions on sample tiles, letter colours, BPM rhythm (local, for v3.193)
+- **Owner:** liked the idea of an online moving-text editor (TYPE BPM) for the text widget and asked for the first set. No permission to reuse its code was found, so every motion here is written from scratch.
+- **Motions:** the 6 old ones plus 15 new (wave from centre, letter hop, jelly, stretch, zoom punch, heartbeat, swing, letter flip, drop in, stamp, typewriter, neon sign, glitch, light sweep, colour beat). Chosen on tiles; a tile moves only under the mouse. Strength slider 20 to 200%.
+- **Colours:** one colour, or 2 to 6 colours taking turns letter by letter, 8 ready palettes. Works on the marquee too.
+- **Rhythm:** besides continuous and every 3 to 30 s, follow a BPM (typed or tapped, 4 taps or more), one round every 1, 2, 4 or 8 beats. The last tap is the beat position, so the Composer and OBS pages move together. It does not listen to the song.
+- **How:** `textMotion()` in `composer_studio.js` makes CSS only, used by the Composer, the OBS page and old-format text widgets (`legacy_text.js`). The editor still plays a few rounds only. Lines now break between words while letters move (they could break inside a word), and old-format widgets keep the space between words.
+- **Tests:** build gate; new verify_text_motion 22/22; text_widget_font_shake (updated for the tiles), text_marquee, widget_parity, i18n coverage, language_switch pass; compatibility 128/128.
+- **Not tested:** real OBS, a real song, hours of running.

@@ -38,20 +38,20 @@ with sync_playwright() as p:
     check('choosing a font changes the text in the Composer', i and 'Mitr' in i['font'], str(i))
     check('the font is loaded from Google Fonts', c.evaluate("!!document.getElementById('bp3font-Mitr') && document.getElementById('bp3font-Mitr').href.includes('family=Mitr')"))
     check('rhythm is hidden while the text is still', c.evaluate("getComputedStyle(document.getElementById('compTextAnimEveryRow')).display") == 'none')
-    c.select_option('#compTextAnim', 'shake'); c.wait_for_timeout(300); c.select_option('#compTextAnimEvery', '5'); c.wait_for_timeout(800)
+    c.click('[data-text-anim="shake"]'); c.wait_for_timeout(300); c.select_option('#compTextAnimEvery', '5'); c.wait_for_timeout(800)
     i = c.evaluate(INFO, 't1')
     check('shake plays in the Composer, 3 rounds only (no endless animation in the editor)', i and i['shake'] and i['iter'] == 3 and abs(i['dur'] - 5000) < 1, str(i))
     check('rhythm shows once an animation is chosen', c.evaluate("getComputedStyle(document.getElementById('compTextAnimEveryRow')).display") != 'none')
-    anims = c.evaluate("[...document.querySelectorAll('#compTextAnim option')].map(o=>o.value+':'+o.textContent)")
-    check('the same choices as the alert widget', anims == ['wave:คลื่น', 'bounce:เด้ง', 'shake:สั่น', 'float:ค่อยๆ ลอยขึ้นลง', 'pulse:ขยายเบาๆ', 'wiggle:ส่าย', 'none:นิ่ง'], str(anims))
+    anims = c.evaluate("[...document.querySelectorAll('[data-text-anim]')].map(o=>o.dataset.textAnim+':'+o.querySelector('small').textContent)")
+    check('every motion of the alert widget is offered, and the new ones', set(anims) >= {'wave:คลื่น', 'bounce:เด้ง', 'shake:สั่น', 'float:ค่อยๆ ลอยขึ้นลง', 'pulse:ขยายเบาๆ', 'wiggle:ส่าย', 'none:นิ่ง'} and len(anims) == 22, str(anims))
     seen = {}
     for an in ['wave', 'bounce', 'float', 'pulse', 'wiggle']:
-        c.select_option('#compTextAnim', an); c.wait_for_timeout(500)
+        c.click(f'[data-text-anim="{an}"]'); c.wait_for_timeout(500)
         seen[an] = c.evaluate("""(()=>{const el=document.querySelector('#widget-t1 .widget-type-text');const parts=[...el.querySelectorAll('.bp3-tx-anim,.bp3-tx-ch')];
           const a=parts[0]&&parts[0].getAnimations()[0];return {parts:parts.length,name:a?a.animationName:'',iter:a?a.effect.getTiming().iterations:null,text:el.innerText.trim()}})()""")
     ok = all(v['name'].startswith('bp3tx-' + k) and v['iter'] == 3 and v['text'] == 'สวัสดีครับ ทดสอบฟอนต์' for k, v in seen.items()) and seen['wave']['parts'] > 10 and seen['bounce']['parts'] == 1
     check('every motion plays in the Composer (3 rounds), wave letter by letter, text unchanged', ok, str({k: (v['parts'], v['name'], v['iter']) for k, v in seen.items()}))
-    c.select_option('#compTextAnim', 'shake'); c.wait_for_timeout(500)
+    c.click('[data-text-anim="shake"]'); c.wait_for_timeout(500)
     c.select_option('#compTextMode', 'ticker'); c.wait_for_timeout(800)
     tk = c.evaluate("(()=>{const el=document.querySelector('#widget-t1 .widget-text-ticker');const sp=el&&el.querySelector(':scope > span');return {ticker:!!el,marquee:sp?sp.getAnimations().length:0,anim:el?el.querySelectorAll('.bp3-tx-anim,.bp3-tx-ch').length:-1}})()")
     check('marquee mode: the text scrolls with no letter animation on top', tk['ticker'] and tk['marquee'] >= 1 and tk['anim'] == 0, str(tk))
@@ -88,7 +88,7 @@ with sync_playwright() as p:
     check('old-format text widget on the OBS page: font and shake too', old and 'Itim' in old['font'] and old['shake'] and old['iter'] == float('inf') and old['text'] == 'ข้อความแบบเก่า' and old['link'], str(old))
     # turn the shake off again: plain text, no animation left
     c.evaluate("ComposerStudio.openWidgetSettings('t1')"); c.wait_for_timeout(800)
-    c.select_option('#compTextAnim', 'none'); c.wait_for_timeout(1500)
+    c.click('[data-text-anim="none"]'); c.wait_for_timeout(1500)
     i = c.evaluate(INFO, 't1')
     check('turning shake off leaves plain text', i and not i['shake'] and i['text'] == 'สวัสดีครับ ทดสอบฟอนต์', str(i))
     check('no page errors', not errors, '; '.join(errors[:3]))

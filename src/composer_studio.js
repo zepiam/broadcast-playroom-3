@@ -8566,33 +8566,137 @@
     } catch (_) {}
   }
   window.BP3EnsureWebFont = ensureWebFont;
-  // text animations, the same motions as the alert widget's "ระหว่างแสดง" list (event_alert.js). One round of the
-  // motion, then still until the next round ("ต่อเนื่อง" = back to back). OBS repeats it; the Composer canvas plays it
-  // 3 times only (no endless animation in the editor).
+  // text motions, all drawn by CSS (no scripts running). One round of the motion, then still until the next round
+  // ("ต่อเนื่อง" = back to back; BPM = one round per chosen number of beats). OBS repeats it; the Composer canvas plays
+  // it a few times only (no endless animation in the editor). p = strength, 1 = normal.
+  // A frame is [percent, transform] or [percent, 'property: value; ...'].
   const TEXT_ANIMS = {
-    wave:   { period: 1.2, ease: 'ease-in-out', perChar: true, frames: [[0, 'none'], [30, 'translateY(-0.18em)'], [60, 'none'], [100, 'none']] },
-    bounce: { period: 1.2, ease: 'ease-out', frames: [[0, 'none'], [20, 'translateY(-0.28em)'], [40, 'none'], [55, 'translateY(-0.1em)'], [70, 'none'], [100, 'none']] },
-    shake:  { period: 1.5, ease: 'linear', frames: [[0, 'none'], [4, 'translateX(-0.06em) rotate(-1deg)'], [8, 'translateX(0.06em) rotate(1deg)'], [12, 'translateX(-0.05em)'],
-              [16, 'translateX(0.05em)'], [20, 'translateX(-0.03em)'], [24, 'translateX(0.03em)'], [28, 'translateX(-0.01em)'], [36, 'none'], [100, 'none']] },
-    float:  { period: 2.4, ease: 'ease-in-out', frames: [[0, 'translateY(0)'], [50, 'translateY(-0.12em)'], [100, 'translateY(0)']] },
-    pulse:  { period: 1.2, ease: 'ease-in-out', frames: [[0, 'none'], [50, 'scale(1.08)'], [100, 'none']] },
-    wiggle: { period: 1.2, ease: 'ease-in-out', frames: [[0, 'none'], [20, 'rotate(-4deg)'], [40, 'rotate(4deg)'], [60, 'rotate(-2deg)'], [80, 'rotate(1deg)'], [100, 'none']] }
+    wave:   { label: 'คลื่น', period: 1.2, ease: 'ease-in-out', perChar: true, frames: p => [[0, 'none'], [30, `translateY(${tn(-0.18 * p)}em)`], [60, 'none'], [100, 'none']] },
+    center: { label: 'คลื่นจากกลาง', period: 1.4, ease: 'ease-in-out', perChar: true, delay: (i, n) => Math.abs(i - (n - 1) / 2) * 0.07,
+              frames: p => [[0, 'none'], [22, `translateY(${tn(-0.2 * p)}em) scale(${tn(1 + 0.14 * p)})`], [48, 'none'], [100, 'none']] },
+    hop:    { label: 'กระโดดทีละตัว', period: 1.6, ease: 'ease-out', perChar: true, stagger: 0.1, origin: '50% 100%',
+              frames: p => [[0, 'none'], [7, `scale(${tn(1 + 0.1 * p)}, ${tn(1 - 0.15 * p)})`], [26, `translateY(${tn(-0.45 * p)}em) scale(0.96, 1.06)`], [44, 'none'], [50, `scale(${tn(1 + 0.08 * p)}, ${tn(1 - 0.1 * p)})`], [60, 'none'], [100, 'none']] },
+    bounce: { label: 'เด้ง', period: 1.2, ease: 'ease-out', frames: p => [[0, 'none'], [20, `translateY(${tn(-0.28 * p)}em)`], [40, 'none'], [55, `translateY(${tn(-0.1 * p)}em)`], [70, 'none'], [100, 'none']] },
+    jelly:  { label: 'เยลลี่', period: 1.6, ease: 'ease-in-out', perChar: true, origin: '50% 100%',
+              frames: p => [[0, 'none'], [14, `scale(${tn(1 + 0.24 * p)}, ${tn(1 - 0.22 * p)})`], [28, `scale(${tn(1 - 0.16 * p)}, ${tn(1 + 0.18 * p)})`], [42, `scale(${tn(1 + 0.08 * p)}, ${tn(1 - 0.07 * p)})`], [56, 'none'], [100, 'none']] },
+    stretch: { label: 'ยืดสลับตัว', period: 1.4, ease: 'ease-in-out', perChar: true, origin: '50% 100%', delay: (i) => (i % 2) * 0.7,
+              frames: p => [[0, 'none'], [25, `scaleY(${tn(1 + 0.3 * p)})`], [50, 'none'], [75, `scaleY(${tn(1 - 0.24 * p)})`], [100, 'none']] },
+    zoom:   { label: 'ซูมกระแทก', period: 0.9, ease: 'ease-out', frames: p => [[0, `scale(${tn(1 + 0.26 * p)})`], [60, 'none'], [100, 'none']] },
+    heart:  { label: 'หัวใจเต้น', period: 1.3, ease: 'ease-in-out', frames: p => [[0, 'none'], [12, `scale(${tn(1 + 0.16 * p)})`], [24, 'none'], [36, `scale(${tn(1 + 0.1 * p)})`], [52, 'none'], [100, 'none']] },
+    pulse:  { label: 'ขยายเบาๆ', period: 1.2, ease: 'ease-in-out', frames: p => [[0, 'none'], [50, `scale(${tn(1 + 0.08 * p)})`], [100, 'none']] },
+    float:  { label: 'ค่อยๆ ลอยขึ้นลง', period: 2.4, ease: 'ease-in-out', frames: p => [[0, 'translateY(0)'], [50, `translateY(${tn(-0.12 * p)}em)`], [100, 'translateY(0)']] },
+    swing:  { label: 'แกว่งไกว', period: 2, ease: 'ease-in-out', perChar: true, stagger: 0.06, origin: '50% -0.1em',
+              frames: p => [[0, 'none'], [15, `rotate(${tn(16 * p)}deg)`], [35, `rotate(${tn(-12 * p)}deg)`], [55, `rotate(${tn(7 * p)}deg)`], [75, `rotate(${tn(-3 * p)}deg)`], [100, 'none']] },
+    wiggle: { label: 'ส่าย', period: 1.2, ease: 'ease-in-out', frames: p => [[0, 'none'], [20, `rotate(${tn(-4 * p)}deg)`], [40, `rotate(${tn(4 * p)}deg)`], [60, `rotate(${tn(-2 * p)}deg)`], [80, `rotate(${tn(p)}deg)`], [100, 'none']] },
+    shake:  { label: 'สั่น', period: 1.5, ease: 'linear', frames: p => [[0, 'none'], [4, `translateX(${tn(-0.06 * p)}em) rotate(${tn(-p)}deg)`], [8, `translateX(${tn(0.06 * p)}em) rotate(${tn(p)}deg)`], [12, `translateX(${tn(-0.05 * p)}em)`],
+              [16, `translateX(${tn(0.05 * p)}em)`], [20, `translateX(${tn(-0.03 * p)}em)`], [24, `translateX(${tn(0.03 * p)}em)`], [28, `translateX(${tn(-0.01 * p)}em)`], [36, 'none'], [100, 'none']] },
+    flip:   { label: 'พลิกตัวอักษร', period: 2.4, ease: 'ease-in-out', perChar: true, stagger: 0.08, noPower: true,
+              frames: () => [[0, 'perspective(4em) rotateY(0deg)'], [40, 'perspective(4em) rotateY(360deg)'], [100, 'perspective(4em) rotateY(360deg)']] },
+    drop:   { label: 'หล่นลงมา', period: 3, ease: 'ease-in', perChar: true, stagger: 0.08,
+              frames: p => [[0, `opacity: 0; transform: translateY(${tn(-1.1 * p)}em)`], [12, 'opacity: 1; transform: none'], [18, `transform: translateY(${tn(-0.2 * p)}em)`], [24, 'transform: none'], [28, `transform: translateY(${tn(-0.06 * p)}em)`], [32, 'opacity: 1; transform: none'], [100, 'opacity: 1; transform: none']] },
+    stamp:  { label: 'ประทับตรา', period: 3, ease: 'ease-in', perChar: true, stagger: 0.1,
+              frames: p => [[0, `opacity: 0; transform: scale(${tn(1 + 1.3 * p)})`], [9, 'opacity: 1; transform: scale(0.92)'], [14, 'transform: scale(1.04)'], [19, 'opacity: 1; transform: none'], [100, 'opacity: 1; transform: none']] },
+    type:   { label: 'พิมพ์ดีด', period: 4, perChar: true, noPower: true },
+    neon:   { label: 'ป้ายนีออนติด', period: 4, ease: 'linear', glow: true,
+              frames: () => [[0, 'opacity: 0.25'], [3, 'opacity: 1'], [5, 'opacity: 0.35'], [9, 'opacity: 1'], [12, 'opacity: 0.55'], [15, 'opacity: 1'], [100, 'opacity: 1']] },
+    glitch: { label: 'สีเหลื่อม', period: 2, ease: 'step-end', frames: p => {
+              const f = (x, y) => `transform: translate(${tn(x * p)}em, ${tn(y * p)}em); text-shadow: ${tn(-x * 1.6 * p)}em 0 #ff2d55, ${tn(x * 1.6 * p)}em 0 #00e5ff`;
+              return [[0, f(0.04, 0)], [5, f(-0.05, 0.02)], [10, f(0.03, -0.02)], [15, f(-0.02, 0)], [20, 'transform: none; text-shadow: inherit'], [100, 'transform: none; text-shadow: inherit']]; } },
+    shine:  { label: 'แสงวิ่งผ่าน', period: 2.4, ease: 'ease-in-out', perChar: true, stagger: 0.07, noPower: true, overlay: true,
+              frames: () => [[0, 'opacity: 0'], [12, 'opacity: 1'], [32, 'opacity: 0'], [100, 'opacity: 0']] },
+    colors: { label: 'เปลี่ยนสีตามจังหวะ', period: 0.7, perChar: true, noPower: true }
   };
-  function textAnimStyle(w) {
-    const anim = w.textAnim || w.text_anim || 'none';
-    const def = TEXT_ANIMS[anim];
-    if (!def) return null;
-    const every = Math.min(60, Math.max(def.period, Number(w.textAnimEvery ?? w.text_anim_every) || def.period));
-    const name = 'bp3tx-' + anim + '-' + String(every).replace('.', '_');
-    const k = def.period / every;   // the motion keeps its own speed; the rest of the round stays still
-    const frames = def.frames.map(([at, t]) => `${(at * k).toFixed(2)}% { transform: ${t}; }`).join(' ') + (k < 1 ? ' 100% { transform: none; }' : '');
-    const sel = def.perChar ? `.bp3-tx-ch.${name}` : `.bp3-tx-anim.${name}`;
-    return {
-      name, perChar: !!def.perChar,
-      css: `@keyframes ${name} { ${frames} } ${sel} { display: inline-block; animation: ${name} ${every}s ${def.ease} infinite; } #composerCanvasStage ${sel} { animation-iteration-count: 3; }`
-    };
+  const tn = (v) => +v.toFixed(3);
+  const TEXT_PALETTES = [['รุ้ง', ['#ffd60a', '#ff375f', '#4ad8ff', '#7dff6a']], ['พาสเทล', ['#ffc8dd', '#bde0fe', '#fff3b0', '#cdeac0']], ['นีออน', ['#39ff14', '#ff2bd6', '#00f0ff', '#faff00']],
+    ['ตะวันตกดิน', ['#ffd166', '#ff9f5a', '#ff6b6b', '#c77dff']], ['ทะเล', ['#caf0f8', '#90e0ef', '#48cae4', '#5e9bff']], ['ซากุระ', ['#ffffff', '#ffd1e3', '#ff9ec7', '#ff6fa8']],
+    ['ทอง', ['#fff3b0', '#ffd700', '#ffb300', '#ffe680']], ['ไฟ', ['#fff176', '#ffb74d', '#ff7043', '#ff3d3d']]];
+  const textColorsOf = (w) => {
+    const list = (Array.isArray(w.textColors) ? w.textColors : []).filter((c) => /^#[0-9a-f]{6}$/i.test(String(c))).slice(0, 6);
+    return list.length >= 2 ? list : TEXT_PALETTES[0][1];
+  };
+  // how long one round lasts, and where in it we are now (BPM: counted from the last tap, so every page keeps the same beat)
+  function textRound(w, natural) {
+    const every = Number(w.textAnimEvery ?? w.text_anim_every) || 0;
+    if (every === -1) {
+      const bpm = Math.min(240, Math.max(40, Number(w.textBpm) || 120)), beats = [1, 2, 4, 8].includes(Number(w.textAnimBeats)) ? Number(w.textAnimBeats) : 1;
+      return { bpm: true, every: 60 / bpm * beats };
+    }
+    return { bpm: false, every: Math.min(60, Math.max(natural, every)) };
   }
-  window.BP3TextAnimStyle = textAnimStyle;
+  // The letters of a text with their motion and colours: { css, html }, or null when the text is plain.
+  // opts.ticker: colours only (the marquee already moves). opts.scope: the motion runs only under this selector (sample tiles).
+  // opts.raw: markup of the text for motions that move it in one piece.
+  function textMotion(w, plain, opts = {}) {
+    const key = w.textAnim || w.text_anim || 'none';
+    const def = opts.ticker || !Object.hasOwn(TEXT_ANIMS, key) ? null : TEXT_ANIMS[key];
+    const multi = w.textColorMode === 'multi' ? textColorsOf(w) : null;
+    if (!def && !multi) return null;
+    const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const text = String(plain ?? ''), total = textGraphemes(text).filter((g) => !/^\s+$/.test(g)).length || 1;
+    const p = Math.min(2, Math.max(0.2, (Number(w.textAnimPower) || 100) / 100));
+    let css = '', name = '', letter = () => ({ cls: '', style: '' }), whole = '';
+    if (def) {
+      const natural = key === 'type' ? Math.max(def.period, total * 0.09 + 2.5) : def.period;
+      const r = textRound(w, natural), pal = key === 'colors' ? (multi || TEXT_PALETTES[0][1]) : null;
+      const len = pal ? r.every * pal.length : r.every, k = Math.min(1, r.every / natural);   // k < 1: the beat is shorter than the motion, so the motion runs faster
+      const phase = r.bpm ? ((Date.now() - (Number(w.textBeatAt) || 0)) / 1000) % len : 0;
+      name = [opts.scope ? 'bp3tile' : 'bp3tx', key, String(tn(r.every)).replace('.', '_')].join('-') + (p !== 1 && !def.noPower ? '-p' + Math.round(p * 100) : '') + (pal ? '-' + pal.join('').replace(/#/g, '') : '')
+        + (r.bpm ? '-b' + Math.round(phase * 1000) : '');   // a new beat position is a new name: the browser starts it afresh, on the beat
+      const sel = '.' + name, loops = r.bpm ? Math.max(3, Math.ceil(5 / len)) : 3;
+      const run = (s, kf, ease) => `${opts.scope || ''}${s} { animation: ${kf} ${tn(len)}s ${ease} infinite; animation-delay: var(--txd, 0s); } #composerCanvasStage ${s} { animation-iteration-count: ${loops}; }`;
+      css += `${sel} { display: inline-block;${def.origin ? ` transform-origin: ${def.origin};` : ''} }`;
+      if (key === 'type') {
+        // every letter has its own moment to appear; they all leave together when the round starts again
+        const steps = Math.min(total, 100), span = Math.min(0.6, steps * 0.09 * Math.max(1, total / steps) / len);
+        for (let s = 0; s < steps; s++) {
+          const at = tn(s / steps * span * 100), kf = `${name}-${total}-${s}`;
+          css += `@keyframes ${kf} { ${s ? `0% { opacity: 0; } ${at}% { opacity: 1; }` : '0% { opacity: 1; }'} 100% { opacity: 1; } } ` + run(`.${kf}`, kf, 'step-end');
+        }
+        letter = (i) => ({ cls: `${name} ${name}-${total}-${Math.min(steps - 1, Math.floor(i / total * steps))}`, style: `--txd:${tn(-phase)}s;` });
+      } else if (pal) {
+        css += `@keyframes ${name} { ${pal.map((c, j) => `${tn(j / pal.length * 100)}% { color: ${c}; }`).join(' ')} 100% { color: ${pal[0]}; } } ` + run(sel, name, 'step-end');
+        letter = (i) => ({ cls: name, style: `--txd:${tn(-phase - (i % pal.length) * r.every)}s;` });
+      } else {
+        const m = Math.min(1, natural / r.every), decl = (v) => /:/.test(v) ? v : `transform: ${v}`, frames = def.frames(p);
+        css += `@keyframes ${name} { ${frames.map(([at, v]) => `${(at * m).toFixed(2)}% { ${decl(v)}; }`).join(' ')}${m < 1 ? ` 100% { ${decl(frames[frames.length - 1][1])}; }` : ''} } `;
+        if (def.glow) css += `${sel} { text-shadow: 0 0 ${tn(0.08 * p)}em currentColor, 0 0 ${tn(0.3 * p)}em currentColor, 0 0 ${tn(0.7 * p)}em currentColor; }`;
+        if (def.overlay) css += `${sel} { position: relative; } ${sel}::after { content: attr(data-g); position: absolute; left: 0; top: 0; color: #fff; -webkit-text-stroke: 0; text-shadow: 0 0 0.12em #fff, 0 0 0.35em #fff; opacity: 0; pointer-events: none; }`;
+        css += run(def.overlay ? sel + '::after' : sel, name, def.ease);
+        const wait = (i) => def.delay ? def.delay(i, total) : i * (def.stagger || 0.05);
+        if (def.perChar) letter = (i) => ({ cls: name, style: `--txd:${tn(wait(i) * k - phase)}s;` });
+        else whole = `class="bp3-tx-anim ${name}" style="--txd:${tn(-phase)}s"`;
+      }
+    }
+    const perChar = !!(def && def.perChar);
+    let html;
+    if (!perChar && !multi) html = opts.raw ?? esc(text);
+    else {
+      let i = 0;
+      const put = (str) => textGraphemes(str).map((g) => {
+        if (/^\s+$/.test(g)) return esc(g);
+        const l = letter(i), color = multi && key !== 'colors' ? `color:${multi[i % multi.length]};` : '';
+        i++;
+        return `<i class="${perChar ? 'bp3-tx-ch ' + l.cls : 'bp3-tx-co'}"${def && def.overlay ? ` data-g="${esc(g)}"` : ''} style="font-style:normal;${color}${l.style}">${esc(g)}</i>`;
+      }).join('');
+      // moving letters are blocks of their own, so whole words are kept together and lines still break between words
+      html = perChar ? textWords(text).map((t) => /^\s+$/.test(t) ? esc(t) : `<i style="display:inline-block;font-style:normal">${put(t)}</i>`).join('') : put(text);
+    }
+    if (whole) html = `<span ${whole}>${html}</span>`;
+    return { css, html: `<i class="bp3-tx-all" style="font-style:normal">${html}</i>`, name, perChar };
+  }
+  window.BP3TextMotion = textMotion;
+  function textWords(str) {
+    let parts;
+    try { parts = Array.from(new Intl.Segmenter('th', { granularity: 'word' }).segment(str), (x) => [x.segment, x.isWordLike]); } catch (_) { return str.split(/(\s+)/).filter(Boolean); }
+    const out = []; let glue = false;   // glue: the next word joins the part before it (an opening bracket or quote)
+    for (const [s, word] of parts) {
+      if (/^\s+$/.test(s)) { out.push(s); glue = false; continue; }
+      const last = out.length - 1, joins = last >= 0 && !/^\s+$/.test(out[last]);
+      if (joins && (!word || glue)) { out[last] += s; if (word) glue = false; }
+      else { out.push(s); glue = !word; }
+    }
+    return out;
+  }
   // the announcement bar's background: its colour with the chosen see-through amount (textBgOpacity 0..1, default solid)
   function textBgCss(color, opacity) {
     const a = Math.max(0, Math.min(1, Number(opacity ?? 1)));
@@ -8607,6 +8711,133 @@
     return Array.from(str);
   }
   window.BP3TextGraphemes = textGraphemes;
+
+  // ── Text widget settings: motion tiles, rhythm, letter colours ──
+  function textMotionSettingsHtml(w, isTicker) {
+    const cur = Object.hasOwn(TEXT_ANIMS, w.textAnim || w.text_anim || '') ? (w.textAnim || w.text_anim) : 'none', every = Number(w.textAnimEvery ?? w.text_anim_every) || 0;
+    // a tile moves only while the mouse is on it
+    const tile = (key, label) => {
+      const m = key === 'none' ? null : textMotion({ textAnim: key }, 'LIVE', { scope: '.txm-tile:is(:hover, :focus-visible) ' });
+      return `<button type="button" class="txm-tile${cur === key ? ' on' : ''}" data-text-anim="${key}">${m ? `<style>${m.css}</style>` : ''}<b class="txm-sample">${m ? m.html : 'LIVE'}</b><small>${label}</small></button>`;
+    };
+    const power = Math.min(200, Math.max(20, Number(w.textAnimPower) || 100));
+    const rhythms = [[0, 'ต่อเนื่อง'], [-1, 'ตามจังหวะเพลง BPM'], [3, 'ทุก 3 วินาที'], [5, 'ทุก 5 วินาที'], [10, 'ทุก 10 วินาที'], [30, 'ทุก 30 วินาที']];
+    return `
+            <div id="compTextAnimRow" class="txm-box" style="display:${isTicker ? 'none' : 'block'};">
+              <span class="comp-field-label">อนิเมชันตัวหนังสือ</span>
+              <div class="txm-grid" id="compTextAnimGrid">${tile('none', 'นิ่ง')}${Object.entries(TEXT_ANIMS).map(([k, d]) => tile(k, d.label)).join('')}</div>
+            </div>
+            <div class="comp-field-row" id="compTextAnimPowerRow">
+              <span class="comp-field-label">ความแรงของท่า</span>
+              <div class="cwc-slider-wrap">
+                <input type="range" class="cwc-slider" id="compTextAnimPower" min="20" max="200" step="5" value="${power}">
+                <span class="cwc-slider-val" id="compTextAnimPowerVal">${power}%</span>
+              </div>
+            </div>
+            <div class="comp-field-row" id="compTextAnimEveryRow">
+              <span class="comp-field-label">จังหวะ</span>
+              <select class="cwc-select" id="compTextAnimEvery">${rhythms.map(([v, l]) => `<option value="${v}" ${every === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+            </div>
+            <div id="compTextBpmBox" class="txm-box">
+              <div class="comp-field-row">
+                <span class="comp-field-label">BPM</span>
+                <div style="display:flex; gap:6px;">
+                  <input type="number" class="cwc-input" id="compTextBpm" min="40" max="240" step="0.1" value="${Number(w.textBpm) || 120}" style="width:76px;">
+                  <button type="button" class="composer-btn-sub" id="btnTextTap">เคาะตามเพลง</button>
+                </div>
+              </div>
+              <div class="comp-field-row">
+                <span class="comp-field-label">เล่นท่าทุก</span>
+                <select class="cwc-select" id="compTextAnimBeats">${[1, 2, 4, 8].map((n) => `<option value="${n}" ${(Number(w.textAnimBeats) || 1) === n ? 'selected' : ''}>${n} จังหวะ</option>`).join('')}</select>
+              </div>
+              <div class="txm-hint">กดปุ่มเคาะตามเพลง 4 ครั้งขึ้นไป โปรแกรมจะหา BPM ให้ ถ้าภายหลังจังหวะเหลื่อม กดครั้งเดียวตรงจังหวะเพื่อตั้งใหม่</div>
+            </div>`;
+  }
+  function textColorSettingsHtml(w) {
+    const multi = w.textColorMode === 'multi';
+    return `
+            <div class="comp-field-row">
+              <span class="comp-field-label">สีตัวอักษร</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" class="composer-btn-sub${multi ? '' : ' active'}" data-text-color-mode="single">สีเดียว</button>
+                <button type="button" class="composer-btn-sub${multi ? ' active' : ''}" data-text-color-mode="multi">หลายสี</button>
+                <input type="color" class="cwc-color-pick" id="compTextFontColor" value="${w.fontColor || '#ffffff'}" style="display:${multi ? 'none' : ''};">
+              </div>
+            </div>
+            <div id="compTextColorsBox" class="txm-box" style="display:${multi ? 'block' : 'none'};">
+              <div class="txm-pals">${TEXT_PALETTES.map(([label, cs], i) => `<button type="button" class="txm-pal" data-text-palette="${i}"><span>${cs.map((c) => `<i style="background:${c}"></i>`).join('')}</span><small>${label}</small></button>`).join('')}</div>
+              <div class="txm-colors" id="compTextColorList"></div>
+            </div>`;
+  }
+  function syncTextMotionRows(w) {
+    const show = (id, on, how = 'flex') => { const el = document.getElementById(id); if (el) el.style.display = on ? how : 'none'; };
+    const still = (w.textMode || 'ticker') !== 'ticker', def = TEXT_ANIMS[w.textAnim || w.text_anim || 'none'];
+    show('compTextAnimRow', still, 'block');
+    show('compTextAnimPowerRow', still && def && !def.noPower);
+    show('compTextAnimEveryRow', still && def);
+    show('compTextBpmBox', still && def && Number(w.textAnimEvery ?? w.text_anim_every) === -1, 'block');
+  }
+  function bindTextMotion(w, bindField) {
+    const redraw = () => { renderCanvasWidgets(); saveState(); };
+    const grid = document.getElementById('compTextAnimGrid');
+    const on = grid?.querySelector('.txm-tile.on');
+    if (on) grid.scrollTop = Math.max(0, on.offsetTop - grid.offsetTop - 60);   // the chosen motion is in sight
+    grid?.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-text-anim]'); if (!t) return;
+      w.textAnim = w.text_anim = t.dataset.textAnim;
+      grid.querySelectorAll('.txm-tile').forEach((b) => b.classList.toggle('on', b === t));
+      syncTextMotionRows(w); redraw();
+    });
+    bindField('compTextAnimPower', 'textAnimPower', 'number', '%');
+    document.getElementById('compTextAnimEvery')?.addEventListener('change', (e) => { w.textAnimEvery = w.text_anim_every = Number(e.target.value); syncTextMotionRows(w); redraw(); });
+    const bpmEl = document.getElementById('compTextBpm');
+    bpmEl?.addEventListener('change', () => { w.textBpm = Math.min(240, Math.max(40, Number(bpmEl.value) || 120)); bpmEl.value = w.textBpm; redraw(); });
+    bindField('compTextAnimBeats', 'textAnimBeats', 'number');
+    let taps = [];
+    document.getElementById('btnTextTap')?.addEventListener('pointerdown', () => {
+      const now = Date.now();
+      if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+      taps.push(now); if (taps.length > 16) taps.shift();
+      w.textBeatAt = now;
+      if (taps.length >= 4) {
+        w.textBpm = Math.min(240, Math.max(40, Math.round(600000 * (taps.length - 1) / (now - taps[0])) / 10));
+        if (bpmEl) bpmEl.value = w.textBpm;
+      }
+      redraw();
+    });
+    syncTextMotionRows(w);
+
+    const list = document.getElementById('compTextColorList');
+    const drawColors = () => {
+      if (!list) return;
+      const cs = textColorsOf(w);
+      list.innerHTML = cs.map((c, i) => `<input type="color" class="cwc-color-pick" data-text-color="${i}" value="${c}">`).join('')
+        + `<button type="button" class="composer-btn-sub" data-text-color-step="-1" title="ลดสี" ${cs.length <= 2 ? 'disabled' : ''}>−</button><button type="button" class="composer-btn-sub" data-text-color-step="1" title="เพิ่มสี" ${cs.length >= 6 ? 'disabled' : ''}>+</button>`;
+      document.querySelectorAll('[data-text-palette]').forEach((b) => b.classList.toggle('on', TEXT_PALETTES[b.dataset.textPalette][1].join() === cs.join()));
+    };
+    drawColors();
+    list?.addEventListener('input', (e) => {
+      const i = e.target.dataset.textColor; if (i === undefined) return;
+      const cs = [...textColorsOf(w)]; cs[i] = e.target.value; w.textColors = cs;
+      document.querySelectorAll('[data-text-palette]').forEach((b) => b.classList.remove('on'));
+      redraw();
+    });
+    list?.addEventListener('click', (e) => {
+      const step = Number(e.target.dataset.textColorStep); if (!step) return;
+      const cs = [...textColorsOf(w)];
+      if (step > 0 && cs.length < 6) cs.push('#ffffff'); else if (step < 0 && cs.length > 2) cs.pop();
+      w.textColors = cs; drawColors(); redraw();
+    });
+    document.querySelectorAll('[data-text-palette]').forEach((b) => b.addEventListener('click', () => { w.textColors = [...TEXT_PALETTES[b.dataset.textPalette][1]]; drawColors(); redraw(); }));
+    document.querySelectorAll('[data-text-color-mode]').forEach((b) => b.addEventListener('click', () => {
+      w.textColorMode = b.dataset.textColorMode;
+      const multi = w.textColorMode === 'multi';
+      document.querySelectorAll('[data-text-color-mode]').forEach((x) => x.classList.toggle('active', x === b));
+      document.getElementById('compTextColorsBox').style.display = multi ? 'block' : 'none';
+      document.getElementById('compTextFontColor').style.display = multi ? 'none' : '';
+      redraw();
+    }));
+  }
 
   function renderWidgetInnerHtml(w) {
     if (w.type === 'chat') {
@@ -8751,11 +8982,8 @@
       
       const fFam = w.fontFamily || 'Kanit';
       ensureWebFont(fFam);
-      const anim = isTicker ? null : textAnimStyle(w);   // the marquee already moves: no letter animation on top of it
-      const escTx = (v) => String(v).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-      const shown = !anim ? text : anim.perChar
-        ? `<style>${anim.css}</style>` + textGraphemes(String(text)).map((g, i) => /^\s+$/.test(g) ? g : `<span class="bp3-tx-ch ${anim.name}" style="animation-delay:${(i * 0.05).toFixed(2)}s">${escTx(g)}</span>`).join('')
-        : `<style>${anim.css}</style><span class="bp3-tx-anim ${anim.name}">${text}</span>`;
+      const motion = textMotion(w, text, { ticker: isTicker, raw: text });   // the marquee already moves: colours only, no letter animation on top of it
+      const shown = motion ? `<style>${motion.css}</style>${motion.html}` : text;
       const dur = w.marqueeSpeed || 15;
       const vAlign = w.vAlign || 'center';
       const justifyVal = vAlign === 'top' ? 'flex-start' : (vAlign === 'bottom' ? 'flex-end' : 'center');
@@ -11603,14 +11831,7 @@
               <span class="comp-field-label">ฟอนต์</span>
               <select class="cwc-select" id="compTextFontFamily">${BP3_WEB_FONTS.map(f => `<option value="${f}" ${(w.fontFamily || 'Kanit') === f ? 'selected' : ''}>${f}</option>`).join('')}</select>
             </div>
-            <div class="comp-field-row" id="compTextAnimRow" style="display:${isTicker ? 'none' : 'flex'};">
-              <span class="comp-field-label">อนิเมชันตัวหนังสือ</span>
-              <select class="cwc-select" id="compTextAnim">${[['wave', 'คลื่น'], ['bounce', 'เด้ง'], ['shake', 'สั่น'], ['float', 'ค่อยๆ ลอยขึ้นลง'], ['pulse', 'ขยายเบาๆ'], ['wiggle', 'ส่าย'], ['none', 'นิ่ง']].map(([v, l]) => `<option value="${v}" ${(w.textAnim || 'none') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-            </div>
-            <div class="comp-field-row" id="compTextAnimEveryRow" style="display:${!isTicker && (w.textAnim || 'none') !== 'none' ? 'flex' : 'none'};">
-              <span class="comp-field-label">จังหวะ</span>
-              <select class="cwc-select" id="compTextAnimEvery">${[[0, 'ต่อเนื่อง'], [3, 'ทุก 3 วินาที'], [5, 'ทุก 5 วินาที'], [10, 'ทุก 10 วินาที'], [30, 'ทุก 30 วินาที']].map(([v, l]) => `<option value="${v}" ${Number(w.textAnimEvery || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-            </div>
+            ${textMotionSettingsHtml(w, isTicker)}
             <div class="comp-field-row">
               <span class="comp-field-label">ตำแหน่งแนวตั้ง</span>
               <div style="display:flex; gap:6px;">
@@ -11619,10 +11840,7 @@
                 <button type="button" class="composer-btn-sub ${w.vAlign === 'bottom' ? 'active' : ''}" id="btnTextVAlignBot">⬇️ ล่าง</button>
               </div>
             </div>
-            <div class="comp-field-row">
-              <span class="comp-field-label">สีตัวอักษร</span>
-              <input type="color" class="cwc-color-pick" id="compTextFontColor" value="${w.fontColor || '#ffffff'}">
-            </div>
+            ${textColorSettingsHtml(w)}
             <div class="comp-field-row">
               <span class="comp-field-label">สีพื้นหลัง</span>
               <div style="display:flex; align-items:center; gap:8px;">
@@ -12383,10 +12601,7 @@
           w.textMode = textModeEl.value;
           const ticker = w.textMode === 'ticker';
           if (speedRow) speedRow.style.display = ticker ? 'flex' : 'none';
-          // text animation and its timing are for the still text only (on the marquee they showed glitches)
-          const animRow = document.getElementById('compTextAnimRow'), everyRow = document.getElementById('compTextAnimEveryRow');
-          if (animRow) animRow.style.display = ticker ? 'none' : 'flex';
-          if (everyRow) everyRow.style.display = !ticker && (w.textAnim || 'none') !== 'none' ? 'flex' : 'none';
+          syncTextMotionRows(w);   // text animation and its timing are for the still text only (on the marquee they showed glitches)
           renderCanvasWidgets();
           saveState();
         });
@@ -12395,13 +12610,7 @@
       bindField('compTextFontSize', 'fontSize', 'number', 'px');
       bindField('compTextFontFamily', 'fontFamily');
       document.getElementById('compTextFontFamily')?.addEventListener('change', (e) => { w.font_family = e.target.value; });
-      bindField('compTextAnim', 'textAnim');
-      document.getElementById('compTextAnim')?.addEventListener('change', (e) => {
-        const row = document.getElementById('compTextAnimEveryRow'); if (row) row.style.display = e.target.value !== 'none' ? 'flex' : 'none';
-        w.text_anim = e.target.value;
-      });
-      bindField('compTextAnimEvery', 'textAnimEvery', 'number');
-      document.getElementById('compTextAnimEvery')?.addEventListener('change', (e) => { w.text_anim_every = Number(e.target.value); });
+      bindTextMotion(w, bindField);
       bindField('compTextFontColor', 'fontColor');
       bindField('compTextBgColor', 'bgColor');
       bindField('compTextBgOpacity', 'textBgOpacity', 'opacity');   // own key: the shared bgOpacity defaults to 0.85 for every widget
