@@ -8767,3 +8767,12 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Files:** `src/composer_studio.js` (`textMotion`), `tests/verify_text_motion.py` (one more check).
 - **Tests:** build gate; verify_text_motion 23/23, text_widget_font_shake, text_marquee, widget_parity pass; seen in pictures of the stream page. Compatibility was not run again after this change. Not tested in real OBS.
 - **Owner asked to put the feature on both the website and the Tutorial.** Tutorial: draft rev 412 saved, Text topic has 3 new pages (make the text move, many colours, move to the beat) and a new picture for the settings page, Thai and English; 41 topics, 161 pages, check finds no problems. Not published. Website: pictures (`assets/website/textmotion/`, not in git) and texts sent to the men9ch.com session, not to go live before v3.193 is released.
+
+## 2026-12-30 | Released v3.193, Tutorial edition 7
+- **Owner:** release it all together. GitHub Release and Hugging Face carry the same patch files; setup packs were not rebuilt (still v3.188).
+- **Contents:** text widget with 21 motions, 2 to 6 letter colours, song rhythm; moving text is not cut at the edge of its box.
+- **Before release:** build gate; verify_compatibility 128/128; verify_text_motion 23/23, text_widget_font_shake, i18n coverage, language_switch pass; patch laid over an installed app: 112 checks pass, 2 did not match. One only means the owner's OBS was open (administrator switch check). The other looked for a line of old code that was rewritten; the check now looks for the new line, and it passed in the update check below.
+- **After release:** the four patch downloads match their SHA-256; version.json says 3.193 on all four addresses; an installed v3.192 updated itself over the internet to v3.193, 116 checks pass (the OBS one again), owner's data folders untouched.
+- **Tutorial:** edition 7 published with the 3 new Text pages, 41 topics, 161 pages.
+- **Website:** the men9ch.com session has the Text widget entry ready and was told v3.193 is out; it asks the owner in its own chat before it goes live.
+- **Not tested:** real OBS, a real song.
