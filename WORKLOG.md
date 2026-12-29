@@ -8776,3 +8776,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Tutorial:** edition 7 published with the 3 new Text pages, 41 topics, 161 pages.
 - **Website:** the men9ch.com session has the Text widget entry ready and was told v3.193 is out; it asks the owner in its own chat before it goes live.
 - **Not tested:** real OBS, a real song.
+
+## 2026-12-30 | Website: Text widget is live; Tutorial edition 7 backed up
+- The men9ch.com session published the Text widget entry after the owner confirmed there, and reports the live Thai and English pages checked, 23 widgets listed.
+- **Tutorial backup:** the owner asked for it; edition 7 saved, 41 topics, 385 media files.
