@@ -8645,6 +8645,8 @@
       const sel = '.' + name, loops = r.bpm ? Math.max(3, Math.ceil(5 / len)) : 3;
       const run = (s, kf, ease) => `${opts.scope || ''}${s} { animation: ${kf} ${tn(len)}s ${ease} infinite; animation-delay: var(--txd, 0s); } #composerCanvasStage ${s} { animation-iteration-count: ${loops}; }`;
       css += `${sel} { display: inline-block;${def.origin ? ` transform-origin: ${def.origin};` : ''} }`;
+      // the text box cuts what leaves it: give jumps and glows room around the box
+      if (!opts.scope) css += `.type-text .composer-widget-inner:has(${sel}) { overflow: clip !important; overflow-clip-margin: ${Math.round((Number(w.fontSize || w.font_size) || 24) * 0.9 * Math.max(1, p))}px; }`;
       if (key === 'type') {
         // every letter has its own moment to appear; they all leave together when the round starts again
         const steps = Math.min(total, 100), span = Math.min(0.6, steps * 0.09 * Math.max(1, total / steps) / len);

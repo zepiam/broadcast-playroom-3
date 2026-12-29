@@ -45,6 +45,8 @@ with sync_playwright() as p:
       an.forEach(a=>{a.pause();const t=a.effect.getTiming();a.currentTime=t.delay+t.duration*0.995;});
       for(const x of el.querySelectorAll('.bp3-tx-ch,.bp3-tx-anim'))if(Number(getComputedStyle(x).opacity)<0.99)bad.push(el.closest('[data-id]').dataset.id);an.forEach(a=>a.play());}return [...new Set(bad)]}""")
     check('every motion rests with the text fully visible', not rest, str(rest))
+    room = o.evaluate("""()=>['m_neon','m_hop','old','tk'].map(id=>{let e=document.querySelector('[data-id="'+id+'"] .bp3-tx-all'),out=[];while(e=e.parentElement){if(!e.closest('[data-id]'))break;const c=getComputedStyle(e);if(c.overflowX!=='visible')out.push(c.overflowX+' '+c.overflowClipMargin);}return out.join()})""")
+    check('jumps and glows are not cut at the box edge, the marquee still is', room[:2] == ['clip 29px'] * 2 and room[2].startswith('clip ') and room[3].startswith('hidden'), str(room))
     i = o.evaluate(INFO, 'tk')
     check('marquee: letters in colours, no letter motion on top', i['letters'] == 11 - i['text'].count(' ') - 0 or i['colors'] == 4, str(i)); check('marquee: only the scroll moves', i['n'] == 0 and i['colors'] == 4, str(i))
     i = o.evaluate(INFO, 'old')

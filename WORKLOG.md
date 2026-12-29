@@ -8761,3 +8761,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **How:** `textMotion()` in `composer_studio.js` makes CSS only, used by the Composer, the OBS page and old-format text widgets (`legacy_text.js`). The editor still plays a few rounds only. Lines now break between words while letters move (they could break inside a word), and old-format widgets keep the space between words.
 - **Tests:** build gate; new verify_text_motion 22/22; text_widget_font_shake (updated for the tiles), text_marquee, widget_parity, i18n coverage, language_switch pass; compatibility 128/128.
 - **Not tested:** real OBS, a real song, hours of running.
+
+## 2026-12-30 | Text widget: glows and jumps no longer cut at the box edge; Tutorial draft and website material (local, for v3.193)
+- **Found while taking the Tutorial pictures:** the neon glow was cut into a hard rectangle at the edge of the text box on the stream page. A moving text now has room around its box, about one letter high, more at a higher strength. The box still cuts text that is far too long, and the marquee is cut at its box as before.
+- **Files:** `src/composer_studio.js` (`textMotion`), `tests/verify_text_motion.py` (one more check).
+- **Tests:** build gate; verify_text_motion 23/23, text_widget_font_shake, text_marquee, widget_parity pass; seen in pictures of the stream page. Compatibility was not run again after this change. Not tested in real OBS.
+- **Owner asked to put the feature on both the website and the Tutorial.** Tutorial: draft rev 412 saved, Text topic has 3 new pages (make the text move, many colours, move to the beat) and a new picture for the settings page, Thai and English; 41 topics, 161 pages, check finds no problems. Not published. Website: pictures (`assets/website/textmotion/`, not in git) and texts sent to the men9ch.com session, not to go live before v3.193 is released.
