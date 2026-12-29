@@ -1,39 +1,39 @@
 {
-  "version": "3.192",
-  "latest_version": "3.192",
-  "release_date": "2026-12-29",
+  "version": "3.193",
+  "latest_version": "3.193",
+  "release_date": "2026-12-30",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.192\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.192:\n- Popup Info เมื่อใช้แค่รูปภาพ จะซ่อนสไตล์แถบ ป้าย นาฬิกา และท่าเข้าออกของแถบข้อความ เพราะไม่มีผลกับรูป\n- ถ้าใช้ทั้งข้อความและรูปภาพ มีข้อความบอกว่าชุดนั้นใช้กับแถบข้อความเท่านั้น\n",
+  "changelog": "# Broadcast Playroom v3.193\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.193:\n- ข้อความบนจอมีท่าขยับ 21 ท่า เลือกจากช่องตัวอย่าง ชี้แล้วเห็นท่าก่อนกด และปรับความแรงของท่าได้\n- ตัวอักษรใส่ได้ 2 ถึง 6 สี ไล่ทีละตัว มีชุดสีให้เลือก 8 ชุด ใช้กับตัววิ่งได้ด้วย\n- ให้ข้อความขยับตามจังหวะเพลงได้ พิมพ์ BPM หรือกดเคาะตามเพลง\n- ข้อความที่ขยับไม่ตัดบรรทัดกลางคำ และแสงหรือท่ากระโดดไม่ถูกตัดที่ขอบกล่อง\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.192-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.192/patch-v3.192-lite.zip",
-      "sha256": "43e9586743ede728567c2076fe8bdae21534743e1df82c5adfcdcf3c9af0450b",
-      "size": 38231631,
+      "file": "patch-v3.193-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.193/patch-v3.193-lite.zip",
+      "sha256": "6b0f81788b75925586c0d66c34de293559be4ce77d71892f1914d36701a71d20",
+      "size": 38238806,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.192-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.193-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.192-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.192/patch-v3.192-full.zip",
-      "sha256": "43e9586743ede728567c2076fe8bdae21534743e1df82c5adfcdcf3c9af0450b",
-      "size": 38231631,
+      "file": "patch-v3.193-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.193/patch-v3.193-full.zip",
+      "sha256": "6b0f81788b75925586c0d66c34de293559be4ce77d71892f1914d36701a71d20",
+      "size": 38238806,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.192-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.193-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.192-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.192/patch-v3.192-lite.zip",
-    "sha256": "43e9586743ede728567c2076fe8bdae21534743e1df82c5adfcdcf3c9af0450b",
-    "size": 38231631
+    "file": "patch-v3.193-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.193/patch-v3.193-lite.zip",
+    "sha256": "6b0f81788b75925586c0d66c34de293559be4ce77d71892f1914d36701a71d20",
+    "size": 38238806
   },
   "full": {
-    "file": "patch-v3.192-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.192/patch-v3.192-full.zip",
-    "sha256": "43e9586743ede728567c2076fe8bdae21534743e1df82c5adfcdcf3c9af0450b",
-    "size": 38231631
+    "file": "patch-v3.193-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.193/patch-v3.193-full.zip",
+    "sha256": "6b0f81788b75925586c0d66c34de293559be4ce77d71892f1914d36701a71d20",
+    "size": 38238806
   }
 }
