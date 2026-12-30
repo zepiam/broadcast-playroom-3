@@ -8787,3 +8787,8 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Bug found and fixed, also in v3.193 and before:** in the Composer window the drawn clocks (game and cute groups too) were measured by their text only, because that window has its own SVG classes and `instanceof SVGElement` said no. They were blown up and cut at the box edge there. The stream page was right. `clockInk` now looks at the element's namespace.
 - **Tests:** build gate; new verify_clock_minimal 14/14; clock_drawn, clock_digital, clock_designs, mask_game_clock_fit, widget_parity, i18n coverage, language_switch pass; compatibility 128/128 before a last tidy-up of the settings code that changed no behaviour. All 12 looked at in pictures.
 - **Not tested:** real OBS.
+
+## 2026-12-30 | Minimal clocks: Tutorial draft and website material (for v3.194)
+- **Owner asked to put them on both the website and the Tutorial.**
+- **Tutorial:** draft rev 413 saved, Clock topic has 2 new pages (minimal clocks, pick your own clock colours), Thai and English pictures from the real program; 41 topics, 163 pages, check finds no problems. Not published.
+- **Website:** one extra picture for the Clock entry (`assets/website/clockminimal/`, not in git) and texts sent to the men9ch.com session, not to go live before v3.194 is released.
