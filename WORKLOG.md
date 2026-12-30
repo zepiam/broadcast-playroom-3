@@ -8800,3 +8800,7 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Tutorial:** edition 8 published from draft rev 413 (41 topics, 163 pages).
 - **Website:** men9ch.com session told that v3.194 is out; it asks the owner before uploading.
 - **Not tested:** real OBS. Setup packs are still v3.188.
+
+## 2026-12-30 | Minimal clocks live on the website, Tutorial edition 8 backed up
+- The men9ch.com session reports the Clock entry is live in Thai and English (second picture, new texts) after the owner confirmed there.
+- Tutorial edition 8 backed up: 389 media files, NAS folder copy identical (SHA-256).
