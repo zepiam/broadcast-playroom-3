@@ -1,4 +1,4 @@
-/* Clock widget: 25 drawn designs (style ids nx-g* game, nx-k* cute). Every one is our own SVG drawing, no pictures loaded.
+/* Clock widget: 37 drawn designs (style ids nx-g* game, nx-k* cute, nx-m* minimal in the owner's own colours). Every one is our own SVG drawing, no pictures loaded.
    Each is [id, name, width, height, font, draw]; sizes are SVG units, 10 units = 1em of the clock's root (see NX_CLOCK_SIZES in
    composer_studio.js, which scales it to the widget). data-ck / data-ring / data-hand are kept up to date once a second
    by updateNxClock. No animation of their own. An unpainted rect leaves room for a glow at the edge. */
@@ -22,6 +22,18 @@
   const star = (x, y, r, fill, more = '') => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .5 : r; d += (i ? 'L' : 'M') + n2(x + q * Math.cos(a)) + ' ' + n2(y + q * Math.sin(a)); } return P(d + 'Z', fill, `stroke="${fill}" stroke-width="${n2(r * .3)}" stroke-linejoin="round" ${more}`); };
   const spark = (x, y, r, fill) => P(`M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`, fill);
   const each = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+
+  // minimal designs: the time in a fixed width (2.6 x its size), so 11:11 and a missing web font never break the layout; the date
+  const tm = (D, x, y, fill, size = 40) => T(D, x, y, size, fill, { a: 'start', w: 400, x: `textLength="${n2(size * 2.6)}" lengthAdjust="spacingAndGlyphs"` });
+  const dt = (D, k, x, y, fill, size = 11, a = 'start') => T(D, x, y, size, fill, { k, a, w: 400 });
+  const MN_DEFAULTS = { mnTime: '#ffffff', mnDate: '#ffffff', mnLine: '#ffffff', mnPlate: '#15171c', mnShadow: 40 };
+  const MN_PLATE = new Set(['nx-m4', 'nx-m7', 'nx-m8', 'nx-m10', 'nx-m12']);   // these have a filled area with its own colour
+  const mnOpts = (w) => {
+    const o = { ...MN_DEFAULTS };
+    for (const k of ['mnTime', 'mnDate', 'mnLine', 'mnPlate']) if (/^#[0-9a-f]{3,8}$/i.test(String((w && w[k]) || ''))) o[k] = w[k];
+    const s = Number(w && w.mnShadow); if (w && w.mnShadow != null && w.mnShadow !== '' && Number.isFinite(s)) o.mnShadow = Math.min(100, Math.max(0, s));
+    return o;
+  };
 
   const LIST = [
     // ── game ──
@@ -81,13 +93,32 @@
     ['nx-k12', 'แมงกะพรุน', 160, 118, 'Fredoka', (D, u) => defs(lg(u, [[0, '#d9fff0'], [1, '#8ff0cd']])) + each(7, (i) => `<path d="M${29 + i * 17} 72q${i % 2 ? 6 : -6} 9 0 18t0 ${i % 2 ? 12 : 20}" fill="none" ${line(i % 2 ? '#b9a8ff' : '#5fe0b4', i % 2 ? 2.4 : 3.6, 'stroke-linecap="round"')}/>`)
       + P(`M10 66C10 26 42 6 80 6S150 26 150 66q-7 12-14 0q-7 12-14 0q-7 12-14 0q-7 12-14 0q-7 12-14 0q-7 12-14 0q-7 12-14 0q-7 12-14 0q-7 12-14 0q-7 12-14 0Z`, `url(#${u})`, line('#46cfa1', 2.4, 'stroke-linejoin="round"')) + `<path d="M36 26Q48 15 64 13" fill="none" ${line('#fff', 4, 'stroke-linecap="round" opacity=".8"')}/>` + T(D, 80, 57, 37, '#0f8f68', { st: '#f2fffa', sw: 4 }) + C(12, 20, 3, 'none', line('#8ff0cd', 1.4)) + C(150, 14, 4, 'none', line('#8ff0cd', 1.4)) + C(145, 100, 2.5, 'none', line('#8ff0cd', 1.4))],
     ['nx-k13', 'เพนกวินบนหิมะ', 164, 104, 'Fredoka', (D) => `<g transform="translate(130 27)"><ellipse cy="-2" rx="17" ry="20" fill="#33406b"/><path d="M0-9C-4-17-13-14-12-5-11 6-6 12 0 12S11 6 12-5C13-14 4-17 0-9Z" fill="#fff"/><circle cx="-5" cy="-6" r="1.900" fill="#1d2440"/><circle cx="5" cy="-6" r="1.900" fill="#1d2440"/><path d="M-3-2.500H3L0 1.500Z" fill="#ffab3d"/><ellipse cx="-8" cy="-1" rx="2.400" ry="1.500" fill="#ffb7c5"/><ellipse cx="8" cy="-1" rx="2.400" ry="1.500" fill="#ffb7c5"/></g>`
-      + R(6, 38, 152, 62, 13, '#dfeaff', line('#8fa9e8', 2.6)) + P('M6 50V46Q6 36 18 36H146Q158 36 158 46V50Q152 60 144 53 137 62 128 53 118 60 110 52 100 61 91 52 82 59 74 52 64 61 55 52 46 60 38 53 29 61 20 53 12 58 6 50Z', '#fff', line('#8fa9e8', 1.4)) + `<ellipse cx="117" cy="38" rx="5" ry="3.600" fill="#33406b"/><ellipse cx="143" cy="38" rx="5" ry="3.600" fill="#33406b"/>` + T(D, 82, 91, 36, '#4a63b8') + [[20, 88], [146, 84], [28, 70], [138, 70]].map(([x, y]) => C(x, y, 1.8, '#fff')).join('')]
+      + R(6, 38, 152, 62, 13, '#dfeaff', line('#8fa9e8', 2.6)) + P('M6 50V46Q6 36 18 36H146Q158 36 158 46V50Q152 60 144 53 137 62 128 53 118 60 110 52 100 61 91 52 82 59 74 52 64 61 55 52 46 60 38 53 29 61 20 53 12 58 6 50Z', '#fff', line('#8fa9e8', 1.4)) + `<ellipse cx="117" cy="38" rx="5" ry="3.600" fill="#33406b"/><ellipse cx="143" cy="38" rx="5" ry="3.600" fill="#33406b"/>` + T(D, 82, 91, 36, '#4a63b8') + [[20, 88], [146, 84], [28, 70], [138, 70]].map(([x, y]) => C(x, y, 1.8, '#fff')).join('')],
+    // ── minimal, own colours: c.t time, c.d date, c.l lines and shapes, c.p filled areas (o.plate: the design has one) ──
+    ['nx-m1', 'เส้นตั้ง', 166, 42, 'Inter', (D, u, c) => room(166, 42) + R(6, 6, 2.6, 30, 0, c.l) + dt(D, 'wd', 17, 17, c.d) + dt(D, 'md', 17, 34, c.d) + tm(D, 55, 35.500, c.t)],
+    ['nx-m2', 'เส้นบนล่าง', 154, 54, 'Inter', (D, u, c) => room(154, 54) + R(6, 5, 142, 2.6, 0, c.l) + R(6, 46.400, 142, 2.6, 0, c.l) + dt(D, 'wd', 6, 23, c.d) + dt(D, 'md', 6, 40, c.d) + tm(D, 43, 41.500, c.t)],
+    ['nx-m3', 'วงโคจร', 166, 80, 'Inter', (D, u, c) => room(166, 80) + `<g transform="rotate(-4 82 38)"><ellipse cx="82" cy="38" rx="66" ry="14" fill="none" ${line(c.l, .9)}/>` + C(141.800, 44, 2.2, c.l) + '</g>' + `<g transform="rotate(12 72 42)"><ellipse cx="72" cy="42" rx="56" ry="10" fill="none" ${line(c.l, .7)}/>` + C(100, 50.700, 2.6, c.l) + '</g>'
+      + star(12, 24, 6, c.l, 'transform="rotate(-14 12 24)"') + star(24, 11, 3.2, c.l, 'transform="rotate(12 24 11)"') + tm(D, 31, 37, c.t) + dt(D, 'wd', 133, 65, c.d, 10) + dt(D, 'md', 133, 76, c.d, 10)],
+    ['nx-m4', 'พายกับจุด', 166, 84, 'Inter', (D, u, c) => room(166, 84) + P('M28 28H52A24 24 0 1 0 44.970 44.970Z', c.p) + dt(D, 'md', 49, 24.500, c.d, 7.5, 'end') + dt(D, 'wd', 38, 35.500, c.d, 7) + [65, 78, 91].map((x) => C(x, 33, 2.500, 'none', line(c.l, .8))).join('')
+      + tm(D, 52, 69, c.t) + [134, 147, 160].map((x) => C(x, 77, 2.700, c.l)).join('')],
+    ['nx-m5', 'ตัวโน้ต', 160, 74, 'Inter', (D, u, c) => room(160, 74) + each(5, (i) => R(5, 13 + i * 6, 150, .6, 0, c.l)) + tm(D, 10, 42, c.t)
+      + `<ellipse cx="122" cy="22" rx="4.200" ry="3.400" fill="${c.l}" transform="rotate(-20 122 22)"/><ellipse cx="135" cy="17.500" rx="4.200" ry="3.400" fill="${c.l}" transform="rotate(-20 135 17.500)"/>` + P('M124.400 21V6.500L139 2V17H137.400V8L126 11.500V21Z', c.l)
+      + `<ellipse cx="146" cy="40" rx="4.200" ry="3.400" fill="${c.l}" transform="rotate(-20 146 40)"/>` + P('M148.400 39V25H150C151 29 157 29 156 36C154.500 32.500 152 32 150 32V39Z', c.l) + dt(D, 'md', 62, 56, c.d, 11, 'middle') + dt(D, 'wd', 62, 70, c.d, 11, 'middle')],
+    ['nx-m6', 'วงกลมเส้นบาง', 130, 130, 'Inter', (D, u, c) => room(130, 130) + C(65, 65, 60, 'none', line(c.l, 1.5)) + dt(D, 'md', 18, 46, c.d) + R(51, 41.500, 65, 1, 0, c.l) + tm(D, 18, 78, c.t, 36) + R(18, 88, 66, 1, 0, c.l) + dt(D, 'wd', 89, 92.500, c.d)],
+    ['nx-m7', 'กล่องซ้อน', 166, 88, 'Inter', (D, u, c) => room(166, 88) + P('M12 16H19.500V25.500H43V36H12Z', c.p) + R(21, 5, 30, 19, 0, c.p) + P('M118 60H150V70H126.500V78H118Z', c.p) + R(128, 71.500, 32, 13, 0, c.p) + dt(D, 'wd', 31, 48, c.d, 10, 'end') + dt(D, 'md', 31, 59, c.d, 10, 'end') + tm(D, 36, 56, c.t) + R(36, 62, 78, .8, 0, c.l) + R(36, 65.500, 78, .8, 0, c.l)],
+    ['nx-m8', 'แถบทึบ', 172, 54, 'Inter', (D, u, c) => room(172, 54) + R(5, 5, 2.6, 44, 0, c.l) + R(11, 5, 156, 44, 0, c.p) + dt(D, 'wd', 18, 23, c.d) + dt(D, 'md', 18, 39.500, c.d) + tm(D, 55, 41.500, c.t)],
+    ['nx-m9', 'ลูกศรสองทาง', 128, 70, 'Inter', (D, u, c) => room(128, 70) + dt(D, 'md', 11, 15, c.d) + R(44, 10.500, 74, 1, 0, c.l) + P('M116 11L122 7.500V14.500Z', c.l) + tm(D, 11, 50, c.t) + R(11, 60.500, 72, 1, 0, c.l) + P('M12 61L6 57.500V64.500Z', c.l) + dt(D, 'wd', 88, 65, c.d)],
+    ['nx-m10', 'เหรียญทึบ', 180, 130, 'Inter', (D, u, c) => room(180, 130) + `<g transform="rotate(-25 90 65)">` + [[6, 58], [6, 67], [144, 58], [144, 67]].map(([x, y]) => R(x, y, 30, 5.500, 0, c.l)).join('') + '</g>' + C(90, 65, 60, c.p) + C(90, 65, 56, 'none', line(c.l, 1)) + tm(D, 48, 62, c.t, 33) + R(48, 67.500, 35, 2.400, 0, c.l) + dt(D, 'wd', 124, 77.500, c.d, 9.5, 'end') + dt(D, 'md', 124, 90, c.d, 9.5, 'end') + R(129, 69, 2.400, 22, 0, c.l)],
+    ['nx-m11', 'ประกายดาว', 170, 74, 'Inter', (D, u, c) => room(170, 74) + tm(D, 34, 50, c.t) + spark(21, 18, 14, c.l) + spark(149, 58, 12, c.l) + spark(162, 44, 6.500, c.l) + `<g fill="none" ${line(c.l, 4, 'stroke-linecap="round"')}><path d="M144 15L160 10M144 26L160 21M8 52L24 47M8 63L24 58"/></g>` + dt(D, 'md', 34, 67, c.d) + spark(72, 63, 4, c.l) + dt(D, 'wd', 81, 67, c.d)],
+    ['nx-m12', 'กรอบมนติดป้าย', 136, 68, 'Inter', (D, u, c) => room(136, 68) + R(5, 14, 126, 49, 12, 'none', line(c.l, 1.2)) + R(68, 4, 50, 16, 4, c.p) + dt(D, 'wmd', 93, 15.200, c.d, 8.6, 'middle') + tm(D, 16, 54, c.t)],
   ];
   const byId = Object.fromEntries(LIST.map((x) => [x[0], x]));
   const SCALE = 10;
-  function draw(id, D, uid) {
+  function draw(id, D, uid, opts) {
     const [, , w, h, font, fn] = byId[id];
-    return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" font-family="'${font}', 'Kanit', sans-serif">${fn(D, 'cd-' + String(uid).replace(/[^\w-]/g, '_'))}</svg>`;
+    const o = mnOpts(opts), sh = o.mnShadow / 100;
+    const css = id.startsWith('nx-m') && sh > 0 ? ` style="filter:drop-shadow(0 ${n2(.1 * sh)}em ${n2(.3 * sh)}em rgba(0,0,0,${n2(.3 + .6 * sh)}))"` : '';
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%"${css} font-family="'${font}', 'Kanit', sans-serif">${fn(D, 'cd-' + String(uid).replace(/[^\w-]/g, '_'), { t: o.mnTime, d: o.mnDate, l: o.mnLine, p: o.mnPlate })}</svg>`;
   }
-  window.BP3ClockDesigns = { LIST, has: (id) => !!byId[id], size: (id) => [byId[id][2] / SCALE, byId[id][3] / SCALE], font: (id) => byId[id][4], draw };
+  window.BP3ClockDesigns = { LIST, has: (id) => !!byId[id], size: (id) => [byId[id][2] / SCALE, byId[id][3] / SCALE], font: (id) => byId[id][4], draw, own: (id) => String(id).startsWith('nx-m') && !!byId[id], plate: (id) => MN_PLATE.has(id), opts: mnOpts };
 })();

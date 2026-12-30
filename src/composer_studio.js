@@ -1732,7 +1732,8 @@
     'nx-bubble': [14, 8], 'nx-gold': [16, 7], 'nx-thai': [15, 7], 'nx-ampm': [14, 6], 'nx-scoreboard': [18, 5.4],
     'nx-digital': [4, 1.3]   // its real size follows its options: dgSize()
   };
-  const CLOCK_DESIGNS = window.BP3ClockDesigns || { LIST: [], has: () => false };      // clock_designs.js: 25 drawn ones
+  const CLOCK_DESIGNS = window.BP3ClockDesigns || { LIST: [], has: () => false, own: () => false, plate: () => false, opts: () => ({}) };      // clock_designs.js: 37 drawn ones
+  const CLOCK_GROUPS = [['nx-m', '🎨 มินิมอล เลือกสีเองได้'], ['nx-g', '🎮 แนวเกม'], ['nx-k', '🧸 แนวน่ารัก']];
   CLOCK_DESIGNS.LIST.forEach(([id]) => { NX_CLOCK_SIZES[id] = CLOCK_DESIGNS.size(id); });
   let nxAnalogTicks = '';
   function nxClockData(now, lang) {
@@ -1752,6 +1753,8 @@
       dayLong: en ? EN_DAYS_LONG[dw] : THAI_DAYS_LONG[dw],
       dayName: en ? EN_DAYS_SHORT[dw] : THAI_DAYS_LONG[dw].replace(/^วัน/, ''),
       dateShort: formatClockDate(now, 'weekday', lang),
+      wd: en ? EN_DAYS_SHORT[dw] : THAI_DAYS_SHORT[dw], md: en ? `${p2(mo + 1)}/${p2(d)}` : `${p2(d)}/${p2(mo + 1)}`,
+      wmd: en ? `${EN_DAYS_SHORT[dw]} ${p2(mo + 1)}/${p2(d)}` : `${THAI_DAYS_SHORT[dw]} ${p2(d)}/${p2(mo + 1)}`,
       term: `${EN_DAYS_SHORT[dw]} ${EN_MONTHS_SHORT[mo]} ${String(d).padStart(2, ' ')} ${p2(H)}:${p2(M)}:${p2(S)} ${y}`,
       handH: ((H % 12) + M / 60) * 30, handM: (M + S / 60) * 6, handS: S * 6,
       ringH: (H + M / 60) / 24 * 100, ringM: (M + S / 60) / 60 * 100, ringS: S / 60 * 100,
@@ -1772,7 +1775,7 @@
     const ck = (k, tag = 'span', cls = '') => `<${tag}${cls ? ` class="${cls}"` : ''} data-ck="${k}">${D[k]}</${tag}>`;
     let body = '';
     if (CLOCK_DESIGNS.has(style)) {
-      ensureWebFont(CLOCK_DESIGNS.font(style)); body = CLOCK_DESIGNS.draw(style, D, w.id || style);
+      ensureWebFont(CLOCK_DESIGNS.font(style)); body = CLOCK_DESIGNS.draw(style, D, w.id || style, w);
     } else if (style === 'nx-digital') {
       body = dgMarkup(dgOpts(w), now, dgGradientId(w));
     } else if (style === 'nx-analog') {
@@ -1976,6 +1979,24 @@
     });
     root.querySelectorAll('.nx-dg-col').forEach(c => c.classList.toggle('dim', cells.dim));
     const ap = root.querySelector('.nx-dg-ampm'); if (ap && ap.textContent !== cells.ampm) ap.textContent = cells.ampm;
+  }
+  // Composer settings block for the minimal clocks (nx-m*): own colours, shadow, date language
+  function mnSettingsHtml(w) {
+    const style = w.clockStyle || '', o = CLOCK_DESIGNS.opts(w), th = (w.dateLang || w.date_lang || 'th') !== 'en';
+    const plateRow = ' id="compMnPlateRow"' + (CLOCK_DESIGNS.plate(style) ? '' : ' style="display:none;"');
+    const col = (id, label, v, row = '') => `<div class="comp-field-row"${row}><span class="comp-field-label">${label}</span><div class="cwc-color-wrap"><input type="color" class="cwc-color-pick" id="${id}" value="${dgSafeColor(v, '#ffffff')}"></div></div>`;
+    return `
+          <div class="comp-card-section" id="compClockMinimalBox" style="margin-top:10px;${CLOCK_DESIGNS.own(style) ? '' : 'display:none;'}">
+            <div class="comp-card-header"><span class="comp-card-title">🎨 สีของนาฬิกา</span></div>
+            <div class="comp-card-body">
+              ${col('compMnTime', 'สีเวลา', o.mnTime)}
+              ${col('compMnDate', 'สีวันที่', o.mnDate)}
+              ${col('compMnLine', 'สีเส้นและลวดลาย', o.mnLine)}
+              ${col('compMnPlate', 'สีพื้นทึบ', o.mnPlate, plateRow)}
+              <div class="comp-field-row"><span class="comp-field-label">เงา</span><div class="cwc-slider-wrap"><input type="range" class="cwc-slider" id="compMnShadow" min="0" max="100" value="${o.mnShadow}"><span class="cwc-slider-val" id="compMnShadowVal">${o.mnShadow}%</span></div></div>
+              <div class="comp-field-row"><span class="comp-field-label">ภาษาแสดงวันที่</span><select class="cwc-select" id="compMnDateLang"><option value="th"${th ? ' selected' : ''}>ไทย</option><option value="en"${th ? '' : ' selected'}>English</option></select></div>
+            </div>
+          </div>`;
   }
   // Composer settings block for the digital clock
   function dgSettingsHtml(w) {
@@ -8229,8 +8250,8 @@
       if (c.display === 'none' || c.visibility === 'hidden') return;
       // fully see-through parts (unlit digit segments) are not part of the clock; a blinking part still counts
       if (Number(c.opacity) < 0.02 && !(e.getAnimations && e.getAnimations().length)) return;
-      if (e instanceof SVGElement) {
-        if (!(e instanceof SVGSVGElement) && !CLK_SKIP_TAGS.has(e.tagName) && !e.closest('defs,clipPath,mask,pattern,symbol')) add(e.getBoundingClientRect());
+      if (e.namespaceURI === 'http://www.w3.org/2000/svg') {   // not instanceof: the Composer's own window has other classes, so its drawings were missed
+        if (e.tagName !== 'svg' && !CLK_SKIP_TAGS.has(e.tagName) && !e.closest('defs,clipPath,mask,pattern,symbol')) add(e.getBoundingClientRect());
         return;
       }
       const bg = !clkClear(c.backgroundColor) || c.backgroundImage !== 'none';
@@ -11744,7 +11765,7 @@
                     <option value="nx-ampm" ${curStyle === 'nx-ampm' ? 'selected' : ''}>12 ชั่วโมง AM/PM</option>
                     <option value="nx-scoreboard" ${curStyle === 'nx-scoreboard' ? 'selected' : ''}>ป้ายคะแนนสนาม</option>
                   </optgroup>
-                  ${[['nx-g', '🎮 แนวเกม'], ['nx-k', '🧸 แนวน่ารัก']].map(([k, lab]) => `<optgroup label="${lab}">${CLOCK_DESIGNS.LIST.filter(x => x[0].startsWith(k)).map(x => `<option value="${x[0]}"${curStyle === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</optgroup>`).join('')}
+                  ${CLOCK_GROUPS.map(([k, lab]) => `<optgroup label="${lab}">${CLOCK_DESIGNS.LIST.filter(x => x[0].startsWith(k)).map(x => `<option value="${x[0]}"${curStyle === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</optgroup>`).join('')}
                   <optgroup label="⏱ Dot Clock (ตัวเลข + จุดนับวินาที)">
                     <option value="dot1" ${curStyle === 'dot1' ? 'selected' : ''}>Dot 1 — HH:MM + ◯</option>
                     <option value="dot2" ${curStyle === 'dot2' ? 'selected' : ''}>Dot 2 — YYYY.MM.DD HH:MM + ◯</option>
@@ -11796,6 +11817,7 @@
             </div>
           </div>
           ${dgSettingsHtml(w)}
+          ${mnSettingsHtml(w)}
         </div>
       `;
     } else if (w.type === 'text') {
@@ -12571,9 +12593,13 @@
       // digital clock options: shown only while the digital style is chosen
       document.getElementById('compClockStyle')?.addEventListener('change', (e) => {
         const box = document.getElementById('compClockDigitalBox'); if (box) box.style.display = e.target.value === 'nx-digital' ? '' : 'none';
+        const mn = document.getElementById('compClockMinimalBox'); if (mn) mn.style.display = CLOCK_DESIGNS.own(e.target.value) ? '' : 'none';
+        const pl = document.getElementById('compMnPlateRow'); if (pl) pl.style.display = CLOCK_DESIGNS.plate(e.target.value) ? '' : 'none';
         // the new style may be wider or taller: once it is drawn, the box shrinks to it (centre kept)
         setTimeout(() => { if (hugClockBox(w, '')) { renderCanvasWidgets(); saveState(); } }, 150);
       });
+      [['compMnTime', 'mnTime'], ['compMnDate', 'mnDate'], ['compMnLine', 'mnLine'], ['compMnPlate', 'mnPlate'], ['compMnDateLang', 'dateLang']].forEach(([id, k]) => bindField(id, k));
+      bindField('compMnShadow', 'mnShadow', 'number', '%');
       [['compDgColor', 'dgColor'], ['compDgColor2', 'dgColor2'], ['compDgGlowColor', 'dgGlowColor'], ['compDgOutlineColor', 'dgOutlineColor'],
        ['compDgBgColor', 'dgBgColor'], ['compDgBorderColor', 'dgBorderColor']].forEach(([id, k]) => bindField(id, k));
       [['compDgGlow', 'dgGlow', '%'], ['compDgShadow', 'dgShadow', '%'], ['compDgOutline', 'dgOutline', 'px'], ['compDgGhost', 'dgGhost', '%'],

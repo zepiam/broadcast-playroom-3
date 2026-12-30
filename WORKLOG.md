@@ -8780,3 +8780,10 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-30 | Website: Text widget is live; Tutorial edition 7 backed up
 - The men9ch.com session published the Text widget entry after the owner confirmed there, and reports the live Thai and English pages checked, 23 widgets listed.
 - **Tutorial backup:** the owner asked for it; edition 7 saved, 41 topics, 385 media files.
+
+## 2026-12-30 | Clock widget: 12 minimal styles in the owner's own colours; drawn clocks no longer cut in the Composer (local, for v3.194)
+- **Owner:** sent a picture of 12 black and white clocks and asked for them with free colours.
+- **Now:** Style menu group "🎨 มินิมอล เลือกสีเองได้" with 12 styles (`nx-m1` to `nx-m12` in `src/clock_designs.js`), our own SVG drawings with the same layouts. Each shows time, weekday and date. A new box sets the colour of the time, the date, the lines and shapes, and the solid area (only shown for the 5 styles that have one), plus shadow strength and date language. White text with a soft shadow by default. English dates put the month first as in the picture, Thai dates the day first. The time has a fixed width, so 11:11 or a missing web font keeps the layout.
+- **Bug found and fixed, also in v3.193 and before:** in the Composer window the drawn clocks (game and cute groups too) were measured by their text only, because that window has its own SVG classes and `instanceof SVGElement` said no. They were blown up and cut at the box edge there. The stream page was right. `clockInk` now looks at the element's namespace.
+- **Tests:** build gate; new verify_clock_minimal 14/14; clock_drawn, clock_digital, clock_designs, mask_game_clock_fit, widget_parity, i18n coverage, language_switch pass; compatibility 128/128 before a last tidy-up of the settings code that changed no behaviour. All 12 looked at in pictures.
+- **Not tested:** real OBS.
