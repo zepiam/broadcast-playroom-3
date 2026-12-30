@@ -8792,3 +8792,11 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Owner asked to put them on both the website and the Tutorial.**
 - **Tutorial:** draft rev 413 saved, Clock topic has 2 new pages (minimal clocks, pick your own clock colours), Thai and English pictures from the real program; 41 topics, 163 pages, check finds no problems. Not published.
 - **Website:** one extra picture for the Clock entry (`assets/website/clockminimal/`, not in git) and texts sent to the men9ch.com session, not to go live before v3.194 is released.
+
+## 2026-12-30 | v3.194 released, Tutorial edition 8
+- **Owner:** "ปล่อยพร้อมกันเลย". Contents: 12 minimal clocks in your own colours, drawn clocks no longer cut in the Composer.
+- **Released:** GitHub and Hugging Face (commit `0d3772d`, tag v3.194). `version.json` says 3.194 on 4 addresses; all 4 patch downloads match their SHA-256.
+- **Tests:** build gates; compatibility 128/128; clock_minimal 14/14, clock_drawn, i18n coverage, language_switch pass; pre-check 115 pass, 0 fail. After release an installed v3.193 found, downloaded and installed the update itself: 118 pass, 0 fail. Owner's data folders untouched.
+- **Tutorial:** edition 8 published from draft rev 413 (41 topics, 163 pages).
+- **Website:** men9ch.com session told that v3.194 is out; it asks the owner before uploading.
+- **Not tested:** real OBS. Setup packs are still v3.188.
