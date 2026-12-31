@@ -3649,7 +3649,7 @@ window.addEventListener('keydown', function (e) {
     const icon = document.getElementById('iconVoiceGender');
     const txt = document.getElementById('txtVoiceGender');
     if (!btn) return;
-    if (gender === 'male' || gender === 'niwat') {
+    if (String(gender).startsWith('male') || gender === 'niwat') {
       _voiceGender = 'male';
       btn.className = 'tts-mini-btn active-cyan';
       btn.style.color = 'var(--dk-38bdf8)';

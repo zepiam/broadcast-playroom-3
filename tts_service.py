@@ -4,6 +4,7 @@ import logging
 import re
 import sys
 import socket
+import time
 import aiohttp
 from types import SimpleNamespace
 
@@ -34,6 +35,26 @@ VOICES = {
     'male_fr': 'fr-FR-HenriNeural',
 }
 
+# The voices to pick from for Thai and English: v1 is Microsoft's Thai voice, v2 and up speak many languages, Thai too.
+# Each one has a recorded greeting in src/assets/voices/<key>.mp3. (en-US-AndrewMultilingualNeural answered 2 of 12 tries: left out.)
+CHAT_VOICES = {
+    'female': 'th-TH-PremwadeeNeural', 'female2': 'en-US-AvaMultilingualNeural', 'female3': 'en-US-EmmaMultilingualNeural',
+    'male': 'th-TH-NiwatNeural', 'male2': 'en-US-BrianMultilingualNeural', 'male3': 'en-AU-WilliamMultilingualNeural',
+    'male4': 'ko-KR-HyunsuMultilingualNeural',
+}
+
+VOICE_REST_SECONDS = 180
+
+def clean_gender(value) -> str:
+    """A key of CHAT_VOICES; anything unknown is the first female voice."""
+    v = str(value or '').strip().lower()
+    if v in CHAT_VOICES:
+        return v
+    return 'male' if v in ('man', 'boy', 'niwat') or v.startswith('male') else 'female'
+
+def base_gender(value) -> str:
+    return 'male' if clean_gender(value).startswith('male') else 'female'
+
 def sanitize_text(text: str) -> str:
     """Sanitize and clean text to prevent Edge-TTS syntax errors"""
     if not text:
@@ -61,13 +82,13 @@ def clean_prosody(val: str, default_unit: str = '%') -> str:
     return num_str + default_unit
 
 def resolve_voice_for_lang(lang: str, gender: str = 'female') -> str:
-    g = 'male' if str(gender).lower() in ['male', 'man', 'boy', 'niwat'] else 'female'
+    g = base_gender(gender)
     if lang in ('th', 'en'):
-        return VOICES[f'{g}_th']
+        return CHAT_VOICES[clean_gender(gender)]
     voice_key = f'{g}_{lang}'
     if voice_key in VOICES:
         return VOICES[voice_key]
-    return VOICES[f'{g}_th']
+    return CHAT_VOICES[clean_gender(gender)]
 
 def split_text_by_language(text: str) -> list[tuple[str, str]]:
     """
@@ -160,27 +181,28 @@ def resolve_voice(text: str, gender: str = 'female') -> tuple[str, str]:
     - If other languages (Japanese, Korean, Chinese, French): voice model of that language.
     Returns (voice_name, gender_key)
     """
-    g = 'male' if str(gender).lower() in ['male', 'man', 'boy', 'niwat'] else 'female'
+    g = base_gender(gender)
     # Thai characters -> Thai voice model
     if re.search(r'[฀-๿]', text):
-        return VOICES[f'{g}_th'], g
+        return CHAT_VOICES[clean_gender(gender)], g
     try:
         from language_detect import detect_language
         lang = detect_language(text)
         # Thai and English both use Thai TTS voice model
         if lang in ('th', 'en'):
-            return VOICES[f'{g}_th'], g
+            return CHAT_VOICES[clean_gender(gender)], g
         voice_key = f'{g}_{lang}'
         if voice_key in VOICES:
             return VOICES[voice_key], g
     except Exception:
         pass
     # English characters or fallback -> Thai voice model
-    return VOICES[f'{g}_th'], g
+    return CHAT_VOICES[clean_gender(gender)], g
 
 class TTSService:
     def __init__(self):
         self.dns_settings = None
+        self._voice_trouble = {}   # voice -> (failures in a row, resting until, monotonic)
         self._start_warmup_worker()
 
     def _start_warmup_worker(self):
@@ -245,20 +267,30 @@ class TTSService:
         return b''
 
     async def _synthesize_with_fallback(self, text: str, voice: str, rate: str = '', pitch: str = '', volume: str = '') -> bytes:
-        """Edge's Thai female voice (Premwadee) returns no audio for some texts (e.g. 'เม้ง', 'MeN9CH',
-        'สวัสดี เป็นไง') while the Thai male voice (Niwat) reads them fine. Instead of the browser's robotic
-        backup voice, retry once with Niwat pitched up so it stays close to a female voice
-        (RVC, if enabled, converts it to the chosen model voice afterwards anyway)."""
-        audio = await self._synthesize_single(text, voice, rate, pitch, volume)
-        if audio or voice != VOICES.get('female_th'):
-            return audio
-        try:
-            base = int((clean_prosody(pitch, 'Hz') or '+0Hz')[:-2])
-        except ValueError:
-            base = 0
-        alt_pitch = '%+dHz' % (base + 50)
-        logger.warning('TTS female Thai voice returned no audio; retrying with %s (pitch %s): %r', VOICES['male_th'], alt_pitch, text[:60])
-        return await self._synthesize_single(text, VOICES['male_th'], rate, alt_pitch, volume)
+        """Microsoft sometimes closes the connection of ONE voice without any audio, for minutes or days, while the
+        others read fine (seen a lot with the Thai female voice). Then another voice of the same gender reads instead.
+        A voice that failed twice in a row while another could read the same text rests for a few minutes: it goes
+        last, so chat is not held up ~2.6 s per message, and is tried again by itself afterwards."""
+        key = next((k for k, v in CHAT_VOICES.items() if v == voice), None)
+        if key is None:
+            return await self._synthesize_single(text, voice, rate, pitch, volume)
+        group = [v for k, v in CHAT_VOICES.items() if base_gender(k) == base_gender(key) and v != voice]
+        order = [voice] + group + ([] if base_gender(key) == 'male' else [CHAT_VOICES['male']])
+        now = time.monotonic()
+        order.sort(key=lambda v: self._voice_trouble.get(v, (0, 0))[1] > now)   # stable: resting voices go last
+        failed = []
+        for v in order:
+            audio = await self._synthesize_single(text, v, rate, pitch, volume)
+            if audio:
+                self._voice_trouble.pop(v, None)
+                for f in failed:   # only now is it known that the voice was the problem, not the text
+                    count = self._voice_trouble.get(f, (0, 0))[0] + 1
+                    self._voice_trouble[f] = (count, time.monotonic() + VOICE_REST_SECONDS if count >= 2 else 0)
+                if v != voice:
+                    logger.warning('TTS voice %s is not answering; %s read this message', voice, v)
+                return audio
+            failed.append(v)
+        return b''
 
     async def synthesize(self, text: str, gender: str = 'female', rate: str = '', pitch: str = '', volume: str = '') -> bytes:
         text = sanitize_text(text)

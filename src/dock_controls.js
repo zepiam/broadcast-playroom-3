@@ -19,7 +19,7 @@ async function action(data){const a=data.action,p=data.payload || data;
  case 'toggle_tts':{const desired=typeof p.reading==='boolean'?p.reading:!_masterTtsEnabled;if(desired!==_masterTtsEnabled)toggleMasterTts();break;}
  case 'set_master_tts':if(Boolean(p.enabled)!==_masterTtsEnabled)toggleMasterTts();break;
  case 'toggle_translate':setTranslateMode(p.mode || ( _currentTranslateMode==='translate'?'multilang':'translate'));break;
- case 'toggle_voice_gender':case 'set_gender':selectVoiceGender(document.getElementById(p.gender==='male'?'tbGenderMale':'tbGenderFemale'),p.gender);break;
+ case 'toggle_voice_gender':case 'set_gender':flipVoiceGender(p.gender==='male'?'male':'female');break;
  case 'set_volume':syncMasterVolume(p.volume);break;
  case 'clear_tts_queue':clearChatTtsQueue();break;
  case 'toggle_hide_chat':chatHidden=Boolean(p.hidden);await setHidden(false,chatHidden);break;

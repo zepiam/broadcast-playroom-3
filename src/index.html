@@ -782,7 +782,7 @@ SOFTWARE.
 
       <!-- สลับโมเดลเสียง หญิง | ชาย (นำหน้าปุ่มอ่านแชท) -->
       <div class="topbar-gender-switch" title="คลิกสลับเสียงอ่านแชท ผู้หญิง ↔ ผู้ชาย">
-        <button class="topbar-gender-btn active" id="tbGenderToggle" title="คลิกสลับเสียงอ่านแชท ผู้หญิง ↔ ผู้ชาย" onclick="selectVoiceGender(this, window._currentVoiceGender === 'male' ? 'female' : 'male')"><span id="tbGenderIcon"><svg class="lci" aria-hidden="true"><use href="#lci-venus"/></svg></span><span class="btn-label-text" id="tbGenderLabel"> เสียงผู้หญิง</span></button>
+        <button class="topbar-gender-btn active" id="tbGenderToggle" title="คลิกสลับเสียงอ่านแชท ผู้หญิง ↔ ผู้ชาย" onclick="flipVoiceGender()"><span id="tbGenderIcon"><svg class="lci" aria-hidden="true"><use href="#lci-venus"/></svg></span><span class="btn-label-text" id="tbGenderLabel"> เสียงผู้หญิง</span></button>
       </div>
       <!-- ป้ายสถานะ RVC Indicator ข้างปุ่มสลับเพศเสียง (อนิเมชัน lp-boil ตอนโหลด และ tx-hanging-sway ตอนพร้อม) -->
       <div class="topbar-rvc-badge rvc-loading" id="topbarRvcBadge" data-feature="rvc" title="กำลังเตรียมโมเดล RVC" onclick="openToolWindow('voice-settings')">
@@ -2415,18 +2415,22 @@ SOFTWARE.
           <!-- Card 1: เพศเสียงอ่าน -->
           <div class="voice-setting-card" style="margin-bottom: 12px;">
             <div class="voice-setting-card-title">
-              <span>🗣️ เพศเสียงอ่าน</span>
+              <span>🗣️ เลือกเสียงอ่าน</span>
               <span style="font-size: 12px; color: #38bdf8; font-weight: 600;" id="secVoiceStatusLabel">✅ หญิง</span>
             </div>
             <div>
-              <div style="font-size: 12px; color: var(--dc-text-muted); margin-bottom: 8px;">เลือกเพศเสียงอ่าน:</div>
-              <div class="voice-pill-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                <button type="button" class="voice-pill-btn active" id="secGenderFemale" onclick="selectVoiceGender(this, 'female')" style="padding: 10px 14px; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                  <span>👩 หญิง</span>
-                </button>
-                <button type="button" class="voice-pill-btn" id="secGenderMale" onclick="selectVoiceGender(this, 'male')" style="padding: 10px 14px; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                  <span>👨 ชาย</span>
-                </button>
+              <div class="voice-pick" role="group" aria-label="เลือกเสียงอ่าน">
+                <div class="voice-pick-row female">
+                  <div class="voice-pick-card active" data-voice-gender="female"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="secGenderFemale" aria-pressed="true" onclick="selectVoiceGender(this, 'female')">หญิง v1</button></div>
+                  <div class="voice-pick-card" data-voice-gender="female2"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="secGenderFemale2" aria-pressed="false" onclick="selectVoiceGender(this, 'female2')">หญิง v2</button></div>
+                  <div class="voice-pick-card" data-voice-gender="female3"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="secGenderFemale3" aria-pressed="false" onclick="selectVoiceGender(this, 'female3')">หญิง v3</button></div>
+                </div>
+                <div class="voice-pick-row male">
+                  <div class="voice-pick-card" data-voice-gender="male"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="secGenderMale" aria-pressed="false" onclick="selectVoiceGender(this, 'male')">ชาย v1</button></div>
+                  <div class="voice-pick-card" data-voice-gender="male2"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="secGenderMale2" aria-pressed="false" onclick="selectVoiceGender(this, 'male2')">ชาย v2</button></div>
+                  <div class="voice-pick-card" data-voice-gender="male3"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="secGenderMale3" aria-pressed="false" onclick="selectVoiceGender(this, 'male3')">ชาย v3</button></div>
+                  <div class="voice-pick-card" data-voice-gender="male4"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="secGenderMale4" aria-pressed="false" onclick="selectVoiceGender(this, 'male4')">ชาย v4</button></div>
+                </div>
               </div>
 
 </div>
@@ -3892,7 +3896,7 @@ SOFTWARE.
       <!-- Card 0: โมเดลเสียงสังเคราะห์ (TTS Engine) -->
       <div class="voice-setting-card" style="margin-bottom: 12px;">
         <div class="voice-setting-card-title">
-          <span>🤖 โมเดลและเพศเสียงอ่าน</span>
+          <span>🗣️ เลือกเสียงอ่าน</span>
           <span style="display:none;" id="winTtsEngineStatusLabel">🌐 Azure</span>
           <span style="font-size: 12px; color: #38bdf8; font-weight: 600;" id="winVoiceStatusLabel">✅ หญิง</span>
         </div>
@@ -3901,13 +3905,18 @@ SOFTWARE.
         <div style="height:0;"></div>
 
         <div>
-          <div class="voice-pill-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-            <button type="button" class="voice-pill-btn active" id="winGenderFemale" onclick="selectVoiceGender(this, 'female')" style="padding: 10px 14px; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;">
-              <span>👩 หญิง</span>
-            </button>
-            <button type="button" class="voice-pill-btn" id="winGenderMale" onclick="selectVoiceGender(this, 'male')" style="padding: 10px 14px; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;">
-              <span>👨 ชาย</span>
-            </button>
+          <div class="voice-pick" role="group" aria-label="เลือกเสียงอ่าน">
+            <div class="voice-pick-row female">
+              <div class="voice-pick-card active" data-voice-gender="female"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="winGenderFemale" aria-pressed="true" onclick="selectVoiceGender(this, 'female')">หญิง v1</button></div>
+              <div class="voice-pick-card" data-voice-gender="female2"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="winGenderFemale2" aria-pressed="false" onclick="selectVoiceGender(this, 'female2')">หญิง v2</button></div>
+              <div class="voice-pick-card" data-voice-gender="female3"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="winGenderFemale3" aria-pressed="false" onclick="selectVoiceGender(this, 'female3')">หญิง v3</button></div>
+            </div>
+            <div class="voice-pick-row male">
+              <div class="voice-pick-card" data-voice-gender="male"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="winGenderMale" aria-pressed="false" onclick="selectVoiceGender(this, 'male')">ชาย v1</button></div>
+              <div class="voice-pick-card" data-voice-gender="male2"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="winGenderMale2" aria-pressed="false" onclick="selectVoiceGender(this, 'male2')">ชาย v2</button></div>
+              <div class="voice-pick-card" data-voice-gender="male3"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="winGenderMale3" aria-pressed="false" onclick="selectVoiceGender(this, 'male3')">ชาย v3</button></div>
+              <div class="voice-pick-card" data-voice-gender="male4"><button type="button" class="voice-pick-say" title="ฟังเสียงตัวอย่าง" aria-label="ฟังเสียงตัวอย่าง" onclick="playVoiceSample(this)"><svg class="lci vp-off" aria-hidden="true"><use href="#lci-volume-2"/></svg><span class="vp-eq" aria-hidden="true"><b></b><b></b><b></b></span></button><button type="button" class="voice-pick-name" id="winGenderMale4" aria-pressed="false" onclick="selectVoiceGender(this, 'male4')">ชาย v4</button></div>
+            </div>
           </div>
 
 </div>
@@ -7960,7 +7969,7 @@ try {
           m.textContent = ''; m.style.color = '#10b981';
           m.append(sp('✅ บันทึกแล้ว'), sp(' ' + j.name + ' · ', true));
           if (v.engine === 'rvc') m.append(sp('RVC ' + (v.model || ''), true));
-          else m.append(sp(v.gender === 'male' ? 'เสียงผู้ชาย' : 'เสียงผู้หญิง'));
+          else m.append(sp(isMaleVoice(v.gender) ? 'เสียงผู้ชาย' : 'เสียงผู้หญิง'), sp(' v' + (String(v.gender).match(/\d$/) || ['1'])[0], true));
         });
         opens.forEach(o => o.style.display = '');
       } catch (e) {
@@ -9477,7 +9486,33 @@ window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true)
 
     }
 
-    let _currentVoiceGender = localStorage.getItem('bp3_voice_gender') || 'female';
+    // Voices to pick: female, female2, female3, male, male2, male3, male4 (the server holds the same list: tts_service.CHAT_VOICES)
+    const cleanVoiceGender = (v) => /^(female[23]?|male[234]?)$/.test(String(v || '')) ? String(v) : 'female';
+    const isMaleVoice = (v) => String(v || '').startsWith('male');
+    const VOICE_NAMES = { female: 'หญิง v1', female2: 'หญิง v2', female3: 'หญิง v3', male: 'ชาย v1', male2: 'ชาย v2', male3: 'ชาย v3', male4: 'ชาย v4' };
+    const voiceGenderName = (v) => VOICE_NAMES[cleanVoiceGender(v)];
+    let _currentVoiceGender = cleanVoiceGender(localStorage.getItem('bp3_voice_gender'));
+    // One-button switches (top bar, OBS dock) go to the last voice picked on the other side
+    function lastVoiceOf(g) {
+      let v = ''; try { v = localStorage.getItem('bp3_voice_last_' + g) || ''; } catch (_) {}
+      v = cleanVoiceGender(v || g);
+      return isMaleVoice(v) === (g === 'male') ? v : g;
+    }
+    function flipVoiceGender(to) { selectVoiceGender(null, lastVoiceOf(to || (isMaleVoice(_currentVoiceGender) ? 'female' : 'male'))); }
+    window.flipVoiceGender = flipVoiceGender;
+    // The speaker on a voice card: its own recorded greeting (assets/voices), so it plays at once and is always that voice
+    let _voiceSample = null;
+    function playVoiceSample(btn) {
+      const old = _voiceSample;
+      if (old) { _voiceSample = null; old.a.pause(); old.btn.classList.remove('play'); if (old.btn === btn) return; }
+      const a = new Audio('./assets/voices/' + btn.closest('[data-voice-gender]').dataset.voiceGender + '.mp3'), me = _voiceSample = { a, btn };
+      try { a.volume = getTtsProsodyForPreview().volume; } catch (_) { a.volume = 0.8; }
+      btn.classList.add('play');
+      const end = (bad) => { if (_voiceSample !== me) return; _voiceSample = null; btn.classList.remove('play'); if (bad) showToast('เล่นเสียงตัวอย่างไม่ได้ ลองอีกครั้ง'); };
+      a.onended = () => end(false); a.onerror = () => end(true);
+      a.play().catch(() => end(true));
+    }
+    window.playVoiceSample = playVoiceSample;
     // TTS ใช้ Edge-TTS (Online) เท่านั้น — ล้างค่าเก่าของโมเดลอื่นที่เคยบันทึกไว้
     let _currentTtsEngine = 'azure';
     window._currentTtsEngine = 'azure';
@@ -9497,7 +9532,7 @@ window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true)
     window.addEventListener('storage', (e) => {
       try {
         if (e.key === 'bp3_voice_gender' && e.newValue && e.newValue !== _currentVoiceGender) {
-          selectVoiceGender(null, e.newValue === 'male' ? 'male' : 'female', false);
+          selectVoiceGender(null, e.newValue, false);
         }
       } catch (_) {}
     });
@@ -9516,10 +9551,11 @@ window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true)
     window._currentVoiceGender = _currentVoiceGender;
 
     function selectVoiceGender(triggerEl, gender, notify = true) {
-      const isFemale = gender === 'female';
+      gender = cleanVoiceGender(gender);
+      const isFemale = !isMaleVoice(gender);
       _currentVoiceGender = gender;
       window._currentVoiceGender = gender;
-      try { localStorage.setItem('bp3_voice_gender', gender); } catch (e) {}
+      try { localStorage.setItem('bp3_voice_gender', gender); localStorage.setItem('bp3_voice_last_' + (isFemale ? 'female' : 'male'), gender); } catch (e) {}
 
       // Sync sidebar buttons (if any)
       const sbFem = document.getElementById('btnGenderFemale');
@@ -9537,19 +9573,10 @@ window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true)
       if (tbIcon) tbIcon.innerHTML = isFemale ? '<svg class="lci" aria-hidden="true"><use href="#lci-venus"/></svg>' : '<svg class="lci" aria-hidden="true"><use href="#lci-mars"/></svg>';
       if (tbLabel) tbLabel.textContent = isFemale ? ' เสียงผู้หญิง' : ' เสียงผู้ชาย';
 
-      // Sync voice window pill buttons
-      const winFem = document.getElementById('winGenderFemale');
-      const winMale = document.getElementById('winGenderMale');
-      if (winFem) winFem.classList.toggle('active', isFemale);
-      if (winMale) winMale.classList.toggle('active', !isFemale);
+      // Voice buttons in the voice window and the settings page
+      document.querySelectorAll('[data-voice-gender]').forEach(b => { const on = b.dataset.voiceGender === gender; b.classList.toggle('active', on); b.querySelector('.voice-pick-name')?.setAttribute('aria-pressed', on ? 'true' : 'false'); });
 
-      // Sync settings modal pill buttons
-      const secFem = document.getElementById('secGenderFemale');
-      const secMale = document.getElementById('secGenderMale');
-      if (secFem) secFem.classList.toggle('active', isFemale);
-      if (secMale) secMale.classList.toggle('active', !isFemale);
-
-      const voiceName = isFemale ? 'หญิง' : 'ชาย';
+      const voiceName = voiceGenderName(gender);
       const statusLabel = document.getElementById('winVoiceStatusLabel');
       const engineTag = '🌐 Online TTS';
       if (statusLabel) statusLabel.textContent = `✅ ${engineTag}: ${voiceName}`;
@@ -9557,15 +9584,14 @@ window.setLiveChatFontSize = function(val, showToastMsg = false, persist = true)
       if (secStatusLabel) secStatusLabel.textContent = `✅ ${engineTag}: ${voiceName}`;
 
       updateVoiceSummary();
-      if (notify) showToast(isFemale ? `👩 สลับเสียงอ่าน: ${engineTag} (หญิง)` : `👨 สลับเสียงอ่าน: ${engineTag} (ชาย)`);
+      if (notify) showToast(isFemale ? `👩 สลับเสียงอ่าน: ${voiceName}` : `👨 สลับเสียงอ่าน: ${voiceName}`);
     }
     function updateVoiceSummary() {
       const sbSummary = document.getElementById('sbVoiceSummary');
       if (!sbSummary) return;
-      const isFemale = _currentVoiceGender === 'female';
       const vol = document.getElementById('winSliderVol')?.value || 80;
       const rvcOn = document.getElementById('chkEnableRvc')?.checked;
-      sbSummary.textContent = `${isFemale ? '👩 หญิง' : '👨 ชาย'} • ${rvcOn ? 'RVC' : 'Azure'} • ${vol}%`;
+      sbSummary.textContent = `${(isMaleVoice(_currentVoiceGender) ? '👨 ' : '👩 ') + voiceGenderName(_currentVoiceGender)} • ${rvcOn ? 'RVC' : 'Azure'} • ${vol}%`;
     }
 
     // Dropdown toggle handler
@@ -13446,7 +13472,7 @@ savedOrder.forEach(id => {
 
       const chkMixed = document.getElementById('chkMixedVoice');
       const isMixedVoice = localStorage.getItem('bp3_tts_random_gender') === 'true';
-      const chosenGender = isMixedVoice ? (Math.random() < 0.5 ? 'female' : 'male') : (_currentVoiceGender || 'female');
+      const chosenGender = isMixedVoice ? lastVoiceOf(Math.random() < 0.5 ? 'female' : 'male') : (_currentVoiceGender || 'female');
 
       _audioTtsQueue.push({ sentence, gender: chosenGender, rate, pitch, platform: platformKey, author: cleanAuthor, messageId });
       processNextAudioTts();
@@ -13541,7 +13567,7 @@ savedOrder.forEach(id => {
       const pitchVal = getToolDocument('settings').getElementById('ttsPitchRange')?.value || 0;
       const rate = (speedVal >= 0 ? '+' : '') + speedVal + '%';
       const pitch = (pitchVal >= 0 ? '+' : '') + pitchVal + 'Hz';
-      const gender = localStorage.getItem('bp3_tts_random_gender') === 'true' ? (Math.random() < 0.5 ? 'female' : 'male') : (_currentVoiceGender || 'female');
+      const gender = localStorage.getItem('bp3_tts_random_gender') === 'true' ? lastVoiceOf(Math.random() < 0.5 ? 'female' : 'male') : (_currentVoiceGender || 'female');
       // alert speech goes before waiting chat lines (after other alert speech already waiting, keeping their order)
       const item = { sentence, gender, rate, pitch, platform: platformKey, author, messageId: null, isAlert: true, onDone: spoken, alertVolume: Math.max(0, Math.min(1, Number(a.ttsVolume ?? 100) / 100)) };
       let at = 0; while (at < _audioTtsQueue.length && _audioTtsQueue[at].isAlert) at++;
@@ -13695,7 +13721,7 @@ savedOrder.forEach(id => {
         if (hasThai) {
           utter.lang = 'th-TH';
           const thVoices = voices.filter(v => v.lang && v.lang.startsWith('th'));
-          if (g === 'female') {
+          if (!g.startsWith('male')) {
             const femaleVoice = thVoices.find(v => /premwadee|achara|female|woman|หญิง/i.test(v.name));
             if (femaleVoice) utter.voice = femaleVoice;
           } else {
@@ -13705,7 +13731,7 @@ savedOrder.forEach(id => {
         } else {
           utter.lang = 'en-US';
           const enVoices = voices.filter(v => v.lang && v.lang.startsWith('en'));
-          if (g === 'female') {
+          if (!g.startsWith('male')) {
             const femaleVoice = enVoices.find(v => /zira|jenny|ava|female|woman|samantha|victoria|karen|catherine/i.test(v.name));
             if (femaleVoice) utter.voice = femaleVoice;
           } else {
@@ -13751,7 +13777,7 @@ savedOrder.forEach(id => {
 
         audio.onplay = () => {
           if (statusEl) {
-            statusEl.textContent = `🔊 กำลังเล่นเสียงอ่าน Edge-TTS (${gender === 'female' ? 'หญิง: Premwadee' : 'ชาย: Niwat'})...`;
+            statusEl.textContent = `🔊 กำลังเล่นเสียงอ่าน Edge-TTS (${voiceGenderName(gender)})...`;
             statusEl.style.color = '#10b981';
           }
         };

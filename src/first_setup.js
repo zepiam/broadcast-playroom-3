@@ -6,7 +6,7 @@
 (function () {
   const KEY = 'bp3_first_setup';
   const DISCORD = 'https://discord.com/invite/nj4KNs6b92';
-  const SAMPLE = 'สวัสดีผู้ใช้งานบรอดแคสเพล์ยรูม';
+  const VOICES = [['ชาย', ['male', 'male2', 'male3', 'male4']], ['หญิง', ['female', 'female2', 'female3']]];   // same list as the voice settings
   const PLATS = [
     { k: 'twitch', name: 'Twitch', ph: 'เช่น streamer_pro', help: 'กรอกชื่อช่อง คือคำที่อยู่หลัง twitch.tv/ ในลิงก์ช่องของคุณ' },
     { k: 'youtube', name: 'YouTube', ph: 'เช่น @Channel', help: 'กรอก @ชื่อช่อง ที่เห็นใต้ชื่อในหน้าช่องของคุณ หรือวางลิงก์ไลฟ์ก็ได้' },
@@ -64,6 +64,10 @@
 .fs-eq b{width:4px;height:100%;border-radius:2px;background:#fff;transform:scaleY(.3);animation:fsEq .7s ease-in-out infinite alternate}
 .fs-eq b:nth-child(2){animation-delay:-.45s}.fs-eq b:nth-child(3){animation-delay:-.2s}
 @keyframes fsEq{to{transform:scaleY(1)}}
+.fs-voices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.fs-voices>div{display:flex;flex-direction:column;gap:10px}
+.fs-voices .fs-opt{flex:none}
+.fs-voices .fs-pick{min-height:50px;font-size:16px}
 .fs-err{min-height:20px;margin-top:10px;font-size:13px;color:#fca5a5;text-align:center}
 .fs-icons{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
 .fs-plat{width:84px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:14px;border:2px solid #4e5058;background:#2b2d31;color:#f2f3f5;font-size:12.5px;font-weight:600}
@@ -136,11 +140,11 @@
   function say(btn) {
     if (audio) return;
     const err = bg.querySelector('.fs-err'); err.textContent = '';
-    const a = audio = new Audio('/api/tts?preview=1&text=' + encodeURIComponent(SAMPLE) + '&gender=' + btn.dataset.g);
+    const a = audio = new Audio('./assets/voices/' + btn.dataset.g + '.mp3');
     try { a.volume = window.getTtsProsodyForPreview().volume; } catch (_) { a.volume = 0.8; }
     bg.querySelectorAll('.fs-say').forEach((b) => { b.disabled = true; });
     btn.classList.add('play');
-    const fail = () => { if (audio !== a) return; stopVoice(); err.textContent = 'เล่นเสียงไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง'; };
+    const fail = () => { if (audio !== a) return; stopVoice(); err.textContent = 'เล่นเสียงตัวอย่างไม่ได้ ลองอีกครั้ง'; };
     a.onended = () => { if (audio === a) stopVoice(); };
     a.onerror = fail;
     audioTimer = setTimeout(fail, 25000);
@@ -184,9 +188,9 @@
       body = `<div class="fs-q">ต้องการใช้ระบบอ่านออกเสียงข้อความหรือไม่?</div>
         <div class="fs-opts">${optHtml('1', 'ต้องการใช้', ans.tts === true)}${optHtml('0', 'ไม่ต้องการใช้', ans.tts === false)}</div>`;
     } else if (step === 2) {
-      body = `<div class="fs-q">ต้องการใช้เสียงอ่านผู้ชายหรือผู้หญิง?</div>
+      body = `<div class="fs-q">อยากให้เสียงไหนอ่านแชท?</div>
         <div class="fs-sub">กดปุ่มลำโพงเพื่อลองฟังเสียง</div>
-        <div class="fs-opts">${optHtml('male', 'ชาย', ans.gender === 'male', 'male')}${optHtml('female', 'หญิง', ans.gender === 'female', 'female')}</div>
+        <div class="fs-voices">${VOICES.map(([t, l]) => `<div>${l.map((g, i) => optHtml(g, t + ' v' + (i + 1), ans.gender === g, g)).join('')}</div>`).join('')}</div>
         <div class="fs-err" role="alert"></div>`;
     } else if (step === 3) {
       const left = PLATS.filter((p) => !ans.plats.some((x) => x.k === p.k));

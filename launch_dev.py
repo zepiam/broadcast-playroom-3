@@ -188,7 +188,7 @@ def _force_disk_module(mod_name):
 _force_disk_module('tts_service')
 _force_disk_module('updater')
 
-from tts_service import tts_service
+from tts_service import tts_service, clean_gender
 
 
 from updater import check_for_update, check_for_update_if_allowed, get_current_version, get_build_type, perform_update_and_restart, get_update_runtime_status, start_background_download, apply_pending_update_on_startup, restart_and_apply_update
@@ -1272,7 +1272,7 @@ def _tts_clean_spec(raw):
     """A profile's voice: Edge gender, speed, pitch, and an RVC model id ('' = Edge voice only)."""
     import re as _re
     raw = raw if isinstance(raw, dict) else {}
-    gender = 'male' if raw.get('gender') == 'male' else 'female'
+    gender = clean_gender(raw.get('gender'))
     rate = str(raw.get('rate') or '+0%'); pitch = str(raw.get('pitch') or '+0Hz')
     if not _re.fullmatch(r'[+-]\d{1,3}%', rate) or not _re.fullmatch(r'[+-]\d{1,3}Hz', pitch):
         raise ValueError('bad rate or pitch')
@@ -3603,7 +3603,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
                     raise ValueError('ข้อความยาวเกิน 2000 ตัวอักษร')
                 if fmt not in ('mp3', 'wav'):
                     raise ValueError('bad format')
-                gender = 'male' if req.get('gender') == 'male' else 'female'
+                gender = clean_gender(req.get('gender'))
                 import re as _re
                 rate = str(req.get('rate') or '+0%'); pitch = str(req.get('pitch') or '+0Hz')
                 if not _re.fullmatch(r'[+-]\d{1,3}%', rate) or not _re.fullmatch(r'[+-]\d{1,3}Hz', pitch):

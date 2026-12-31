@@ -948,6 +948,30 @@ body {
   box-shadow: 0 2px 6px rgba(88, 101, 242, 0.3);
 }
 
+.voice-pick { display: flex; flex-direction: column; gap: 8px; }
+.voice-pick-row { --vp: 244, 114, 182; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.voice-pick-row.male { --vp: 56, 189, 248; }
+.voice-pick-card { display: flex; align-items: stretch; min-height: 44px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); overflow: hidden; }
+.voice-pick-card:hover { border-color: rgba(var(--vp), 0.55); }
+.voice-pick-card.active { border-color: rgb(var(--vp)); background: rgba(var(--vp), 0.16); box-shadow: inset 0 0 0 1px rgb(var(--vp)); }
+.voice-pick button { font-family: inherit; border: 0; background: none; cursor: pointer; }
+.voice-pick button:focus-visible { outline: 2px solid rgb(var(--vp)); outline-offset: -3px; border-radius: 10px; }
+.voice-pick-say { flex: none; width: 42px; display: flex; align-items: center; justify-content: center; color: rgb(var(--vp)); border-right: 1px solid rgba(255, 255, 255, 0.08) !important; }
+.voice-pick-say:hover, .voice-pick-say.play { background: rgba(var(--vp), 0.2); }
+.voice-pick-say svg { width: 18px; height: 18px; }
+.voice-pick-name { flex: 1; min-width: 0; padding: 6px 8px; font-size: 13.5px; font-weight: 600; color: var(--dc-text-muted); white-space: nowrap; }
+.voice-pick-card:hover .voice-pick-name { color: #f2f3f5; }
+.voice-pick-card.active .voice-pick-name { color: #fff; }
+.vp-eq { display: none; align-items: center; gap: 3px; height: 16px; }
+.vp-eq b { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(.3); }
+.voice-pick-say.play .vp-off { display: none; }
+.voice-pick-say.play .vp-eq { display: flex; }
+.voice-pick-say.play .vp-eq b { animation: vpEq .7s ease-in-out infinite alternate; }
+.vp-eq b:nth-child(2) { animation-delay: -.45s !important; }
+.vp-eq b:nth-child(3) { animation-delay: -.2s !important; }
+@keyframes vpEq { to { transform: scaleY(1); } }
+@media (max-width: 520px) { .voice-pick-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 .voice-setting-card {
   background-color: var(--dc-bg-card, #232428);
   border: 1px solid rgba(255, 255, 255, 0.08);

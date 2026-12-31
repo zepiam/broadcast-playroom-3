@@ -8838,3 +8838,12 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 
 ## 2026-12-31 | Promo video: moving storyboard
 - Owner asked for a 1-minute vertical promo in Thai. Made a 60 s moving storyboard, brief, art and four voice lines in `assets/website/promo-video/` (not committed, like the other website art) and handed it to the video session. No change to the program.
+
+## 2027-01-01 | Seven reading voices with samples, and no more odd pitched voice (for the next version, not released)
+- **Why:** owner heard the female voice sounding pitched and off. Microsoft's Thai female voice answers only some of the time (24 of 60 tries), and the app covered for it with the male voice pitched up 50 Hz.
+- **Voices:** female v1-v3 (Premwadee, Ava, Emma), male v1-v4 (Niwat, Brian, William, Hyunsu). The new ones speak many languages, Thai too. Andrew was left out: 2 of 12 tries answered. Japanese, Korean, Chinese and French keep their own voices of the same sex. Old saved choices stay valid as v1.
+- **When a voice does not answer:** another voice of the same sex reads, at normal pitch. After two failures in a row the silent voice rests 3 minutes, so messages are not held up, then it is tried again. The connection check in `network_dns.py` now uses Niwat, so one voice in trouble does not read as "server down".
+- **Picker:** new cards in the voice window, Settings and the first-time setup. A speaker on each card plays its own recorded greeting (`src/assets/voices/*.mp3`), also when Microsoft is down. The top bar and OBS dock switch go to the last voice picked on the other side; mixed voices use those two. The recorder page lists all seven. English added.
+- **Files:** tts_service.py, launch_dev.py, network_dns.py, src/index.html, styles.css, first_setup.js, voice_save.html, dock.html, dock_controls.js, i18n_en.js.
+- **Tests:** new `verify_voice_choices.py` (real service: all seven gave sound), first_setup, tts_save, voice_profiles, preview/stop queue, replacements, blacklist, standing, tts_real, own_chat_users, event_chat_and_tts, multilingual, i18n coverage, language_switch, dock_english, plugin_dock, settings_restoration pass; compatibility 128/128 (run before the last small text edit); build gates pass.
+- **Not tested:** how natural the new voices sound in Thai (owner's ear). At release, check that the patch carries the `assets/voices` folder.

@@ -80,7 +80,7 @@ window.addEventListener('keydown', function (e) {
     <div class="hint" id="hintProfile" style="display:none">โปรไฟล์นี้แยกจากเสียงอ่านแชท เปลี่ยนโปรไฟล์ที่นี่ไม่กระทบเสียงอ่านแชทในไลฟ์</div>
     <div class="editor" id="editor" style="display:none">
       <div class="erow"><label for="pName">ชื่อโปรไฟล์</label><input id="pName" maxlength="40" placeholder="เสียงผู้ชาย v1"></div>
-      <div class="erow"><label for="pGender">เสียงพื้นฐาน</label><select id="pGender"><option value="female">เสียงผู้หญิง</option><option value="male">เสียงผู้ชาย</option></select></div>
+      <div class="erow"><label for="pGender">เสียงพื้นฐาน</label><select id="pGender"><option value="female">เสียงผู้หญิง v1</option><option value="female2">เสียงผู้หญิง v2</option><option value="female3">เสียงผู้หญิง v3</option><option value="male">เสียงผู้ชาย v1</option><option value="male2">เสียงผู้ชาย v2</option><option value="male3">เสียงผู้ชาย v3</option><option value="male4">เสียงผู้ชาย v4</option></select></div>
       <div class="erow"><label for="pRate">ความเร็ว</label><input type="range" id="pRate" min="-50" max="50" step="1" value="0"><span class="val" id="pRateV">0%</span></div>
       <div class="erow"><label for="pPitch">โทนเสียง</label><input type="range" id="pPitch" min="-50" max="50" step="1" value="0"><span class="val" id="pPitchV">0Hz</span></div>
       <div class="erow" id="pRvcRow"><label for="pRvc">โมเดล RVC</label><select id="pRvc"><option value="">ไม่ใช้ RVC</option></select></div>
@@ -119,10 +119,11 @@ window.addEventListener('keydown', function (e) {
   const num = (k, lo, hi, d) => { const v = ls(k); const n = Number(v); return (v !== null && v !== '' && isFinite(n) && n >= lo && n <= hi) ? n : d; };
   const T = (s) => (window.BP3I18N && BP3I18N.t) ? BP3I18N.t(s) : s;
   const sp = (t, skip) => { const e = document.createElement('span'); e.textContent = t; if (skip) e.setAttribute('data-i18n-skip', ''); return e; };
+  const voiceName = (g) => (String(g).startsWith('male') ? 'เสียงผู้ชาย v' : 'เสียงผู้หญิง v') + (String(g).match(/\d$/) || ['1'])[0];
   let lastSaved = '', busy = false, audio = null;
 
   function prefs() {
-    const gender = ls('bp3_voice_gender') === 'male' ? 'male' : 'female';
+    const v0 = ls('bp3_voice_gender'), gender = /^(female[23]?|male[234]?)$/.test(v0 || '') ? v0 : 'female';
     const spd = Math.round(num('bp3_tts_speed', -50, 50, 0)), pit = Math.round(num('bp3_tts_pitch', -24, 24, 0));
     return { gender, rate: (spd >= 0 ? '+' : '') + spd + '%', pitch: (pit >= 0 ? '+' : '') + pit + 'Hz', volume: num('bp3_tts_vol', 0, 100, 80) / 100 };
   }
@@ -142,7 +143,7 @@ window.addEventListener('keydown', function (e) {
     pill.textContent = ''; extra.textContent = '';
     pill.className = 'pill' + (rvc ? ' rvc' : '');
     if (rvc) { pill.append(sp('RVC '), sp(rvc.name, true)); if (rvc.loading) extra.append(sp('กำลังโหลดโมเดล')); }
-    else pill.append(sp(p.gender === 'male' ? 'เสียงผู้ชาย' : 'เสียงผู้หญิง'));
+    else pill.append(sp(voiceName(p.gender)));
   }
   function say(t, color) { const m = $('msg'); m.textContent = t; m.style.color = color; }
   // ── voice profiles: their own voice and RVC model, apart from the chat voice ──
@@ -183,7 +184,7 @@ window.addEventListener('keydown', function (e) {
       if (st && st.model === p.rvc && st.state === 'ready') extra.append(sp('✅ พร้อมใช้'));
       else if (st && st.state === 'error' && st.model === p.rvc) { extra.append(sp('⚠️ โหลดโมเดล RVC ไม่สำเร็จ ลองอีกครั้ง')); extra.style.color = 'var(--danger)'; }
       else extra.append(sp('⏳ กำลังโหลดโมเดล'));
-    } else pill.append(sp(p.gender === 'male' ? 'เสียงผู้ชาย' : 'เสียงผู้หญิง'));
+    } else pill.append(sp(voiceName(p.gender)));
   }
   async function watchLoad(p) {
     clearTimeout(poll);
@@ -310,7 +311,7 @@ window.addEventListener('keydown', function (e) {
       const m = $('msg'); m.textContent = ''; m.style.color = 'var(--ok)';
       const v = j.voice || {};
       m.append(sp('✅ บันทึกแล้ว'), sp(' ' + j.name + ' · ', true));
-      if (v.engine === 'rvc') m.append(sp('RVC ' + (v.model || ''), true)); else m.append(sp(v.gender === 'male' ? 'เสียงผู้ชาย' : 'เสียงผู้หญิง'));
+      if (v.engine === 'rvc') m.append(sp('RVC ' + (v.model || ''), true)); else m.append(sp(voiceName(v.gender)));
       $('btnOpen').style.display = '';
     } catch (e) {
       say('⚠️ ' + T(e.message || 'บันทึกไฟล์เสียงไม่สำเร็จ'), 'var(--danger)');

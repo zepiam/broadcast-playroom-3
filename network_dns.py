@@ -276,7 +276,7 @@ def test_dns_connection(
         try:
             communicate = edge_tts.Communicate(
                 "ok",
-                voice="th-TH-PremwadeeNeural",
+                voice="th-TH-NiwatNeural",   # the steadiest one: one voice in trouble must not read as "server down"
                 connector=conn,
                 connect_timeout=int(timeout),
                 receive_timeout=int(timeout),
