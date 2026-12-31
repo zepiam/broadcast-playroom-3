@@ -115,7 +115,7 @@
       const el = document.createElement('section'); el.id = 'relayDeck'; el.className = 'rd'; el.setAttribute('aria-label', 'แผงคุมไลฟ์');
       el.innerHTML = `<div class="rd-head"><i class="rd-dot"></i><div class="rd-txt"><b class="rd-title"><span data-t></span> <span data-clock></span></b><span class="rd-sub" data-sub></span></div>
         <span class="rd-icons" data-icons></span><button type="button" class="rd-btn go" data-all="go"></button><button type="button" class="rd-btn stop" data-all="stop">หยุดทุกเว็บ</button>
-        <button type="button" class="rd-btn" data-all="setup">ตั้งค่า</button><button type="button" class="rd-btn" data-all="fold"></button></div><div class="rd-grid" data-grid></div>`;
+        <button type="button" class="rd-btn" data-all="setup">ตั้งค่า</button><button type="button" class="rd-btn" data-all="fold"></button><button type="button" class="tu-hint" data-tu-hint="relay.deck" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button></div><div class="rd-grid" data-grid></div>`;
       el.addEventListener('click', deckClick); deck.el = el;
       const head = list.parentNode.querySelector('.chat-panel-header'); if (head) head.after(el); else list.before(el);
     }

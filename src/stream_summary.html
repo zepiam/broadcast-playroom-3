@@ -6,7 +6,13 @@
 <meta name="google" content="notranslate">
 <title>สรุปไลฟ์</title>
 <script src="./i18n.js"></script><script src="./app_dialog.js"></script>
-<script>document.addEventListener('contextmenu', (e) => e.preventDefault());   // an app window: no browser right-click menu</script>
+<script>document.addEventListener('contextmenu', (e) => e.preventDefault());   // an app window: no browser right-click menu
+// F5 alone does nothing in the program's windows (a stray press must not reload mid-stream); Ctrl+R and Ctrl+F5 still reload.
+window.addEventListener('keydown', function (e) {
+  if (e.key === 'F5' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return; }
+  if (e.ctrlKey && !e.altKey && (e.key === 'r' || e.key === 'R' || e.key === 'F5')) { e.preventDefault(); location.reload(); }
+}, true);</script>
+<script src="./tutorial_hints.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -15,7 +21,10 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:400 14px 'Kanit','Noto Sans Thai','Segoe UI',sans-serif}
 button{font:inherit;color:inherit}
 .app{height:100%;padding:20px 24px;display:flex;flex-direction:column;gap:14px}
-h1{margin:0;font-size:19px;font-weight:600}
+h1{margin:0;font-size:19px;font-weight:600}.top{display:flex;align-items:center;gap:10px}
+[data-tu-hint]{display:none}
+.tu-hint{width:22px;height:22px;margin-left:auto;padding:0;align-items:center;justify-content:center;border:1px solid #5865f2;border-radius:50%;background:none;color:var(--text);font-size:12px;font-weight:800;line-height:1;cursor:pointer}
+.tu-hint:hover{background:#5865f2}
 .main{flex:1;min-height:0;display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px}
 .side{display:flex;flex-direction:column;gap:12px;min-height:0}
 .list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin;scrollbar-color:#4a4d58 transparent}
@@ -40,7 +49,7 @@ canvas{display:block;max-width:100%;max-height:100%;min-height:0;border-radius:6
 </head>
 <body>
 <div class="app">
-  <h1>สรุปไลฟ์</h1>
+  <div class="top"><h1>สรุปไลฟ์</h1><button type="button" class="tu-hint" data-tu-hint="win.stream-summary" title="อธิบายส่วนนี้" aria-label="อธิบายส่วนนี้">?</button></div>
   <div class="main">
     <div class="side">
       <div class="list" id="list" data-i18n-skip></div>

@@ -72,6 +72,12 @@ with sync_playwright() as p:
         x.close()
     with c.expect_page() as i: main.evaluate('openVoiceSaveTool()')
     i.value.wait_for_load_state(); i.value.wait_for_timeout(900); every(i.value, 'tts-recorder'); i.value.close()
+    with c.expect_page() as i: main.evaluate('openStreamSummary()')
+    i.value.wait_for_load_state(); i.value.wait_for_timeout(900); every(i.value, 'stream-summary'); i.value.close()
+    real = L.relay.compact   # OBS sending to BP3, made up: the live panel above the chat
+    L.relay.compact = lambda: dict(real(), obs_in=True, panel={'dest': [], 'out_since': 0, 'height': 1080, 'fps': 60, 'in_bitrate': 6e6, 'holding': False})
+    main.wait_for_selector('#relayDeck', timeout=6000); every(main, 'live panel')
+    L.relay.compact = real; main.wait_for_selector('#relayDeck', state='detached', timeout=6000)
     check('closing a tool window leaves the Tutorial open', not tu.is_closed())
     x = tool('settings', 'platforms')
     for s in [k[9:] for k in LINKS if k.startswith('settings.')]:

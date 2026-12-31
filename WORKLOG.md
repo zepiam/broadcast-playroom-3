@@ -8821,3 +8821,9 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Backend:** `relay_service.py` `hold` setting, `held` skip reason, `panel` in the compact status, no keys in it.
 - **Tests:** build gates; new verify_relay_deck 24/24 with real local streams; relay core, ui (heading list updated), midlive, delay, chat_first, compact_wait_id_sets, fit, rail_badge, speedtest, twitch_servers pass; compatibility 128/128; stream_summary 40/40; i18n, language_switch pass.
 - **Not tested:** real OBS and real platforms.
+
+## 2026-12-31 | Tutorial draft and website material for the stream summary and the live panel (local, for v3.195)
+- **Tutorial draft rev 414 on men9ch.com, NOT published** (readers still have edition 8): new topic "สรุปไลฟ์" with 3 pages; in the multistream topic two new pages, "ดูภาพก่อน แล้วค่อยยิง" and "แผงคุมไลฟ์เหนือแชท", and one line added to "หยุดแค่บางเว็บ". Thai and English, 12 pictures, made-up names. The editor's check finds no problems. Publish together with v3.195.
+- **App:** ? buttons `win.stream-summary` and `relay.deck`, shown once those pages are published. The summary window now ignores a stray F5 like the other windows.
+- **Website:** 2 pictures in Thai and English with short texts handed to the men9ch.com session, marked as coming with v3.195.
+- **Tests:** build gates; tutorial_hints 43 (two new places added), tutorial_window 57, relay_deck 24/24, stream_summary 40/40, i18n pass.
