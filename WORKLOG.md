@@ -8835,3 +8835,6 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **After release:** version.json says 3.195 on 4 addresses, 4 downloads match their SHA-256; an installed v3.194 found, downloaded and installed v3.195 by itself: 119/0; owner's data untouched.
 - **Tutorial edition 9** published (42 topics, 168 pages). men9ch.com session told; it asks the owner before uploading the website entries.
 - **Still not tested:** a real OBS and real platforms; the page signal inside OBS (`obs_live_signal.js`) only with a stand-in. Setup packs are still v3.188.
+
+## 2026-12-31 | Promo video: moving storyboard
+- Owner asked for a 1-minute vertical promo in Thai. Made a 60 s moving storyboard, brief, art and four voice lines in `assets/website/promo-video/` (not committed, like the other website art) and handed it to the video session. No change to the program.
