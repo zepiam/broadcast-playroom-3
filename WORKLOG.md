@@ -8827,3 +8827,11 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **App:** ? buttons `win.stream-summary` and `relay.deck`, shown once those pages are published. The summary window now ignores a stray F5 like the other windows.
 - **Website:** 2 pictures in Thai and English with short texts handed to the men9ch.com session, marked as coming with v3.195.
 - **Tests:** build gates; tutorial_hints 43 (two new places added), tutorial_window 57, relay_deck 24/24, stream_summary 40/40, i18n pass.
+
+## 2026-12-31 | v3.195 released (stream summary, live relay panel, wait before going live)
+- **Owner's word:** "ถ้านายคิดว่าใช้ได้จริง ก็ release ได้เลย", without trying it on a real stream first.
+- **Before release:** new `tests/verify_stream_summary_obs.py`, 10/10: a stand-in OBS speaking obs-websocket 5, the app's own monitor and the real obsws library; start, stop, OBS closed mid-stream, OBS back. Its first version saved three empty summaries into the project folder; removed, the test now uses its own folder.
+- **Checks:** build gates; built patch laid over an installed v3.194: 116/0; compatibility 128/128; stream_summary 40/40; relay_deck 24/24; connection_budget, f5_guard pass.
+- **After release:** version.json says 3.195 on 4 addresses, 4 downloads match their SHA-256; an installed v3.194 found, downloaded and installed v3.195 by itself: 119/0; owner's data untouched.
+- **Tutorial edition 9** published (42 topics, 168 pages). men9ch.com session told; it asks the owner before uploading the website entries.
+- **Still not tested:** a real OBS and real platforms; the page signal inside OBS (`obs_live_signal.js`) only with a stand-in. Setup packs are still v3.188.
