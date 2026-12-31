@@ -1,39 +1,39 @@
 {
-  "version": "3.194",
-  "latest_version": "3.194",
-  "release_date": "2026-12-30",
+  "version": "3.195",
+  "latest_version": "3.195",
+  "release_date": "2026-12-31",
   "mandatory": false,
-  "changelog": "# Broadcast Playroom v3.194\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.194:\n- นาฬิกาแบบมินิมอลใหม่ 12 แบบ บอกเวลา วัน และวันที่ เลือกสีเวลา วันที่ เส้น และพื้นเองได้ ปรับเงาได้\n- แก้นาฬิกาแนวเกมและแนวน่ารักถูกขยายจนขอบหายในหน้า Composer\n",
+  "changelog": "# Broadcast Playroom v3.195\n\n### การเปลี่ยนแปลงในเวอร์ชัน 3.195:\n- สรุปไลฟ์: หยุดสตรีมใน OBS แล้วโปรแกรมถามว่าจะดูผลสรุปไหม ได้เป็นภาพ มีคนที่เข้ามาคุย จำนวนข้อความ คนดู ช่วงที่แชทคึกคัก และยอดโดเนท คัดลอกไปโพสต์ได้ ซ่อนยอดเงินได้ และเปิดดูย้อนหลังได้\n- แผงคุมไลฟ์: คนที่ไลฟ์หลายเว็บพร้อมกัน เห็นสถานะและสั่งยิงหรือหยุดทีละเว็บได้จากหน้าแรก\n- เลือกได้ว่ากดเริ่มใน OBS แล้วจะไลฟ์ทุกเว็บทันที หรือรอให้กดยิงเอง\n",
   "patches": {
     "lite": {
-      "file": "patch-v3.194-lite.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.194/patch-v3.194-lite.zip",
-      "sha256": "044c14bb1122afe7a5e4f0941522fa2c99f56fd88d0f4be0c0dd399a41a32fc6",
-      "size": 38241529,
+      "file": "patch-v3.195-lite.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.195/patch-v3.195-lite.zip",
+      "sha256": "cbe3368051ec7de759fd3bb0a59b1e28e26615ef8f684e020070046fe57a54b6",
+      "size": 38273867,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.194-lite.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.195-lite.zip"
       ]
     },
     "full": {
-      "file": "patch-v3.194-full.zip",
-      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.194/patch-v3.194-full.zip",
-      "sha256": "044c14bb1122afe7a5e4f0941522fa2c99f56fd88d0f4be0c0dd399a41a32fc6",
-      "size": 38241529,
+      "file": "patch-v3.195-full.zip",
+      "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.195/patch-v3.195-full.zip",
+      "sha256": "cbe3368051ec7de759fd3bb0a59b1e28e26615ef8f684e020070046fe57a54b6",
+      "size": 38273867,
       "mirrors": [
-        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.194-full.zip"
+        "https://huggingface.co/men9ch/broadcast-playroom-3/resolve/main/patches/patch-v3.195-full.zip"
       ]
     }
   },
   "lite": {
-    "file": "patch-v3.194-lite.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.194/patch-v3.194-lite.zip",
-    "sha256": "044c14bb1122afe7a5e4f0941522fa2c99f56fd88d0f4be0c0dd399a41a32fc6",
-    "size": 38241529
+    "file": "patch-v3.195-lite.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.195/patch-v3.195-lite.zip",
+    "sha256": "cbe3368051ec7de759fd3bb0a59b1e28e26615ef8f684e020070046fe57a54b6",
+    "size": 38273867
   },
   "full": {
-    "file": "patch-v3.194-full.zip",
-    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.194/patch-v3.194-full.zip",
-    "sha256": "044c14bb1122afe7a5e4f0941522fa2c99f56fd88d0f4be0c0dd399a41a32fc6",
-    "size": 38241529
+    "file": "patch-v3.195-full.zip",
+    "url": "https://github.com/zepiam/broadcast-playroom-3/releases/download/v3.195/patch-v3.195-full.zip",
+    "sha256": "cbe3368051ec7de759fd3bb0a59b1e28e26615ef8f684e020070046fe57a54b6",
+    "size": 38273867
   }
 }
