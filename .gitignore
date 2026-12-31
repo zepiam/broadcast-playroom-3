@@ -60,6 +60,7 @@ __pycache__/
 event_alerts.json
 event_list.json
 goal_counts.json
+/live_summaries/
 gacha_daily.json*
 game_result.json
 speedrun*.json

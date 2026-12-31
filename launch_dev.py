@@ -1913,6 +1913,17 @@ class QuietHandler(SimpleHTTPRequestHandler):
                     self.send_json({'error':'Invalid origin'},403);return
             self.send_json(obs_connection.public()); return
 
+        if path in ('/api/stream-summary', '/api/stream-summary/item', '/api/stream-summary/image'):
+            ident = (urllib.parse.parse_qs(parsed.query).get('id') or [''])[0]
+            try:
+                if path.endswith('/item'): self.send_json(stream_summary.get(ident))
+                elif path.endswith('/image'):
+                    data = stream_summary._path(ident, '.png').read_bytes()
+                    self.send_response(200); self.send_header('Content-Type', 'image/png'); self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data)
+                else: self.send_json(dict(stream_summary.state(), items=stream_summary.list() if 'list' in parsed.query else []))
+            except (ValueError, FileNotFoundError): self.send_json({'error': 'not found'}, 404)
+            return
+
         if path == '/api/supporters':
             from supporters_service import fetch
             self.send_json(fetch());return
@@ -2706,6 +2717,32 @@ class QuietHandler(SimpleHTTPRequestHandler):
                 self.send_json(obs_connection.save(data))
             except (ValueError,TypeError,AttributeError):self.send_json({'error':'ข้อมูล OBS ไม่ถูกต้อง'},400)
             except Exception:self.send_json({'error':'บันทึกการตั้งค่า OBS ไม่สำเร็จ'},500)
+            return
+
+        if path in ('/api/stream-summary', '/api/stream-summary/image'):
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if path.endswith('/image'):
+                    if not 0 < size <= 4 * 1024 * 1024: raise ValueError('bad size')
+                    stream_summary.save_image((urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get('id') or [''])[0], self.rfile.read(size))
+                    self.send_json({'ok': True}); return
+                if not 0 < size <= 4096: raise ValueError('bad size')
+                req = json.loads(self.rfile.read(size)); action = req.get('action'); out = {'ok': True}
+                if action == 'signal': stream_summary.page_signal(req.get('streaming') is True)
+                elif action == 'answer':
+                    out['id'] = stream_summary.answer(req.get('yes') is True)
+                    if req.get('never') is True: stream_summary.set_ask(False)
+                elif action == 'ask': stream_summary.set_ask(req.get('on') is True)
+                elif action == 'hide-money': out['item'] = stream_summary.set_hide_money(req.get('id'), req.get('on') is True)
+                elif action == 'delete': stream_summary.delete(req.get('id'))
+                elif action == 'folder':
+                    folder = Path(stream_summary.folder()); folder.mkdir(parents=True, exist_ok=True)
+                    if _BP3_TEST_DATA is None: os.startfile(str(folder))
+                else: raise ValueError('bad action')
+                self.send_json(out)
+            except (ValueError, TypeError, AttributeError, FileNotFoundError): self.send_json({'error': 'Invalid request'}, 400)
+            except Exception:
+                logging.getLogger('stream_summary').exception('stream summary request failed'); self.send_json({'error': 'failed'}, 500)
             return
 
         if path in ('/api/obs/scenes', '/api/obs/add-overlay', '/api/obs/undo-overlay'):
@@ -4431,6 +4468,7 @@ def main():
     finally:
         clip_hotkey.stop()
         obs_connection.stop()
+        stream_summary.stop()
         try: relay.shutdown()
         except Exception: pass
         app_presence.begin_shutdown()
@@ -4461,6 +4499,16 @@ overlay_events.event_list_path=lambda: Path(LAYOUT_FILE).resolve().parent / "eve
 overlay_events.goal_counts_path=lambda: Path(LAYOUT_FILE).resolve().parent / "goal_counts.json"   # Goal widget running totals (private, not in git)
 game_result=game_result_store.GameResultStore(lambda: Path(LAYOUT_FILE).resolve().parent / "game_result.json")
 rank_images=game_result_store.RankImages(lambda: Path(LAYOUT_FILE).resolve().parent / "rank_images"); custom_games=game_result_store.CustomGames(lambda: Path(LAYOUT_FILE).resolve().parent / "rank_images")   # the owner's own rank pictures (private, not in git)   # Game Result widget: wins/losses + log (private, not in git)
+
+# Stream summary: counts from OBS start to stop, asks when the stream stops (names and donations: private, not in git)
+from stream_summary import StreamSummary
+def _summary_known_viewers():
+    return {f"{str(v.get('platform') or '').strip()}:{str(v.get('username') or '').strip()}".lower() for v in _load_user_roster()}
+stream_summary=StreamSummary(lambda: Path(LAYOUT_FILE).resolve().parent / "live_summaries", _summary_known_viewers,
+    lambda: {k: v.get('target') for k, v in chat_bridge.get_status().items()},
+    lambda: overlay_events.publish({'event': 'STREAM_SUMMARY', 'payload': {}}))
+overlay_events.on_event=stream_summary.on_event
+obs_connection.on_stream=stream_summary.obs_poll
 
 speedrun=speedrun_store.SpeedrunStore(lambda: Path(LAYOUT_FILE).resolve().parent / "speedrun.json")   # speedrun timer widget: games, points, best times (private, not in git)
 def _speedrun_wanted():

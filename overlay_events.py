@@ -12,7 +12,7 @@ from collections import deque
 
 class OverlayEvents:
     """Process-local event relay shared by the desktop app and OBS browser."""
-    allowed = {'UI_LANG', 'GAME_RESULT_UPDATE', 'SPEEDRUN_UPDATE', 'GACHA_PLAY', 'RANK_IMG_UPDATE', 'ASK_UPDATE', 'GIVEAWAY_UPDATE', 'CHAT_MESSAGE', 'CHAT_CLEAR', 'CHAT_DELETE',
+    allowed = {'UI_LANG', 'STREAM_SUMMARY', 'GAME_RESULT_UPDATE', 'SPEEDRUN_UPDATE', 'GACHA_PLAY', 'RANK_IMG_UPDATE', 'ASK_UPDATE', 'GIVEAWAY_UPDATE', 'CHAT_MESSAGE', 'CHAT_CLEAR', 'CHAT_DELETE',
                'RANDOMIZER_SPIN', 'REPLIE_ACTION', 'REPLIE_DISMISS',
                'DESKTOP_CHAT_MESSAGE','DESKTOP_CHAT_CLEAR','DESKTOP_OVERLAY_STATE','DESKTOP_OVERLAY_SETTINGS', 'AVATAR_STATE', 'VIEWERS_UPDATE', 'DOCK_CONTROL', 'CANVAS_LAYOUT_SAVED', 'EVENT_ALERT', 'EVENT_ALERT_CONFIG', 'EVENT_ALERT_SPEAK', 'EVENT_ALERT_START', 'EVENT_ALERT_SPOKEN', 'EVENT_LIST_UPDATE', 'POPUP_INFO', 'GOAL_UPDATE'}
 
@@ -31,6 +31,7 @@ class OverlayEvents:
         self._el = None
         self.goal_counts_path = None  # set by the app: a function giving goal_counts.json (the Goal widget's running totals)
         self._goal = None
+        self.on_event = None          # set by the app: the stream summary counts what passes here
 
     KEEP_DAYS = 7
     _DAY_FILE = __import__('re').compile(r'^(\d{4}-\d{2}-\d{2})\.txt$')
@@ -117,6 +118,13 @@ class OverlayEvents:
                     except OSError: pass
 
     def publish(self, item):
+        sequence, fresh = self._publish(item)
+        if fresh and self.on_event:      # outside the lock; whatever goes wrong there must never stop chat or alerts
+            try: self.on_event(item.get('event'), item.get('payload'))
+            except Exception: logging.getLogger(__name__).exception('Event listener failed')
+        return sequence
+
+    def _publish(self, item):
         event = item.get('event')
         if event == 'CHAT_MESSAGE' and time.time() - self._last_log_cleanup >= 3600:
             # the log is a side job: whatever goes wrong there must never stop chat reaching OBS
@@ -131,7 +139,7 @@ class OverlayEvents:
                 raise ValueError('Event payload must be an object')
             event_id = ('chat:' + str(payload['id'])) if event == 'CHAT_MESSAGE' and isinstance(payload.get('id'), int) else str(item.get('id') or uuid.uuid4().hex)
             if event_id in self.seen:
-                return self.sequence
+                return self.sequence, False
             self.seen.append(event_id)
             self.sequence += 1
             entry = {'seq': self.sequence, 'id': event_id, 'event': event,
@@ -171,7 +179,7 @@ class OverlayEvents:
                 self.states.pop('REPLIE_ACTION', None)
             elif event == 'REPLIE_ACTION':
                 self.states[event] = entry
-            return self.sequence
+            return self.sequence, True
 
     # ── Event List widget: latest supporters and running totals per viewer ─────────────────────────────
     # Kept apart from the home page's activity list (clearing that does not clear this). Newest first.

@@ -8804,3 +8804,12 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 ## 2026-12-30 | Minimal clocks live on the website, Tutorial edition 8 backed up
 - The men9ch.com session reports the Clock entry is live in Thai and English (second picture, new texts) after the owner confirmed there.
 - Tutorial edition 8 backed up: 389 media files, NAS folder copy identical (SHA-256).
+
+## 2026-12-31 | Stream summary: a question when the stream stops, a picture with the numbers (local, for v3.195)
+- **Owner's rules:** a round runs from OBS start to OBS stop, whatever the date; on stop ask at once; yes = summary, no = nothing kept; a tick stops the question for good, back on in Settings; the summary is saved as a small picture that can be opened again later. Design approved from drafts, with a switch to hide amounts.
+- **Counting:** new `stream_summary.py` (must go into CORE_FILES at release). Listens to what already passes the event relay: chat, viewers, alerts. Leaves out tests, the streamer's own messages, known bots. TikTok gift combos count only what was added.
+- **Start and stop:** from the OBS WebSocket monitor (`obs_connection.on_stream`), or from the Overlay page inside OBS (`src/obs_live_signal.js`, OBS's own streaming events). While the WebSocket answers it decides alone. A short drop does not end a round; OBS closed ends it after a minute. App restarted mid-stream goes on with the same round. Under a minute: no question.
+- **Windows:** `src/stream_summary_ui.js` (question in the main window), `src/stream_summary.html` (list, picture, copy, folder, delete, hide amounts), rail button, switch in Settings, OBS WebSocket. Empty sections are left out; long streams get wider chart bars.
+- **Private data:** `live_summaries/` in the data folder, added to `.gitignore`.
+- **Tests:** build gates; new verify_stream_summary 40/40; compatibility 128/128; obs_connection, connection_budget, f5_guard, event_list, language_switch, i18n, connection_state pass. verify_rail_menus_relay_key has 1 fail: it expects one item in the rail right-click menu, there have been two since the menu got a second entry; not from this change.
+- **Not tested:** real OBS start and stop, for both signals. Version number not raised yet.

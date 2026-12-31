@@ -48,7 +48,7 @@ files_to_copy = [
     'dock.html',
     'discord_voice_style.html',
     'input_layout_editor.html',
-    'voice_save.html',
+    'voice_save.html', 'stream_summary.html', 'stream_summary_ui.js', 'obs_live_signal.js',
     'game_result_log.html',
     'rank_games.html',
     'emergency_repair.html',

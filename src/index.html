@@ -860,6 +860,7 @@ SOFTWARE.
         <button class="rail-icon-btn sortable-item" id="btnRailAlerts" data-item-id="alerts" draggable="true" title="🔔 ตั้งค่าแจ้งเตือน" onclick="handleSortableClick(event, () => openToolWindow('alerts'))"><svg class="lci" aria-hidden="true"><use href="#lci-bell"/></svg></button>
         <button class="rail-icon-btn sortable-item" id="btnRailInputDisplay" data-item-id="input-display" draggable="true" style="display:none" title="🖱 จัดปุ่ม Input Display" onclick="handleSortableClick(event, openInputLayoutEditor)"><svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg></button>
         <button class="rail-icon-btn sortable-item" id="btnRailVoiceSave" data-item-id="voice-save" draggable="true" title="TTS Recorder" onclick="handleSortableClick(event, openVoiceSaveTool)"><svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/><circle cx="20" cy="5" r="2.2" style="fill:#f23f43;stroke:#f23f43"/></svg></button>
+        <button class="rail-icon-btn sortable-item" id="btnRailSummary" data-item-id="stream-summary" draggable="true" title="สรุปไลฟ์" onclick="handleSortableClick(event, openStreamSummary)"><svg class="lci" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V5M17 16v-8"/></svg></button>
         <button hidden class="rail-icon-btn sortable-item" id="btnRailChatWidget" data-item-id="chat-widget" draggable="true" title="🎨 Chat Widget Customizer" onclick="handleSortableClick(event, () => openToolWindow('chat-widget'))">
           🎨
         </button>
@@ -2796,6 +2797,14 @@ SOFTWARE.
               <div style="font-size:11.5px; color:var(--dc-text-dim);">โปรแกรมจะพยายามต่อพอร์ต 4455 ทันทีที่สตาร์ท</div>
             </div>
             <input type="checkbox" checked style="accent-color:var(--dc-green); transform:scale(1.2);">
+          </div>
+          <div class="clean-row" style="background:#1e1f22; padding: 12px 14px; border-radius: 6px; margin-top: 10px;">
+            <div>
+              <div style="font-weight:600; font-size:13px;">ถามดูผลสรุปทุกครั้งที่หยุดสตรีม</div>
+              <div style="font-size:11.5px; color:var(--dc-text-dim);">ปิดแล้วจะไม่ถามและไม่เก็บตัวเลขของไลฟ์</div>
+              <button type="button" class="btn-topbar-action" style="height:32px; margin-top:8px;" onclick="openStreamSummary()">เปิดหน้าสรุปไลฟ์</button>
+            </div>
+            <input type="checkbox" class="stream-summary-ask" aria-label="ถามดูผลสรุปทุกครั้งที่หยุดสตรีม" checked onchange="BP3StreamSummary.setAsk(this.checked)" style="accent-color:var(--dc-green); transform:scale(1.2);">
           </div>
         </div>
 
@@ -12076,7 +12085,7 @@ savedOrder.forEach(id => {
           const eaAmountText = (eaType === 'superchat' || eaType === 'donation') ? (eaDetail.amount_display || msg.system_text || (msg.amount ? (msg.currency ? `${msg.currency}${msg.amount}` : String(msg.amount)) : '')) : '';
           const eaPayload = {
             id: `${eaPlat}:${msg.id}:${msg.ts || ''}`, event: eaType, platform: eaPlat, username: effectiveName,
-            amount: msg.amount, amountText: eaAmountText, count: eaDetail.count || msg.count || (eaType === 'giftsub' ? msg.amount : undefined),
+            currency: eaDetail.currency || msg.currency || '', amount: msg.amount, amountText: eaAmountText, count: eaDetail.count || msg.count || (eaType === 'giftsub' ? msg.amount : undefined),
             months: eaDetail.months || eaDetail.cumulative_months || msg.months, viewers: eaDetail.viewers || msg.viewers || (eaType === 'raid' ? msg.amount : undefined),
             // gift notices carry the reader's own system wording (e.g. Kick "🎁 มอบ KICK Sub"), never a viewer message
             text: eaType === 'giftsub' ? '' : ((moderation.display && moderation.display.text) || '')
@@ -15751,7 +15760,7 @@ savedOrder.forEach(id => {
   <script src="./legacy_video.js"></script>
   <script src="./now_playing_renderer.js"></script>
   <script src="./game_overlay_chat_controls.js"></script>
-  <script src="./tool_controls.js"></script><script src="./first_setup.js"></script><script src="./popup_commands.js"></script>
+  <script src="./tool_controls.js"></script><script src="./first_setup.js"></script><script src="./stream_summary_ui.js"></script><script src="./popup_commands.js"></script>
   <script src="./tts_avatar.js"></script>
   <script src="./tts_spatial.js"></script>
   <script src="./event_alert.js"></script>

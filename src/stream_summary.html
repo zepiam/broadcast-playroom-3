@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="th" class="notranslate" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>สรุปไลฟ์</title>
+<script src="./i18n.js"></script><script src="./app_dialog.js"></script>
+<script>document.addEventListener('contextmenu', (e) => e.preventDefault());   // an app window: no browser right-click menu</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#17181d;--card:#1f2027;--card2:#262833;--line:rgba(255,255,255,.12);--text:#f2f3f5;--muted:#a8abb5}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:400 14px 'Kanit','Noto Sans Thai','Segoe UI',sans-serif}
+button{font:inherit;color:inherit}
+.app{height:100%;padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:19px;font-weight:600}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px}
+.side{display:flex;flex-direction:column;gap:12px;min-height:0}
+.list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin;scrollbar-color:#4a4d58 transparent}
+.it{display:block;width:100%;text-align:left;padding:10px 14px;border:1px solid transparent;border-radius:10px;background:none;cursor:pointer}
+.it b{display:block;font-weight:500;font-size:15px}.it span{display:block;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.it:hover{background:var(--card)}.it[aria-current=true]{background:var(--card2);border-color:#5865f2}
+.set{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:13px 14px;font-size:13.5px}
+.sw{display:flex;align-items:center;gap:10px;cursor:pointer}.set .sw{justify-content:space-between}
+.sw input{appearance:none;flex:none;width:40px;height:22px;margin:0;border-radius:11px;background:#5b5e6a;position:relative;cursor:pointer;transition:background .15s}
+.sw input::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:#23a55a}.sw input:checked::after{left:21px}
+.view{min-width:0;border:1px solid var(--line);border-radius:12px;background:#111217;display:flex;flex-direction:column;overflow:hidden}
+.pic{flex:1;min-height:0;display:grid;place-items:center;padding:16px}
+canvas{display:block;max-width:100%;max-height:100%;min-height:0;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);background:var(--card)}
+.btn{min-height:38px;padding:0 16px;border:1px solid var(--line);border-radius:9px;background:var(--card2);font-weight:500;font-size:13.5px;cursor:pointer}
+.btn:hover{filter:brightness(1.15)}.btn.pri{background:#4752c4;border-color:#4752c4}.bar .sw{margin-left:auto;font-size:13.5px}
+:focus-visible{outline:2px solid #8ea1ff;outline-offset:2px}
+.empty{max-width:380px;text-align:center;line-height:1.65;color:var(--muted)}.empty b{display:block;color:var(--text);font-weight:500;font-size:17px;margin-bottom:6px}.empty p{margin:0 0 10px}
+@media(max-width:760px){.main{grid-template-columns:200px minmax(0,1fr);gap:12px}.app{padding:14px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>สรุปไลฟ์</h1>
+  <div class="main">
+    <div class="side">
+      <div class="list" id="list" data-i18n-skip></div>
+      <div class="set"><label class="sw">ถามทุกครั้งที่หยุดสตรีม<input type="checkbox" id="ask"></label></div>
+    </div>
+    <div class="view">
+      <div class="pic" id="pic">
+        <canvas id="cv" width="1080" height="1350" role="img" hidden></canvas>
+        <div class="empty" id="empty" hidden><b>ยังไม่มีผลสรุป</b><p>หยุดสตรีมแล้วกดดูผลสรุป ภาพจะมาเก็บไว้ที่นี่</p><p id="noObs" hidden>โปรแกรมยังไม่เห็น OBS ให้เชื่อมต่อ OBS ใน Setting หรือใส่หน้า Overlay ลงใน OBS ก่อน</p></div>
+      </div>
+      <div class="bar" id="bar" hidden>
+        <button type="button" class="btn pri" id="copy">คัดลอกภาพ</button>
+        <button type="button" class="btn" id="folder">เปิดโฟลเดอร์</button>
+        <button type="button" class="btn" id="del">ลบ</button>
+        <label class="sw" id="hideRow">ซ่อนยอดเงิน<input type="checkbox" id="hide"></label>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const T = (s, v) => { let r = window.BP3I18N ? BP3I18N.t(s) : s; for (const k in v || {}) r = r.replace('{' + k + '}', v[k]); return r; };
+  const en = () => window.BP3I18N?.lang === 'en';
+  const post = (body) => fetch('/api/stream-summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.ok ? r.json() : Promise.reject(new Error('failed')));
+  const PLAT = { twitch: 'Twitch', youtube: 'YouTube', tiktok: 'TikTok', kick: 'KICK', soop: 'SOOP', mylive: 'MyLive', facebook: 'Facebook' };
+  const N = (n) => Number(n || 0).toLocaleString('en-US');
+  let current = null, items = [];
+
+  // ── dates ──
+  const fmt = (t, o) => new Intl.DateTimeFormat(en() ? 'en-GB' : 'th-TH-u-ca-gregory', o).format(new Date(t * 1000));
+  const clock = (t) => { const d = new Date(t * 1000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const day = (t) => fmt(t, { day: 'numeric', month: 'short' });
+  const dayYear = (t) => `${day(t)} ${new Date(t * 1000).getFullYear()}`;
+  const sameDay = (a, b) => new Date(a * 1000).toDateString() === new Date(b * 1000).toDateString();
+  const span = (d) => sameDay(d.started, d.ended) ? `${dayYear(d.started)} ${clock(d.started)} ${T('ถึง')} ${clock(d.ended)}` : `${day(d.started)} ${clock(d.started)} ${T('ถึง')} ${day(d.ended)} ${clock(d.ended)}`;
+  function length(d) {
+    const m = Math.max(1, Math.round((d.ended - d.started) / 60)), h = Math.floor(m / 60), r = m % 60;
+    if (!h) return T('{m} นาที', { m }); if (!r) return h === 1 ? T('1 ชั่วโมง') : T('{h} ชั่วโมง', { h });
+    return T('{h} ชม. {m} นาที', { h, m: r });
+  }
+
+  // ── picture ──
+  const HEAD = "'Kanit','Noto Sans Thai','Leelawadee UI',sans-serif", BODY = "'Anuphan','Kanit','Noto Sans Thai','Leelawadee UI',sans-serif";
+  const C = { bg: '#17191e', text: '#f1efe9', muted: '#a9a69d', soft: '#c9c6bd', line: '#353840', faint: '#2a2d34', bar: '#565a66', plat: '#8d919e', hot: '#ffc247', foot: '#8b8982' };
+  const logos = {};
+  const logo = (p) => logos[p] || (logos[p] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = '/logo/' + encodeURIComponent(p); }));
+  const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+  const fonts = () => wait(Promise.all([`600 50px Kanit`, `500 25px Kanit`, `400 21px Anuphan`, `600 23px Anuphan`].flatMap((f) => [document.fonts.load(f, 'สรุปไลฟ์'), document.fonts.load(f, 'Aa1')])).catch(() => {}), 4000);
+
+  async function draw(d) {
+    await fonts();
+    const icons = {}; for (const p of new Set([...d.top.map((t) => t.platform), ...d.platforms.map((r) => r[0])])) icons[p] = await wait(logo(p), 3000);
+    const W = 1080, L = 60, R = W - 60, cv = document.createElement('canvas'); cv.width = W; cv.height = 1700;
+    const c = cv.getContext('2d'); c.fillStyle = C.bg; c.fillRect(0, 0, W, 1700); c.textBaseline = 'alphabetic';
+    const text = (s, x, y, font, color, align = 'left', max = 0) => {
+      c.font = font; c.fillStyle = color; c.textAlign = align; s = String(s);
+      if (max && c.measureText(s).width > max) { const a = Array.from(s); while (a.length && c.measureText(a.join('') + '…').width > max) a.pop(); s = a.join('') + '…'; }
+      c.fillText(s, x, y); return c.measureText(s).width;
+    };
+    const line = (x, y, w, color, h = 1) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
+    const icon = (p, x, y, s = 22) => { const i = icons[p]; if (!i) return; const z = Math.min(s / i.width, s / i.height); c.drawImage(i, x + (s - i.width * z) / 2, y + (s - i.height * z) / 2, i.width * z, i.height * z); };
+
+    text(T('สรุปไลฟ์'), L, 102, `600 50px ${HEAD}`, C.text);
+    if (d.channel) text(T('ช่อง {name}', { name: d.channel }), L, 144, `400 23px ${BODY}`, C.muted, 'left', 420);
+    text(length(d), R, 107, `600 34px ${HEAD}`, C.text, 'right');
+    text(span(d), R, 144, `400 23px ${BODY}`, C.muted, 'right');
+
+    // the four numbers; the ones the platforms did not give are left out
+    line(L, 180, R - L, C.text, 2);
+    const nums = [[d.chatters, T('คนที่เข้ามาคุย')], [d.messages, T('ข้อความในแชท')]];
+    if (d.peak) nums.push([d.peak, T('คนดูสูงสุด')]); if (d.average) nums.push([d.average, T('คนดูเฉลี่ย')]);
+    const first = nums.length > 2 ? 298 : 480, step = (R - L - first) / (nums.length - 1);
+    nums.forEach(([n, label], i) => {
+      const x = i ? L + first + step * (i - 1) : L;
+      if (i) line(x, 182, 1, C.line, 156);
+      text(N(n), i ? x + 24 : x, i ? 252 : 270, `600 ${i ? 56 : 84}px ${HEAD}`, i ? C.text : C.hot, 'left', (i ? step : first) - 30);
+      text(label, i ? x + 24 : x, i ? 290 : 314, `400 21px ${BODY}`, C.muted, 'left', (i ? step : first) - 30);
+    });
+    line(L, 338, R - L, C.line);
+    let y = 396;
+
+    // chat over time: at most 40 bars, so a long stream gets wider ones
+    const total = Math.max(1, Math.ceil((d.ended - d.started) / 60));
+    if (d.messages) {
+      const size = [1, 2, 5, 10, 15, 20, 30, 60, 120].find((s) => total / s <= 40) || Math.ceil(total / 40), count = Math.max(1, Math.ceil(total / size)), bars = Array(count).fill(0);
+      for (const [m, n] of Object.entries(d.minutes)) bars[Math.min(count - 1, Math.floor(m / size))] += n;
+      const max = Math.max(...bars), at = bars.indexOf(max), H = 235, top = y + 25, w = (R - L) / count, gap = count > 1 ? 5 : 0;
+      text(T('แชทคึกคักช่วงไหน'), L, y, `500 25px ${HEAD}`, C.text);
+      text(T('สูงสุดตอน {t} · {n} ข้อความใน {m} นาที', { t: clock(d.started + at * size * 60), n: N(max), m: size }), R, y, `400 21px ${BODY}`, C.hot, 'right');
+      bars.forEach((n, i) => { if (!n) return; const h = Math.max(3, n / max * H); c.fillStyle = i === at ? C.hot : C.bar; c.beginPath(); c.roundRect(L + i * w + gap / 2, top + H - h, w - gap, h, [3, 3, 0, 0]); c.fill(); });
+      line(L, top + H, R - L, '#4a4d56');
+      // time marks on round clock times
+      const mark = [5, 10, 15, 30, 60, 120, 180, 240, 360].find((s) => total / s <= 5) || 720, base = new Date(d.started * 1000), start = base.getHours() * 60 + base.getMinutes();
+      let last = -1e9;
+      for (let m = Math.ceil(start / mark) * mark; m <= start + total; m += mark) {
+        const x = Math.min(R - 25, Math.max(L + 25, L + (m - start) / total * (R - L)));
+        if (x - last > 80) { text(clock(d.started + (m - start) * 60), x, top + H + 27, `400 18px ${BODY}`, C.muted, 'center'); last = x; }
+      }
+      y = top + H + 88;
+    }
+
+    // sections two by two; empty ones are left out
+    const CW = 452, X2 = 568, list = [];
+    if (d.top.length) list.push([0, (x, y0) => {
+      text(T('คุยเยอะที่สุด'), x, y0, `500 25px ${HEAD}`, C.text);
+      d.top.forEach((p, i) => {
+        const b = y0 + 60 + i * 44;
+        text(i + 1, x, b, `500 21px ${HEAD}`, C.muted); icon(p.platform, x + 32, b - 18);
+        c.font = `400 20px ${BODY}`; const s = T('{n} ข้อความ', { n: N(p.count) }), w = c.measureText(s).width;
+        text(p.name, x + 66, b, `600 23px ${BODY}`, C.text, 'left', CW - 80 - w); text(s, x + CW, b, `400 20px ${BODY}`, C.muted, 'right');
+        line(x, b + 14, CW, C.faint);
+      });
+    }, d.top.length * 44 + 32]);
+    if (d.platforms.length) list.push([0, (x, y0) => {
+      text(T('มาจากเว็บไหน'), x, y0, `500 25px ${HEAD}`, C.text);
+      d.platforms.slice(0, 6).forEach(([p, n], i) => {
+        const b = y0 + 60 + i * 44; icon(p, x, b - 18); text(PLAT[p] || p, x + 34, b, `400 21px ${BODY}`, C.text, 'left', 92);
+        c.fillStyle = C.plat; c.beginPath(); c.roundRect(x + 134, b - 13, Math.max(4, (CW - 134 - 86) * n / d.platforms[0][1]), 12, 3); c.fill();
+        text(T('{n} คน', { n: N(n) }), x + CW, b, `600 21px ${BODY}`, C.text, 'right');
+      });
+    }, Math.min(6, d.platforms.length) * 44 + 32]);
+    if (d.known && d.new_count) list.push([0, (x, y0) => {
+      text(T('มาคุยครั้งแรก'), x, y0, `500 25px ${HEAD}`, C.text); text(T('{n} คน', { n: N(d.new_count) }), x, y0 + 62, `600 46px ${HEAD}`, C.text);
+      text(d.new_names.join(', '), x, y0 + 106, `400 21px ${BODY}`, C.soft, 'left', CW);
+      const rest = d.new_count - d.new_names.length; if (rest > 0) text(T('และอีก {n} คน', { n: N(rest) }), x, y0 + 140, `400 21px ${BODY}`, C.soft);
+    }, 140]);
+    const money = Object.entries(d.money || {}).filter(([, v]) => v > 0).sort((a, b) => (b[0] === 'THB') - (a[0] === 'THB') || b[1] - a[1]);
+    const cash = (k, v) => k === 'THB' ? T('{n} บาท', { n: N(v) }) : `${N(v)} ${k}`;
+    const others = []; if (d.followers) others.push(T('ผู้ติดตามใหม่ {n}', { n: N(d.followers) })); if (d.subs) others.push(T('สมาชิก {n}', { n: N(d.subs) })); if (d.gifts) others.push(T('ของขวัญ {n}', { n: N(d.gifts) })); if (d.bits) others.push(`Bits ${N(d.bits)}`);
+    if (d.donations || others.length) list.push([0, (x, y0) => {
+      text(T('คนที่สนับสนุน'), x, y0, `500 25px ${HEAD}`, C.text);
+      let rows = others.slice(), big;
+      if (d.donations) {
+        const times = T('โดเนท {n} ครั้ง', { n: N(d.donations) }), who = d.top_donor?.name;
+        const show = money.length && !d.hide_money;
+        big = show ? money.slice(0, 2).map(([k, v]) => cash(k, v)).join(' + ') : T('{n} ครั้ง', { n: N(d.donations) });
+        text(big, x, y0 + 62, `600 46px ${HEAD}`, C.text, 'left', CW);
+        let at = x + (show ? text(times + (who ? ' ' : ''), x, y0 + 106, `400 21px ${BODY}`, C.soft) : 0);
+        if (who) {
+          at += text(T('มากสุด') + ' ', at, y0 + 106, `400 21px ${BODY}`, C.soft);
+          const tail = show ? ' ' + cash('THB', d.top_donor.sum) : ''; c.font = `400 21px ${BODY}`; const tw = c.measureText(tail).width;
+          at += text(who, at, y0 + 106, `600 21px ${BODY}`, C.text, 'left', Math.max(60, x + CW - at - tw)); if (tail) text(tail, at, y0 + 106, `400 21px ${BODY}`, C.soft);
+        } else if (!show) text(T('โดเนท'), x, y0 + 106, `400 21px ${BODY}`, C.soft);
+        if (rows.length) text(rows.join(' · '), x, y0 + 140, `400 21px ${BODY}`, C.soft, 'left', CW);
+      } else { text(rows.shift(), x, y0 + 62, `600 40px ${HEAD}`, C.text, 'left', CW); if (rows.length) text(rows.join(' · '), x, y0 + 106, `400 21px ${BODY}`, C.soft, 'left', CW); }
+    }, 140]);
+    for (let i = 0; i < list.length; i += 2) {
+      const pair = list.slice(i, i + 2); pair.forEach((s, k) => s[1](k ? X2 : L, y)); y += Math.max(...pair.map((s) => s[2])) + 62;
+    }
+    if (!list.length && !d.messages) { text(T('รอบนี้ยังไม่มีคนเข้ามาคุย'), L, y + 6, `400 23px ${BODY}`, C.soft); y += 70; }
+    line(L, y - 8, R - L, C.line); text(T('ขอบคุณทุกคนที่มาดู'), L, y + 30, `400 18px ${BODY}`, C.foot); text('Broadcast Playroom 3', R, y + 30, `400 18px ${BODY}`, C.foot, 'right');
+    const out = $('cv'); out.width = W; out.height = Math.round(y + 68); out.getContext('2d').drawImage(cv, 0, 0);
+    out.setAttribute('aria-label', `${T('สรุปไลฟ์')} ${span(d)} ${N(d.chatters)} ${T('คนที่เข้ามาคุย')} ${N(d.messages)} ${T('ข้อความในแชท')}`);
+  }
+  const blob = () => new Promise((ok) => $('cv').toBlob(ok, 'image/png'));
+
+  // ── window ──
+  let turn = 0;
+  async function show(id, redo) {
+    const mine = ++turn;
+    try {
+      const d = await fetch('/api/stream-summary/item?id=' + encodeURIComponent(id), { cache: 'no-store' }).then((r) => r.ok ? r.json() : Promise.reject(new Error('gone')));
+      if (mine !== turn) return;
+      await draw(d); if (mine !== turn) return;
+      current = d; $('cv').hidden = false; $('empty').hidden = true; $('bar').hidden = false;
+      $('hide').checked = !!d.hide_money; $('hideRow').hidden = !Object.values(d.money || {}).some((v) => v > 0);
+      document.querySelectorAll('.it').forEach((b) => b.setAttribute('aria-current', String(b.dataset.id === id)));
+      if (redo || !d.has_image) await fetch('/api/stream-summary/image?id=' + encodeURIComponent(id), { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: await blob() }).then((r) => r.text());
+      document.body.dataset.ready = id;
+    } catch (_) { if (mine === turn) empty(); }
+  }
+  function empty(s) { current = null; $('cv').hidden = true; $('bar').hidden = true; $('empty').hidden = false; if (s) $('noObs').hidden = !!s.hears_obs; }
+  async function load(want) {
+    const s = await fetch('/api/stream-summary?list=1', { cache: 'no-store' }).then((r) => r.json());
+    $('ask').checked = s.ask !== false; items = s.items || [];
+    const list = $('list'); list.textContent = '';
+    for (const it of items) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'it'; b.dataset.id = it.id;
+      const add = (tag, t) => { const e = document.createElement(tag); e.textContent = t; b.append(e); };
+      add('b', dayYear(it.started)); add('span', `${clock(it.started)} ${T('ถึง')} ${sameDay(it.started, it.ended) ? '' : day(it.ended) + ' '}${clock(it.ended)}`);
+      add('span', `${T('{n} คนคุย', { n: N(it.chatters) })} · ${T('{n} ข้อความ', { n: N(it.messages) })}`);
+      b.addEventListener('click', () => show(it.id)); list.append(b);
+    }
+    const id = items.some((i) => i.id === want) ? want : items[0]?.id;
+    if (id) await show(id); else empty(s);
+  }
+  const flash = (b, t) => { b.textContent = T(t); clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = T('คัดลอกภาพ'); }, 1800); };
+  $('copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob() })]); flash(b, 'คัดลอกแล้ว'); } catch (_) { flash(b, 'คัดลอกไม่สำเร็จ'); }
+  });
+  $('folder').addEventListener('click', () => post({ action: 'folder' }).catch(() => {}));
+  $('del').addEventListener('click', async () => {
+    if (!current) return; const id = current.id;
+    if (!await BP3Dialog.confirm('ลบผลสรุปของไลฟ์รอบนี้ ลบแล้วเอากลับมาไม่ได้', { ok: 'ลบ', danger: true })) return;
+    await post({ action: 'delete', id }).catch(() => {}); load();
+  });
+  $('hide').addEventListener('change', async (e) => { if (!current) return; const id = current.id; try { await post({ action: 'hide-money', id, on: e.target.checked }); await show(id, true); } catch (_) { e.target.checked = !e.target.checked; } });
+  $('ask').addEventListener('change', (e) => post({ action: 'ask', on: e.target.checked }).then(() => { try { window.opener?.BP3StreamSummary?.sync(); } catch (_) {} }).catch(() => { e.target.checked = !e.target.checked; }));
+  window.BP3I18N?.onChange(() => load(current?.id));
+  const want = new URLSearchParams(location.search).get('id');
+  if (want !== 'wait') load(want).catch(() => empty());   // "wait": the main window sends the address as soon as the numbers are saved
+})();
+</script>
+</body>
+</html>

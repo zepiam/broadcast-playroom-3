@@ -20,7 +20,7 @@ class ObsConnection:
         self.lock=threading.RLock(); self.wake=threading.Event(); self.stopped=threading.Event(); self.thread=None
         self.config={'enabled':False,'host':'127.0.0.1','port':4455,'password':''}; self.state='disabled'; self.reason=''; self.generation=0
         self.scene={'connected':False,'scene_name':'','has_overlay':False,'sources':[]}; self.stream={'active':False,'timecode':'','duration_ms':0}; self.event_client=None
-        self.add_lock=threading.Lock(); self.last_added=None
+        self.add_lock=threading.Lock(); self.last_added=None; self.on_stream=None   # on_stream(connected, active, duration_ms) after every look at OBS
         if protect is None or unprotect is None:
             import win32crypt
             protect=lambda data:win32crypt.CryptProtectData(data,'Broadcast Playroom OBS',None,None,None,0)
@@ -219,6 +219,11 @@ class ObsConnection:
         status=client.get_stream_status()
         return {'active':bool(getattr(status,'output_active',False)),'timecode':str(getattr(status,'output_timecode','') or ''),'duration_ms':int(getattr(status,'output_duration',0) or 0)}
 
+    def _tell_stream(self, connected, stream):
+        if not self.on_stream:return
+        try:self.on_stream(connected,bool(stream.get('active')),int(stream.get('duration_ms') or 0))
+        except Exception:pass   # a listener's problem must never stop the monitor
+
     def _refresh_sources(self, client):
         allowed_paths={'/','/composer','/composer.html','/overlay.html','/chat-widget','/giveaway','/giveaway_overlay.html','/playroom-widget','/playroom.html','/viewer_overlay.html'}
         try: inputs=client.get_input_list().inputs or []
@@ -254,11 +259,12 @@ class ObsConnection:
                     try:
                         stream=self._inspect_stream(client)
                         if generation==self.generation:self.clip_markers.update_stream(stream['active'])
+                        self._tell_stream(True,stream)
                     except Exception:stream={'active':False,'timecode':'','duration_ms':0}
                 except Exception as error:
                     # OBS answered but refused us = the password; anything else = OBS closed or its WebSocket off
                     reason='password' if type(error).__name__=='OBSSDKError' else 'offline'
-                    state='waiting';scene={'connected':False,'scene_name':'','has_overlay':False,'sources':[]};stream={'active':False,'timecode':'','duration_ms':0};self._stop_events()
+                    state='waiting';scene={'connected':False,'scene_name':'','has_overlay':False,'sources':[]};stream={'active':False,'timecode':'','duration_ms':0};self._stop_events();self._tell_stream(False,stream)
                 finally:
                     if client:
                         try:client.base_client.ws.close()
@@ -266,5 +272,6 @@ class ObsConnection:
                 with self.lock:
                     if generation==self.generation:self.state=state;self.reason=reason;self.scene=scene;self.stream=stream
             else:
+                self._tell_stream(False,{})
                 with self.lock:self.scene={'connected':False,'scene_name':'','has_overlay':False,'sources':[]};self.stream={'active':False,'timecode':'','duration_ms':0}
             self.wake.wait(min(self.interval,1.5));self.wake.clear()
