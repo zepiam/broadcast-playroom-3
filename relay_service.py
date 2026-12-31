@@ -34,6 +34,7 @@ TWITCH_FALLBACK = [
 ]
 CHAT_PLATFORMS = ('twitch', 'youtube', 'kick', 'tiktok', 'mylive', 'soop')
 MAX_CUSTOM = 8
+RESUME_SECONDS = 60        # OBS back within this after a lost line = the same stream
 NOTICE_GAP = 60          # the same problem on the same target is posted at most once a minute
 DROP_ALERT = 0.05        # more than 5% of frames dropped in 30 s
 
@@ -64,10 +65,12 @@ class RelayService:
             unprotect = lambda d: win32crypt.CryptUnprotectData(d, None, None, None, 0)[1]
         self.protect, self.unprotect = protect, unprotect
         self.lock = threading.RLock()
-        self.cfg = {'enabled': False, 'port': DEFAULT_PORT, 'targets': {}, 'customs': [], 'obs_backup': None, 'bitrate_kbps': 0}
+        self.cfg = {'enabled': False, 'port': DEFAULT_PORT, 'targets': {}, 'customs': [], 'obs_backup': None, 'bitrate_kbps': 0, 'hold': False}
         self._load()
         self.ingest = None; self.pushers = {}; self.draining = {}   # draining: OBS stopped, the delayed end is still being sent
         self.live_since = 0; self.error = ''
+        # hold: OBS starting sends nothing until the user presses send. Fixed when OBS starts, so the switch never cuts or starts a live one
+        self._holding = False; self._go = set(); self.out_since = 0; self._dropped_at = 0
         self.headers_lock = threading.Lock(); self._meta = None; self._vseq = None; self._aseq = None
         self._in_samples = collections.deque(maxlen=4); self._history = collections.defaultdict(lambda: collections.deque(maxlen=120))
         self._notice_at = {}; self._log = collections.deque(maxlen=200); self._stopped_here = set()
@@ -143,10 +146,12 @@ class RelayService:
         if not self._urls_for(tid, t): return 'no_url'
         if kind == 'chat' and not self.chat_connected(tid): return 'no_chat'
         if tid in self._stopped_here: return 'stopped_here'
+        if self._holding and self.live_since and tid not in self._go: return 'held'
         return ''
 
     def save_settings(self, data):
         with self.lock:
+            if 'hold' in data: self.cfg['hold'] = bool(data['hold'])
             if 'bitrate_kbps' in data:
                 try: self.cfg['bitrate_kbps'] = max(0, min(100000, int(data['bitrate_kbps'] or 0)))
                 except Exception: pass
@@ -252,7 +257,11 @@ class RelayService:
 
     def _on_publish(self):
         with self.headers_lock: self._meta = self._vseq = self._aseq = None
-        self._stopped_here.clear(); self.live_since = time.time()
+        with self.lock:
+            # OBS lost the line and came straight back: what was sent goes on, what was stopped stays stopped
+            back = self._holding and time.time() - self._dropped_at < RESUME_SECONDS
+            if not back: self._stopped_here.clear(); self._go.clear(); self.out_since = 0; self._holding = bool(self.cfg.get('hold'))
+            self._dropped_at = 0; self.live_since = time.time()
         self._log_event('', 'info', 'ได้รับสัญญาณจาก OBS แล้ว')
         with self.lock:
             for tid, label, kind, t in self._all_targets():
@@ -289,7 +298,7 @@ class RelayService:
                     if old: old.stop()
                     self.draining[tid] = p; p.drain(); tail.append(p.label)
                 else: self._log_event(tid, 'info', f'{p.label}: OBS หยุดก่อนครบเวลาดีเลย์ จึงไม่ได้เริ่มถ่ายทอดสด')
-        self._stop_all(why, keep_tail=True); self.live_since = 0
+        self._stop_all(why, keep_tail=True); self.live_since = 0; self._dropped_at = time.time() if why == 'obs-disconnected' else 0
         if tail: self._log_event('', 'info', f'สัญญาณจาก OBS หยุดแล้ว กำลังส่งส่วนที่ดีเลย์ไว้จนครบ: {", ".join(tail)}')
         else: self._log_event('', 'info', 'OBS หยุดสตรีมแล้ว การถ่ายทอดสดทุกปลายทางสิ้นสุดลง' if why == 'obs-stopped' else 'การเชื่อมต่อจาก OBS ขาดหาย การถ่ายทอดสดทุกปลายทางหยุดลง')
 
@@ -338,6 +347,7 @@ class RelayService:
         with self.lock:
             self._stopped_here.discard(tid)
             if not (self.ingest and self.ingest.active and self.live_since): return self.public()
+            self._go.add(tid)
             for t_id, label, kind, t in self._all_targets():
                 if t_id == tid and not self._skip_reason(t_id, kind, t) and t_id not in self.pushers:
                     self._start_pusher(t_id, label, t)
@@ -378,6 +388,7 @@ class RelayService:
                 if self.draining.get(p.tid) is p: self.draining.pop(p.tid)
             self._log_event(p.tid, 'info', f'{name}: ส่งส่วนที่ดีเลย์ไว้ครบแล้ว จบการถ่ายทอดสด')
         elif kind == 'live':
+            if not self.out_since: self.out_since = time.time()
             if p.reconnects or getattr(p, '_was_down', 0):
                 down = time.time() - p._was_down if getattr(p, '_was_down', 0) else 0
                 self._log_event(p.tid, 'ok', f'{name}: เชื่อมต่อกลับมาแล้ว' + (f' ขาดหายไป {int(down)} วินาที' if down else ''), post=True)
@@ -446,7 +457,7 @@ class RelayService:
             total = sum(r.get('bitrate', 0) for r in targets if r.get('state') in ('live', 'ending', 'reconnecting', 'connecting'))
             return {'enabled': bool(self.cfg['enabled']), 'listening': bool(ing), 'ingest_url': self.ingest_url(), 'port': ing.port if ing else self.cfg.get('port'),
                     'error': self.error, 'obs_streaming_in': obs_in, 'live_since': self.live_since, 'in_bitrate': self.bitrate_bps(), 'in_info': self.in_info() if obs_in else {},
-                    'out_bitrate': total, 'live_count': len(live), 'targets': targets, 'bitrate_kbps': self.cfg.get('bitrate_kbps', 0),
+                    'out_bitrate': total, 'live_count': len(live), 'targets': targets, 'bitrate_kbps': self.cfg.get('bitrate_kbps', 0), 'hold': bool(self.cfg.get('hold')),
                     'obs_pointed_saved': bool(self.cfg.get('obs_backup')), 'log': list(self._log)[-60:],
                     'fixed': {k: {'label': v['label'], 'key_link': v['key_link']} for k, v in FIXED.items()},
                     'paste': PASTE, 'twitch_key_link': TWITCH_KEY_LINK}
@@ -464,12 +475,24 @@ class RelayService:
                            'down_for': int(time.time() - p._was_down) if getattr(p, '_was_down', 0) else 0}
             for t in self._stopped_here: rows.setdefault(t, {'state': 'stopped_here'})
             for t in rows: rows[t]['chat'] = bool(t in CHAT_PLATFORMS and self.chat_connected(t))
+            obs_in = bool(self.ingest and self.ingest.active and self.live_since); panel = None
+            if obs_in or shown:                       # the live panel above the chat: every destination switched on, sending or not
+                info = self.in_info() if obs_in else {}; dest = []
+                for tid, label, kind, t in self._all_targets():
+                    p = shown.get(tid)
+                    if not p and not (obs_in and t.get('enabled')): continue
+                    dest.append({'id': tid, 'label': (t.get('name') or 'Custom RTMP') if kind == 'custom' else label, 'kind': kind,
+                                 'skip': '' if p else self._skip_reason(tid, kind, t), 'state': rows[tid]['state'] if p else '',
+                                 'left': rows[tid]['left'] if p else 0, 'bitrate': rows[tid]['bitrate'] if p else 0,
+                                 'drop_rate': round(getattr(p, 'drop_rate', 0), 3) if p else 0})
+                panel = {'dest': dest, 'out_since': self.out_since, 'height': info.get('height', 0), 'fps': info.get('fps', 0),
+                         'in_bitrate': self.bitrate_bps() if obs_in else 0, 'holding': self._holding}
         level = 'off'
         if self.cfg['enabled']: level = 'ready'
         if states:
             level = 'live' if all(s == 'live' for s in states) else ('warn' if any(s == 'live' for s in states) else 'down')
         return {'enabled': bool(self.cfg['enabled']), 'level': level, 'live': states.count('live'), 'targets': len(states),
-                'out_bitrate': total, 'live_since': self.live_since, 'obs_in': bool(self.ingest and self.ingest.active and self.live_since), 'targets_state': rows}
+                'out_bitrate': total, 'live_since': self.live_since, 'obs_in': obs_in, 'targets_state': rows, 'panel': panel}
 
     # ------------------------------------------------------------ OBS
     def _obs_client(self):

@@ -8813,3 +8813,11 @@ Owner request: with several Overlay pages, each page needs its own ASK design an
 - **Private data:** `live_summaries/` in the data folder, added to `.gitignore`.
 - **Tests:** build gates; new verify_stream_summary 40/40; compatibility 128/128; obs_connection, connection_budget, f5_guard, event_list, language_switch, i18n, connection_state pass. verify_rail_menus_relay_key has 1 fail: it expects one item in the rail right-click menu, there have been two since the menu got a second entry; not from this change.
 - **Not tested:** real OBS start and stop, for both signals. Version number not raised yet.
+
+## 2026-12-31 | Relay: live panel above the chat, and "wait until I press" (local, for v3.195)
+- **Owner's choice:** no pre-live check window; instead a panel on the first page, only for relay users and only while OBS is sending to BP3. Layout A (above the chat) picked from drafts.
+- **Panel:** `renderDeck` in `src/relay_panel.js`, main window only. Every destination switched on, with its state and one button: go live, stop, connect chat, set up. Go live on all ready ones, stop all (asks first). Folds to one line after 8 s when all is well, opens by itself when a destination has a problem; the user's own fold holds until the problem changes. Uses the status the page already asked for, no extra connection.
+- **When OBS starts:** new choice on the relay page. At once on every ready site (default, as before) or wait until the user presses. The choice is fixed when OBS starts, so changing it while live neither cuts nor starts anything. OBS losing its line for under a minute goes on by itself; a normal stop and start waits for the press again.
+- **Backend:** `relay_service.py` `hold` setting, `held` skip reason, `panel` in the compact status, no keys in it.
+- **Tests:** build gates; new verify_relay_deck 24/24 with real local streams; relay core, ui (heading list updated), midlive, delay, chat_first, compact_wait_id_sets, fit, rail_badge, speedtest, twitch_servers pass; compatibility 128/128; stream_summary 40/40; i18n, language_switch pass.
+- **Not tested:** real OBS and real platforms.

@@ -31,7 +31,7 @@
   // ------------------------------------------------------------------ compact status: rail badge + card rows
   async function pollCompact() {
     if (busyCompact) return; busyCompact = true;
-    try { compact = await api('/api/relay/compact'); renderRail(); renderCards(); } catch (_) {}
+    try { compact = await api('/api/relay/compact'); renderRail(); renderCards(); renderDeck(); } catch (_) {}
     finally { busyCompact = false; }
   }
 
@@ -89,6 +89,97 @@
     });
   }
 
+  // ------------------------------------------------------------------ live panel above the main window's chat
+  // Shown only while OBS is sending to BP3. Folds to one line while all is well, opens again when a destination has a problem.
+  const deck = { el: null, key: '', fold: null, calmAt: 0, asked: {} };
+  const inMain = !new URLSearchParams(location.search).has('popout');
+  const isSending = (d) => ['live', 'connecting', 'reconnecting', 'delaying', 'ending'].includes(d.state);
+  const SHORT = { no_key: 'ยังไม่ใส่สตรีมคีย์', no_url: 'ยังไม่ใส่ URL', no_chat: 'ยังไม่ต่อแชท', stopped_here: 'หยุดแล้ว', held: 'พร้อม' };
+  const PROBLEM = ['no_key', 'no_url', 'no_chat'];
+  function destView(d) {
+    if (d.state === 'live') return d.drop_rate > 0.05 ? { cls: 'warn', text: `ออกอยู่ · เฟรมตก ${Math.round(d.drop_rate * 100)}%`, act: 'stop' } : { cls: 'ok', text: `ออกอยู่ · ${fmtRate(d.bitrate)} Mbps`, act: 'stop' };
+    if (d.state === 'delaying') return { cls: '', text: `รอดีเลย์ ${fmtTime(d.left)}`, act: 'stop' };
+    if (d.state === 'ending') return { cls: 'ok', text: `ส่งส่วนที่ดีเลย์ ${fmtTime(d.left)}`, act: 'cut' };
+    if (d.state === 'reconnecting') return { cls: 'warn', text: 'หลุด กำลังต่อใหม่', act: 'stop' };
+    if (d.state) return { cls: 'warn', text: 'กำลังเชื่อมต่อ', act: 'stop' };
+    if (d.skip === 'no_chat' && deck.asked[d.id] > Date.now()) return { cls: 'warn', text: 'กำลังต่อแชท', act: '' };
+    if (!d.skip) return { cls: '', text: 'กำลังเริ่ม', act: '' };
+    return { cls: PROBLEM.includes(d.skip) ? 'warn' : '', text: SHORT[d.skip] || '', act: d.skip === 'no_chat' ? 'chat' : PROBLEM.includes(d.skip) ? 'setup' : 'go' };
+  }
+  const ACT = { stop: ['หยุด', 'stop'], cut: ['ตัดทันที', 'stop'], go: ['ยิง', 'go'], chat: ['ต่อแชท', ''], setup: ['ตั้งค่า', ''] };
+  function renderDeck() {
+    if (!inMain) return;
+    const p = compact && compact.panel, list = $('chatList');
+    if (!p || !list) { if (deck.el) { deck.el.remove(); deck.el = null; } deck.key = ''; deck.trouble = undefined; deck.fold = null; deck.asked = {}; return; }
+    if (!deck.el) {
+      const el = document.createElement('section'); el.id = 'relayDeck'; el.className = 'rd'; el.setAttribute('aria-label', 'แผงคุมไลฟ์');
+      el.innerHTML = `<div class="rd-head"><i class="rd-dot"></i><div class="rd-txt"><b class="rd-title"><span data-t></span> <span data-clock></span></b><span class="rd-sub" data-sub></span></div>
+        <span class="rd-icons" data-icons></span><button type="button" class="rd-btn go" data-all="go"></button><button type="button" class="rd-btn stop" data-all="stop">หยุดทุกเว็บ</button>
+        <button type="button" class="rd-btn" data-all="setup">ตั้งค่า</button><button type="button" class="rd-btn" data-all="fold"></button></div><div class="rd-grid" data-grid></div>`;
+      el.addEventListener('click', deckClick); deck.el = el;
+      const head = list.parentNode.querySelector('.chat-panel-header'); if (head) head.after(el); else list.before(el);
+    }
+    const el = deck.el, q = (s) => el.querySelector(s), set = (n, t) => { if (n._src !== t) { n._src = t; n.textContent = t; } };
+    const dest = p.dest, views = dest.map(destView), live = dest.filter((d) => d.state === 'live' || d.state === 'ending'), sending = dest.filter(isSending), ready = dest.filter((d) => d.skip === 'held' || d.skip === 'stopped_here');
+    // what is wrong right now; a change of this takes back the user's fold or unfold
+    const trouble = dest.filter((d, i) => views[i].cls === 'warn').map((d) => d.id + (PROBLEM.includes(d.skip) ? d.skip : 'x')).join() || (sending.length ? '' : 'idle');
+    if (deck.trouble !== trouble) { deck.trouble = trouble; deck.fold = null; deck.calmAt = Date.now(); }
+    const folded = deck.fold !== null ? deck.fold : (!trouble && Date.now() - deck.calmAt > 8000);
+    const atEnd = list.scrollHeight - list.clientHeight - list.scrollTop < 36;
+    const state = live.length ? 'live' : sending.length ? 'busy' : 'wait';
+    el.dataset.state = state; el.classList.toggle('rd-folded', folded); el.classList.toggle('rd-trouble', state === 'live' && !!trouble);
+    set(q('[data-t]'), !compact.obs_in ? 'OBS หยุดแล้ว กำลังส่งส่วนที่ดีเลย์ไว้' : state === 'live' ? 'กำลังไลฟ์' : state === 'busy' ? 'กำลังเริ่มไลฟ์' : dest.length ? 'OBS ส่งภาพมาแล้ว ยังไม่ออกเว็บไหน' : 'OBS ส่งภาพมาแล้ว แต่ยังไม่ได้เปิดปลายทาง');
+    deck.since = state === 'live' && compact.obs_in ? p.out_since : 0; deckClock();
+    const video = p.height ? `${p.height}p${p.fps ? Math.round(p.fps) : ''}` : '', inRate = p.in_bitrate ? fmtRate(p.in_bitrate) + ' Mbps' : '';
+    set(q('[data-sub]'), (state === 'wait' ? [video, inRate] : [trouble || live.length < dest.length ? `ออก ${live.length} จาก ${dest.length} เว็บ` : `ออก ${live.length} เว็บ ปกติทุกเว็บ`, video, folded ? '' : inRate]).filter(Boolean).join(' · '));
+    const key = JSON.stringify([folded, dest.map((d, i) => [d.id, d.label, views[i].act])]);
+    if (deck.key !== key) {
+      // rebuilt only when a button changes, so a click never lands on a button that was just replaced
+      deck.key = key;
+      q('[data-icons]').innerHTML = folded ? dest.map((d) => `<span data-ic="${esc(d.id)}">${pIcon(d)}</span>`).join('') : '';
+      q('[data-grid]').innerHTML = folded ? '' : dest.map((d, i) => {
+        const a = ACT[views[i].act], name = d.kind === 'custom' ? ' data-i18n-skip' : '';
+        const btn = a ? `<button type="button" class="rd-btn ${a[1]}" data-act="${views[i].act}" data-id="${esc(d.id)}">${a[0]}</button>` : '';
+        return `<div class="rd-card" data-card="${esc(d.id)}">${pIcon(d)}<div class="rd-txt"><b${name} title="${esc(d.label)}">${esc(d.label)}</b><span data-st></span></div>${btn}</div>`;
+      }).join('');
+    }
+    dest.forEach((d, i) => {
+      const c = q(`[data-card="${CSS.escape(d.id)}"]`), ic = q(`[data-ic="${CSS.escape(d.id)}"]`);
+      if (c) { c.className = 'rd-card ' + views[i].cls; set(c.querySelector('[data-st]'), views[i].text); }
+      if (ic) ic.className = isSending(d) ? '' : 'off';
+    });
+    const go = q('[data-all=go]'); go.hidden = folded || !compact.obs_in || !ready.length || (sending.length > 0 && ready.length < 2); set(go, sending.length ? `ยิงอีก ${ready.length} เว็บ` : `เริ่มยิง ${ready.length} เว็บ`);
+    q('[data-all=stop]').hidden = folded || sending.length < 2;
+    q('[data-all=setup]').hidden = dest.length > 0;
+    const f = q('[data-all=fold]'); f.hidden = !dest.length; set(f, folded ? 'ขยายแผง' : 'ย่อ'); f.setAttribute('aria-expanded', String(!folded));
+    if (atEnd) list.scrollTop = list.scrollHeight;
+  }
+  function deckClock() { const c = deck.el && deck.el.querySelector('[data-clock]'); if (c) c.textContent = deck.since ? fmtTime(Date.now() / 1000 - deck.since) : ''; }
+  async function deckSend(act, ids) {
+    try { for (const id of ids) await api('/api/relay/target/' + act, { id }); }
+    catch (_) { window.showToast && window.showToast(act === 'start' ? '⚠️ เริ่มยิงสตรีมไม่สำเร็จ ลองอีกครั้ง' : '⚠️ หยุดยิงสตรีมไม่สำเร็จ ลองอีกครั้ง'); }
+    pollCompact();
+  }
+  function deckClick(e) {
+    const b = e.target.closest('button'); const p = compact && compact.panel; if (!b || !p) return;
+    const dest = p.dest;
+    if (b.dataset.all === 'fold') { deck.fold = !deck.el.classList.contains('rd-folded'); renderDeck(); return; }
+    if (b.dataset.all === 'setup' || b.dataset.act === 'setup') { openRelay(); return; }
+    if (b.dataset.all === 'go') { b.disabled = true; deckSend('start', dest.filter((d) => d.skip === 'held' || d.skip === 'stopped_here').map((d) => d.id)).finally(() => { b.disabled = false; }); return; }
+    if (b.dataset.all === 'stop') {
+      dangerBox('หยุดยิงสตรีมทุกเว็บ?', 'การถ่ายทอดสดทุกเว็บจะสิ้นสุดลง ส่วน OBS ยังส่งภาพมาที่ BP3 ต่อ กดยิงใหม่ได้', 'หยุดทุกเว็บ', () => deckSend('stop', dest.filter(isSending).map((d) => d.id))); return;
+    }
+    const d = dest.find((x) => x.id === b.dataset.id); if (!d) return;
+    if (b.dataset.act === 'go') { b.disabled = true; deckSend('start', [d.id]).finally(() => { b.disabled = false; }); }
+    else if (b.dataset.act === 'chat') {
+      const chan = savedChannel(d.id);
+      if (chan) { deck.asked[d.id] = Date.now() + 15000; mainCmd({ type: 'connect', key: d.id, target: chan }); renderDeck(); } else chatFirst(d);
+    } else {
+      const name = d.label;
+      dangerBox(`หยุดยิงสตรีมไปที่ ${name}?`, `การถ่ายทอดสดบน ${name} จะสิ้นสุดลง ส่วนปลายทางอื่นยังถ่ายทอดสดต่อตามปกติ`, 'หยุดยิงสตรีม', () => deckSend('stop', [d.id]));
+    }
+  }
+
   // ------------------------------------------------------------------ window
   function openRelay() { if (typeof window.openToolWindow === 'function') window.openToolWindow('relay'); lastObsAt = Date.now(); setTimeout(() => { if (isOpen()) refreshFull(true); }, 50); }
   window.openRelayPanel = openRelay;
@@ -132,6 +223,7 @@
     $('rlEnable').checked = on;
     $('rlTools').classList.toggle('rl-off', !on);
     $('rlTools').setAttribute('aria-disabled', on ? 'false' : 'true');
+    document.querySelectorAll('input[name=rlHold]').forEach((r) => { r.checked = (r.value === '1') === !!full.hold; });
     renderLive(); renderObs(); renderTargets(); renderSpeed(); renderLog();
   }
 
@@ -144,6 +236,10 @@
     <div class="rl-tools" id="rlTools">
       <div id="rlLive"></div>
       <section class="rl-sec"><h3>การเชื่อมต่อ OBS</h3><div id="rlObs"></div></section>
+      <section class="rl-sec"><h3>เมื่อกดเริ่มสตรีมใน OBS</h3>
+        <label class="rl-hold"><input type="radio" name="rlHold" value="0"><span><b>ยิงทันทีทุกเว็บที่พร้อม</b></span></label>
+        <label class="rl-hold"><input type="radio" name="rlHold" value="1"><span><b>รอให้กดยิงเอง</b><small>ดูภาพและเสียงให้เรียบร้อยก่อน แล้วกดยิงจากแผงเหนือแชทในหน้าหลัก</small></span></label>
+        <div class="rl-muted">เปลี่ยนระหว่างไลฟ์จะมีผลตอนเริ่มสตรีมครั้งถัดไป</div></section>
       <section class="rl-sec"><h3>ปลายทางการถ่ายทอดสด</h3>
         <div class="rl-muted" style="margin-bottom:8px">ระบบจะส่งสัญญาณไปยังแพลตฟอร์มที่เชื่อมต่อแชทไว้ในหน้าหลักเท่านั้น ส่วน Custom RTMP ส่งได้โดยไม่ต้องเชื่อมต่อแชท สตรีมคีย์จะถูกเข้ารหัสและเก็บไว้ในเครื่องนี้</div>
         <div id="rlTargets" class="rl-target-grid"></div>
@@ -178,6 +274,7 @@
       const text = `ขณะนี้กำลังยิงสตรีมอยู่ ${n} ปลายทาง หากปิด การยิงสตรีมทุกปลายทางจะหยุดทันที`;
       dangerBox('ปิดระบบยิงสตรีมพร้อมกันหลายเว็บไซต์?', text, 'ปิดและหยุดยิงสตรีม', () => { $('rlEnable').checked = false; setEnabled(false); });
     });
+    document.querySelectorAll('input[name=rlHold]').forEach((r) => r.addEventListener('change', () => { if (r.checked) saveSettings({ hold: r.value === '1' }); }));
     try { if (!localStorage.getItem('bp3_relay_howto_seen')) { $('rlHowto').open = true; if (isOpen()) localStorage.setItem('bp3_relay_howto_seen', '1'); } } catch (_) {}
     $('rlAddCustom').addEventListener('click', () => {
       const customs = (full.targets || []).filter((t) => t.kind === 'custom').map((t) => ({ id: t.id.slice(7), name: t.name, url: t.url, enabled: t.enabled }));
@@ -452,7 +549,7 @@
     const pts = hist.map((v, i) => `${(i / (n - 1) * 600).toFixed(1)},${(26 - v / max * 22).toFixed(1)}`).join(' ');
     return `<svg class="rl-spark" viewBox="0 0 600 28" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#22c55e" stroke-width="2" points="${pts}"/></svg>`;
   }
-  const SKIP = { off: 'ปิดอยู่', no_key: 'ยังไม่ใส่สตรีมคีย์', no_url: 'ยังไม่ใส่ URL', no_chat: 'ยังไม่เชื่อมต่อแชท', stopped_here: 'หยุดยิงสตรีมแล้ว' };
+  const SKIP = { off: 'ปิดอยู่', no_key: 'ยังไม่ใส่สตรีมคีย์', no_url: 'ยังไม่ใส่ URL', no_chat: 'ยังไม่เชื่อมต่อแชท', stopped_here: 'หยุดยิงสตรีมแล้ว', held: 'รอกดยิง' };
   function tile(val, label, cls, title) {
     return `<div class="rl-tile${cls ? ' ' + cls : ''}"${title ? ` title="${esc(title)}"` : ''}><b>${val}</b><span>${label}</span></div>`;
   }
@@ -661,7 +758,7 @@
   }
   function start() {
     wrapGuards(); setTimeout(wrapGuards, 3000);
-    pollCompact(); setInterval(tick, 1500);
+    pollCompact(); setInterval(tick, 1500); if (inMain) setInterval(deckClock, 1000);
     // the relay window opened as its own window: draw at once instead of waiting for the first 1.5 s tick
     const first = () => { if (isOpen()) { paintFromCache(); lastObsAt = Date.now(); refreshFull(true); return true; } return false; };
     if (!first()) { let n = 0; const t = setInterval(() => { if (first() || ++n > 20) clearInterval(t); }, 100); }

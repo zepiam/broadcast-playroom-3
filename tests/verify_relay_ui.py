@@ -105,7 +105,7 @@ with sync_playwright() as p:
     check('strip says the OBS signal is received', any('ได้รับแล้ว' in t and 'สัญญาณจาก OBS' in t for t in lay['tiles']), str(lay['tiles']))
     check('strip shows the resolution OBS sends', any(t.startswith('360p30') for t in lay['tiles']), str(lay['tiles']))
     check('on/off header is the title, its ? button and the switch only', lay['gate'].split() == ['ยิงสตรีมพร้อมกันหลายเว็บไซต์', '?'], lay['gate'])
-    check('plain section headings, no step numbers', lay['steps'] == 0 and lay['h3'] == ['การเชื่อมต่อ OBS', 'ปลายทางการถ่ายทอดสด', 'ทดสอบความเร็วอินเทอร์เน็ต'], str(lay['h3']))
+    check('plain section headings, no step numbers', lay['steps'] == 0 and lay['h3'] == ['การเชื่อมต่อ OBS', 'เมื่อกดเริ่มสตรีมใน OBS', 'ปลายทางการถ่ายทอดสด', 'ทดสอบความเร็วอินเทอร์เน็ต'], str(lay['h3']))
     check('platform boxes sit in a grid, not full width', lay['grid'] >= 2, str(lay['grid']))
     check('platform icon before every name', lay['rowIcons'] and lay['cardIcons'] and lay['logosLoaded'] == 6, str(lay))
     check('OBS server URL to copy, with where to paste it', lay['url'].startswith('rtmp://127.0.0.1:') and 'Settings › Stream › Service: Custom' in lay['help'] and 'Server' in lay['help'])
